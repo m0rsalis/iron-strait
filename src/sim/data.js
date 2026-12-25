@@ -122,6 +122,11 @@ export const BUILDINGS = {
   house:   B({ w: 2, h: 2, hp: 700, cost: 400, tab: '', neutral: 1, slots: 5, sight: 26, name: 'Farmhouse', tip: 'Infantry can take cover inside.' }),
   house2:  B({ w: 3, h: 2, hp: 850, cost: 400, tab: '', neutral: 1, slots: 6, sight: 26, name: 'Village House', tip: 'Infantry can take cover inside.' }),
   barn:    B({ w: 3, h: 2, hp: 600, cost: 300, tab: '', neutral: 1, slots: 4, sight: 24, name: 'Barn', tip: 'Infantry can take cover inside.' }),
+  // the city. tall: metres from the street to the roof
+  shop:    B({ w: 3, h: 2, hp: 1100, cost: 500, tab: '', neutral: 1, slots: 6, tall: 9, sight: 28, name: 'Shops', tip: 'Infantry can take cover inside.' }),
+  flats:   B({ w: 3, h: 3, hp: 2000, cost: 800, tab: '', neutral: 1, slots: 8, tall: 20, sight: 38, name: 'Tenement', tip: 'Infantry can take cover inside. Sees over the shops.' }),
+  office:  B({ w: 3, h: 3, hp: 2600, cost: 1000, tab: '', neutral: 1, slots: 8, tall: 34, sight: 48, name: 'Office Block', tip: 'Infantry can take cover inside. Sees far down the avenues.' }),
+  high:    B({ w: 4, h: 4, hp: 4200, cost: 1600, tab: '', neutral: 1, slots: 10, tall: 48, sight: 60, name: 'Skyscraper', tip: 'Room for ten soldiers, and the best view in town. Takes a lot to bring down.' }),
   church:  B({ w: 3, h: 3, hp: 1200, cost: 500, tab: '', neutral: 1, slots: 8, sight: 40, name: 'Church', tip: 'Infantry can take cover inside. The tower sees far.' }),
 };
 for (const [k, v] of Object.entries(UNITS)) v.id = k;

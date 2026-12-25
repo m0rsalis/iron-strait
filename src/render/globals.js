@@ -10,7 +10,7 @@ export const G = {
   uTime: { value: 0 }, uBias: { value: 0 }, uPx: { value: 1080 }, uFow: { value: null }, uNoise: { value: null }, uFowOn: { value: 1 },
   uHaze: { value: new THREE.Color(0x9fb2c4) }, uHazeAmt: { value: 0.0016 }, uFocus: { value: new THREE.Vector3() },
   uCloud: { value: 0.55 }, uWet: { value: 0 }, uGlow: { value: 1 }, uMist: { value: 0 }, tRefl: { value: null }, uReflM: { value: new THREE.Matrix4() }, uReflOn: { value: 0 }, uReflH: { value: 0 }, uSnow: { value: 0 }, uWind: { value: new THREE.Vector2(1, .35) },
-  uHeight: { value: null }, uGround: { value: null }, uMask: { value: null }, uSunDir: { value: new THREE.Vector3(.5, .6, -.4).normalize() }, uSunCol: { value: new THREE.Color(1, 1, 1) },
+  uSky: { value: null }, uHeight: { value: null }, uGround: { value: null }, uMask: { value: null }, uSunDir: { value: new THREE.Vector3(.5, .6, -.4).normalize() }, uSunCol: { value: new THREE.Color(1, 1, 1) },
   uShS: { value: new THREE.Vector4(0, 0, 459, .08) }, uJit: { value: 0 }, uBnc: { value: new THREE.Color(0, 0, 0) }, uRim: { value: new THREE.Color(0, 0, 0) },
 };
 
@@ -18,7 +18,9 @@ export const COMMON = /* glsl */`
 uniform float uTime, uGlow, uMist, uHazeAmt, uCloud, uWet, uSnow, uFowOn; uniform sampler2D uFow, uNoise; uniform vec3 uHaze, uFocus; uniform vec2 uWind;
 vec2 mapUv(vec2 p){ return (p + ${HALF.toFixed(1)}) / ${(HALF * 2).toFixed(1)}; }
 float cloudShadow(vec2 p){ vec2 q = p * .0021 + uWind * uTime * .0028; float n = texture2D(uNoise, q).r * .50 + texture2D(uNoise, q * 2.3 + .37).g * .30 + texture2D(uNoise, q * 5.1 + .71).b * .20; /* pools of sun a few dozen metres wide between darker ground */ return mix(1., smoothstep(.60, .44, n), uCloud); }
-uniform float uBias, uPx; uniform vec3 uBnc;
+uniform float uBias, uPx; uniform vec3 uBnc; uniform sampler2D uSky;
+// how much of the sky a point can see: little under trees, between walls and in a gully, all of it above the roofs. See Terrain.sky.
+float skyVis(vec3 p) { vec2 s = texture2D(uSky, mapUv(p.xz)).rg; float e = max(abs(p.x), abs(p.z)); return mix(mix(s.r, 1., clamp((p.y - (s.g * 48. - 10.)) / 13., 0., 1.)), 1., smoothstep(${(HALF - 6).toFixed(1)}, ${(HALF + 6).toFixed(1)}, e)); }
 vec3 applyWorld(vec3 c, vec3 p){
   float d = distance(cameraPosition, p); float fh = exp(-max(p.y, 0.) * .05);
   c = mix(c, uHaze, clamp((1. - exp(-d * uHazeAmt)) * (.55 + .45 * fh), 0., .7));
@@ -41,6 +43,9 @@ vec3 applyWorld(vec3 c, vec3 p){
       c.xyz /= c.w; vec3 dx = dFdx(c.xyz), dy = dFdy(c.xyz); if (c.x < 0. || c.y < 0. || c.x > 1. || c.y > 1. || c.z > 1.) return 1.; c.z += bias;
       // how the receiving surface itself tilts towards the light, so that a wide blur does not shade it with itself
       float det = dx.x * dy.y - dx.y * dy.x; vec2 sl = abs(det) > 1e-13 ? vec2(dy.y * dx.z - dx.y * dy.z, dx.x * dy.z - dy.x * dx.z) / det * uShS.xy : vec2(0.); float l = length(sl) * uShS.z; if (l > 2.6) sl *= 2.6 / l;
+      #ifdef FLAT_SHADOW
+      sl *= 0.; // leaves have no surface to follow
+      #endif
       float ph = fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * uJit, vec2(.06711056, .00583715)))) * 6.2831853, R = clamp(uShS.w * 13., .4, 2.4), sum = 0., n = 0., cs = cos(ph), sn = sin(ph); mat2 T = mat2(cs, sn, -sn, cs) * R; vec2 o; float g;
       ${tap(5, 0, (v) => `o = T * ${v}; g = (c.z + dot(sl, o) - textureLod(map, c.xy + o * uShS.xy, 0.).r) * uShS.z; if (g > .10) { sum += g; n++; }`)}
       // all clear or all covered: the blur is never wider than the search, so only the edges need the second look
@@ -74,7 +79,7 @@ export function patch(mat, o = {}) {
     f = f.replace('#include <lights_physical_fragment>', '{ vec3 nX = dFdx(normal), nY = dFdy(normal); float kv = min(.5 * (dot(nX, nX) + dot(nY, nY)), .32); float r2 = roughnessFactor * roughnessFactor; roughnessFactor = sqrt(sqrt(clamp(r2 * r2 + kv, 0., 1.))); }\n#include <lights_physical_fragment>');
     if (o.emissive) f = f.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + o.emissive);
     // sunlit ground throws warm light up onto walls and undersides
-    f = f.replace('#include <aomap_fragment>', '#ifdef STANDARD\n { vec3 wB = inverseTransformDirection(normal, viewMatrix); reflectedLight.indirectDiffuse += BRDF_Lambert(material.diffuseColor) * uBnc * (.5 - .5 * wB.y) * mix(.45, 1., cloudSh); }\n#endif\n#include <aomap_fragment>');
+    f = f.replace('#include <aomap_fragment>', '#ifdef STANDARD\n { vec3 wB = inverseTransformDirection(normal, viewMatrix); reflectedLight.indirectDiffuse += BRDF_Lambert(material.diffuseColor) * uBnc * (.5 - .5 * wB.y) * mix(.45, 1., cloudSh);\n float skV = skyVis(vWPos + wB * 1.2); reflectedLight.indirectDiffuse *= mix(vec3(skV), vec3(1.), skV) * mix(vec3(1.02, 1.04, .92), vec3(1.), skV); reflectedLight.indirectSpecular *= mix(.12, 1., skV); }\n#endif\n#include <aomap_fragment>');
     if (o.ao) f = f.replace('#include <aomap_fragment>', '#include <aomap_fragment>\n' + o.ao);
     f = f.replace('#include <opaque_fragment>', (o.preout || '') + '\n#include <opaque_fragment>\n gl_FragColor.rgb = applyWorld(gl_FragColor.rgb, vWPos);\n' + (o.post || ''));
     s.fragmentShader = f; if (o.hook) o.hook(s);

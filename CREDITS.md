@@ -51,13 +51,15 @@ All are licensed [CC Attribution 4.0](https://creativecommons.org/licenses/by/4.
 
 The ZSU-23-4, Patriot, 2K12 and P-12 radar come from [OPRF assets](https://github.com/l0k1/oprf_assets) (pinto, Nikolai V. Chr., onox, FGUK, Rudolf, Leto, J Maverick 16). That repository has no licence file. The An-12 comes from FGAddon, licensed GPL v2 or later.
 
-## Textures, skies, trees and rocks
+## Textures, skies and rocks
 
 [Poly Haven](https://polyhaven.com), CC0. This covers the ground, and every wall, roof and concrete surface on the buildings.
 
+The trees were grown and photographed from code with `tools/bake-trees.html`.
+
 ## Buildings
 
-The base buildings, village houses, barns, church, bunker, tank barriers, gun pit and the Hawk launcher were made for this game with `tools/models/bld.mjs`, the M113 and M901 with `tools/models/m113.py`.
+The base buildings, village houses, barns, church, city shops, flats, offices and towers, bunker, tank barriers, gun pit and the Hawk launcher were made for this game with `tools/models/bld.mjs`, the M113 and M901 with `tools/models/m113.py`.
 
 ## Sound
 
