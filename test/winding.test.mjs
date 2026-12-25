@@ -1,0 +1,16 @@
+// Every primitive must face outwards: for a convex shape each triangle's normal points away from the centre.
+import test from 'node:test';
+import assert from 'node:assert';
+import { Kit, mat } from '../src/render/kit.js';
+const m = mat(0, 0x808080);
+const inward = (k) => { const p = k.p, n = p.length / 9; let c = [0, 0, 0]; for (let i = 0; i < p.length; i++) c[i % 3] += p[i] / (p.length / 3); let bad = 0; for (let t = 0; t < n; t++) { if (k.m[t * 12] < -50) continue; const a = p.slice(t * 9, t * 9 + 3), b = p.slice(t * 9 + 3, t * 9 + 6), d = p.slice(t * 9 + 6, t * 9 + 9); const u = b.map((v, i) => v - a[i]), w = d.map((v, i) => v - a[i]); const N = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; const mid = a.map((v, i) => (v + b[i] + d[i]) / 3 - c[i]); if (N[0] * mid[0] + N[1] * mid[1] + N[2] * mid[2] < -1e-7) bad++; } return [bad, n]; };
+const hex = [[-2, 0], [2, 0], [3, 1], [2, 2], [-2, 2], [-3, 1]];
+const cases = { box: (k) => k.box(2, 1, 3, 0, 0, 0, m), boxTaper: (k) => k.box(2, 1, 3, 0, 0, 0, m, { t: [.7, .6] }), cylY: (k) => k.cyl(1, 1, 2, 0, 0, 0, 'y', m), cylX: (k) => k.cyl(1, .7, 2, 0, 0, 0, 'x', m), cylZ: (k) => k.cyl(1, 1, 2, 0, 0, 0, 'z', m), prism: (k) => k.prism(hex, 2, 0, m), prismReversed: (k) => k.prism(hex.slice().reverse(), 2, 0, m), prismTread: (k) => k.prism(hex, 2, 0, m, { tread: 1 }), sphere: (k) => k.sphere(1, 0, 0, 0, m) };
+for (const [name, f] of Object.entries(cases)) test('faces outwards: ' + name, () => { const k = new Kit(); f(k); const [bad, n] = inward(k); assert.ok(n > 0); assert.equal(bad, 0, `${bad} of ${n} triangles face inwards`); });
+// Curved primitives carry their own normals; if those disagree with the winding, the surface is lit from behind.
+const disagree = (k) => { const p = k.p, q = k.n; let bad = 0, n = 0; for (let t = 0; t < p.length; t += 9) { if (k.m[t / 9 * 12] < -50) continue; n++; const u = [0, 1, 2].map((i) => p[t + 3 + i] - p[t + i]), w = [0, 1, 2].map((i) => p[t + 6 + i] - p[t + i]); const N = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; if ([0, 3, 6].some((o) => N[0] * q[t + o] + N[1] * q[t + o + 1] + N[2] * q[t + o + 2] <= 0)) bad++; } return [bad, n]; };
+for (const [name, f] of Object.entries({ ...cases, dish: (k) => k.dish(1.25, .42, m, m) })) test('normals match winding: ' + name, () => { const k = new Kit(); f(k); const [bad, n] = disagree(k); assert.ok(n > 0); assert.equal(bad, 0, `${bad} of ${n} triangles lit from behind`); });
+// Icons draw the same materials without instancing: a bare instanceMatrix would not compile there.
+import fs from 'node:fs';
+const unguarded = (src) => { let on = 0, bad = 0, n = 0; for (const l of src.split(/\\n|\n/)) { if (/#ifdef USE_INSTANCING/.test(l)) on = 1; else if (/#else|#endif/.test(l)) on = 0; else if (/instanceMatrix\s*(\*|\[)/.test(l)) { n++; if (!on) bad++; } } return [bad, n]; };
+test('shared shaders guard instanceMatrix', () => { for (const f of ['kit', 'globals']) { const [bad, n] = unguarded(fs.readFileSync(new URL(`../src/render/${f}.js`, import.meta.url), 'utf8')); assert.ok(n > 0, f + ': nothing found to check'); assert.equal(bad, 0, `${f}.js: ${bad} unguarded`); } });

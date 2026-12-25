@@ -1,0 +1,2 @@
+// GPU-synced frame cost: renders n frames back to back and forces completion with a pixel read.
+export const bench = (eng, pid, n = 12) => { const gl = eng.r.getContext(), px = new Uint8Array(4); const f = () => { eng.render(1 / 60, 0, pid); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }; f(); f(); const t = performance.now(); for (let i = 0; i < n; i++) f(); return +((performance.now() - t) / n).toFixed(1); };

@@ -1,0 +1,148 @@
+// Deterministic map generation. Height samples every 2 m, gameplay cells every 4 m.
+// Everything is point-symmetric so opposing starts are fair.
+import { CELL } from './data.js';
+import { astar } from './path.js';
+export const N = 144, SIZE = N * CELL, HN = N * 2 + 1, HALF = SIZE / 2;
+
+export const MAPS = [
+  { id: 'varnholm', name: 'Varnholm', sub: 'Island · cold drizzle', seed: 11, water: .35, hills: 13, ridge: 0, forest: .54, theme: 'summer', desc: 'A farming island with wide fields, pine woods and one crossroads village that everybody wants.' },
+  { id: 'kaldvik', name: 'Kaldvik Pass', sub: 'Highlands · storm at dusk', seed: 27, water: .18, hills: 20, ridge: 1, forest: .53, theme: 'dusk', desc: 'A rocky ridge splits the map. Hold the passes or go around the long way.' },
+  { id: 'severny', name: 'Severny Mys', sub: 'Arctic cape · blowing snow', seed: 58, water: .3, hills: 11, ridge: 0, forest: .56, theme: 'winter', desc: 'Frozen cape under a pale sky. Open ground suits armour, and there is little cover.' },
+  { id: 'grauwald', name: 'Grauwald', sub: 'Border forest · downpour', seed: 91, water: .05, hills: 12, ridge: 0, forest: .5, theme: 'rain', desc: 'Dense border forest in heavy rain. Roads matter and infantry thrives.' },
+];
+
+export function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const hash2 = (x, y, s) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1274126177) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+export function vnoise(x, y, s) { const xi = Math.floor(x), yi = Math.floor(y); let u = x - xi, v = y - yi; u = u * u * u * (u * (u * 6 - 15) + 10); v = v * v * v * (v * (v * 6 - 15) + 10); const a = hash2(xi, yi, s), b = hash2(xi + 1, yi, s), c = hash2(xi, yi + 1, s), d = hash2(xi + 1, yi + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }
+export function fbm(x, y, s, o = 4) { let a = .5, r = 0, t = 0; for (let i = 0; i < o; i++) { r += a * vnoise(x, y, s + i * 17); t += a; a *= .5; const nx = x * 1.6 + y * 1.2; y = y * 1.6 - x * 1.2; x = nx; } return r / t; }
+export const smooth = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+
+export function generateMap(def) {
+  if (!def || typeof def.seed !== 'number') throw new Error('generateMap needs a map definition from MAPS');
+  const S = def.seed, rnd = mulberry(S * 7919);
+  const sym = (f) => (x, z) => { const w = smooth(-40, 40, x + z * .6); return w * f(x, z) + (1 - w) * f(-x, -z); };
+  const hills = sym((x, z) => fbm(x / 95 + 31, z / 95 + 7, S, 4));
+  const rough = sym((x, z) => fbm(x / 22, z / 22, S + 99, 3));
+  const coast = sym((x, z) => fbm(x / 120 + 9, z / 120, S + 201, 3));
+  const ridgeN = sym((x, z) => fbm(x / 60, z / 60, S + 301, 3));
+  const forestN = sym((x, z) => fbm(x / 48 + 4, z / 48 + 80, S + 401, 3));
+
+  const a = HALF * .70, b = HALF * .60;
+  const starts = [{ x: -a, z: b }, { x: a, z: -b }, { x: -a * .92, z: -a * .88 }, { x: a * .92, z: a * .88 }];
+  const flats = starts.map((s) => ({ ...s, r: 52, h: 3.2 }));
+  const village = { x: 0, z: 0, r: 40, h: 3.6 };
+  flats.push(village);
+  const ham = { x: -HALF * .12, z: -HALF * .66 };
+  const hamlets = [ham, { x: -ham.x, z: -ham.z }];
+  hamlets.forEach((h) => flats.push({ ...h, r: 26, h: 3 }));
+
+  // resource nodes: one per start, plus contested ones
+  const nodes = [];
+  const pair = (x, z, amt) => { nodes.push({ x, z, amt }, { x: -x, z: -z, amt }); };
+  pair(starts[0].x + 47, starts[0].z - 22, 36000);
+  pair(starts[2].x + 40, starts[2].z + 34, 36000);
+  pair(-HALF * .34, HALF * .16, 32000);
+  pair(-HALF * .02, HALF * .84, 32000);
+  nodes.forEach((n) => flats.push({ x: n.x, z: n.z, r: 15, h: 3 }));
+  const oils = [{ x: -HALF * .47, z: -HALF * .22 }, { x: HALF * .3, z: -HALF * .36 }];
+  oils.push(...oils.map((o) => ({ x: -o.x, z: -o.z })));
+  oils.forEach((n) => flats.push({ x: n.x, z: n.z, r: 11, h: 3 }));
+
+  const H = new Float32Array(HN * HN);
+  for (let j = 0; j < HN; j++) for (let i = 0; i < HN; i++) {
+    const x = i * 2 - HALF, z = j * 2 - HALF;
+    let h = 2.6 + (hills(x, z) - .47) * def.hills * 2.1 + (rough(x, z) - .5) * 2.2;
+    // terraces give RA-style plateaus with cliffs between them
+    const step = 5, q = Math.floor(h / step), f = h / step - q; if (h > step) h = (q + smooth(.32, .68, f)) * step * .86 + h * .14;
+    if (def.ridge) { const d = Math.abs(x * .62 + z * .78 + (ridgeN(x, z) - .5) * 70); h += smooth(46, 12, d) * 17 * smooth(.34, .52, ridgeN(x * 1.3, z * 1.3)); }
+    const e = Math.max(Math.abs(x), Math.abs(z)) / HALF, rr = Math.hypot(x, z) / HALF;
+    const edge = def.water > .1 ? smooth(.85, 1.04, e * .74 + rr * .26 + (coast(x, z) - .5) * .26) : 0;
+    h = h * (1 - edge) - 9 * edge;
+    if (def.water > .1) h -= smooth(.64 - def.water * .1, .76, coast(x + 200, z + 90)) * 12;
+    let fw = 0; for (const p of flats) { const d = Math.hypot(x - p.x, z - p.z), w = smooth(p.r + 26, p.r * .82, d); if (w > 0) { h = h * (1 - w) + p.h * w; fw = Math.max(fw, w); } }
+    H[j * HN + i] = Math.max(h, -8);
+  }
+
+  // roads: least-cost routes between places of interest, then graded into the terrain
+  const road = new Float32Array(HN * HN), roadCells = new Uint8Array(N * N);
+  const cellH = (cx, cz) => H[(cz * 2 + 1) * HN + cx * 2 + 1];
+  const c = (v) => Math.min(N - 2, Math.max(1, Math.floor((v + HALF) / CELL)));
+  const routes = [[starts[0], village], [starts[2], village], [starts[0], hamlets[1]], [starts[2], hamlets[0]], [hamlets[0], starts[1]], [hamlets[1], starts[3]], [starts[1], village], [starts[3], village], [starts[0], starts[2]], [starts[1], starts[3]], [nodes[4], village], [nodes[5], village], [nodes[6], starts[0]], [nodes[7], starts[1]], [nodes[2], starts[2]], [nodes[3], starts[3]], [oils[0], village], [oils[1], village], [oils[2], village], [oils[3], village]];
+  const roadLines = [];
+  for (const [p, q] of routes) {
+    const path = astar(N, c(p.x), c(p.z), c(q.x), c(q.z), (i, from) => {
+      const x = i % N, z = i / N | 0; if (x < 2 || z < 2 || x > N - 3 || z > N - 3) return 0;
+      const h = cellH(x, z), dh = Math.abs(h - cellH(from % N, from / N | 0));
+      return (roadCells[i] ? .35 : 1) + dh * 2.6 + (h < .6 ? 7 : 0) + hash2(x >> 2, z >> 2, S) * .8;
+    }, N * N, .35);
+    if (!path) continue;
+    let pts = path.map((i) => ({ x: (i % N + .5) * CELL - HALF, z: ((i / N | 0) + .5) * CELL - HALF }));
+    for (let k = 0; k < 4; k++) pts = pts.map((v, i) => i && i < pts.length - 1 ? { x: (pts[i - 1].x + v.x * 2 + pts[i + 1].x) / 4, z: (pts[i - 1].z + v.z * 2 + pts[i + 1].z) / 4 } : v);
+    let hs = pts.map((v) => Math.max(1.1, heightAt(H, v.x, v.z)));
+    for (let k = 0; k < 26; k++) hs = hs.map((v, i) => i && i < hs.length - 1 ? (hs[i - 1] + v + hs[i + 1]) / 3 : v);
+    roadLines.push(pts);
+    path.forEach((i) => { roadCells[i] = 1; });
+    const best = new Map();
+    pts.forEach((v, k) => {
+      const ci = Math.round((v.x + HALF) / 2), cj = Math.round((v.z + HALF) / 2);
+      for (let dj = -7; dj <= 7; dj++) for (let di = -7; di <= 7; di++) {
+        const i = ci + di, j = cj + dj; if (i < 0 || j < 0 || i >= HN || j >= HN) continue;
+        const d = Math.hypot(i * 2 - HALF - v.x, j * 2 - HALF - v.z), id = j * HN + i, o = best.get(id);
+        if (!o || d < o[0]) best.set(id, [d, hs[k]]);
+      }
+    });
+    for (const [id, [d, h]] of best) { const w = smooth(14, 5, d); H[id] = H[id] * (1 - w) + h * w; road[id] = Math.max(road[id], smooth(4.6, 2.4, d)); }
+  }
+
+  // cells
+  const block = new Uint8Array(N * N), nobuild = new Uint8Array(N * N), forest = new Float32Array(N * N), roadCell = new Uint8Array(N * N);
+  const nearFlat = (x, z, pad) => flats.some((p) => Math.hypot(x - p.x, z - p.z) < p.r * pad);
+  for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
+    const i = z * N + x, k = z * 2 * HN + x * 2; let lo = 1e9, hi = -1e9;
+    for (let a2 = 0; a2 < 3; a2++) for (let b2 = 0; b2 < 3; b2++) { const h = H[k + a2 * HN + b2]; lo = Math.min(lo, h); hi = Math.max(hi, h); }
+    const wx = (x + .5) * CELL - HALF, wz = (z + .5) * CELL - HALF, rd = road[(z * 2 + 1) * HN + x * 2 + 1];
+    if (rd > .4) roadCell[i] = 1;
+    if (lo < .25 || (hi - lo > 3.1 && !roadCell[i]) || x < 1 || z < 1 || x > N - 2 || z > N - 2) block[i] = 1;
+    else if (forestN(wx, wz) > def.forest && rd < .02 && !nearFlat(wx, wz, 1.02)) { block[i] = 2; forest[i] = smooth(def.forest, def.forest + .06, forestN(wx, wz)); }
+    if (block[i] || hi - lo > 1.9) nobuild[i] = 1;
+  }
+  // scenery
+  const trees = [], rocks = [], P = (l) => l[Math.floor(rnd() * l.length)];
+  const winter = def.theme === 'winter';
+  for (let z = 1; z < N - 1; z++) for (let x = 1; x < N - 1; x++) {
+    const i = z * N + x, wx = x * CELL - HALF, wz = z * CELL - HALF;
+    if (block[i] === 2) {
+      const n = forest[i] > .5 ? 3 : 2; const conif = vnoise(wx / 40, wz / 40, S + 5) > (winter ? .1 : .33);
+      for (let k = 0; k < n; k++) { const v = conif ? P([0, 1, 2, 0, 1, 3]) : P([5, 6, 5, 4, 2]); trees.push({ x: wx + rnd() * CELL, z: wz + rnd() * CELL, v, s: (v >= 5 ? 2.0 : v >= 3 ? 1.0 : .72) * (.78 + rnd() * .45), m: rnd() < .5 ? 1 : 0, t: rnd(), c: i }); }
+    } else if (!block[i] && !roadCell[i]) {
+      if (rnd() < .012 && !nearFlat(wx, wz, .9)) { const v = P(winter ? [3, 4] : [5, 6, 4, 5]); trees.push({ x: wx + 2, z: wz + 2, v, s: (v >= 5 ? 1.7 : .8) * (.8 + rnd() * .5), m: rnd() < .5 ? 1 : 0, t: rnd(), c: -1 }); }
+      if (rnd() < .012) rocks.push({ x: wx + rnd() * 4, z: wz + rnd() * 4, s: .25 + rnd() * .5, r: rnd() * 6.28, v: Math.floor(rnd() * 6) });
+    } else if (block[i] === 1) {
+      const h = H[(z * 2 + 1) * HN + x * 2 + 1];
+      if (h > -2 && rnd() < (h < 1 ? .16 : .3)) rocks.push({ x: wx + rnd() * 4, z: wz + rnd() * 4, s: .5 + rnd() * 1.1, r: rnd() * 6.28, v: Math.floor(rnd() * 6) });
+    }
+  }
+  // neutral buildings (cell coordinates of the top-left corner), mirrored
+  const neutral = [], used = new Uint8Array(N * N);
+  const SZ = { house: [2, 2], house2: [3, 2], barn: [3, 2], church: [3, 3], oil: [2, 2] };
+  const tryPut = (t, cx, cz, rot) => {
+    const [w, h] = SZ[t]; const cells = [];
+    for (let z = -1; z <= h; z++) for (let x = -1; x <= w; x++) { const gx = cx + x, gz = cz + z, i = gz * N + gx; if (gx < 2 || gz < 2 || gx > N - 3 || gz > N - 3 || used[i]) return false; const inn = x >= 0 && z >= 0 && x < w && z < h; if (inn && (nobuild[i] || roadCell[i])) return false; if (inn) cells.push(i); }
+    cells.forEach((i) => { used[i] = 1; }); neutral.push({ t, cx, cz, rot }); return true;
+  };
+  const both = (t, cx, cz) => { const [w, h] = SZ[t], mx = N - cx - w, mz = N - cz - h; const n0 = neutral.length; if (tryPut(t, cx, cz, 0) && !tryPut(t, mx, mz, 1)) { neutral.length = n0; } };
+  oils.slice(0, 2).forEach((o) => both('oil', c(o.x) - 1, c(o.z) - 1));
+  tryPut('church', N / 2 + 3, N / 2 - 7, 0);
+  for (let k = 0; k < 60 && neutral.length < 17; k++) both(P(['house', 'house2', 'house', 'house2', 'barn']), Math.floor(N / 2 - 10 + rnd() * 20), Math.floor(N / 2 - 10 + rnd() * 10));
+  const hc = [c(hamlets[0].x), c(hamlets[0].z)];
+  for (let k = 0, n = neutral.length; k < 50 && neutral.length < n + 8; k++) both(P(['house', 'barn', 'house2']), Math.floor(hc[0] - 6 + rnd() * 11), Math.floor(hc[1] - 6 + rnd() * 11));
+  for (const n of nodes) { const x = c(n.x), z = c(n.z); for (let q = -2; q <= 2; q++) for (let p = -2; p <= 2; p++) nobuild[(z + q) * N + x + p] = 1; }
+
+  return { def, N, SIZE, HN, HALF, H, road, roadLines, roadCell, block, nobuild, forest, trees, rocks, neutral, nodes, starts, village, hamlets, flats };
+}
+
+export function heightAt(H, x, z) {
+  let u = (x + HALF) / 2, v = (z + HALF) / 2; u = Math.min(HN - 1.001, Math.max(0, u)); v = Math.min(HN - 1.001, Math.max(0, v));
+  const i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * HN + i;
+  return (H[k] * (1 - a) + H[k + 1] * a) * (1 - b) + (H[k + HN] * (1 - a) + H[k + HN + 1] * a) * b;
+}

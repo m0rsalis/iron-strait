@@ -1,0 +1,63 @@
+// One recipe per game model. After alignment coordinates are metres, +z forward, ground at y = 0.
+// part(t) sorts a triangle into a moving part, drop(t) removes it, paint(t) swaps in one of the game's own materials.
+const O = (id, o = {}) => ({ f: 'obja/' + id, ...o }), F = (id, o = {}) => ({ f: 'fg/' + id, ...o }); const gear = /roue|axe|porteD|porteG|porteA|patte|tempA|articule|trappe|propdisc|propblur|HDR|chokes|porteroue/i;
+export const R = {
+  // ---- NATO vehicles
+  tank0: { tris: 13000, src: [O('2577a4ec', { yaw: 90, size: 9.6, comp: 1, camo: .8, part: (t) => (t.y > 1.62 || (t.c && t.c[2] > 1.5) ? 'tur' : 'hull') })] },
+  ifv0: { tris: 6000, src: [F('bradley', { yaw: 90, size: 6.7, camo: .25, part: (t) => (/tank2/.test(t.name) ? 'tur' : 'hull') })] },
+  jeep0: { res: 512, tris: 7500, src: [F('hummer', { yaw: 90, size: 5.1, camo: .75 })] },
+  truck0: { tris: 11000, src: [O('10d8bfec', { yaw: -141, align: 14, size: 7.4, p: .004, gain: 1.35, camo: .15, bake: 11000, drop: (t) => t.y < .07 && t.ny > .5 })] },
+  arty0: { tris: 12000, src: [O('e36a3752', { yaw: 30, align: 14, alignY: .1, size: 8.6, p: .002, gain: 1.4, camo: .25, bake: 12000, drop: (t) => (t.y < .1 && t.ny > .5) || Math.abs(t.x) > 2.1, part: (t) => (t.y > 1.75 && t.z > -2.6 ? 'tur' : 'hull') })] },
+  mlrs0: { res: 512, tris: 11000, src: [F('mlrs', { yaw: 90, size: 7.2, camo: .8, unslew: /Object0[456]|Hydraulic/, part: (t) => (/Object04|Object05|Object06|Hydraulic/.test(t.name) ? 'tur' : 'hull') })] },
+  spaa0: { res: 512, tris: 11000, src: [O('0b9335fa', { yaw: 101, align: 12, size: 5.1, p: .01, gain: 1.7, camo: .35, bake: 10000, drop: (t) => (t.y < .1 && t.ny > .3) || Math.abs(t.x) > 1.5 || Math.abs(t.z) > 2.75 || t.y > 1.98 })] },
+  heli0: { res: 512, tris: 15000, src: [O('3bc9b90c', { yaw: 90, size: 14.8, camo: .7, axis: 'z', noVC: 1, drop: (t) => t.y < .15 && false, part: (t) => (/ah6[23]/.test(t.name) || (t.name.startsWith('ah6') && t.y > 3.7) ? 'rotor' : 'hull') })] },
+  // ---- Soviet vehicles
+  tank1: { tris: 19000, src: [O('fe83405a', { yaw: 0, scale: 1, camo: .3, comp: 1, grp: (n) => (/\.008_0$/.test(n) ? 'gun' : ''), part: (t) => ((/\.007_0$/.test(t.name) && t.c[2] > .4) || (/\.008_0$/.test(t.name) && t.c[2] > .4) ? 'tur' : 'hull') })] },
+  ifv1: { tris: 11000, src: [O('fe516c43', { yaw: 0, align: 8, size: 6.9, p: .002, gain: .85, sat: .9, camo: .8, bake: 12000, drop: (t) => t.y < .05 && t.ny > .5, part: (t) => (t.y > 1.72 && t.z > -1.9 ? 'tur' : 'hull') })] },
+  jeep1: { res: 512, tris: 6500, src: [O('004c8509', { yaw: 90, size: 6.7, camo: .85, comp: 1, part: (t) => (t.y > 1.62 && Math.hypot(t.x, t.z - 1.07) < .95 && t.c[4] > -.3 ? 'tur' : 'hull') })] },
+  truck1: { tris: 8500, src: [O('f953c51a', { yaw: 0, size: 7.6, camo: .25 })] },
+  arty1: { tris: 12000, src: [O('52031865', { yaw: -90, align: 8, size: 7.4, p: .002, camo: 1, bake: 12000, drop: (t) => t.y < .06 && t.ny > .5, part: (t) => (t.y > 1.62 ? 'tur' : 'hull') })] },
+  mlrs1: { tris: 12000, src: [O('0a358a81', { yaw: 0, axis: 'z', size: 7.6, camo: .2, node: (n) => n !== 'Object_2', part: (t) => (t.y > 1.45 && t.z < .55 ? 'tur' : 'hull') })] },
+  spaa1: { res: 512, tris: 13000, src: [F('zsu', { yaw: 90, size: 6.4, camo: .8, part: (t) => (/turret|gun|observer|radar/.test(t.name) ? 'tur' : 'hull') })] },
+  heli1: { tris: 16000, src: [F('mi24', { yaw: 90, size: 16.4, camo: .15, node: (n) => !gear.test(n) })] },
+  mcv1: { res: 512, tris: 13000, src: [O('1bbcef68', { yaw: 0, size: 8.6, camo: .2, node: (n) => n !== 'Object_2' })] },
+  mcv0: { tris: 13000, src: [O('10d8bfec', { yaw: -141, align: 14, size: 8.0, p: .004, gain: 1.35, camo: .15, bake: 9000, drop: (t) => (t.y < .07 && t.ny > .5) || (t.z < 1.0 && t.y > 1.5) }), O('ed8dd9fe', { align: 45, yaw: 0, alignY: .5, size: 5.0, p: .02, off: [0, 1.25, -1.45], sat: .5, camo: .85, bake: 5000, drop: (t) => t.y < 1.6 || Math.abs(t.x) > 1.5 })] },
+  // ---- aircraft
+  jet0: { res: 512, tris: 9000, src: [O('8fec9884', { yaw: 90, size: 16, camo: .75, noVC: 1 })] },
+  jet1: { res: 512, tris: 9000, src: [O('9ef5e164', { yaw: 0, size: 15.4, camo: .85, noVC: 1 })] },
+  plane0: { res: 512, tris: 9000, src: [F('c130', { yaw: 90, size: 28, camo: .5, node: (n) => !/roue|articule|trappe|HDR|rotationH|temp/.test(n) })] },
+  plane1: { res: 512, tris: 9000, src: [F('an12', { yaw: 90, size: 30, camo: .5, node: (n) => !/roue|axe|HDR|propdisc|propblur|chokes/.test(n) })] },
+  // ---- infantry (hull only; legs are bent in the shader)
+  inf0: { tris: 6400, src: [O('84748713', { yaw: 0, scale: 1.02, camo: .72, drop: (t) => false, node: () => true, pre: null, part: (t) => (/_(18[4-9]|19\d)$/.test(t.name) ? 'a' : 'b') })] },
+  inf1: { tris: 7600, src: [O('09b1b3c4', { yaw: 0, axis: 'y', size: 1.84, camo: 0, part: (t) => (t.x < 0 ? 'a' : 'b') })] },
+  spec1: { tris: 4200, src: [O('e92cf805', { yaw: 0, axis: 'y', size: 1.9, camo: .3 })] },
+  // ---- buildings
+  hq: { tris: 15000, src: [O('f2204798', { yaw: 0, size: 14, axis: 'x', sat: .55, gain: .95, off: [-.6, .1, -1.4] }), O('9e7f035e', { yaw: 0, axis: 'y', size: 13.5, sat: .55, gain: .8, off: [5.4, .1, 4.9] })] },
+  power: { tris: 11000, src: [O('3290c577', { yaw: 0, axis: 'z', size: 8.7, off: [-1.2, .1, 0], pre: (x, y, z) => [z, y, -x] })] },
+  depot: { res: 512, tris: 7000, src: [O('5213606f', { yaw: 90, axis: 'x', size: 11.2, off: [-1.9, .1, -1.7], camo: .15 })] },
+  barracks: { tris: 7000, src: [O('6bf1d1cb', { yaw: 90, axis: 'x', size: 33, p: 0, off: [0, 0, 0], drop: (t) => Math.hypot(t.x, t.z) > 7.5 || t.lo < .4 && t.ny > .25 })] },
+  factory: { tris: 60000, src: [O('4bb58f75', { yaw: 0, axis: 'x', size: 18, off: [0, .1, -.6], sat: .85, drop: (t) => t.y > 9.3 || (t.y > 8.75 && Math.abs(t.x) < 7.5 && Math.abs(t.z + .6) < 5.5), paint: (t) => (t.ny > .7 && t.y > 7 ? 'roof' : null) })] },
+  radar: { res: 512, tris: 7000, src: [O('e48dc73a', { yaw: 90, axis: 'x', size: 5.6, bake: 6000, sat: .35, p: .01, off: [0, .1, -.5] })] },
+  radarA: { tris: 5000, src: [F('p12', { yaw: 90, scale: .62, noBlend: false, node: (n) => /Array/.test(n) })] },
+  airfield: { res: 512, tris: 7000, src: [O('d86713d6', { yaw: 0, axis: 'x', size: 9.6, off: [-4.6, .1, -1.2] }), O('9e7f035e', { axis: 'y', size: 10.5, sat: .55, gain: .8, off: [7.2, .1, -5.2] })] },
+  repair: { res: 512, tris: 9000, src: [O('316c4f80', { yaw: 0, axis: 'z', size: 10.6, off: [.2, .1, -.4] })] },
+  tech: { tris: 5000, src: [O('770acf6b', { yaw: 0, axis: 'x', size: 10.6, off: [0, .1, 0], sat: .9, paint: (t) => (t.ny > .7 ? 'roof' : null) })] },
+  silo: { res: 512, tris: 15000, src: [O('fe6d547e', { yaw: 0, size: 10.8, camo: 1, off: [0, .25, 0] })] },
+  bunker: { res: 512, tris: 5000, src: [O('7504d87d', { yaw: 0, align: 10, axis: 'x', size: 3.9, p: .01, off: [0, -.15, 0], bake: 4500 })] },
+  sam0: { res: 512, tris: 6000, src: [F('patriot', { yaw: 90, size: 11.4, camo: .8, off: [0, .1, 1.3], drop: (t) => t.z > 3.2 && !/Launcher/.test(t.name), part: (t) => (/^Launcher/.test(t.name) ? 'tur' : 'hull') })] },
+  sam1: { res: 512, tris: 9000, src: [F('sa6', { yaw: 90, size: 7.2, camo: .45, off: [0, .1, 0], part: (t) => (/launcher|Missile|support/.test(t.name) ? 'tur' : 'hull') })] },
+  oil: { tris: 9000, src: [O('08f0fc1d', { yaw: 0, axis: 'x', size: 7.6, p: 0, paint: (t) => (t.y < .42 && t.ny > .5 ? 'conc' : null), drop: (t) => false, part: (t) => 'hull' })] },
+  house0: { res: 512, tris: 7000, src: [O('5382f0f9', { yaw: 0, axis: 'x', size: 8.6, off: [0, .02, 0] })] },
+  house1: { res: 512, tris: 9000, src: [O('f00cf20d', { yaw: 90, axis: 'x', size: 23.5, p: 0, off: [7.6, .02, 0], node: (n) => !/ivy/i.test(n), drop: (t) => t.x > 4.6 || t.x < -4.6 })] },
+  house20: { res: 512, tris: 2300, src: [O('18d1d4af', { yaw: 0, axis: 'x', size: 11.6, off: [0, .02, 0] })] },
+  house21: { res: 512, tris: 6000, src: [O('0dafa7aa', { yaw: 90, axis: 'x', size: 11.6, off: [0, .02, 0] })] },
+  barn0: { res: 512, tris: 7000, src: [O('55b72929', { yaw: 30, align: 25, axis: 'x', size: 9.2, p: .02, bake: 6000, gain: .8, drop: (t) => t.y < .15 })] },
+  barn1: { res: 512, tris: 6000, src: [O('ad7e0906', { yaw: 0, axis: 'x', size: 33, p: .002, bake: 6000, drop: (t) => Math.abs(t.x) > 5.9 || Math.abs(t.z) > 3.9 || t.y < .55 || (t.x > 0 && t.y > 4.75 - Math.abs(t.z + 1.0) * .62 + .25) })] },
+  // ---- civilian vehicles left standing around
+  car0: { res: 512, tris: 4200, src: [O('8492f930', { yaw: 0, size: 4.75, gain: .8 })] },
+  car1: { res: 512, tris: 4200, src: [O('95d34f63', { yaw: 0, size: 4.1, paint: (t) => (/glass/.test(t.mat) ? 'glass' : null) })] },
+  car2: { res: 512, tris: 4500, src: [O('b6eb96e2', { yaw: 0, size: 4.1, gain: 1.25, paint: (t) => (/02/.test(t.mat) ? 'glass' : null) })] },
+  car3: { res: 512, tris: 1500, src: [O('701066df', { yaw: 0, size: 4.4, node: (n) => /default002/.test(n) })] },
+  tractor: { res: 512, tris: 7000, src: [O('e9e844f2', { yaw: 0, size: 3.9, sat: .8, gain: .9 })] },
+  church: { tris: 11000, src: [O('c95d5741', { yaw: 0, axis: 'y', size: 13.5, p: 0, node: (n) => !/^Plane/.test(n) })] },
+};

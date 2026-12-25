@@ -1,0 +1,12 @@
+// Rules the interface and renderer rely on, checked on the headless simulation.
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { World } from '../src/sim/world.js'; import { AI } from '../src/sim/ai.js'; import { MAPS } from '../src/sim/map.js'; import { UNITS, BUILDINGS } from '../src/sim/data.js';
+const mk = (map = 0, n = 2, seed = 1) => new World({ map: MAPS[map], seed, credits: 10000, players: Array.from({ length: n }, (_, i) => ({ faction: i % 2, color: i, level: null, name: 'p' + i })) });
+const run = (w, s) => { for (let i = 0; i < s * 20; i++) { w.step(); w.events.length = 0; } };
+test('every unit and building carries the size that clicking and selection rings use', () => {
+  const w = mk(), s = w.players[0].start; for (const t in UNITS) if (!UNITS[t].hidden) { const u = w.addUnit(t, 0, s.x, s.z); assert.ok(u.r > 0, t); } for (const b of w.blds) assert.ok(b.r > 0, b.type);
+});
+test('a move order moves a unit to the target', () => { const w = mk(), u = w.units.find((u) => u.p === 0 && u.type === 'tank'), c = w.freeNear(u.x, u.z + 30, 'tank'), d0 = Math.hypot(u.x - c.x, u.z - c.z); w.command(0, [u.id], { t: 'move', x: c.x, z: c.z }); run(w, 25); const d = Math.hypot(u.x - c.x, u.z - c.z); assert.ok(d0 > 10 && d < 5, `${d0} -> ${d}`); });
+test('all four maps place every starting HQ on free, connected ground', () => { for (let m = 0; m < MAPS.length; m++) { const w = mk(m, 4); assert.equal(w.blds.filter((b) => b.type === 'hq').length, 4, MAPS[m].name); assert.equal(new Set(w.blds.flatMap((b) => Array.from({ length: b.d.w * b.d.h }, (_, i) => (b.cz + (i / b.d.w | 0)) * 144 + b.cx + i % b.d.w))).size, w.blds.reduce((a, b) => a + b.d.w * b.d.h, 0), 'buildings overlap on ' + MAPS[m].name); } });
+test('a generator can be produced and placed', () => { const w = mk(); w.startProd(0, 'power'); run(w, 30); const it = w.players[0].q.s[0]; assert.ok(it?.done); const h = w.blds.find((b) => b.type === 'hq' && b.p === 0); let ok = false; for (let r = 1; r < 9 && !ok; r++) ok = w.place(0, 'power', h.cx - r - 1, h.cz - 3); assert.ok(ok); assert.ok(BUILDINGS.power); });
+test('two computer players fight a match to the end', () => { const w = new World({ map: MAPS[0], seed: 1, credits: 10000, players: [0, 1].map((i) => ({ faction: i, color: i, level: 2, name: 'a' + i })) }); w.players.forEach((p) => new AI(w, p)); let t = 0; while (!w.over && t++ < 45 * 1200) { w.step(); w.events.length = 0; } assert.ok(w.over, 'undecided after 45 minutes'); });
