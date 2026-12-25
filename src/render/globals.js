@@ -7,28 +7,47 @@ export const CAM_RIGHT = new THREE.Vector3(Math.cos(YAW), 0, -Math.sin(YAW));
 export const CAM_UP = new THREE.Vector3().crossVectors(CAM_DIR, CAM_RIGHT).normalize();
 
 export const G = {
-  uTime: { value: 0 }, uBias: { value: 0 }, uPx: { value: 1080 }, uFow: { value: null }, uNoise: { value: null }, uFowOn: { value: 1 },
+  uTime: { value: 0 }, uBias: { value: 0 }, uFow: { value: null }, uNoise: { value: null }, uFowOn: { value: 1 },
   uHaze: { value: new THREE.Color(0x9fb2c4) }, uHazeAmt: { value: 0.0016 }, uFocus: { value: new THREE.Vector3() },
   uCloud: { value: 0.55 }, uWet: { value: 0 }, uGlow: { value: 1 }, uMist: { value: 0 }, tRefl: { value: null }, uReflM: { value: new THREE.Matrix4() }, uReflOn: { value: 0 }, uReflH: { value: 0 }, uSnow: { value: 0 }, uWind: { value: new THREE.Vector2(1, .35) },
   uSky: { value: null }, uHeight: { value: null }, uGround: { value: null }, uMask: { value: null }, uSunDir: { value: new THREE.Vector3(.5, .6, -.4).normalize() }, uSunCol: { value: new THREE.Color(1, 1, 1) },
+  // 1 while the landscape is drawn into its kept tiles (plate.js), 0 for the live picture, -1 for the menu icons
+  uPlate: { value: 0 }, uSh2: { value: null }, uSh2M: { value: new THREE.Matrix4() }, uSh2On: { value: 0 }, uGC: { value: new THREE.Vector2() },
+  uSunDirW: { value: null },
   uShS: { value: new THREE.Vector4(0, 0, 459, .08) }, uJit: { value: 0 }, uBnc: { value: new THREE.Color(0, 0, 0) }, uRim: { value: new THREE.Color(0, 0, 0) },
 };
 
-export const COMMON = /* glsl */`
+// Pictures in between hold brightness squeezed into 0..1, darks spread out: edges average the way the eye sees them and nothing sparkles.
+export const ENC = /* glsl */`
+#ifndef ENC_
+#define ENC_
+vec3 enc(vec3 c) { c = max(c, 0.); return sqrt(c / (1. + max(c.r, max(c.g, c.b)))); }
+vec3 dec(vec3 e) { e *= e; return e / max(1. - max(e.r, max(e.g, e.b)), 2e-3); }
+#endif
+`;
+// Smooth shadow edge without noise for things that move: a tent over four by four texels, skipped where nothing stands near.
+const SMOOTH_SH = /* glsl */`
+float smoothSh(sampler2D m, vec3 c, float bias) { if (c.x < .002 || c.y < .002 || c.x > .998 || c.y > .998 || c.z > 1.) return 1.; vec2 S = vec2(textureSize(m, 0)), p = c.xy * S; float z = c.z - bias;
+  float a = step(z, textureLod(m, c.xy, 0.).r) + step(z, textureLod(m, (p + vec2(1.8, .9)) / S, 0.).r) + step(z, textureLod(m, (p + vec2(-.9, 1.8)) / S, 0.).r) + step(z, textureLod(m, (p + vec2(-1.8, -.9)) / S, 0.).r) + step(z, textureLod(m, (p + vec2(.9, -1.8)) / S, 0.).r); if (a > 4.5) return 1.; if (a < .5) return 0.;
+  p -= .5; ivec2 b = ivec2(floor(p)) - 1; vec2 f = fract(p); vec4 wx = vec4(1. - f.x, 1., 1., f.x), wy = vec4(1. - f.y, 1., 1., f.y); float s = 0.; for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) s += wx[x] * wy[y] * step(z, texelFetch(m, b + ivec2(x, y), 0).r); return s / 9.; }
+`;
+export const COMMON = ENC + SMOOTH_SH + /* glsl */`
+uniform float uPlate;
 uniform float uTime, uGlow, uMist, uHazeAmt, uCloud, uWet, uSnow, uFowOn; uniform sampler2D uFow, uNoise; uniform vec3 uHaze, uFocus; uniform vec2 uWind;
 vec2 mapUv(vec2 p){ return (p + ${HALF.toFixed(1)}) / ${(HALF * 2).toFixed(1)}; }
 float cloudShadow(vec2 p){ vec2 q = p * .0021 + uWind * uTime * .0028; float n = texture2D(uNoise, q).r * .50 + texture2D(uNoise, q * 2.3 + .37).g * .30 + texture2D(uNoise, q * 5.1 + .71).b * .20; /* pools of sun a few dozen metres wide between darker ground */ return mix(1., smoothstep(.60, .44, n), uCloud); }
-uniform float uBias, uPx; uniform vec3 uBnc; uniform sampler2D uSky;
+uniform float uBias, uSh2On; uniform sampler2D uSh2; uniform mat4 uSh2M; uniform vec3 uSunDirW; uniform vec3 uBnc; uniform sampler2D uSky;
 // how much of the sky a point can see: little under trees, between walls and in a gully, all of it above the roofs. See Terrain.sky.
 float skyVis(vec3 p) { vec2 s = texture2D(uSky, mapUv(p.xz)).rg; float e = max(abs(p.x), abs(p.z)); return mix(mix(s.r, 1., clamp((p.y - (s.g * 48. - 10.)) / 13., 0., 1.)), 1., smoothstep(${(HALF - 6).toFixed(1)}, ${(HALF + 6).toFixed(1)}, e)); }
+vec3 fowMix(vec3 c, vec3 p){ vec2 f = texture2D(uFow, mapUv(p.xz)).rg; if (min(f.r, f.g) > .996) return c;
+    float mist = texture2D(uNoise, p.xz * .006 + uTime * .004).r; float l = dot(c, vec3(.3, .59, .11));
+    /* ground seen before but not watched now: cooler and calmer, never black */ c = mix(mix(vec3(l), c, .58) * vec3(.66, .70, .76), c, smoothstep(.05, .95, f.r)); return mix(vec3(.030, .035, .042) * (.6 + mist), c, smoothstep(.08, .8, f.g + (mist - .5) * .25)); }
 vec3 applyWorld(vec3 c, vec3 p){
-  float d = distance(cameraPosition, p); float fh = exp(-max(p.y, 0.) * .05);
+  const float d = 310.; float fh = exp(-max(p.y, 0.) * .05);
   c = mix(c, uHaze, clamp((1. - exp(-d * uHazeAmt)) * (.55 + .45 * fh), 0., .7));
   // ground mist drifting in slow banks, thicker in the hollows
   { float a = texture2D(uNoise, p.xz * .0045 + uWind * uTime * .0016).r, b = texture2D(uNoise, p.xz * .013 - uWind.yx * uTime * .0022).g; float m = smoothstep(.42, .72, a * .65 + b * .35) * exp(-max(p.y - 1., 0.) * .11); c = mix(c, uHaze * 1.05, m * uMist); }
-  if (uFowOn > .5) { vec2 f = texture2D(uFow, mapUv(p.xz)).rg; float edge = smoothstep(0., .06, f.g);
-    float mist = texture2D(uNoise, p.xz * .006 + uTime * .004).r; float l = dot(c, vec3(.3, .59, .11));
-    /* ground seen before but not watched now: cooler and calmer, never black */ c = mix(mix(vec3(l), c, .58) * vec3(.66, .70, .76), c, smoothstep(.05, .95, f.r)); c = mix(vec3(.018, .023, .030) * (.6 + mist), c, smoothstep(.08, .8, f.g + (mist - .5) * .25)); }
+  if (uFowOn > .5) c = fowMix(c, p);
   return c; }
 `;
 // Sun shadows that start hard where an object touches the ground and soften with distance, as a real light source of some width
@@ -41,6 +60,9 @@ vec3 applyWorld(vec3 c, vec3 p){
   C.shadowmap_pars_fragment = a.slice(0, i) + /* glsl */`uniform vec4 uShS; uniform float uJit;
     float getShadow(sampler2D map, vec2 size, float inten, float bias, float radius, vec4 c) {
       c.xyz /= c.w; vec3 dx = dFdx(c.xyz), dy = dFdy(c.xyz); if (c.x < 0. || c.y < 0. || c.x > 1. || c.y > 1. || c.z > 1.) return 1.; c.z += bias;
+      #ifdef WORLD_FX
+      if (uPlate < .5) return mix(1., smoothSh(map, c.xyz, 0.), inten);
+      #endif
       // how the receiving surface itself tilts towards the light, so that a wide blur does not shade it with itself
       float det = dx.x * dy.y - dx.y * dy.x; vec2 sl = abs(det) > 1e-13 ? vec2(dy.y * dx.z - dx.y * dy.z, dx.x * dy.z - dy.x * dx.z) / det * uShS.xy : vec2(0.); float l = length(sl) * uShS.z; if (l > 2.6) sl *= 2.6 / l;
       #ifdef FLAT_SHADOW
@@ -54,11 +76,12 @@ vec3 applyWorld(vec3 c, vec3 p){
       ${tap(7, 1.7, (v) => `o = T * ${v}; s += step(c.z + dot(sl, o) - e, textureLod(map, c.xy + o * uShS.xy, 0.).r);`)}
       return mix(1., s / 7., inten); }
   ` + a.slice(j); }
+G.uSunDirW.value = G.uSunDir.value; // the same direction under a second name: some shaders declare the first one themselves
 const VPARS = 'varying vec3 vWPos;\n';
 const VPOS = `\n{ vec4 wp_ = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\n wp_ = instanceMatrix * wp_;\n#endif\n vWPos = (modelMatrix * wp_).xyz; }\n`;
 
 // Cloud shadow is applied to the sun for every lit material.
-THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n#ifdef WORLD_FX\n directLight.color *= cloudSh;\n#endif\n');
+THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n#ifdef WORLD_FX\n directLight.color *= cloudSh; if (uSh2On > .5 && dot(geometryNormal, directLight.direction) > 0.) { vec4 s2 = uSh2M * vec4(vWPos + uSunDirW * .12, 1.); directLight.color *= smoothSh(uSh2, s2.xyz, .0004); }\n#endif\n');
 
 let uid = 0;
 export function patch(mat, o = {}) {
@@ -81,7 +104,12 @@ export function patch(mat, o = {}) {
     // sunlit ground throws warm light up onto walls and undersides
     f = f.replace('#include <aomap_fragment>', '#ifdef STANDARD\n { vec3 wB = inverseTransformDirection(normal, viewMatrix); reflectedLight.indirectDiffuse += BRDF_Lambert(material.diffuseColor) * uBnc * (.5 - .5 * wB.y) * mix(.45, 1., cloudSh);\n float skV = skyVis(vWPos + wB * 1.2); reflectedLight.indirectDiffuse *= mix(vec3(skV), vec3(1.), skV) * mix(vec3(1.02, 1.04, .92), vec3(1.), skV); reflectedLight.indirectSpecular *= mix(.12, 1., skV); }\n#endif\n#include <aomap_fragment>');
     if (o.ao) f = f.replace('#include <aomap_fragment>', '#include <aomap_fragment>\n' + o.ao);
-    f = f.replace('#include <opaque_fragment>', (o.preout || '') + '\n#include <opaque_fragment>\n gl_FragColor.rgb = applyWorld(gl_FragColor.rgb, vWPos);\n' + (o.post || ''));
+    f = f.replace('#include <opaque_fragment>', (o.preout || '') + '\n#include <opaque_fragment>\n gl_FragColor.rgb = applyWorld(gl_FragColor.rgb, vWPos);\n' + (o.post || '') + (o.blend ? '' : `
+#ifdef STANDARD
+ // the kept landscape remembers how much of its light is sunlight, so that clouds and passing vehicles can still take it away
+ if (uPlate > .5) gl_FragColor.a = clamp(dot(reflectedLight.directDiffuse + reflectedLight.directSpecular, vec3(.3, .59, .11)) / max(dot(outgoingLight, vec3(.3, .59, .11)), 1e-5), 0., .985);
+#endif
+`) + ' if (uPlate > -.5) gl_FragColor.rgb = enc(gl_FragColor.rgb);\n');
     s.fragmentShader = f; if (o.hook) o.hook(s);
   };
   mat.customProgramCacheKey = () => key; return mat;

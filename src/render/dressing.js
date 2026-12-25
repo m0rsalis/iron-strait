@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { Kit, mat } from './kit.js';
 import { lib, model } from './models.js';
 import { Batch } from './entities.js';
+import { keepAlpha } from './post.js';
+import { rectOf, sx, sy } from './plate.js';
 import { fuse } from './real.js';
 import { G, patch } from './globals.js';
 import { heightAt, N, HN, HALF } from '../sim/map.js';
@@ -51,13 +53,12 @@ const MODELS = {
   sedan: [(k) => cab(k, mat(0, rgb(.10, .025, .022), .35, .2), 0), 2.0, 2],
   cont0: [(k) => box20(k, rgb(.30, .075, .045)), 3.6, 0], cont1: [(k) => box20(k, rgb(.055, .115, .19)), 3.6, 0], cont2: [(k) => box20(k, rgb(.09, .15, .08)), 3.6, 0], cont3: [(k) => box20(k, rgb(.36, .33, .27)), 3.6, 0], cont4: [(k) => box20(k, rgb(.38, .22, .045)), 3.6, 0],
 };
-const SMALL = new Set(['bags', 'hydrant', 'bench', 'grave', 'cross']); // left out when the camera is so high that they are a pixel or two
 const cache = {};
 const geoOf = (n) => cache[n] ||= (() => { const b = MODELS[n][0]; if (typeof b !== 'function') return fuse([b]); const k = new Kit(); b(k); return k.geo(); })();
 
 export class Dressing {
   constructor(world, ents, fx, scene, theme) {
-    this.w = world; this.en = ents; this.fx = fx; this.theme = theme; this.group = new THREE.Group(); scene.add(this.group); this.items = []; this.grid = new Map(); this.hulks = []; this.spans = []; this.anim = new Set(); this.dirty = true; this.bat = {}; this.cx = 1e9; this.cz = 0; this.cr = 0;
+    this.w = world; this.en = ents; this.fx = fx; this.theme = theme; this.group = new THREE.Group(); scene.add(this.group); this.items = []; this.grid = new Map(); this.hulks = []; this.spans = []; this.anim = new Set(); this.bat = {};
     let s = world.map.def.seed * 7919 + 17; this.r = () => (s = (s * 16807) % 2147483647) / 2147483647; this.occ = new Uint8Array(N * N); for (const b of world.map.neutral) { const { w, h } = BUILDINGS[b.t]; for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) this.occ[(b.cz + z) * N + b.cx + x] = 1; }
     this.steam = []; if (world.map.city) { this.streets(); this.wires(); } else { this.poles(); this.yards(); this.fields(); this.roadside(); this.wires(); this.ruts(); }
   }
@@ -121,11 +122,11 @@ export class Dressing {
     const K = [['tank', 1], ['truck', 1], ['ifv', 0], ['jeep', 1], ['truck', 0], ['tank', 0], ['ifv', 1]]; for (let n = 0, t = 0; n < 9 && t < 200 && c.length; t++) { const [x, z] = c[this.r() * c.length | 0]; if (this.hulks.some((h) => Math.hypot(h.x - x, h.z - z) < 50)) continue; const [type, f] = K[n % K.length], H = m.H, M = new THREE.Matrix4(), nr = new THREE.Vector3(heightAt(H, x - 2, z) - heightAt(H, x + 2, z), 4, heightAt(H, x, z - 2) - heightAt(H, x, z + 2)).normalize(); q.setFromUnitVectors(Y, nr).multiply(q2.setFromAxisAngle(Y, this.r() * 6.28)); M.compose(v.set(x, heightAt(H, x, z) - .22, z), q, one.set(1, 1, 1)); this.hulks.push({ type, f, x, z, M, tur: this.r() * 6 }); this.near(x, z, 3, (p) => { p.gone = 1; }); n++; }
   }
   wires() {
-    const S = 7; this.wp = new Float32Array(this.spans.length * 2 * S * 6); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.wp, 3)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); const m = new THREE.LineBasicMaterial({ color: 0x0b0c0c, transparent: true, opacity: .62, depthWrite: false }); patch(m, { key: 'wire' }); this.wm = new THREE.LineSegments(g, m); this.wm.frustumCulled = false; this.group.add(this.wm);
+    const S = 7; this.wp = new Float32Array(this.spans.length * 2 * S * 6); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.wp, 3)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); const m = keepAlpha(new THREE.LineBasicMaterial({ color: 0x0b0c0c, transparent: true, opacity: .62, depthWrite: false })); patch(m, { key: 'wire', blend: 1 }); this.wm = new THREE.LineSegments(g, m); this.wm.frustumCulled = false; this.wm.layers.set(1); this.group.add(this.wm);
     this.spans.forEach((_, i) => this.span(i));
   }
-  span(i) {
-    const S = 7, [a, b] = this.spans[i], o = i * 2 * S * 6, P = this.wp; if (a.t || b.t || a.gone || b.gone) { P.fill(-999, o, o + 2 * S * 6); this.wm.geometry.attributes.position.needsUpdate = true; return; }
+  span(i, gone) {
+    const S = 7, [a, b] = this.spans[i], o = i * 2 * S * 6, P = this.wp; if (gone || a.t || b.t || a.gone || b.gone) { P.fill(-999, o, o + 2 * S * 6); this.wm.geometry.attributes.position.needsUpdate = true; return; }
     WX.forEach((wx, w) => { const e = (p) => [p.x + Math.cos(p.ry) * wx, p.y + ARM + .2, p.z - Math.sin(p.ry) * wx], A = e(a), B = e(b), sag = Math.hypot(A[0] - B[0], A[2] - B[2]) * .035, at = (k, d) => { const y = A[1] + (B[1] - A[1]) * k - sag * 4 * k * (1 - k); P[d] = A[0] + (B[0] - A[0]) * k; P[d + 1] = y; P[d + 2] = A[2] + (B[2] - A[2]) * k; }; for (let s = 0; s < S; s++) { at(s / S, o + (w * S + s) * 6); at((s + 1) / S, o + (w * S + s) * 6 + 3); } }); this.wm.geometry.attributes.position.needsUpdate = true;
   }
   ruts() { // years of lorries: two worn lines along every road
@@ -133,17 +134,26 @@ export class Dressing {
     while (this.fx.stamps.length) this.fx.flushStamps();
   }
   near(x, z, r, f) { for (let i = (x + HALF - r - 2) >> 3; i <= (x + HALF + r + 2) >> 3; i++) for (let j = (z + HALF - r - 2) >> 3; j <= (z + HALF + r + 2) >> 3; j++) for (const p of this.grid.get(i * 1000 + j) || []) if (!p.gone && !p.t && Math.hypot(p.x - x, p.z - z) < r + p.r) f(p); }
-  fell(p, a) { if (!p.f) return; p.t = .01; p.dir = a; this.anim.add(p); if (p.n === 'pole') this.spans.forEach((s, i) => { if (s.includes(p)) this.span(i); }); }
+  // knocked over: the kept landscape lets go of it, it falls live, then it lies there for good
+  fell(p, a) { if (!p.f || p.t) return; p.t = .001; p.dir = a; const wire = p.n === 'pole'; this.en.plate.change(wire ? this.reach(p) : this.box(p), () => { p.live = 1; if (wire) this.cut(p); }, () => this.anim.add(p)); }
+  box(p) { return rectOf(p.x, p.z, p.r + 1.2, p.r + 1.2, p.y, p.y + (p.lift || 0) + (p.n === 'pole' || p.n === 'lamp' || p.n === 'signal' ? 9 : 3.5)); }
+  // a telegraph pole takes its wires along
+  reach(p) { let r = this.box(p); for (const s of this.spans) if (s.includes(p)) for (const e of s) { const b = this.box(e); r = [Math.min(r[0], b[0]), Math.min(r[1], b[1]), Math.max(r[2], b[2]), Math.max(r[3], b[3])]; } return r; }
+  cut(p) { this.spans.forEach((s, i) => { if (s.includes(p)) this.span(i, s.includes(p)); }); }
   blast(x, z, r) { this.near(x, z, r, (p) => this.fell(p, Math.atan2(p.x - x, p.z - z))); }
-  clear(b) { const hw = b.d.w * 2 + 1.6, hh = b.d.h * 2 + 1.6; for (const p of this.items) if (!p.gone && Math.abs(p.x - b.x) < hw + p.r * .4 && Math.abs(p.z - b.z) < hh + p.r * .4) { p.gone = 1; this.dirty = true; if (p.n === 'pole') this.spans.forEach((s, i) => { if (s.includes(p)) this.span(i); }); } }
+  clear(b) { const hw = b.d.w * 2 + 1.6, hh = b.d.h * 2 + 1.6; for (const p of this.items) if (!p.gone && Math.abs(p.x - b.x) < hw + p.r * .4 && Math.abs(p.z - b.z) < hh + p.r * .4) { if (this.ready) this.en.plate.change(p.n === 'pole' ? this.reach(p) : this.box(p), () => { p.gone = 1; if (p.n === 'pole') this.cut(p); }); else { p.gone = 1; if (p.n === 'pole') this.cut(p); } } }
   update(dt) {
     for (const s of this.steam) if (Math.random() < dt * 5 && this.en.inView(s[0], s[1], 4)) this.fx.p(0, s[0] + Math.random() * .4, heightAt(this.w.map.H, s[0], s[1]) + .1, s[1] + Math.random() * .4, 0, 1.6 + Math.random(), 0, 2.6 + Math.random() * 1.6, .35, 1.9 + Math.random(), [.62, .64, .66], .20);
     for (const u of this.w.units) if (u.moving && !u.d.alt && !u.inside && u.d.cls !== 'inf') this.near(u.x, u.z, u.r * .8, (p) => this.fell(p, u.hd));
-    for (const p of this.anim) { p.t = Math.min(1, p.t + dt * (p.n === 'pole' ? .75 : 2.2)); this.dirty = true; if (p.t >= 1) this.anim.delete(p); }
-    const E = this.en, vw = E.view; for (const h of this.hulks) if (E.inView(h.x, h.z, 10)) { const m = model(h.type, h.f); m.parts.forEach((p, i) => { if (p.load || p.spin === 'rotor') return; E.batch(h.type, h.f, i).add(p.pivot ? E.partM(h, p, p.spin === 'tur' ? h.tur : 0, m4) : h.M, .97, 0, 0, 0, E.neutral); }); }
-    if (!this.dirty && Math.abs(vw.x - this.cx) + Math.abs(vw.z - this.cz) < 8 && Math.abs(vw.r - this.cr) < 6) return; this.dirty = false; this.cx = vw.x; this.cz = vw.z; this.cr = vw.r;
-    const high = vw.r > 150; for (const p of this.items) { if (p.gone || high && SMALL.has(p.n) || !E.inView(p.x, p.z, 16)) continue; q.setFromAxisAngle(Y, p.ry); if (p.tl) q.multiply(q2.setFromAxisAngle(ax.set(0, 0, 1), p.tl)); if (p.lean) q.multiply(q2.setFromAxisAngle(ax.set(.6, 0, .8), p.lean)); one.set(p.s, p.s, p.s); let y = p.y + (p.lift || 0); if (p.t) { const k = p.t * p.t; if (p.f === 1) { q.premultiply(q2.setFromAxisAngle(ax.set(Math.cos(p.dir), 0, -Math.sin(p.dir)), k * 1.5)); y += .08 * k; } else { one.y *= 1 - k * .72; one.x *= 1 + k * .3; one.z *= 1 + k * .3; } }
-      m4.compose(v.set(p.x, y, p.z), q, one); (this.bat[p.n] ||= new Batch(geoOf(p.n), E.mats[0].b, false, this.group)).add(m4, p.d, 1, 12, 0, E.neutral); }
-    for (const n in this.bat) this.bat[n].flush();
+    this.ready = true; const E = this.en; for (const p of this.anim) { p.t = Math.min(1, p.t + dt * (p.n === 'pole' ? .75 : 2.2)); if (p.t >= 1 && !p.end) { p.end = 1; E.plate.change(this.box(p), () => { p.live = 0; p.M = null; }, () => this.anim.delete(p)); } if (E.inView(p.x, p.z, 16)) this.batch(p, 0).add(this.pose(p, m4), p.d, 1, 12, 0, E.neutral); }
+    for (const n in this.bat) if (!this.bat[n].still) this.bat[n].flush();
+  }
+  batch(p, still) { return this.bat[p.n + (still ? '#' : '')] ||= new Batch(geoOf(p.n), this.en.mats[0].b, false, this.group, still); }
+  pose(p, M) { q.setFromAxisAngle(Y, p.ry); if (p.tl) q.multiply(q2.setFromAxisAngle(ax.set(0, 0, 1), p.tl)); if (p.lean) q.multiply(q2.setFromAxisAngle(ax.set(.6, 0, .8), p.lean)); one.set(p.s, p.s, p.s); let y = p.y + (p.lift || 0); if (p.t) { const k = p.t * p.t; if (p.f === 1) { q.premultiply(q2.setFromAxisAngle(ax.set(Math.cos(p.dir), 0, -Math.sin(p.dir)), k * 1.5)); y += .08 * k; } else { one.y *= 1 - k * .72; one.x *= 1 + k * .3; one.z *= 1 + k * .3; } } return M.compose(v.set(p.x, y, p.z), q, one); }
+  // everything of a region that stands still, handed over when its tiles are drawn (see plate.js)
+  still(test) {
+    const E = this.en; for (const h of this.hulks) if (test(sx(h.x, h.z), sy(h.x, h.M.elements[13], h.z), 6)) { const m = model(h.type, h.f); m.parts.forEach((p, i) => { if (p.load || p.spin === 'rotor') return; E.batch(h.type, h.f, i, false, 1).add(p.pivot ? E.partM(h, p, p.spin === 'tur' ? h.tur : 0, m4) : h.M, .97, 0, 0, 0, E.neutral); }); }
+    for (const p of this.items) { if (p.gone || p.live) continue; if (p.X === undefined) { p.X = sx(p.x, p.z); p.Y = sy(p.x, p.y, p.z); } if (test(p.X, p.Y, p.r + 8)) this.batch(p, 1).add(p.M ||= this.pose(p, new THREE.Matrix4()), p.d, 1, 12, 0, E.neutral); }
+    for (const n in this.bat) if (this.bat[n].still) this.bat[n].flush();
   }
 }
