@@ -5,7 +5,7 @@ import { G, CAM_DIR } from '../render/globals.js';
 import { COLORS } from '../sim/data.js';
 const W = 176, H = 136;
 export function renderIcons(eng, types, fac, color) {
-  const r = eng.r, sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(20, W / H, 1, 300), keep = {}; for (const [k, v] of Object.entries({ uFowOn: 0, uHazeAmt: 0, uCloud: 0, uSnow: 0, uWet: .25, uMist: 0, uGlow: .5 })) { keep[k] = G[k].value; G[k].value = v; }
+  const r = eng.r, sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(20, W / H, 1, 300), keep = {}; for (const [k, v] of Object.entries({ uFowOn: 0, uHazeAmt: 0, uCloud: 0, uSnow: 0, uWet: .25, uMist: 0, uGlow: .5, uPlate: -1, uSh2On: 0, uBias: 0 })) { keep[k] = G[k].value; G[k].value = v; }
   sc.environment = eng.env.texture; sc.environmentIntensity = .75; sc.background = new THREE.Color(0x3a4038); const sun = new THREE.DirectionalLight(0xfff0da, 5); sun.position.set(-6, 8, 7); const rim = new THREE.DirectionalLight(0xa8c4e0, 2); rim.position.set(6, 3, -8); sc.add(sun, rim);
   const old = { s: r.getSize(new THREE.Vector2()), pr: r.getPixelRatio(), tm: r.toneMapping, ex: r.toneMappingExposure, sh: r.shadowMap.enabled }; r.setPixelRatio(1); r.setSize(W, H, false); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.5; const tc = new THREE.Color(COLORS[color]), out = {}, junk = [];
   for (const t of types) {

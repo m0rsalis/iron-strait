@@ -1,6 +1,6 @@
 // GPU particles, tracers, ground stamps, light pool and debris. Turns simulation events into effects.
 import * as THREE from 'three';
-import { G, COMMON, CAM_RIGHT, CAM_UP, CAM_DIR, patch } from './globals.js';
+import { G, COMMON, ENC, CAM_RIGHT, CAM_UP, CAM_DIR, patch } from './globals.js';
 import { keepAlpha, GRADE, GRADE_GL, OVER } from './post.js';
 import { heightAt, HALF, SIZE, HN } from '../sim/map.js';
 import { WEAPONS } from '../sim/data.js';
@@ -11,13 +11,13 @@ const T = { SMOKE: 0, FIRE: 1, EARTH: 2, SPARK: 3, FLASH: 4, RING: 5, DIRT: 6, B
 
 // Effects are drawn after ambient shading, against the depth of the finished scene: smoke fades softly where it meets walls and hulls.
 export const DEPTH = { tDepth: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uNF: { value: new THREE.Vector2(1, 1000) }, uLate: { value: 0 } };
-export const DGL = `uniform sampler2D tDepth; uniform vec2 uRes, uNF; uniform float uLate; float vz(float d) { return uNF.x * uNF.y / (uNF.y - (uNF.y - uNF.x) * d); } float room() { return uLate > .5 ? vz(texture2D(tDepth, gl_FragCoord.xy / uRes).r) - vz(gl_FragCoord.z) : 1e3; }\n`;
+export const DGL = ENC + `uniform sampler2D tDepth; uniform vec2 uRes, uNF; uniform float uLate; float vz(float d) { return mix(uNF.x, uNF.y, d); } float room() { return uLate > .5 ? vz(texture2D(tDepth, gl_FragCoord.xy / uRes).r) - vz(gl_FragCoord.z) : 1e3; }\n`;
 export class Fx {
   constructor(scene, world, ents, renderer, quality, boom) {
     this.boom = boom;
     this.scene = scene; this.over = new THREE.Scene(); this.over.matrixWorldAutoUpdate = false; this.w = world; this.en = ents; this.r = renderer; this.head = 0; this.th = 0; this.lo = MAXP; this.hi = -1; this.q = quality; this.acc = 0; this.shake = 0; this.stamps = [];
-    this.late = new THREE.Group(); this.soft = new THREE.Group(); scene.add(this.late, this.soft); this.makeParticles(); this.makeTracers(); this.makeGround(renderer); this.makeDebris();
-    /* with depth at hand every flash is a local light in lights.js; real point lights would cost every pixel, lit or not */ this.lights = Array.from({ length: quality.ao ? 0 : 4 }, () => { const l = new THREE.PointLight(0xffa050, 0, 45, 1.6); l.userData = { t: 0, d: 1, i: 0 }; scene.add(l); return l; });
+    this.late = new THREE.Group(); this.soft = new THREE.Group(); this.makeParticles(); this.makeTracers(); this.makeGround(renderer); this.makeDebris();
+    this.lights = []; // every flash is a local light in lights.js
   }
   makeParticles() {
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); this.attr = ['aP', 'aV', 'aS', 'aC'].map((n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAXP * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a; }); this.attr[0].array.fill(-1e6); g.instanceCount = MAXP; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
@@ -40,7 +40,7 @@ export class Fx {
         vec3 heat(float x) { return vec3(1., .33, .055) * smoothstep(0., .45, x) * 1.7 + vec3(.9, .62, .22) * smoothstep(.35, .8, x) * 3.2 + vec3(.6, .7, .8) * smoothstep(.75, 1., x) * 4.; }
         void main(){
           if (vK > 7.5) { // the shadow a cloud of smoke throws: laid over whatever the picture shows at that spot
-            if (uLate < .5) discard; float zs = vz(texture2D(tDepth, gl_FragCoord.xy / uRes).r), zf = vz(gl_FragCoord.z); vec3 P = cameraPosition + (vW - cameraPosition) * zs / zf; vec3 dl = P - vO; float q = length(dl.xz) / vA + (texture2D(uNoise, P.xz * .03 + vS).r - .5) * .7; float a = smoothstep(1., .15, q) * smoothstep(6., 2., abs(dl.y)) * vC.a * smoothstep(0., .1, vT) * (1. - vT); vec3 sc = uSunCol / (uSunCol + uAmb * 1.6 + .001); a *= sc.g; if (uFowOn > .5) a *= smoothstep(.1, .7, texture2D(uFow, mapUv(vO.xz)).r); if (a < .004) discard; gl_FragColor = vec4(0., 0., 0., a); return; }
+            if (uLate < .5) discard; float zs = vz(texture2D(tDepth, gl_FragCoord.xy / uRes).r), zf = vz(gl_FragCoord.z); vec3 P = vW - uCD * (zs - zf); vec3 dl = P - vO; float q = length(dl.xz) / vA + (texture2D(uNoise, P.xz * .03 + vS).r - .5) * .7; float a = smoothstep(1., .15, q) * smoothstep(6., 2., abs(dl.y)) * vC.a * smoothstep(0., .1, vT) * (1. - vT); vec3 sc = uSunCol / (uSunCol + uAmb * 1.6 + .001); a *= sc.g; if (uFowOn > .5) a *= smoothstep(.1, .7, texture2D(uFow, mapUv(vO.xz)).r); if (a < .004) discard; gl_FragColor = vec4(0., 0., 0., a); return; }
           float gap = room(); if (gap < 0.) discard; float r = length(vU); vec4 o = vec4(0.); bool flip = vK < 1.5 || vK > 6.5, earth = vK > 1.5 && vK < 2.5; if (r > 1. && !flip && !earth) discard;
           if (flip) { bool smoke = vK < .5, boom = vK > 6.5; float sd = fract(vS * 17.3), mir = fract(vS * 5.7) < .5 ? -1. : 1.;
             // a simulated explosion plays through; loose smoke uses its late frames, flames the early ones
@@ -79,19 +79,19 @@ export class Fx {
   p(k, x, y, z, vx, vy, vz, life, s0, s1, c, a = 1, delay = 0, rise = 0) { const i = this.head; this.head = (i + 1) % MAXP; const [P, V, S, C] = this.attr.map((q) => q.array), j = i * 4; P[j] = x; P[j + 1] = y; P[j + 2] = z; P[j + 3] = G.uTime.value + delay; V[j] = vx; V[j + 1] = vy; V[j + 2] = vz; V[j + 3] = life; S[j] = s0; S[j + 1] = s1; S[j + 2] = k; S[j + 3] = R() * .999 + rise; C[j] = c[0]; C[j + 1] = c[1]; C[j + 2] = c[2]; C[j + 3] = a; if (i < this.lo) this.lo = i; if (i > this.hi) this.hi = i; }
   makeTracers() {
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); this.ta = ['aA', 'aB', 'aC'].map((n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAXT * 4), 4); g.setAttribute(n, a); return a; }); this.ta[0].array.fill(-1e6); g.instanceCount = MAXT; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
-    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...G, ...DEPTH, uCD: { value: CAM_DIR } }, vertexShader: `attribute vec4 aA, aB, aC; uniform float uTime; uniform vec3 uCD; varying vec2 vU; varying vec3 vC; void main(){ float t = (uTime - aA.w) / aB.w; if (t < 0. || t > 1.) { gl_Position = vec4(2.,2.,2.,1.); return; } vec3 d = aB.xyz - aA.xyz; float L = length(d); vec3 n = d / max(L, .01); float tail = min(.35, 6. / max(L, 1.)); float k = clamp(mix(t * (1. + tail) - tail, t * (1. + tail), position.y), 0., 1.); vec3 p = aA.xyz + d * k + normalize(cross(n, uCD)) * position.x * aC.w; vU = position.xy; vC = aC.rgb; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`, fragmentShader: DGL + `varying vec2 vU; varying vec3 vC; void main(){ if (room() < 0.) discard; float a = pow(1. - abs(vU.x), 1.5) * smoothstep(0., .8, vU.y); gl_FragColor = vec4(vC * a * 8., a);
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...G, ...DEPTH, uCD: { value: CAM_DIR } }, vertexShader: `attribute vec4 aA, aB, aC; uniform float uTime; uniform vec3 uCD; varying vec2 vU; varying vec3 vC; void main(){ float t = (uTime - aA.w) / aB.w; if (t < 0. || t > 1.) { gl_Position = vec4(2.,2.,2.,1.); return; } vec3 d = aB.xyz - aA.xyz; float L = length(d); vec3 n = d / max(L, .01); float tail = min(.35, 6. / max(L, 1.)); float k = clamp(mix(t * (1. + tail) - tail, t * (1. + tail), position.y), 0., 1.); vec3 p = aA.xyz + d * k + normalize(cross(n, uCD)) * position.x * aC.w; vU = position.xy; vC = aC.rgb; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`, fragmentShader: DGL + `varying vec2 vU; varying vec3 vC; void main(){ if (room() < 0.) discard; float a = pow(1. - abs(vU.x), 1.5) * smoothstep(0., .8, vU.y); gl_FragColor = vec4(enc(vC * a * 8.), a);
       #ifdef CRISP
       gl_FragColor = vec4(srgb(grade(vC * a * 8.)), 1.);
       #endif
     }` });
-    keepAlpha(m, true); this.tm = new THREE.Mesh(g, m); this.tm.frustumCulled = false; this.tm.renderOrder = 11; this.late.add(this.tm); this.over.add(this.crisp(this.tm)); this.makeRotors();
+    keepAlpha(m, true); this.tm = new THREE.Mesh(g, m); this.tm.frustumCulled = false; this.tm.renderOrder = 11; this.scene.add(this.tm); this.over.add(this.crisp(this.tm)); this.makeRotors();
   }
   tracer(a, b, life, c, w = .06) { const i = this.th; this.th = (i + 1) % MAXT; const j = i * 4, [A, B, C] = this.ta.map((q) => q.array); A[j] = a.x; A[j + 1] = a.y; A[j + 2] = a.z; A[j + 3] = G.uTime.value; B[j] = b.x; B[j + 1] = b.y; B[j + 2] = b.z; B[j + 3] = life; C[j] = c[0]; C[j + 1] = c[1]; C[j + 2] = c[2]; C[j + 3] = w; this.tDirty = true; }
   makeRotors() { // motion blur: the blades stay as geometry, each one drags a fading smear behind it
     const g = new THREE.CircleGeometry(1, 48); g.rotateX(-Math.PI / 2);
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...G, ...DEPTH }, vertexShader: `attribute vec2 aN; varying vec3 vL; varying float vN; void main(){ vL = position; vN = aN.x; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.); }`,
-      fragmentShader: DGL + `uniform vec3 uSunCol; varying vec3 vL; varying float vN; void main(){ if (room() < 0.) discard; float r = length(vL.xz); if (r > 1.) discard; float a = atan(vL.x, vL.z) / 6.28318 * vN; float beh = fract(-a); float s = pow(1. - beh, 2.6) * .62 + .13; s *= smoothstep(1., .985, r) * smoothstep(.05, .16, r); vec3 c = mix(vec3(.030, .032, .034), uSunCol * .05, .35); gl_FragColor = vec4(c, s); }` });
-    keepAlpha(m); const me = this.rm = new THREE.InstancedMesh(g, m, 48); this.rn = new THREE.InstancedBufferAttribute(new Float32Array(96), 2); g.setAttribute('aN', this.rn); me.frustumCulled = false; me.count = 0; me.renderOrder = 9; this.late.add(me);
+      fragmentShader: DGL + `uniform vec3 uSunCol; varying vec3 vL; varying float vN; void main(){ if (room() < 0.) discard; float r = length(vL.xz); if (r > 1.) discard; float a = atan(vL.x, vL.z) / 6.28318 * vN; float beh = fract(-a); float s = pow(1. - beh, 2.6) * .62 + .13; s *= smoothstep(1., .985, r) * smoothstep(.05, .16, r); vec3 c = mix(vec3(.030, .032, .034), uSunCol * .05, .35); gl_FragColor = vec4(enc(c), s); }` });
+    keepAlpha(m); const me = this.rm = new THREE.InstancedMesh(g, m, 48); this.rn = new THREE.InstancedBufferAttribute(new Float32Array(96), 2); g.setAttribute('aN', this.rn); me.frustumCulled = false; me.count = 0; me.renderOrder = 9; this.scene.add(me);
   }
   updateRotors() { const l = this.en.rotors, n = Math.min(48, l.length); for (let i = 0; i < n; i++) { this.rm.setMatrixAt(i, l[i].M); this.rn.array[i * 2] = l[i].n; } this.rm.count = n; if (n) { this.rm.instanceMatrix.needsUpdate = true; this.rn.needsUpdate = true; } }
   makeGround(r) {

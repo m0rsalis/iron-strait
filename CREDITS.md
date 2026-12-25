@@ -74,7 +74,7 @@ Shell whistles, ricochets, cartridge cases, sub-bass thumps and the valley echo 
 
 ## Software
 
-[three.js](https://threejs.org) (MIT), [postprocessing](https://github.com/pmndrs/postprocessing) (Zlib), [N8AO](https://github.com/N8python/n8ao) (CC0), and the Saira and IBM Plex fonts (SIL OFL).
+[three.js](https://threejs.org) (MIT) and the Saira and IBM Plex fonts (SIL OFL).
 
 The explosion and smoke sheets in `public/fx` were simulated for this game with `tools/models/flipbook.mjs`.
 
