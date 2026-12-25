@@ -4,7 +4,7 @@ const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 // Shaded relief of a generated map, one pixel per cell.
 export function relief(m, snow) {
   const cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d'), im = x.createImageData(N, N), d = im.data;
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i, h = m.H[(j * 2 + 1) * HN + i * 2 + 1], hx = m.H[(j * 2 + 1) * HN + Math.min(HN - 1, i * 2 + 3)], sh = Math.max(.55, Math.min(1.35, 1 + (h - hx) * .16)); let c = snow ? [150, 158, 164] : [88, 92, 66]; if (h < .35) c = h < -1.5 ? [24, 40, 50] : [40, 62, 70]; else if (m.block[k] === 2) c = snow ? [70, 84, 80] : [42, 54, 38]; else if (m.road[(j * 2 + 1) * HN + i * 2 + 1] > .4) c = [142, 126, 100]; else if (m.block[k] === 1) c = [104, 100, 94]; for (let q = 0; q < 3; q++) d[k * 4 + q] = c[q] * (h < .35 ? 1 : sh); d[k * 4 + 3] = 255; }
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i, h = m.H[(j * 2 + 1) * HN + i * 2 + 1], hx = m.H[(j * 2 + 1) * HN + Math.min(HN - 1, i * 2 + 3)], sh = Math.max(.55, Math.min(1.35, 1 + (h - hx) * .16)); let c = snow ? [150, 158, 164] : [88, 92, 66]; if (h < .35) c = h < -1.5 ? [24, 40, 50] : [40, 62, 70]; else if (m.block[k] === 2) c = snow ? [70, 84, 80] : [42, 54, 38]; else if (m.road[(j * 2 + 1) * HN + i * 2 + 1] > .4) c = [142, 126, 100]; else if (m.block[k] === 1) c = [104, 100, 94]; else if (m.crop?.kind[k]) c = [0, [138, 122, 72], [92, 74, 54], [74, 96, 48]][m.crop.kind[k]]; for (let q = 0; q < 3; q++) d[k * 4 + q] = c[q] * (h < .35 ? 1 : sh); d[k * 4 + 3] = 255; }
   x.putImageData(im, 0, 0); return cv;
 }
 export class Minimap {

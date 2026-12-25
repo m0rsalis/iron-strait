@@ -1,6 +1,6 @@
 # Iron Strait 1985
 
-A single-player real-time strategy game for the browser. NATO and Soviet forces fight over four northern islands in autumn 1985, one of them in two kinds of weather. You play skirmishes against one to three computer opponents.
+A single-player real-time strategy game for the browser. NATO and Soviet forces fight over four northern islands, one of them in two kinds of weather, and Hohenfeld, a wide open harvest plain, in autumn 1985. You play skirmishes against one to three computer opponents.
 
 ## Play
 
@@ -19,17 +19,18 @@ You need [Node.js](https://nodejs.org) 20.19 or newer. The first run downloads t
 1. Start with a Generator, then a Supply Depot. The depot comes with a truck that collects from supply dumps.
 2. Barracks and Vehicle Works produce your army. The Radar Station turns on the minimap.
 3. A building needs power. When demand exceeds supply, production slows and defences and radar shut down.
-4. Engineers capture oil pumps for steady income, and enemy buildings outright. Infantry can garrison houses, barns and churches.
+4. Engineers capture oil pumps for steady income, and enemy buildings outright. Infantry can garrison houses, barns and churches, and ride in the M113, MT-LB and transport helicopters.
 5. The Radar Station, Airbase, Division HQ and Missile Site unlock support powers.
-6. You win when the enemy has no buildings and no command truck left.
+6. Minefields stay hidden from the enemy until an engineer or a watchtower finds them; engineers clear them. Dragon's teeth stop vehicles, a Field Hospital heals infantry and a Fuel Depot earns steadily without trucks.
+7. You win when the enemy has no buildings and no command truck left.
 
 | Key | Action |
 | --- | --- |
 | Left-click, drag | Select units |
-| Right-click | Move, attack, capture, garrison, collect |
+| Right-click | Move, attack, capture, garrison, board, collect |
 | A then click | Attack-move |
 | S / G / X | Stop, guard, scatter |
-| D | Deploy command truck, evacuate building |
+| D | Deploy command truck, unload carrier or building |
 | Shift+1…9, 1…9 | Assign and recall groups |
 | F / Shift+F | Select army on screen, everywhere |
 | Q W E R T | Build tabs |

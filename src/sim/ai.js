@@ -8,7 +8,7 @@ const CFG = [
   { econ: 4.5, army: 5, trucks: 3, depots: 1, wave: 2600, waveMax: 6000, grow: 1.1, def: 2, factories: 1, first: 330, idle: .5, react: 6 },
   { econ: 2.2, army: 2.5, trucks: 4, depots: 1, wave: 4000, waveMax: 11000, grow: 1.18, def: 4, factories: 1, first: 250, idle: .5, react: 3 },
   { econ: 1.1, army: 1.2, trucks: 8, depots: 2, wave: 6000, waveMax: 18000, grow: 1.22, def: 5, factories: 2, first: 200, idle: 1, react: 1.2, harass: 1, retreat: 1, counter: 1 },
-  { econ: .6, army: .6, trucks: 11, depots: 3, wave: 8000, waveMax: 26000, grow: 1.25, def: 6, factories: 3, first: 170, idle: 1, react: .5, harass: 2, retreat: 1, counter: 1, micro: 1 },
+  { econ: .6, army: .6, trucks: 11, depots: 3, wave: 8000, waveMax: 26000, grow: 1.25, def: 6, factories: 4, first: 170, idle: 1, react: .5, harass: 2, retreat: 1, counter: 1, micro: 1 },
 ];
 const val = (u) => u.d.cost * (.3 + .7 * u.hp / u.mhp);
 
@@ -36,23 +36,28 @@ export class AI {
     if (!c.power) return 'power'; if (p.use + 30 > p.pow && c.depot) return 'power';
     if (!c.depot) return 'depot'; if (!c.barracks) return 'barracks'; if (!c.factory) return 'factory';
     if (p.pow - p.use < 60) need.push('power');
+    // money that piles up means too few production lines: those come before anything that only earns more
+    if (p.credits > 3500 && T > 150) { if ((c.factory || 0) < this.c.factories) need.push('factory'); if ((c.barracks || 0) < 2 && lv >= 2) need.push('barracks'); }
     const army = this.w.units.filter((u) => u.p === p.id && u.d.w.length).length, safe = lv < 2 || army > (lv === 3 ? 14 : 12) + T / 60; // strong players tech up only behind a standing army
     if (!c.radar && T > [260, 170, 120, 100][lv]) need.push('radar');
     if ((c.depot || 0) < this.c.depots && T > 200) need.push('depot');
     if (c.radar && !c.repair && lv >= 1 && T > 280) need.push('repair');
     if (safe && c.radar && !c.airfield && lv >= 1 && T > [0, 420, 330, 280][lv]) need.push('airfield');
     if (safe && c.radar && !c.tech && T > [900, 480, 360, 300][lv]) need.push('tech');
-    if ((c.factory || 0) < this.c.factories && p.credits > 3500) need.push('factory');
+    if (lv >= 1 && !c.hospital && T > [0, 460, 380, 300][lv] && this.mine.filter((u) => u.d.cls === 'inf').length >= 8) need.push('hospital');
+    if ((c.fuel || 0) < [1, 2, 3, 3][lv] && c.radar && p.credits > [3200, 2900, 2600, 2400][lv] + (c.fuel || 0) * 500) need.push('fuel');
+
     if (safe && c.tech && !c.silo && lv >= 1 && T > [0, 900, 720, 600][lv] && p.credits > 3500) need.push('silo');
-    if ((c.barracks || 0) < 2 && lv >= 2 && p.credits > 5000) need.push('barracks');
     return need.find((t) => this.w.canBuild(p, t)) || null;
   }
   economy() {
     const w = this.w, p = this.p, q = p.q, mine = this.mine; const T = w.time;
     const s = q.s[0]; if (s) { if (s.done) this.placeIt(s.type); } else { const t = this.want(); if (t) w.startProd(p.id, t); }
     const d = q.d[0], c = p.count; if (d) { if (d.done) this.placeIt(d.type); } else if (c.factory && T > 150 && p.credits > 900) {
-      const nd = (c.bunker || 0) + (c.atgun || 0) + (c.sam || 0), cap = this.c.def + Math.floor(T / 240) * (this.lv >= 1 ? 1 : 0); const air = this.enemyAir();
+      const nd = (c.bunker || 0) + (c.atgun || 0) + (c.sam || 0), lv = this.lv, few = (t, a, from) => (c[t] || 0) + (c['_' + t] || 0) < a[lv] && T > from && w.canBuild(p, t), cap = this.c.def + Math.floor(T / 240) * (this.lv >= 1 ? 1 : 0); const air = this.enemyAir();
       if (nd < cap) { let t = (c.bunker || 0) <= (c.atgun || 0) ? 'bunker' : 'atgun'; if (c.radar && ((air && (c.sam || 0) < 3) || (this.lv >= 1 && !(c.sam) && T > 420))) t = 'sam'; if (w.canBuild(p, t)) w.startProd(p.id, t); }
+      // beyond the guns: mines on the way in, a tower to see far, and howitzers that use what it sees
+      else if (p.credits > 1500 && few('tower', [0, 1, 1, 2], 260)) w.startProd(p.id, 'tower'); else if (p.credits > 1300 && few('mines', [0, 2, 4, 6], 280)) w.startProd(p.id, 'mines'); else if (p.credits > 3000 && p.pow - p.use > 40 && few('howpit', [0, 1, 2, 3], 420)) w.startProd(p.id, 'howpit');
     }
     // rebuild a lost command centre
     if (!c.hq) { const m = mine.find((u) => u.d.deploy); if (m) { if (m.order.t === 'idle' && !w.deploy(m)) this.cmd([m], { t: 'scatter' }); } else if (this.lv >= 1 && !q.veh.some((x) => x.type === 'mcv')) { if (w.canBuild(p, 'mcv')) { w.startProd(p.id, 'mcv'); q.veh.unshift(q.veh.pop()); } } }
@@ -64,23 +69,23 @@ export class AI {
     const oilLeft = w.blds.some((b) => b.type === 'oil' && b.p !== p.id && p.seen[cellOf(b.z) * N + cellOf(b.x)] && !(b.p >= 0 && w.players[b.p].team === p.team));
     if (this.lv >= 1 && oilLeft && T > 110 && !mine.some((u) => u.d.eng) && !q.inf.some((x) => x.type === 'eng') && p.credits > 700 && w.rnd() < .3) w.startProd(p.id, 'eng');
     // bankrupt with no trucks: sell something non-essential to restart the economy
-    if (this.lv >= 1 && !trucks && p.credits < 900 && c.factory) { const o = ['silo', 'tech', 'airfield', 'repair', 'radar', 'barracks'].map((t) => this.blds.find((b) => b.type === t && b.build >= 1)).find(Boolean); if (o) { w.sell(p.id, o); return; } }
+    if (this.lv >= 1 && !trucks && p.credits < 900 && c.factory) { const o = ['silo', 'hospital', 'tech', 'airfield', 'repair', 'radar', 'barracks'].map((t) => this.blds.find((b) => b.type === t && b.build >= 1)).find(Boolean); if (o) { w.sell(p.id, o); return; } }
     if (!trucks && c.factory && c.depot && p.credits < 1400) return;
     if (p.credits < reserve) return;
     const cap = this.lv >= 2 ? 2 : 1;
     if (c.barracks && q.inf.length < cap) { const n = mine.filter((u) => u.d.cls === 'inf').length; if (n < [10, 16, 20, 24][this.lv] || (n < 40 && p.credits > 5000)) w.startProd(p.id, this.pickInf(mine)); }
     if (c.factory && q.veh.length < cap) { const t = this.pickVeh(mine); if (t) w.startProd(p.id, t); }
-    if (c.airfield && q.air.length < 1 && p.credits > 1500 && mine.filter((u) => u.d.alt).length < [0, 3, 5, 8][this.lv]) w.startProd(p.id, 'heli');
+    if (c.airfield && q.air.length < 1 && p.credits > 1500 && mine.filter((u) => u.type === 'heli').length < [0, 3, 5, 8][this.lv]) w.startProd(p.id, 'heli');
   }
   enemySeen() { return this.w.units.filter((u) => this.w.enemy(this.p.id, u.p) && this.w.visible(this.p.id, u)); }
   enemyAir() { if (this.enemySeen().some((u) => u.d.alt)) this.airT = this.w.time; return this.airT && this.w.time - this.airT < 180; }
   mix() { const m = this.mixC ||= { heavy: 1, light: 1, inf: 1 }; for (const u of this.enemySeen()) if (m[u.d.armor] !== undefined) m[u.d.armor] += u.d.cost / 1000; for (const k in m) m[k] = Math.max(.5, m[k] * .97); return m; }
   pick(o) { let s = 0; for (const k in o) s += o[k]; let r = this.w.rnd() * s; for (const k in o) if ((r -= o[k]) <= 0) return k; return Object.keys(o)[0]; }
-  pickInf() { const c = this.p.count, m = this.c.counter ? this.mix() : { heavy: 1, light: 1, inf: 1 }; const o = { rifle: 1.2 * m.inf + .6, at: .7 * m.heavy + .4 * m.light }; if (c.radar && this.enemyAir()) o.aa = 1.2; if (c.tech && this.lv >= 2) o.spec = .35; return this.pick(o); }
+  pickInf() { const c = this.p.count, m = this.c.counter ? this.mix() : { heavy: 1, light: 1, inf: 1 }; const n = (t) => this.w.units.filter((u) => u.p === this.p.id && u.type === t).length, o = { rifle: .9 * m.inf + .6, mgun: .5 * m.inf + .25, at: .7 * m.heavy + .4 * m.light }; if (c.factory && this.lv >= 1 && n('mortar') < 4) o.mortar = .3 + .15 * m.inf; if (c.radar && n('flame') < 4) o.flame = .2 + .15 * m.inf; if (c.radar && this.enemyAir()) o.aa = 1.2; if (c.tech && this.lv >= 2) o.spec = .35; return this.pick(o); }
   pickVeh(mine) {
     const c = this.p.count, m = this.c.counter ? this.mix() : { heavy: 1, light: 1, inf: 1 }; const n = (t) => mine.filter((u) => u.type === t).length;
     if (!n('jeep') && this.w.time < 240 && this.lv >= 1) return 'jeep';
-    const o = { tank: 1.5 + m.light + m.heavy * .8, ifv: .8 + m.inf * .9 + m.light * .3 }; if (c.radar && this.lv >= 1 && n('arty') < 5) o.arty = .7; if (c.tech && n('mlrs') < 4) o.mlrs = .7; if (c.radar && this.enemyAir() && n('spaa') < 5) o.spaa = 2.2; else if (c.radar && this.lv >= 2 && !n('spaa')) o.spaa = .5; return this.pick(o);
+    const o = { tank: 1.5 + m.light + m.heavy * .8, ifv: .8 + m.inf * .9 + m.light * .3 }; if (c.radar && this.lv >= 1 && n('arty') < 5) o.arty = .7; if (c.tech && n('mlrs') < 4) o.mlrs = .7; if (c.radar && this.enemyAir() && n('spaa') < 5) o.spaa = 2.2; else if (c.radar && this.lv >= 2 && !n('spaa')) o.spaa = .5; if (c.radar && n('td') < [2, 3, 5, 6][this.lv]) o.td = .3 + m.heavy * .35; if (c.tech && this.p.credits > 1700) o.heavy = 1.2 + m.heavy * .9 + m.light * .4; return this.pick(o);
   }
   placeIt(type) {
     const w = this.w, p = this.p, d = BUILDINGS[type], hq = this.blds.find((b) => b.type === 'hq') || this.blds[0]; if (!hq) return; const own = this.blds; let best = null, bs = 1e9; const ec = this.enemyDir();
@@ -90,7 +95,10 @@ export class AI {
     for (let z = z0; z <= z1; z += st) for (let x = x0; x <= x1; x += st) {
       if (x < 1 || z < 1 || x + d.w >= N - 1 || z + d.h >= N - 1) continue; const px = (x + d.w / 2) * CELL - HALF, pz = (z + d.h / 2) * CELL - HALF, dh = Math.hypot(px - hq.x, pz - hq.z); let s;
       if (type === 'depot') { const l = nodes.map((n) => Math.hypot(n.x - px, n.z - pz) + (depots.some((q) => Math.hypot(q.x - n.x, q.z - n.z) < 34) ? 60 : 0)); s = l.length ? Math.min(...l) : dh; }
-      else if (def) { const f = ((px - hq.x) * ec.x + (pz - hq.z) * ec.z); s = Math.abs(dh - 44) - f * .55; for (const b of own) if (b.d.tab === 'd') { const q = Math.hypot(b.x - px, b.z - pz); if (q < 20) s += (20 - q) * (type === b.type ? 2.4 : 1.2); } }
+      else if (def) { const f = ((px - hq.x) * ec.x + (pz - hq.z) * ec.z); s = Math.abs(dh - ({ mines: 62, howpit: 24, tower: 50 }[type] || 44)) - f * (type === 'howpit' ? .15 : .55); for (const b of own) if (b.d.tab === 'd') { const q = Math.hypot(b.x - px, b.z - pz); if (q < 20) s += (20 - q) * (type === b.type ? 2.4 : 1.2); } }
+      // fuel goes up in a great fire: behind the base and away from everything else
+      else if (type === 'fuel') { s = Math.abs(dh - 42) + ((px - hq.x) * ec.x + (pz - hq.z) * ec.z) * .5; for (const b of own) { const q = Math.hypot(b.x - px, b.z - pz) - b.r; if (q < 18) s += (18 - q) * 1.6; } }
+      else if (type === 'hospital') s = Math.abs(dh - 30) - ((px - hq.x) * ec.x + (pz - hq.z) * ec.z) * .3 + w.rnd() * 4;
       else s = Math.abs(dh - 24) + w.rnd() * 4;
       if (s >= bs || !w.canPlace(p.id, type, x, z)) continue; let ok = true;
       if (pad) for (let j = -1; j <= d.h + (d.prod || type === 'depot' ? 1 : 0) && ok; j++) for (let i = -1; i <= d.w && ok; i++) { const k = (z + j) * N + x + i; if (w.block[k] === 4 || (type !== 'depot' && w.map.roadCell[k] && w.rnd() < .5)) ok = false; }
@@ -104,8 +112,8 @@ export class AI {
   // ---------- army ----------
   army() {
     const w = this.w, T = w.time, mine = this.mine; const inSquad = new Set(this.squads.flatMap((s) => s.ids));
-    const fighters = mine.filter((u) => u.d.w.length && !u.inside && !u.d.alt); let pool = fighters.filter((u) => !inSquad.has(u.id) && !this.scouts.includes(u.id) && !u.fixing);
-    this.scout(mine); this.engineers(mine);
+    const R = this.raid; const fighters = mine.filter((u) => u.d.w.length && !u.inside && !u.d.alt && u.type !== 'apc' && !(R && R.ids.includes(u.id))); let pool = fighters.filter((u) => !inSquad.has(u.id) && !this.scouts.includes(u.id) && !u.fixing);
+    this.scout(mine); this.engineers(mine); if (this.lv >= 2) this.raiding(mine, pool);
     for (const u of mine) if (u.d.harv && u.order.t === 'idle') this.cmd([u], { t: 'harvest' });
     const hq = this.blds.find((b) => b.type === 'hq') || this.blds[0] || this.p.start, dir = this.enemyDir(); const post = w.freeNear(hq.x + dir.x * 38, hq.z + dir.z * 38, 'tank', 14, false);
     // defend
@@ -123,13 +131,13 @@ export class AI {
     const hel = mine.filter((u) => u.d.alt && !inSquad.has(u.id) && u.ammo >= u.d.ammo * .8); if (hel.length >= [9, 2, 3, 4][this.lv]) this.launch(hel, 'air');
     for (const s of this.squads.slice()) this.runSquad(s, post);
   }
-  known() { return [...this.p.known.values()].filter((k) => this.w.enemy(this.p.id, k.p)); }
+  known() { return [...this.p.known.values()].filter((k) => this.w.enemy(this.p.id, k.p) && !BUILDINGS[k.type].minor); }
   target(kind, x, z) {
     const k = this.known(), e = this.enemies(); if (!e.length) return null;
     if (kind !== 'main') { const tr = this.w.units.filter((u) => u.d.harv && this.w.enemy(this.p.id, u.p) && this.w.visible(this.p.id, u)); if (tr.length) { const t = tr[Math.floor(this.w.rnd() * tr.length)]; return { x: t.x, z: t.z, id: t.id }; } const dep = k.filter((b) => b.type === 'depot' || b.type === 'oil'); if (dep.length) { const t = dep[Math.floor(this.w.rnd() * dep.length)]; return { x: t.x, z: t.z + 10, id: t.id }; } const n = this.w.nodes.filter((n) => n.amt > 0).sort((a, b) => Math.hypot(a.x - e[0].start.x, a.z - e[0].start.z) - Math.hypot(b.x - e[0].start.x, b.z - e[0].start.z))[0]; return n ? { x: n.x, z: n.z } : { x: e[0].start.x, z: e[0].start.z }; }
     if (!k.length) { const q = e[this.lv >= 2 ? 0 : Math.floor(this.w.rnd() * e.length)]; return { x: q.start.x + (this.w.rnd() - .5) * 60, z: q.start.z + (this.w.rnd() - .5) * 60 }; }
-    const pr = { hq: 40, factory: 45, depot: 35, power: 25, tech: 25, silo: 60, radar: 15, barracks: 20, airfield: 25, oil: 5 }; let b = null, bs = -1e9;
-    for (const t of k) { if (BUILDINGS[t.type].slots) continue; const guns = this.lv >= 2 ? k.filter((q) => BUILDINGS[q.type].tab === 'd' && Math.hypot(q.x - t.x, q.z - t.z) < 30).length : 0; const s = (pr[t.type] || 8) - Math.hypot(t.x - x, t.z - z) * .28 - guns * 7 + this.w.rnd() * 10; if (s > bs) { bs = s; b = t; } }
+    const pr = { hq: 40, factory: 45, depot: 35, power: 25, tech: 25, silo: 60, radar: 15, barracks: 20, airfield: 25, fuel: 38, howpit: 30, hospital: 10, tower: 3, oil: 5 }; let b = null, bs = -1e9;
+    for (const t of k) { if (BUILDINGS[t.type].slots) continue; const guns = this.lv >= 2 ? k.filter((q) => BUILDINGS[q.type].wp.length && Math.hypot(q.x - t.x, q.z - t.z) < 30).length : 0; const s = (pr[t.type] || 8) - Math.hypot(t.x - x, t.z - z) * .28 - guns * 7 + this.w.rnd() * 10; if (s > bs) { bs = s; b = t; } }
     return b && { x: b.x, z: b.z + 6, id: b.id };
   }
   launch(us, kind) {
@@ -141,7 +149,7 @@ export class AI {
   runSquad(s, post) {
     const w = this.w, T = w.time, us = s.ids.map((i) => w.ents.get(i)).filter((u) => u && !u.inside); s.ids = us.map((u) => u.id); if (!us.length) { this.squads.splice(this.squads.indexOf(s), 1); return; }
     s.x = us.reduce((a, u) => a + u.x, 0) / us.length; s.z = us.reduce((a, u) => a + u.z, 0) / us.length; const v = us.reduce((a, u) => a + val(u), 0);
-    const foes = this.enemySeen().filter((e) => Math.hypot(e.x - s.x, e.z - s.z) < 55), fv = foes.reduce((a, u) => a + (u.d.w.length ? val(u) : 0), 0) + this.known().filter((k) => BUILDINGS[k.type].tab === 'd' && Math.hypot(k.x - s.x, k.z - s.z) < 45).length * 800;
+    const foes = this.enemySeen().filter((e) => Math.hypot(e.x - s.x, e.z - s.z) < 55), fv = foes.reduce((a, u) => a + (u.d.w.length ? val(u) : 0), 0) + this.known().filter((k) => BUILDINGS[k.type].wp.length && Math.hypot(k.x - s.x, k.z - s.z) < 45).length * 800;
     if (s.kind === 'air') { if (us.every((u) => u.order.t === 'rearm' || u.ammo <= 1)) { this.squads.splice(this.squads.indexOf(s), 1); return; } }
     if (s.state === 'go') {
       if (this.c.retreat && s.kind !== 'air' && ((v < s.v0 * .4 && fv > v) || (fv > v * (s.kind === 'harass' ? 1.1 : 1.9) && T - s.born > 8))) s.state = 'back';
@@ -159,9 +167,26 @@ export class AI {
     }
     if (s.state === 'back') { if (!s.backed) { s.backed = 1; this.cmd(us, { t: 'move', x: post.x, z: post.z }); } if (Math.hypot(s.x - post.x, s.z - post.z) < 32 || T - s.born > 400) this.squads.splice(this.squads.indexOf(s), 1); else if (us.every((u) => u.order.t === 'idle')) this.squads.splice(this.squads.indexOf(s), 1); }
   }
+  // a carrier full of soldiers is set down beside something soft behind the enemy's line
+  raiding(mine, pool) {
+    const w = this.w, T = w.time, R = this.raid, home = this.p.start;
+    if (!R) {
+      if (T < (this.raidT ??= [0, 0, 420, 300][this.lv]) || this.threat && T - this.threat.t < 12) return; const c = this.p.count, type = c.airfield ? 'lift' : 'apc', car = mine.find((u) => u.d.carry && u.hp > u.mhp * .6 && !u.cargo.length && (u.type === type || !c.airfield));
+      if (!car) { const q = this.p.q[type === 'lift' ? 'air' : 'veh']; if (this.p.credits > 1800 && !q.some((x) => x.type === type) && w.canBuild(this.p, type)) w.startProd(this.p.id, type); return; }
+      const men = pool.filter((u) => u.d.cls === 'inf' && u.type !== 'mortar' && u.type !== 'aa' && u.hp > u.mhp * .6 && Math.hypot(u.x - car.x, u.z - car.z) < 90).sort((a, b) => Math.hypot(a.x - car.x, a.z - car.z) - Math.hypot(b.x - car.x, b.z - car.z)).slice(0, car.d.carry); if (men.length < 5) return;
+      const soft = this.known().filter((k) => ['depot', 'fuel', 'power', 'oil', 'silo', 'tech', 'howpit', 'radar'].includes(k.type)), guns = this.known().filter((k) => BUILDINGS[k.type].wp.length); let to = null, bs = -1e9; for (const k of soft) { const s = { silo: 30, fuel: 26, howpit: 22, depot: 18, tech: 16 }[k.type] || 10, g = guns.filter((q) => Math.hypot(q.x - k.x, q.z - k.z) < 40).length; const v = s - g * 14 + w.rnd() * 12; if (v > bs) { bs = v; to = k; } } if (!to) { this.raidT = T + 30; return; }
+      this.raid = { car: car.id, ids: men.map((u) => u.id), to, st: 'load', t: T }; this.cmd(men, { t: 'enter', id: car.id }); return;
+    }
+    const car = w.ents.get(R.car), men = R.ids.map((i) => w.ents.get(i)).filter(Boolean), end = (wait) => { const out = men.filter((u) => !u.inside); if (out.length) this.squads.push(this.mk(out, 'harass', { x: R.to.x, z: R.to.z, id: R.to.id }, out[0].x, out[0].z)); if (car && !car.cargo.length) this.cmd([car], { t: car.d.alt && this.p.count.airfield ? 'rearm' : 'move', x: home.x, z: home.z }); this.raid = null; this.raidT = T + wait; };
+    if (!car) return end(150);
+    if (R.st === 'load') { if (men.every((u) => u.inside) || T - R.t > 35) { if (car.cargo.length < 3) { if (car.cargo.length) this.cmd([car], { t: 'unload' }); return car.cargo.length ? (R.st = 'go') : end(60); } const dx = R.to.x - home.x, dz = R.to.z - home.z, l = Math.hypot(dx, dz) || 1, side = w.rnd() < .5 ? -1 : 1; const c = w.freeNear(R.to.x + dz / l * 17 * side, R.to.z - dx / l * 17 * side, 'jeep', 14, false); this.cmd([car], { t: 'unload', x: c.x, z: c.z }); R.st = 'go'; R.t = T; } return; }
+    if (!car.cargo.length || T - R.t > 110) { if (car.cargo.length) this.cmd([car], { t: 'unload' }); end([0, 0, 210, 140][this.lv]); }
+  }
   micro() {
     const w = this.w; const rep = this.blds.find((b) => b.type === 'repair'), seen = this.enemySeen();
     for (const u of this.mine) { if (u.d.cls !== 'veh' || !u.d.w.length) continue; if (u.fixing) { if (u.hp > u.mhp * .92 || !rep) { u.fixing = false; } else if (u.order.t === 'idle' && w.distTo(u, rep) > 9) this.cmd([u], { t: 'move', x: rep.x, z: rep.z + 11 }); } else if (rep && u.hp < u.mhp * .38 && w.distTo(u, rep) < 220) { u.fixing = true; for (const s of this.squads) { const i = s.ids.indexOf(u.id); if (i >= 0) s.ids.splice(i, 1); } this.cmd([u], { t: 'move', x: rep.x, z: rep.z + 11 }); } }
+    // wounded soldiers walk to the hospital between fights
+    const hos = this.blds.find((b) => b.type === 'hospital' && b.build >= 1); if (hos) for (const u of this.mine) if (u.d.cls === 'inf' && !u.inside && u.order.t === 'idle' && !u.tgt && u.hp < u.mhp * .6 && w.distTo(u, hos) > 7 && w.distTo(u, hos) < 90) this.cmd([u], { t: 'move', x: hos.x, z: hos.z + 8 });
     for (const s of this.squads) { if (s.state !== 'go') continue; const us = s.ids.map((i) => w.ents.get(i)).filter(Boolean); let best = null, bs = 1e9; for (const e of seen) { const d = Math.hypot(e.x - s.x, e.z - s.z); if (d > 42 || !e.d.w.length) continue; const q = e.hp + d * 6; if (q < bs) { bs = q; best = e; } } let pool = 0; if (best) for (const u of us) { const wp = w.weaponVs(u, best); if (pool > best.hp * 1.3) break; if (wp && wp.prio !== 'bldg' && WARHEAD[wp.wh][best.d.armor] >= .3 && w.distTo(u, best) < w.range(u, wp)) { u.tgt = best.id; pool += wp.dmg * wp.burst * WARHEAD[wp.wh][best.d.armor]; } } }
   }
   scout(mine) {
@@ -176,7 +201,7 @@ export class AI {
     const w = this.w, p = this.p; const rdy = (k) => p.powers[k].ok && p.powers[k].t <= 0; const k = this.known().filter((b) => !BUILDINGS[b.type].slots); if (this.lv === 0 && w.rnd() < .7) return;
     if (rdy('recon') && this.lv >= 1) { const s = this.squads.find((s) => s.kind === 'main'); const e = this.enemies()[0]; const t = s ? s.t : e?.start; if (t) w.usePower(p.id, 'recon', t.x, t.z); }
     if (!k.length) return; const best = (r) => { let b = null, bs = 0; for (const a of k) { let s = 0; for (const c of k) if (Math.hypot(a.x - c.x, a.z - c.z) < r) s += BUILDINGS[c.type].cost; if (s > bs) { bs = s; b = a; } } return b; };
-    if (rdy('strike')) { const g = this.enemySeen().filter((u) => u.d.cls === 'veh'); let t = null, n = 2; if (this.lv >= 2) for (const u of g) { const c = g.filter((q) => Math.hypot(q.x - u.x, q.z - u.z) < 13).length; if (c > n) { n = c; t = u; } } t ||= k.find((b) => BUILDINGS[b.type].tab === 'd') || best(14); if (t) w.usePower(p.id, 'strike', t.x, t.z); }
+    if (rdy('strike')) { const g = this.enemySeen().filter((u) => u.d.cls === 'veh'); let t = null, n = 2; if (this.lv >= 2) for (const u of g) { const c = g.filter((q) => Math.hypot(q.x - u.x, q.z - u.z) < 13).length; if (c > n) { n = c; t = u; } } t ||= k.find((b) => BUILDINGS[b.type].wp.length) || best(14); if (t) w.usePower(p.id, 'strike', t.x, t.z); }
     if (rdy('missile')) { const t = best(26); if (t) w.usePower(p.id, 'missile', t.x, t.z); }
     if (rdy('para')) { const t = k.find((b) => b.type === 'depot' || b.type === 'power'); if (t) w.usePower(p.id, 'para', t.x, t.z + 16); }
   }

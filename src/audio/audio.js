@@ -11,7 +11,7 @@ const LOOPS = { n_tank_idle: 5, n_tank_load: 5, s_tank_idle: 5, s_tank_load: 5, 
 const all = (...k) => k.flatMap((n) => TAKES[n] ? Array.from({ length: TAKES[n] }, (_, i) => n + (i + 1)) : [n]);
 // Loaded in this order in the background, so the first fight and the first engines are ready early and nothing blocks the match start.
 const ORDER = [...all('rifle', 'mg', 'tank', 'auto', 'exps', 'expm', 'launch'), ...Object.keys(LOOPS).slice(0, 18), ...all('kill', 'hitmetal', 'hitdirt', 'rico', 'crack', 'gunmid', 'smallmid', 'far', 'how', 'expl', 'whistle', 'flak', 'sniper', 'mlrs', 'sam', 'collapse', 'debris', 'rebound', 'brake', 'casing', 'splash'), 'rev_ntank', 'rev_stank', 'rev_nifv', 'rev_sifv', 'rev_truck', 'motor', 'fire', 'waves', 'ignite', ...all('jet'), 'siren', 'blastoff', 'mega'];
-const THEME = { clear: { rain: 0, wind: .20, howl: 0, birds: .22 }, summer: { rain: .30, wind: .34, howl: 0, birds: .10 }, dusk: { rain: 0, wind: .55, howl: .12, birds: .03 }, winter: { rain: 0, wind: .22, howl: .50, birds: 0 }, rain: { rain: .72, wind: .40, howl: .06, birds: 0 } };
+const THEME = { clear: { rain: 0, wind: .20, howl: 0, birds: .22 }, harvest: { rain: 0, wind: .26, howl: 0, birds: .20 }, summer: { rain: .30, wind: .34, howl: 0, birds: .10 }, dusk: { rain: 0, wind: .55, howl: .12, birds: .03 }, winter: { rain: 0, wind: .22, howl: .50, birds: 0 }, rain: { rain: .72, wind: .40, howl: .06, birds: 0 } };
 const pick = (a) => a[(Math.random() * a.length) | 0], clamp = (v, a, b) => v < a ? a : v > b ? b : v, smooth = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
 const turned = (a, b) => { let d = (a - b) % 6.2832; if (d > 3.1416) d -= 6.2832; if (d < -3.1416) d += 6.2832; return Math.abs(d); };
 // voice line priority: higher interrupts the queue order, same line is not repeated within `gap` seconds
@@ -33,9 +33,10 @@ const S = {
   rev: { near: 'rev', vol: .40, ref: 40, max: 130, pri: 2, send: .06, gap: .1, eng: 1 }, brake: { near: 'brake', vol: .22, ref: 38, max: 120, pri: 1, send: .10, gap: .14, eng: 1 },
 };
 // engine sound per unit type: set, pitch, level, running gear and its pitch. The Soviet side runs lower and uses its own recordings.
-const ENG = {
+export const ENG = {
   tank: { set: 'tank', q: 1, v: 1, run: 'trk_heavy', rq: 1 }, ifv: { set: 'ifv', q: 1, v: .82, run: 'trk_light', rq: 1 }, spaa: { set: 'ifv', q: .92, v: .82, run: 'trk_light', rq: .92 }, arty: { set: 'ifv', q: .80, v: 1, run: 'trk_heavy', rq: 1.1 },
-  mlrs: { set: 'ifv', q: .87, v: .95, run: 'trk_heavy', rq: 1.16 }, grad: { set: 'truck', q: .86, v: .95, run: 'wheels', rq: .85 }, truck: { set: 'truck', q: 1, v: .80, run: 'wheels', rq: .95 }, jeep: { set: 'truck', q: 1.34, v: .55, run: 'wheels', rq: 1.2 }, mcv: { set: 'truck', q: .76, v: 1.1, run: 'wheels', rq: .7 },
+  heavy: { set: 'tank', q: .92, v: 1.06, run: 'trk_heavy', rq: .94 }, apc: { set: 'ifv', q: 1.1, v: .76, run: 'trk_light', rq: 1.06 }, td: { set: 'ifv', q: 1.05, v: .76, run: 'trk_light', rq: 1.03 },
+  mlrs: { set: 'ifv', q: .87, v: .95, run: 'trk_heavy', rq: 1.16 }, wheels: { set: 'truck', q: 1.12, v: .72, run: 'wheels', rq: 1.05 }, grad: { set: 'truck', q: .86, v: .95, run: 'wheels', rq: .85 }, truck: { set: 'truck', q: 1, v: .80, run: 'wheels', rq: .95 }, jeep: { set: 'truck', q: 1.34, v: .55, run: 'wheels', rq: 1.2 }, mcv: { set: 'truck', q: .76, v: 1.1, run: 'wheels', rq: .7 },
 };
 const NV = 8, NH = 3, CAP = 60; // engine voices, helicopter voices, one-shots at once
 
@@ -120,15 +121,16 @@ export class Audio {
   fire(o, vis) {
     const e = o.e, W = WEAPONS[o.w], w = W.snd, red = this.side(e), now = this.c.currentTime, far = Math.hypot(o.x - e.x, o.z - e.z);
     // a heavy shell announces itself where it is going to land, also when the gun is out of sight
-    if (w === 'howitzer') { const T = far / W.speed + .5; if (T > 1.2 && Math.random() < .75 && this.at(o.x, o.z).off <= 0) this.fx('whistle', o.x, o.z, { delay: Math.max(0, T - 1.9), off: Math.max(0, 1.9 - T), rate: 1, vary: 0 }); }
+    if (w === 'howitzer' || w === 'mortar') { const T = far / W.speed + .5; if (T > 1.2 && Math.random() < .75 && this.at(o.x, o.z).off <= 0) this.fx('whistle', o.x, o.z, { delay: Math.max(0, T - 1.9), off: Math.max(0, 1.9 - T), rate: 1, vary: 0 }); }
     if (!vis(e)) return; this.heat = Math.min(1, this.heat + (w === 'rifle' ? .012 : .02)); const P = (k, x) => this.fx(k, e.x, e.z, x), burst = (gap) => { if (now - (this.entT.get(e.id) || -9) < gap) return false; this.entT.set(e.id, now); return true; };
     if (w === 'rifle') { P('rifle', { rate: red ? .96 : 1.02, vary: .07, group: 'rifle' + (e.id % 3) }); this.near(o, 'bullet', .5); }
     else if (w === 'sniper') { P('sniper'); this.near(o, 'bullet', 1); }
     else if (w === 'cannon') P('tank', { rate: red ? .92 : 1.02, vary: .07 });
     else if (w === 'howitzer') P('how', { rate: red ? .92 : 1 });
+    else if (w === 'mortar') { P('how', { rate: red ? 1.55 : 1.7, vol: .34, vary: .06 }); P('launch', { rate: .62, vol: .35 }); }
     else if (w === 'rocket') P('mlrs', { rate: red ? 1.05 : .95, vary: .12 });
     else if (w === 'launch') { if (o.w === 'sam') P('sam'); else P('launch', { rate: o.w === 'heli' ? 1.12 : o.w === 'atEmp' ? .92 : 1, vary: .08 }); this.motor(e, o, far / W.speed); }
-    else if (w === 'mg') { if (burst(.5)) { P('mg', { rate: o.w === 'bunker' ? .97 : red ? .9 : .94, vary: .05 }); this.near(o, 'bullet', .8); if (this.vd < 100) P('casing', { delay: .2 }); } }
+    else if (w === 'mg') { if (burst(.5)) { P('mg', { rate: o.w === 'bunker' ? .97 : o.w === 'hmg' ? (red ? .84 : .88) : red ? .9 : .94, vary: .05 }); this.near(o, 'bullet', .8); if (this.vd < 100) P('casing', { delay: .2 }); } }
     else if (w === 'auto') { if (burst(.6)) { P('auto', { rate: red ? .92 : 1.03, vary: .05 }); this.near(o, 'shell', .8); if (this.vd < 100) P('casing', { delay: .3, rate: .7 }); } }
     else if (w === 'flak') { if (burst(.42)) { P('flak', { rate: red ? .9 : 1.06, vary: .05 }); this.near(o, 'shell', .4); } }
   }
@@ -146,13 +148,16 @@ export class Audio {
       case 'fire': this.fire(o, vis); break;
       case 'blast': {
         this.heat = Math.min(1, this.heat + .05); const sea = this.map && heightAt(this.map.H, o.x, o.z) < .1; if (o.w === 'missile') { F('mega', { vary: 0 }); this.burn(o.x, o.z, 60, 1); return; }
-        if (o.direct) { F('exps', { vol: 1 }); F('hitmetal', { vol: 1.1, rate: .8 }); } else if (sea) F('splash', { rate: o.r > 5 ? .85 : 1.1 }); else if (o.w === 'gun' || o.w === 'gunS') { F('exps', { vol: .95, rate: .88 }); F('hitdirt', { vol: 1.6, rate: .7 }); }
-        else if (o.w === 'mlrs') F('expm', { vary: .2 }); else F('expl', { rate: o.w === 'bomb' ? 1.06 : o.w === 'c4' ? 1.1 : 1, vary: .12 }); break; }
+        if (o.direct) { F('exps', { vol: 1 }); F('hitmetal', { vol: 1.1, rate: .8 }); } else if (sea) F('splash', { rate: o.r > 5 ? .85 : 1.1 }); else if (o.w === 'gun' || o.w === 'gunS' || o.w === 'gunH') { F('exps', { vol: .95, rate: .88 }); F('hitdirt', { vol: 1.6, rate: .7 }); }
+        else if (o.w === 'flame') { F('exps', { rate: .8 }); F('ignite', { vol: 1.4, vary: .15 }); } else if (o.w === 'mine') { F('expm', { rate: 1.12, vary: .1 }); F('hitmetal', { rate: .7, vol: 1.2, delay: .02 }); F('debris', { delay: .3, vol: .7 }); } else if (o.w === 'fuel') { F('expl', { rate: .78, vol: 1.2 }); F('ignite', { rate: .7, vol: 1.6, delay: .1 }); }
+        else if (o.w === 'mlrs' || o.w === 'mortar') F('expm', { vary: .2, rate: o.w === 'mortar' ? 1.1 : 1 }); else F('expl', { rate: o.w === 'bomb' ? 1.06 : o.w === 'c4' ? 1.1 : 1, vary: .12 }); break; }
       case 'hit': F('exps', { vol: 1.1, rate: .92 }); F('hitmetal', { vol: 1, delay: .01 }); break;
       case 'die': {
-        const e = o.e; if (!vis(e)) return; const G = (k, x) => this.fx(k, e.x, e.z, x);
+        const e = o.e; if (!vis(e)) return; const G = (k, x) => this.fx(k, e.x, e.z, x); if (e.d.minor) { G('expm', { rate: 1.15, vol: .7 }); G('debris', { delay: .2 }); return; }
         if (e.kind === 'b') { G('expl', { rate: .9 }); G('collapse', { delay: .16, vary: .1 }); G('debris', { delay: 1.7, vol: 1.2 }); G('debris', { delay: 2.9, vol: .7, group: 'd2' }); this.burn(e.x, e.z, 70, 1); }
         else if (e.d.cls !== 'inf') { const small = e.type === 'jeep' || e.type === 'truck'; G('kill', { rate: small ? 1.12 : .97, vol: small ? .85 : 1 }); G('rebound', { delay: e.d.alt ? 1.1 : .8 + Math.random() * .4, vary: .2, vol: e.d.alt ? 1.6 : 1 }); G('ignite', { delay: .25, vary: .2 }); if (e.d.alt) G('expm', { delay: 1.05 }); this.burn(e.x, e.z, 38, .7); } break; }
+      case 'burn': this.burn(o.x, o.z, o.T, .7); break;
+      case 'board': case 'unboard': if (vis(o.e)) this.fx('rebound', o.e.x, o.e.z, { vol: .16, rate: 1.7, vary: .2 }); break;
       case 'placed': if (!o.instant && vis(o.e)) { this.fx('debris', o.e.x, o.e.z, { vol: 1, rate: .85 }); this.fx('rebound', o.e.x, o.e.z, { vol: .5, rate: .7, delay: .15 }); } break;
       case 'sold': if (vis(o.e)) this.fx('collapse', o.e.x, o.e.z, { vol: .5, rate: 1.25 }); break;
       case 'launch': this.play('siren', { vol: .42, gap: 8, vary: 0 }); this.fx('blastoff', o.e.x, o.e.z, { vary: 0 }); break;
@@ -171,7 +176,7 @@ export class Audio {
   beds() { const t = THEME[this.theme] || THEME.summer; for (const k of ['rain', 'wind', 'howl', 'birds']) if (t[k]) this.need(k); else if (this.loops[k] || this.buf[k]) { if (this.loops[k]) { this.loops[k].s.stop(); this.loops[k].g.disconnect(); delete this.loops[k]; } delete this.buf[k]; } if (this.theme === 'dusk' || this.theme === 'rain') all('thunder').forEach(this.need); }
   // ---- engines ----
   acquire(u) {
-    const c = this.c, heli = !!u.d.alt, red = this.side(u), E = heli ? null : u.type === 'mlrs' && red ? ENG.grad : ENG[u.type] || (u.d.loc === 'wheel' ? ENG.truck : ENG.ifv), pre = red ? 's_' : 'n_'; const names = heli ? ['heli_rotor', 'heli_turb'] : [(E.set === 'truck' ? '' : pre) + E.set + '_idle', (E.set === 'truck' ? '' : pre) + E.set + '_load', E.run, ...(u.d.loc === 'track' && E.run !== 'wheels' ? ['squeal'] : [])]; if (names.some((n) => !this.buf[n])) return null;
+    const c = this.c, heli = !!u.d.alt, red = this.side(u), E = heli ? null : u.type === 'mlrs' && red ? ENG.grad : u.type === 'td' && red ? ENG.wheels : ENG[u.type] || (u.d.loc === 'wheel' ? ENG.truck : ENG.ifv), pre = red ? 's_' : 'n_'; const names = heli ? ['heli_rotor', 'heli_turb'] : [(E.set === 'truck' ? '' : pre) + E.set + '_idle', (E.set === 'truck' ? '' : pre) + E.set + '_load', E.run, ...(u.d.loc === 'track' && E.run !== 'wheels' ? ['squeal'] : [])]; if (names.some((n) => !this.buf[n])) return null;
     const f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner(); f.type = 'lowpass'; f.Q.value = .4; f.frequency.value = 1500; g.gain.value = 0; f.connect(g); g.connect(p); p.connect(this.engB);
     const L = names.map((n, i) => { const s = c.createBufferSource(), a = c.createGain(); s.buffer = this.buf[n]; s.loop = true; a.gain.value = 0; s.connect(a); a.connect(!heli && i < 2 ? f : g); if (heli && !i) { a.disconnect(); a.connect(f); } s.start(0, Math.random() * s.buffer.duration); return { s, a }; });
     const v = { u, E, heli, red, L, f, g, p, det: 1 + ((u.id * 37 % 17) / 17 - .5) * .07, rpm: u.moving ? .7 : 0, vs: clamp(u.spd / u.d.speed, 0, 1), mv: u.moving, t0: -9, thr: 0, gear: 0 }; v.q = (E ? E.q : 1) * v.det * (red ? .95 : 1.02); this.eng.set(u.id, v); return v;

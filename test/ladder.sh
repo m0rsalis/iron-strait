@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Difficulty ladder. usage: ladder.sh "2 1" "3 2" ...   runs both sides, all maps, 2 seeds, 6 processes at a time.
 cd "$(dirname "$0")/.."
-for s in ${=SEEDS:-1 2}; do for m in 0 1 2 3; do for p in "$@"; do a=${p% *}; b=${p#* }; echo "$m $a $b $s ${MINS:-30}"; echo "$m $b $a $s ${MINS:-30}"; done; done; done | Q=1 xargs -P 6 -L 1 node test/match.mjs | tee ${OUT:-/tmp/iron-ladder.txt} | python3 -c "
+for s in ${=SEEDS:-1 2}; do for m in ${=MAPS:-0 1 2 3 5}; do for p in "$@"; do a=${p% *}; b=${p#* }; echo "$m $a $b $s ${MINS:-30}"; echo "$m $b $a $s ${MINS:-30}"; done; done; done | Q=1 xargs -P ${JOBS:-6} -L 1 node test/match.mjs | tee ${OUT:-/tmp/iron-ladder.txt} | python3 -c "
 import re,json,collections,sys
 W=collections.defaultdict(lambda:[0,0,0]);ms=[];mn=[]
 for l in sys.stdin:
