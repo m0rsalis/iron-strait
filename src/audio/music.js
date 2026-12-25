@@ -1,29 +1,77 @@
-// Original generative score: cold analogue pads and a marching bass that thickens when fighting starts.
-const hz = (m) => 440 * 2 ** ((m - 69) / 12);
-// D minor. Each entry: [root, chord tones] lasting two bars.
-const PROG = { menu: [[38, [62, 65, 69]], [34, [62, 65, 70]], [36, [60, 64, 67]], [33, [61, 64, 69]]], calm: [[38, [57, 62, 65]], [38, [57, 60, 65]], [34, [58, 62, 65]], [31, [58, 62, 67]], [38, [57, 62, 65]], [41, [57, 60, 65]], [36, [55, 60, 64]], [33, [57, 61, 64]]] };
-const LEAD = [[74, 0, 6], [72, 6, 2], [69, 8, 8], [70, 16, 6], [69, 22, 2], [65, 24, 8], [67, 32, 6], [69, 38, 2], [70, 40, 4], [67, 44, 4], [69, 48, 14]];
+// Streams the recorded soundtrack (public/audio/music, built by tools/music). Every track is cut into bar-aligned chunks of about 28 s
+// and into stems (bed / rhythm / guitar) that start on the same AudioContext time. Only the playing chunk and the next one are decoded.
+import { grab } from '../net.js';
+const DIR = 'audio/music/', LEVEL = 1.6, AHEAD = 12;           // LEVEL: make-up for the low gain of the music bus in audio.js
+const MATCH = ['fulda', 'diesel', 'shock', 'supply'], CALM = 'supply';
+// Stem levels for quiet, skirmish and battle. Quiet is a leaner mix of the same band, not a different piece.
+const MIX = [{ bed: 1, rhythm: .75, guitar: .16 }, { bed: 1, rhythm: 1, guitar: .66 }, { bed: 1, rhythm: 1, guitar: 1 }];
+const UP = [.1, .32], DOWN = [.05, .2], HOLD = 6;              // thresholds on intensity; seconds of calm before a layer leaves
 export class Music {
   constructor(c, out, noise) {
-    this.c = c; this.noise = noise; this.intensity = 0; this.mode = null; const d = c.createDelay(1); d.delayTime.value = .402; const fb = c.createGain(); fb.gain.value = .32; const dl = c.createBiquadFilter(); dl.type = 'lowpass'; dl.frequency.value = 2200; d.connect(dl); dl.connect(fb); fb.connect(d); dl.connect(out); this.send = c.createGain(); this.send.gain.value = .3; this.send.connect(d); this.out = c.createGain(); this.out.connect(out);
+    this.c = c; this.noise = noise; this.intensity = 0; this.mode = null; this.deck = null; this.decks = new Set(); this.level = 0; this.gen = 0; this.bag = []; this.last = null; this.fails = 0; this.low = this.hot = 0;
+    this.out = c.createGain(); this.out.gain.value = LEVEL; this.out.connect(out);
   }
-  play(mode) { this.mode = mode; this.step = 0; this.bpm = mode === 'menu' ? 84 : 108; this.next = this.c.currentTime + .1; clearInterval(this.iv); this.iv = setInterval(() => this.tick(), 60); const g = this.out.gain, t = this.c.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(1, t, .4); }
-  stop() { clearInterval(this.iv); if (this.mode) this.out.gain.setTargetAtTime(0, this.c.currentTime, .5); this.mode = null; }
-  tick() { if (this.c.state !== 'running') return; const s16 = 15 / this.bpm; if (this.next < this.c.currentTime - 1) this.next = this.c.currentTime + .05; while (this.next < this.c.currentTime + .25) { this.at(this.step++, this.next, s16); this.next += s16; } }
-  osc(type, f, t, d, v, cut, o = {}) { const c = this.c, a = c.createOscillator(), g = c.createGain(), l = c.createBiquadFilter(); a.type = type; a.frequency.setValueAtTime(f, t); if (o.det) a.detune.value = o.det; if (o.to) a.frequency.exponentialRampToValueAtTime(o.to, t + d * .6); l.type = 'lowpass'; l.frequency.setValueAtTime(cut * (o.env || 1), t); l.frequency.exponentialRampToValueAtTime(Math.max(60, cut), t + (o.dec || .15)); l.Q.value = o.q || 1; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + (o.att || .005)); g.gain.setValueAtTime(v, t + Math.max(o.att || .005, d * .7)); g.gain.exponentialRampToValueAtTime(.0004, t + d + (o.rel || .06)); a.connect(l); l.connect(g); g.connect(this.out); if (o.wet) g.connect(this.send); a.start(t); a.stop(t + d + (o.rel || .06) + .02); }
-  hit(t, d, v, type, f, q = 1) { const c = this.c, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0005, t + d); s.connect(b); b.connect(g); g.connect(this.out); s.start(t, Math.random() * 3, d + .02); }
-  at(i, t, s) {
-    const menu = this.mode === 'menu', P = PROG[menu ? 'menu' : 'calm'], bar = Math.floor(i / 16), k = i % 16, [root, ch] = P[Math.floor(bar / 2) % P.length], I = menu ? .25 : this.intensity, sec = Math.floor(bar / 16) % 4;
-    if (i % 32 === 0) ch.forEach((n, j) => { for (const d of [-7, 6]) this.osc('sawtooth', hz(n), t, s * 31, .020, 620 + I * 900, { det: d + j, att: 1.1, rel: 1.2, dec: 2, env: .5, wet: 1 }); });
-    // bass: galloping sixteenths once shooting starts, half notes when quiet
-    const on = I > .3 ? [1, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 1, 1][k] : I > .1 || sec === 1 ? [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0][k] : k === 0 || k === 10; if (on) this.osc('sawtooth', hz(root + (k === 14 ? 12 : 0)), t, s * .85, .11, 220 + I * 520, { env: 3.2, dec: .12, q: 5 });
-    if (menu) { if (k % 4 === 0 && sec > 0) this.osc('triangle', hz(ch[(i >> 2) % 3] + 12), t, s * 3, .045, 1800, { wet: 1, rel: .5 }); if (k === 0 || k === 10) this.osc('sine', 95, t, .22, .20, 400, { to: 38 }); if (k === 8) this.hit(t, .35, .025, 'bandpass', 1300, .6); }
-    else {
-      if (k % 8 === 0 || (I > .3 && k === 6) || (I > .55 && k === 14)) this.osc('sine', 120, t, .2, .28 * (.4 + Math.min(1, I * 1.6)), 500, { to: 40 });
-      if (I > .12 && (k === 4 || k === 12)) this.hit(t, .16, .10 * Math.min(1, I * 2), 'bandpass', 1900, .8); if (I > .35 && [2, 7, 10, 13, 15].includes(k)) this.hit(t, .06, .045, 'bandpass', 2400, 1); if (I > .2 || sec > 1) this.hit(t, k % 4 === 2 ? .07 : .025, .018, 'highpass', 7500);
-      if (I > .45 && bar % 2 === 1 && (k === 0 || k === 3 || k === 6)) for (const n of ch) this.osc('square', hz(n), t, s * 1.4, .018, 900, { env: 2.4, dec: .1, wet: 1 });
+  get title() { return this.deck ? this.deck.T.title : ''; }
+  async play(mode) {
+    if (mode === this.mode) return; this.halt(mode === 'match' ? .6 : 1.2); this.mode = mode; const g = ++this.gen; this.level = 0; this.low = this.hot = 0; this.bag = []; this.fails = 0;
+    try { this.index ??= await grab(DIR + 'index.json', 'json'); } catch (e) { console.warn('music index', e); if (g === this.gen) this.mode = null; return; }
+    if (g !== this.gen) return; this.start(this.pick(true), this.c.currentTime + .15, 0); this.iv = setInterval(() => this.tick(), 200); this.tick();
+  }
+  stop() { this.gen++; this.halt(.9); this.mode = null; }
+  halt(fade) { clearInterval(this.iv); for (const d of this.decks) this.kill(d, this.c.currentTime, fade); this.deck = null; }
+  pick(first) {
+    if (this.mode === 'menu') return 'menu'; if (first) this.bag = [];
+    if (!this.bag.length) this.bag = MATCH.filter((n) => this.index.tracks[n]).map((n) => [Math.random(), n]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+    // no immediate repeat, and the calm piece neither opens a match nor plays through a fight
+    let i = this.bag.findIndex((n) => n !== this.last && !(n === CALM && (first || this.level > 0))); if (i < 0) i = this.bag.findIndex((n) => n !== this.last);
+    if (i < 0) { this.bag = MATCH.filter((n) => this.index.tracks[n] && n !== this.last && n !== CALM); i = Math.random() * this.bag.length | 0; } return this.bag.splice(i, 1)[0] || this.last;
+  }
+  // t0 is when bar `from` sounds; bar 0 lies before it when a track is entered at its riff
+  start(name, at, from) {
+    const T = this.index.tracks[name], c = this.c, bar = 240 / T.bpm, d = { name, T, bar, t0: this.q(at) - this.q(from * bar), from, k: Math.max(0, T.cuts.findIndex((b) => b > from) - 1), gain: c.createGain(), stems: {}, src: new Set(), busy: false, dead: false };
+    d.end = d.t0 + T.bars * bar; d.gain.connect(this.out); const m = MIX[this.level];
+    for (const s of T.stems) { const g = c.createGain(), v = m[s] ?? 1; g.gain.value = v; g.connect(d.gain); d.stems[s] = { g, v0: v, v1: v, a: 0, b: 0 }; } this.decks.add(d); this.deck = d; this.last = name; this.onTrack?.(T.title); return d;
+  }
+  // Decode one chunk of every stem, then start them all on the same instant. Neighbouring chunks overlap by a short linear crossfade.
+  async chunk(d) {
+    const { c } = this, { T, k } = d, { pre, xf } = this.index; d.busy = true; let B;
+    try { B = await Promise.all(T.stems.map(async (s) => c.decodeAudioData(await grab(`${DIR}${d.name}-${s}-${k}.m4a`, 'arrayBuffer')))); this.fails = 0; }
+    catch (e) { console.warn('music', d.name, k, e); d.busy = false; if (d.dead) return; this.fails++; this.kill(d, c.currentTime, .5); if (this.deck === d) { this.deck = null; if (this.fails < 4) this.start(this.pick(), c.currentTime + 1, 0); else clearInterval(this.iv); } return; }
+    if (d.dead) return; const wait = c.currentTime + .05 - (d.t0 + d.from * d.bar); if (!d.on && wait > 0) { const w = this.q(wait); d.t0 += w; d.end += w; } d.on = true;   // a slow first decode delays the track instead of clipping its start
+    const last = k === T.cuts.length - 2, a = d.t0 + this.q(T.cuts[k] * d.bar), z = last ? d.t0 + T.sec : d.t0 + this.q(T.cuts[k + 1] * d.bar), in0 = d.t0 + this.q(d.from * d.bar), lead = k && a > in0 + .001 ? xf : 0;
+    const t = Math.max(a - lead, in0, this.q(c.currentTime + .03)), late = t > a - lead + 1e-6;
+    if (t < z) T.stems.forEach((s, i) => {
+      const n = c.createBufferSource(), g = c.createGain(); n.buffer = B[i]; n.connect(g); g.connect(d.stems[s].g); const e = late ? .02 : lead || .004;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + e); if (!last) { g.gain.setValueAtTime(1, z - xf); g.gain.linearRampToValueAtTime(0, z); }
+      n.start(t, pre + (t - a), z - t); d.src.add(n); n.onended = () => { n.disconnect(); g.disconnect(); n.buffer = null; d.src.delete(n); if (last && !d.src.size) this.drop(d); };
+    }); d.k++; d.busy = false;
+  }
+  drop(d) { d.dead = true; d.gain.disconnect(); this.decks.delete(d); }
+  kill(d, at, fade) {
+    if (d.dead) return; d.dead = true; const g = d.gain.gain; g.cancelScheduledValues(0); g.setValueAtTime(1, at); g.linearRampToValueAtTime(0, at + fade); for (const n of d.src) { n.onended = null; n.stop(at + fade + .05); }
+    setTimeout(() => { for (const n of d.src) { n.disconnect(); n.buffer = null; } d.src.clear(); this.drop(d); }, (Math.max(0, at - this.c.currentTime) + fade + .3) * 1000);
+  }
+  // Times on whole samples, so that the browser copies the recording instead of interpolating it.
+  q(t) { return Math.round(t * this.c.sampleRate) / this.c.sampleRate; }
+  nextBar(d, now, of = 1) { const b = d.bar * of; return d.t0 + Math.ceil((now + .06 - d.t0) / b) * b; }
+  // A layer swells into the next downbeat when the fight grows and leaves over two bars after it when the fight is over.
+  mix(level, now) {
+    for (const d of this.decks) { if (d.dead) continue; const up = level > this.level, down = this.nextBar(d, now), a = up ? Math.max(now, down - d.bar / 2) : down, b = up ? down : down + 2 * d.bar;
+    for (const s in d.stems) { const L = d.stems[s], v = now >= L.b ? L.v1 : now <= L.a ? L.v0 : L.v0 + (L.v1 - L.v0) * (now - L.a) / (L.b - L.a), to = MIX[level][s] ?? 1, p = L.g.gain;
+      p.cancelScheduledValues(0); p.setValueAtTime(v, now); p.setValueAtTime(v, a); p.linearRampToValueAtTime(to, b); L.v0 = v; L.v1 = to; L.a = a; L.b = b;
+    } } this.level = level;
+  }
+  tick() {
+    const c = this.c, now = c.currentTime, d = this.deck; if (c.state !== 'running' || !d) return;
+    if (!d.busy && d.k < d.T.cuts.length - 1 && now > d.t0 + d.T.cuts[d.k] * d.bar - AHEAD) this.chunk(d);
+    if (this.mode === 'match') {
+      const I = this.intensity || 0; let L = this.level; if (L < 2 && I >= UP[L]) L = I >= UP[1] ? 2 : L + 1; else if (L && I < DOWN[L - 1]) { this.low ||= now; if (now - this.low > HOLD) { L--; this.low = 0; } } else this.low = 0;
+      if (L !== this.level) this.mix(L, now);
+      // a real battle during the calm piece cuts to a combat track, straight into its riff on a bar line
+      this.hot = d.name === CALM && this.level === 2 ? this.hot || now : 0;
+      if (this.hot && now - this.hot > 3 && d.end - now > 8) { const at = this.nextBar(d, now + 1.5, 2); this.kill(d, at - .35, .35); this.hot = 0; const n = this.pick(); this.start(n, at, this.index.tracks[n].hot || 0); return; }
     }
-    // the theme comes in every fourth section
-    if (sec === (menu ? 2 : 3)) { const q = i % 64; for (const [n, st, ln] of LEAD) if (q === st) for (const d of [-5, 5]) this.osc(menu ? 'triangle' : 'sawtooth', hz(n - (menu ? 0 : 12)), t, ln * s * .92, menu ? .040 : .026, 1500, { det: d, att: .05, rel: .3, wet: 1 }); }
+    // the next track is loaded while the last chord rings and enters one second after the final bar
+    if (now > d.end - AHEAD && d.k >= d.T.cuts.length - 1) this.start(this.pick(), Math.max(d.end + 1, now + .2), 0);
   }
 }

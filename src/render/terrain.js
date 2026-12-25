@@ -2,13 +2,14 @@
 import * as THREE from 'three';
 import { N, HN, HALF, SIZE, heightAt, fbm, smooth } from '../sim/map.js';
 import { CELL } from '../sim/data.js';
+import { keepAlpha } from './post.js';
 import { G, patch, depthPatch, COMMON, CAM_DIR, CAM_RIGHT, CAM_UP } from './globals.js';
 
 const THEME = {
-  summer: { grassA: [.60, .615, .41], grassB: [.80, .72, .46], tuft: [.105, .145, .040], tuftDry: [.23, .185, .072], tree: [.66, .78, .50], leaf: [.95, .66, .34], sand: [1.0, .93, .8], water: [.010, .030, .036], shallow: [.055, .105, .092] },
-  dusk: { grassA: [.56, .58, .42], grassB: [.78, .68, .48], tuft: [.105, .11, .046], tuftDry: [.20, .155, .072], tree: [.62, .64, .48], leaf: [1.15, .74, .34], sand: [1.0, .9, .76], water: [.012, .028, .040], shallow: [.065, .098, .092] },
+  summer: { grassA: [.60, .67, .45], grassB: [.80, .75, .54], tuft: [.104, .118, .052], tuftDry: [.178, .150, .090], tree: [.66, .78, .50], leaf: [.95, .66, .34], sand: [1.0, .93, .8], water: [.010, .030, .036], shallow: [.055, .105, .092] },
+  dusk: { grassA: [.60, .62, .44], grassB: [.82, .72, .50], tuft: [.110, .125, .048], tuftDry: [.270, .205, .095], tree: [.62, .64, .48], leaf: [1.15, .74, .34], sand: [1.0, .9, .76], water: [.012, .028, .040], shallow: [.065, .098, .092] },
   winter: { grassA: [.8, .82, .74], grassB: [.9, .86, .75], tuft: [.22, .20, .12], tuftDry: [.38, .33, .22], tree: [.70, .82, .70], leaf: [.7, .6, .45], sand: [.8, .84, .9], water: [.008, .025, .036], shallow: [.045, .085, .102] },
-  rain: { grassA: [.50, .555, .36], grassB: [.68, .60, .41], tuft: [.072, .112, .034], tuftDry: [.155, .135, .050], tree: [.55, .70, .46], leaf: [.8, .82, .42], sand: [.8, .78, .7], water: [.012, .028, .029], shallow: [.045, .075, .063] },
+  rain: { grassA: [.54, .60, .40], grassB: [.74, .66, .46], tuft: [.092, .130, .042], tuftDry: [.220, .180, .080], tree: [.55, .70, .46], leaf: [.8, .82, .42], sand: [.8, .78, .7], water: [.012, .028, .029], shallow: [.045, .075, .063] },
 };
 const TREE_VERT = /* glsl */`
   vec3 iPos = aT.xyz; float sc = aT.w; vec2 ext = aE.xy * sc; float mir = aV.y > .5 ? -1. : 1.;
@@ -18,7 +19,7 @@ const TREE_VERT = /* glsl */`
 export class Terrain {
   constructor(world, assets, theme, quality, sun) {
     const m = world.map; this.w = world; this.m = m; this.th = THEME[theme]; this.theme = theme; this.group = new THREE.Group(); this.q = quality; this.assets = assets;
-    this.makeMaps(); this.makeGround(assets); if (quality.grass > 0) this.makeGrass(); this.makeWater(); this.makeTrees(assets.tree); this.makeRocks(assets.rocks);
+    this.makeMaps(); this.makeGround(assets); if (quality.grass > 0) this.makeGrass(assets.grass); this.makeWater(); this.makeTrees(assets.tree); this.makeRocks(assets.rocks);
   }
   makeMaps() {
     const m = this.m; const hd = new Uint16Array(HN * HN); for (let i = 0; i < hd.length; i++) hd[i] = THREE.DataUtils.toHalfFloat(m.H[i]);
@@ -36,44 +37,46 @@ export class Terrain {
     patch(mat, { key: 'ground', uniforms: { tA: { value: as.ground.a }, tN: { value: as.ground.n }, uGA: { value: v3(t.grassA) }, uGB: { value: v3(t.grassB) }, uSand: { value: v3(t.sand) }, uHeight: G.uHeight, uMask: G.uMask, uGround: G.uGround, tRefl: G.tRefl, uReflM: G.uReflM, uReflOn: G.uReflOn, uReflH: G.uReflH },
       fpars: /* glsl */`
       precision highp sampler2DArray; uniform sampler2DArray tA, tN; uniform vec3 uGA, uGB, uSand; uniform sampler2D uMask, uGround, tRefl; uniform mat4 uReflM; uniform float uReflOn, uReflH;
-      vec4 gCol = vec4(0.), gNrm = vec4(0.); float gH = -1.; vec2 gDx, gDy; vec4 gWear; float gPud;
-      void lay(float l, float w, float s, vec3 tint, vec2 p) { if (w < .012) return; vec2 uv = p / s; vec2 dx = gDx / s, dy = gDy / s;
-        vec4 a = textureGrad(tA, vec3(uv, l), dx, dy), n = textureGrad(tN, vec3(uv, l), dx, dy);
+      vec4 gCol = vec4(0.), gNrm = vec4(0.); float gHt = 0., gSh = 0.; vec2 gDx, gDy, gPv, gSv; vec4 gWear; float gPud; uniform vec3 uSunDir;
+      void lay(float l, float w, float s, vec3 tint, vec2 p) { if (w < .02) return; vec2 uv = p / s; vec2 dx = gDx / s, dy = gDy / s;
+        // relief: two steps of parallax, then a look towards the sun to see what stands in its way
+        float amp = (l > 4.5 && l < 5.5 ? .20 : l < 1.5 ? .15 : l > 6.5 && l < 8.5 ? .03 : .11) / s, h0 = 0.; bool deep = w > .22; /* thin layers skip the relief */ if (deep) { h0 = textureGrad(tA, vec3(uv, l), dx, dy).a - .5; h0 = (h0 + textureGrad(tA, vec3(uv + gPv * h0 * amp, l), dx, dy).a - .5) * .5; uv += gPv * h0 * amp; }
+        vec4 a = textureGrad(tA, vec3(uv, l), dx, dy), n = textureGrad(tN, vec3(uv, l), dx, dy); float oc = 0.; if (deep) oc = max(textureGrad(tA, vec3(uv + gSv * amp * .35, l), dx, dy).a - .10, textureGrad(tA, vec3(uv + gSv * amp * .8, l), dx, dy).a - .24) - a.a; float sh = 1. - clamp(oc * 2.4, 0., .60);
         float br = smoothstep(.40, .60, texture2D(uNoise, p * .013 + l * .17).b); if (br > .02) { vec2 u2 = mat2(.62, .78, -.78, .62) * uv * .77 + .31; mat2 r2 = mat2(.62, .78, -.78, .62) * .77; vec4 a2 = textureGrad(tA, vec3(u2, l), r2 * dx, r2 * dy), n2 = textureGrad(tN, vec3(u2, l), r2 * dx, r2 * dy); a = mix(a, a2, br); n = mix(n, n2, br); }
         // height-weighted blend keeps stones poking through mud and so on
-        float k = w * (.25 + a.a * 1.5); k = k * k * k; gCol += vec4(a.rgb * tint, 1.) * k; gNrm += n * k; }
+        a.rgb = mix(vec3(dot(a.rgb, vec3(.3, .59, .11))), a.rgb, l < 1.5 ? .62 : l < 2.5 || (l > 4.5 && l < 6.5) ? .35 : .9); float k = w * (.25 + a.a * 1.5); k = k * k * k; gSh += sh * k; gHt += a.a * k; gCol += vec4(a.rgb * tint, 1.) * k; gNrm += n * k; }
       `,
       color: /* glsl */`
-      vec2 P = vWPos.xz; gDx = dFdx(P); gDy = dFdy(P); vec4 M = texture2D(uMask, mapUv(P)); gWear = texture2D(uGround, mapUv(P));
+      vec2 P = vWPos.xz; float gB = exp2(uBias); { vec3 V = normalize(cameraPosition - vWPos); gPv = V.xz / max(V.y, .2); gSv = uSunDir.xz / max(uSunDir.y, .25); } gDx = dFdx(P) * gB; gDy = dFdy(P) * gB; vec4 M = texture2D(uMask, mapUv(P)); gWear = texture2D(uGround, mapUv(P));
       vec3 wn = normalize(vWN); vec4 nz = texture2D(uNoise, P * .011), nf = texture2D(uNoise, P * .061), nd = texture2D(uNoise, P * .27); float slope = 1. - wn.y;
       float hN = vWPos.y + (nf.r - .5) * 1.6; float rock = smoothstep(.16, .30, slope + (nf.g - .5) * .16); float sand = smoothstep(1.7, .7, hN) * (1. - rock);
       float road = smoothstep(.32, .72, M.r + (nf.b - .5) * .35); float forest = smoothstep(.25, .75, M.g + (nf.r - .5) * .5); float worn = smoothstep(.30, .72, M.b * 1.15 + (nf.g - .5) * .8 + (nz.g - .5) * .5 + (nd.r - .5) * .75); worn = max(worn, smoothstep(.64, .74, nz.b * .55 + nf.g * .35 + nd.b * .14) * .9); float pad = smoothstep(.45, .6, M.a + (nf.b - .5) * .25);
       float track = gWear.r, burn = gWear.g; float g = (1. - rock) * (1. - sand) * (1. - road) * (1. - forest * .85) * (1. - pad); float dry = smoothstep(.38, .66, nz.r + (nd.g - .5) * .4); float mud = max(worn * .95, track * .95) * (1. - pad * .8);
       float field = smoothstep(.55, .6, nz.b);
       vec3 macro = mix(vec3(.78), vec3(1.18), nz.a) * mix(vec3(1.), vec3(1.08, 1., .86), nz.g);
-      lay(0., g * (1. - dry) * (1. - mud), 3.4, uGA * macro * vec3(.62, .72, .5), P); lay(1., g * dry * (1. - mud), 4.2, uGB * macro * vec3(.95, .98, .8), P);
+      lay(0., g * (1. - dry) * (1. - mud), 3.4, uGA * macro * vec3(.80, .74, .66), P); lay(1., g * dry * (1. - mud), 3.2, uGB * macro * vec3(.86, .82, .74), P);
       lay(2., forest * (1. - rock) * (1. - road) * (1. - sand) * (1. - pad), 4., vec3(.8, .78, .66) * macro, P); lay(4., sand * (1. - road), 5., uSand * mix(.6, 1., smoothstep(-.3, 1.2, vWPos.y)), P);
-      lay(5., (1. - rock) * mud * (1. - road * .5), 3.6, vec3(.70, .53, .37), P); lay(6., road * (1. - pad), 3.2, vec3(.60, .56, .50) * (1. - .35 * track), P);
+      lay(5., (1. - rock) * mud * (1. - road * .5), 3.0, vec3(.60, .50, .34) * mix(.76, 1.2, nf.a), P); lay(6., road * (1. - pad), 2.8, vec3(.86, .76, .60) * (1. - .35 * track), P);
       float slab = 1.; if (pad > .01) { // cast slabs, each a slightly different grey, with dark joints between them
         vec2 sl = abs(fract(P / 4.) - .5); float jt = smoothstep(.474, .492, max(sl.x, sl.y) + (nf.g - .5) * .016) * smoothstep(.3, .1, max(fwidth(P.x), fwidth(P.y))); slab = mix(.80, 1.16, fract(sin(dot(floor(P / 4.), vec2(12.98, 78.23))) * 43758.5)) * (1. - jt * .6); }
       lay(8., pad, 6., vec3(.60, .60, .57) * slab * mix(.50, 1.05, nf.a) * (1. - .45 * track), P); if (pad > .1) lay(5., pad * smoothstep(.50, .66, nf.r * .5 + nz.g * .3 + track * .5), 3.6, vec3(.62, .47, .33), P);
       if (rock > .01) { // two side projections blended by facing, with bedding planes, water stains and moss on the ledges
         vec2 aw = pow(abs(wn.xz) + 1e-4, vec2(4.)); aw /= aw.x + aw.y; float along = dot(P, vec2(.71, -.71)); float bed = texture2D(uNoise, vec2(along * .006, vWPos.y * .085 + nf.r * .05)).g, stain = texture2D(uNoise, vec2(along * .055, vWPos.y * .012)).b, blotch = texture2D(uNoise, P * .027 + vWPos.y * .02).r;
         vec3 rt = mix(vec3(.46, .45, .43), vec3(.74, .72, .67), smoothstep(.3, .7, bed)) * mix(1.1, .55, smoothstep(.48, .72, stain)) * mix(.72, 1.12, blotch); rt = mix(rt, rt * vec3(1.05, .86, .66), smoothstep(.55, .75, nz.g)); rt = mix(rt, vec3(.36, .42, .22), smoothstep(.45, .22, slope) * smoothstep(.45, .6, nf.a) * .8 * (1. - uSnow));
-        vec2 r1 = vec2(vWPos.z, vWPos.y * 1.1), r2 = vec2(vWPos.x + 3.7, vWPos.y * 1.1); gDx = dFdx(r1); gDy = dFdy(r1); lay(3., rock * aw.x, 7.5, rt, r1); gDx = dFdx(r2); gDy = dFdy(r2); lay(3., rock * aw.y, 7.5, rt, r2); gDx = dFdx(P); gDy = dFdy(P); }
-      float snowK = uSnow * smoothstep(.42, .16, slope + (nf.g - .5) * .2) * smoothstep(.2, 1.0, hN) * (1. - .75 * road) * (1. - .6 * worn) * (1. - pad * .72) * (1. - track * .8) * (1. - forest * .25) * smoothstep(.18, .42, nz.r * .55 + nf.a * .45); if (snowK > .01) lay(9., snowK * 2.6, 5., vec3(.93, .97, 1.04), P);
-      gCol.rgb /= gCol.a; gNrm /= max(gCol.a, 1e-5);
+        vec2 r1 = vec2(vWPos.z, vWPos.y * 1.1), r2 = vec2(vWPos.x + 3.7, vWPos.y * 1.1); gDx = dFdx(r1) * gB; gDy = dFdy(r1) * gB; lay(3., rock * aw.x, 7.5, rt, r1); gDx = dFdx(r2) * gB; gDy = dFdy(r2) * gB; lay(3., rock * aw.y, 7.5, rt, r2); gDx = dFdx(P) * gB; gDy = dFdy(P) * gB; }
+      float snowK = uSnow * smoothstep(.42, .16, slope + (nf.g - .5) * .2) * smoothstep(.2, 1.0, hN) * (1. - .75 * road) * (1. - .6 * worn) * (1. - pad * .72) * (1. - track * .8) * (1. - forest * .25) * smoothstep(.18, .42, nz.r * .55 + nf.a * .45); if (snowK > .01) lay(9., snowK * 2.6, 5., vec3(1.12, 1.13, 1.15), P);
+      gCol.rgb /= gCol.a; gNrm /= max(gCol.a, 1e-5); gSh /= max(gCol.a, 1e-5); gHt /= max(gCol.a, 1e-5);
       gCol.rgb = mix(gCol.rgb, vec3(.018, .016, .014) + gCol.rgb * .12, clamp(burn * (.75 + nf.b * .5), 0., .93));
-      float wetEdge = smoothstep(.85, .1, vWPos.y); gPud = smoothstep(0., .3, uWet) * smoothstep(.66 - uWet * .10, .72 - uWet * .10, nz.a * .42 + nf.r * .30 + (worn * .6 * (1. - pad) + track * .5 + road * .7 * (1. - pad) - pad * .35) * .24 + (1. - gNrm.a) * .1) * smoothstep(.05, .012, slope) * (1. - rock) * (1. - snowK * .8); gPud = max(gPud, wetEdge * .75);
-      gCol.rgb *= mix(1., .52, uWet * .8); gCol.rgb = mix(gCol.rgb, gCol.rgb * vec3(.34, .31, .27) + vec3(.006, .005, .004), gPud * .85); diffuseColor.rgb = gCol.rgb;`,
+      float wetEdge = smoothstep(.85, .1, vWPos.y); gPud = smoothstep(0., .3, uWet) * smoothstep(.655 - uWet * .13, .675 - uWet * .13, nz.a * .42 + nf.r * .30 + (worn * .6 * (1. - pad) + track * .5 + road * .7 * (1. - pad) - pad * .35) * .24 + (.5 - gHt) * .34) * smoothstep(.05, .012, slope) * (1. - rock) * (1. - snowK * .8); gPud = max(gPud, wetEdge * .75); gSh = mix(gSh, 1., gPud); float damp = uWet * smoothstep(.62, .38, gHt) * (1. - rock * .5);
+      gCol.rgb *= mix(1., .60, uWet * .8) * (1. - damp * .22); gCol.rgb = mix(gCol.rgb, gCol.rgb * vec3(.34, .31, .27) + vec3(.006, .005, .004), gPud * .85); diffuseColor.rgb = gCol.rgb;`,
       vpars: 'varying vec3 vWN;\n', vert: 'vWN = normal;',
-      rough: 'roughnessFactor = clamp(mix(gNrm.b, gNrm.b * .62, uWet), .05, 1.); roughnessFactor = mix(roughnessFactor, .04, gPud); roughnessFactor = mix(roughnessFactor, 1., burn * .6);',
+      rough: 'roughnessFactor = clamp(mix(gNrm.b, gNrm.b * .60, uWet) - damp * .14 * (1. - g * .7), .16, 1.); roughnessFactor = mix(roughnessFactor, .04, gPud); roughnessFactor = mix(roughnessFactor, 1., burn * .6);',
       normal: /* glsl */`{ vec2 nn = (gNrm.rg * 2. - 1.) * 1.15; nn *= 1. - gPud * .97; nn.x += (track - texture2D(uGround, mapUv(P + vec2(.3, 0.))).r) * .32; nn.y += (track - texture2D(uGround, mapUv(P + vec2(0., .3))).r) * .32;
         if (gPud > .05 && uWet > .65) { vec2 rp = P * 1.4; vec2 ci = floor(rp), cf = fract(rp) - .5; float rnd = fract(sin(dot(ci, vec2(12.98, 78.23))) * 43758.5); float rt = fract(uTime * 1.3 + rnd * 7.); float rd = length(cf); nn += normalize(cf + 1e-4) * sin((rd - rt * .5) * 40.) * smoothstep(.1, .0, abs(rd - rt * .5)) * (1. - rt) * .35 * gPud; }
         vec3 w = normalize(wn + vec3(nn.x, 0., nn.y)); normal = normalize((viewMatrix * vec4(w, 0.)).xyz); }`,
-      ao: 'reflectedLight.indirectDiffuse *= mix(1., gNrm.a, .8); reflectedLight.indirectSpecular *= mix(1., gNrm.a, .8);',
+      ao: 'reflectedLight.directDiffuse *= gSh; reflectedLight.directSpecular *= gSh * (1. + 1.2 * uWet); float cav = mix(1., gNrm.a, .8) * mix(1., .55 + .8 * gHt, .7 * (1. - gPud)); reflectedLight.indirectDiffuse *= cav; reflectedLight.indirectSpecular *= cav * mix(vec3(.62, .56, .44), vec3(1.9, 1.86, 1.76), gPud);',
       preout: /* glsl */`if (uReflOn > .5 && uWet > .1) { float sheen = max(gPud, uWet * .16 * (1. - gNrm.b) * smoothstep(.12, .02, slope)); if (sheen > .02) { vec4 rp = uReflM * vec4(vWPos, 1.); vec2 ru = rp.xy / rp.w + (gNrm.rg * 2. - 1.) * (1. - gPud) * .05; if (gPud > .05 && uWet > .65) ru += (texture2D(uNoise, P * .5 + uTime * .35).rg - .5) * .006; vec4 rc = textureLod(tRefl, clamp(ru, .002, .998), mix(4., .6, gPud));
-        vec3 V = normalize(cameraPosition - vWPos); float fr = .10 + .9 * pow(1. - max(V.y, 0.), 3.5); vec3 sky = uHaze * .26; float rl = dot(rc.rgb, vec3(.33)), rs = (max(rc.r, max(rc.g, rc.b)) - min(rc.r, min(rc.g, rc.b))) / max(rl, .001); rc.rgb *= min(1., mix(.10, 3., smoothstep(.5, 1.6, rs)) / max(rl, .001)); vec3 rf = mix(sky, rc.rgb, rc.a); float k = clamp(sheen * (fr * 1.7 + .12), 0., .62) * smoothstep(9., 2., abs(vWPos.y - uReflH)); outgoingLight = mix(outgoingLight, rf, k); } }`,
+        vec3 V = normalize(cameraPosition - vWPos); float fr = .10 + .9 * pow(1. - max(V.y, 0.), 3.5); float rl = dot(rc.rgb, vec3(.33)), rs = (max(rc.r, max(rc.g, rc.b)) - min(rc.r, min(rc.g, rc.b))) / max(rl, .001); rc.rgb *= min(1., mix(.10, 3., smoothstep(.5, 1.6, rs)) / max(rl, .001)); float k = clamp(sheen * (fr * 1.9 + .22), 0., .72) * min(rc.a, 1.) * smoothstep(9., 2., abs(vWPos.y - uReflH)); outgoingLight = mix(outgoingLight, rc.rgb, k); } }`,
       hook: (s) => { s.fragmentShader = s.fragmentShader.replace('varying vec3 vWPos;', 'varying vec3 vWPos; varying vec3 vWN;'); } });
     this.groundMat = mat;
     for (let cz = 0; cz < C; cz++) for (let cx = 0; cx < C; cx++) {
@@ -82,23 +85,30 @@ export class Terrain {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(idx); g.computeBoundingSphere(); const me = new THREE.Mesh(g, mat); me.receiveShadow = true; me.castShadow = true; me.matrixAutoUpdate = false; this.group.add(me);
     }
   }
-  thin(dist) { if (this.grass) this.grass.geometry.instanceCount = Math.floor(this.grassN * Math.max(.42, Math.min(1, 1.55 - dist * .0095))); }
-  makeGrass() {
-    const n = Math.floor(95000 * this.q.grass), L = 160; const blades = 7, pos = [], nor = [], idx = []; let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    for (let b = 0; b < blades; b++) { const a = r() * 6.28, d = r() * .42, x = Math.cos(a) * d, z = Math.sin(a) * d, w = .019 + r() * .017, h = .42 + r() * .58, yaw = r() * 6.28, lx = (r() - .5) * .5, lz = (r() - .5) * .5, cx = Math.cos(yaw) * w, cz = Math.sin(yaw) * w, k = pos.length / 3; pos.push(x - cx, 0, z - cz, x + cx, 0, z + cz, x + lx * .4 - cx * .7, h * .6, z + lz * .4 - cz * .7, x + lx * .4 + cx * .7, h * .6, z + lz * .4 + cz * .7, x + lx, h, z + lz); for (let q = 0; q < 5; q++) nor.push(lx * .6, 1, lz * .6); if (b < 3) idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2, k + 2, k + 3, k + 4); else idx.push(k, k + 1, k + 4); }
-    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); const o = new Float32Array(n * 4); for (let i = 0; i < n; i++) { o[i * 4] = r() * L; o[i * 4 + 1] = r() * L; o[i * 4 + 2] = r(); o[i * 4 + 3] = r(); } g.setAttribute('aO', new THREE.InstancedBufferAttribute(o, 4)); g.instanceCount = n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
-    const t = this.th; const mat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .85, envMapIntensity: .8 });
-    patch(mat, { key: 'grass', uniforms: { uL: { value: L }, uC1: { value: new THREE.Vector3(...t.tuft) }, uC2: { value: new THREE.Vector3(...t.tuftDry) } },
-      vpars: `attribute vec4 aO; uniform float uL, uTime, uSnow; uniform vec3 uFocus; uniform vec2 uWind; uniform sampler2D uHeight, uMask, uGround, uNoise; varying vec3 vGC; uniform vec3 uC1, uC2;\n`,
+  // the window of grass cells that covers the view; places stay fixed in the world, only the window moves
+  thin(dist, aspect = 1.78) {
+    if (!this.grass) return; const u = this.gU, hw = Math.tan(12 * Math.PI / 180) * dist, cs = .62 * Math.max(1, dist / 118) / Math.sqrt(this.q.grass); const nx = Math.min(420, Math.ceil(hw * aspect * 2.16 / cs) + 4), ny = Math.min(330, Math.ceil(hw * 3.3 / cs) + 6); u.uN.value.set(nx, ny); u.uCs.value = Math.round(cs * 40) / 40; this.grass.geometry.instanceCount = Math.min(this.grassN, nx * ny);
+  }
+  makeGrass(tex) {
+    const n = this.grassN = 140000; const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, .5, 1, 0, -.5, 1, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = i; g.setAttribute('aI', new THREE.InstancedBufferAttribute(o, 1)); g.instanceCount = 0; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
+    const t = this.th, U = this.gU = { uN: { value: new THREE.Vector2(200, 100) }, uCs: { value: .6 }, tG: { value: tex }, uCR: { value: CAM_RIGHT }, uCD: { value: CAM_DIR }, uC1: { value: new THREE.Vector3(...t.tuft) }, uC2: { value: new THREE.Vector3(...t.tuftDry) } }; const mat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .7, envMapIntensity: .9 });
+    patch(mat, { key: 'grass', uniforms: U,
+      vpars: `attribute float aI; uniform float uCs, uTime, uSnow; uniform vec2 uN, uWind; uniform vec3 uFocus, uCR, uCD; uniform sampler2D uHeight, uMask, uGround, uNoise; varying vec3 vG; varying vec2 vGU;\n`,
       vert: /* glsl */`
-      vec2 gp = mod(aO.xy - uFocus.xz, uL) - uL * .5 + uFocus.xz; vec2 guv = (gp + ${HALF.toFixed(1)}) / ${SIZE.toFixed(1)}; vec2 huv = (guv * ${(HN - 1).toFixed(1)} + .5) / ${HN.toFixed(1)}; float gy = texture2D(uHeight, huv).r; vec4 gm = texture2D(uMask, guv), gw = texture2D(uGround, guv), n1 = texture2D(uNoise, gp * .011), n2 = texture2D(uNoise, gp * .061);
+      vec2 ax = normalize(uCR.xz), ay = normalize(uCD.xz); vec2 fc = floor(vec2(dot(uFocus.xz, ax), dot(uFocus.xz, ay)) / uCs); vec2 cell = fc + vec2(mod(aI, uN.x), floor(aI / uN.x)) - vec2(floor(uN.x * .5), floor(uN.y * .54));
+      vec4 rn = fract(sin(vec4(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)), dot(cell, vec2(41.3, 97.9)), dot(cell, vec2(12.98, 78.23)))) * vec4(43758.5, 24634.6, 13758.5, 35748.1)); vec2 gc = (cell + rn.xy) * uCs; vec2 gp = ax * gc.x + ay * gc.y;
+      vec2 guv = (gp + ${HALF.toFixed(1)}) / ${SIZE.toFixed(1)}; vec2 huv = (guv * ${(HN - 1).toFixed(1)} + .5) / ${HN.toFixed(1)}; float gy = texture2D(uHeight, huv).r; vec4 gm = texture2D(uMask, guv), gw = texture2D(uGround, guv), n1 = texture2D(uNoise, gp * .011), n2 = texture2D(uNoise, gp * .061), n3 = texture2D(uNoise, gp * .27);
       float sl = abs(texture2D(uHeight, huv + vec2(.0035, 0.)).r - gy) + abs(texture2D(uHeight, huv + vec2(0., .0035)).r - gy);
-      float dens = smoothstep(.1, .55, 1. - max(max(gm.r * 1.6, gm.g * .72), max(gm.b * 1.25, gm.a * 3.)) + (n2.r - .5) * .7) * step(gm.a, .05) * step(1.55 + n2.g * .8, gy) * smoothstep(1.3, .6, sl) * step(gw.r + gw.g * 1.4, .32); dens *= mix(1., .28 * step(.5, n2.b), uSnow); dens *= smoothstep(uL * .5, uL * .42, length(gp - uFocus.xz) * .9);
-      float gh = (dens > aO.z ? 1. : 0.) * (.22 + .40 * aO.w + .30 * aO.w * aO.w * aO.w) * (.6 + n1.a * .8); float ga = aO.w * 40.; transformed.xz = mat2(cos(ga), sin(ga), -sin(ga), cos(ga)) * transformed.xz * (.8 + gh);
-      float gust = texture2D(uNoise, gp * .012 - uWind * uTime * .06).g; vec2 bend = uWind * (gust * .55 + .12 * sin(uTime * 3. + aO.w * 30.)) * position.y * position.y; transformed.y *= gh; transformed.xz += bend * gh; transformed += vec3(gp.x, gy - .02, gp.y); if (gh < .01) transformed = vec3(0., -500., 0.);
-      float dry = smoothstep(.35, .7, n1.r + (aO.z - .5) * .3); vGC = mix(uC1, uC2 * vec3(.60, .58, .60), dry) * (.95 + position.y * 1.05) * mix(.8, 1.2, n1.a) * mix(vec3(1.), mix(vec3(.82, .95, .9), vec3(1.35, 1.18, .85), aO.z), .7);`,
-      color: 'diffuseColor.rgb = vGC * mix(1., .7, uWet);', fpars: 'varying vec3 vGC;\n', normal: 'normal = normalize((viewMatrix * vec4(normalize(vec3(.12, 1., .12)), 0.)).xyz);' });
-    this.grassN = n; const me = this.grass = new THREE.Mesh(g, mat); me.frustumCulled = false; me.receiveShadow = true; this.group.add(me);
+      float worn = smoothstep(.24, .60, gm.b * 1.15 + (n2.g - .5) * .8 + (n1.g - .5) * .5 + (n3.r - .5) * .75); worn = max(worn, smoothstep(.60, .70, n1.b * .55 + n2.g * .35 + n3.b * .14) * .9);
+      float dens = (1. - worn) * (1. - smoothstep(.15, .45, gm.r)) * (1. - gm.g * .55) * step(gm.a, .05) * smoothstep(1.4, 2.2, gy + n2.g * .8) * smoothstep(1.3, .6, sl) * step(gw.r + gw.g * 1.4, .30); dens = clamp(dens * (.35 + 1.1 * smoothstep(.25, .65, n2.r * .6 + n3.g * .4)), 0., 1.); dens *= mix(1., .34 * step(.5, n2.b), uSnow); if (max(abs(gp.x), abs(gp.y)) > ${(HALF - 2).toFixed(1)}) dens = 0.;
+      float tall = smoothstep(.5, .75, n1.a * .6 + n3.b * .4), gh = dens > rn.z ? (.50 + .30 * rn.w + .45 * tall * rn.x) * mix(.7, 1., dens) : 0.; float v = floor(rn.w * 5.99); if (tall * rn.y > .62) v = 6. + step(.5, rn.x); float yaw = (rn.x - .5) * 1.5; vec3 sd = normalize(uCR * cos(yaw) + vec3(uCD.x, 0., uCD.z) * sin(yaw));
+      float gust = texture2D(uNoise, gp * .012 - uWind * uTime * .06).g; vec2 bend = uWind * ((gust - .3) * .62 + .07 * sin(uTime * 3.1 + rn.w * 30.)) * position.y * position.y; float mir = rn.z * 7. - floor(rn.z * 7.) < .5 ? -1. : 1.; vGU = vec2(mod(v, 4.) + .5 + position.x * mir * .98, floor(v / 4.) + 1. - position.y * .985) / vec2(4., 2.);
+      float wd = gh * 1.25 + .35; transformed = vec3(gp.x, gy - .03, gp.y) + sd * position.x * wd + vec3(-uCD.x * .22, 1., -uCD.z * .22) * position.y * gh; transformed.xz += bend * gh; if (gh < .01) transformed = vec3(0., -900., 0.);
+      float dry = clamp(smoothstep(.35, .72, n1.r + (n3.g - .5) * .5) + (rn.y - .5) * .5, 0., 1.); vG = vec3(dry, position.y, mix(.78, 1.22, n1.a) * mix(.8, 1.2, rn.w));`,
+      fpars: 'uniform sampler2D tG; uniform vec3 uC1, uC2; varying vec3 vG; varying vec2 vGU; float gA;\n',
+      color: 'vec4 gt = texture2D(tG, vGU, uBias); { float lod = max(0., .5 * log2(max(dot(dFdx(vGU * vec2(1024., 512.)), dFdx(vGU * vec2(1024., 512.))), 1e-6))); if (gt.a * (1. + lod * .16) < .42) discard; } gA = smoothstep(.02, .6, vG.y); diffuseColor.rgb = mix(uC1, uC2, clamp(vG.x * .75 + gt.g * .45 - .12, 0., 1.)) * mix(.35, 1.1, gt.r) * 1.7 * vG.z * mix(1., .76, uWet); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.62, .68, .76), uSnow * smoothstep(.45, .9, vG.y) * .6);',
+      rough: 'roughnessFactor = mix(.75, .42, uWet);', ao: '/* ambient occlusion takes every blade for a crevice: give back what it will darken */ float gO = mix(.95, 1.32, gA); reflectedLight.directDiffuse *= gO; reflectedLight.indirectDiffuse *= gO; reflectedLight.directSpecular *= gA * .8; reflectedLight.indirectSpecular *= gA * .45;', normal: 'normal = normalize((viewMatrix * vec4(normalize(vec3(.10, 1., .10) + (gt.r - .5) * vec3(.5, 0., -.5)), 0.)).xyz);' });
+    const me = this.grass = new THREE.Mesh(g, mat); me.frustumCulled = false; me.receiveShadow = true; this.group.add(me);
   }
   makeWater() {
     if (this.m.def.water < .02) return; const t = this.th; const g = new THREE.PlaneGeometry(SIZE * 2.2, SIZE * 2.2, 1, 1).rotateX(-Math.PI / 2);
@@ -112,8 +122,8 @@ export class Terrain {
         float lace = 1. - abs(texture2D(uNoise, P * .075 + wN * .5 + uTime * .006).r * 2. - 1.), lace2 = 1. - abs(texture2D(uNoise, P * .19 - uTime * .011).g * 2. - 1.); float web = smoothstep(.80, .97, lace * .6 + lace2 * .4); float run = .16 + .16 * sin(uTime * .8 + texture2D(uNoise, P * .015).g * 14.); wF = smoothstep(run + .10, run * .3, wD) * smoothstep(.34, .60, fn + .06) * (.22 + .6 * web) + web * smoothstep(1.7, .1, wD) * .7 + smoothstep(.80, 1., swell) * smoothstep(2.2, .5, wD) * smoothstep(.40, .62, fn) * web * .9; float caps = smoothstep(.735, .80, texture2D(uNoise, P * .017 + uTime * .012).a * .5 + fn * .5) * smoothstep(2.5, 6., wD); wF = clamp(wF + caps * .4 * (.35 + web), 0., 1.);
         c *= .82 + .36 * texture2D(uNoise, P * .007 + uTime * .002).b; diffuseColor.rgb = mix(c, vec3(.62, .66, .66), wF * .85); wA = clamp(max(ab * 1.02, wF), 0., 1.) * smoothstep(0., .09, wD); }`,
       rough: 'roughnessFactor = mix(.09, .7, wF);', normal: 'normal = normalize((viewMatrix * vec4(normalize(vec3(wN.x, 1., wN.y)), 0.)).xyz);',
-      preout: /* glsl */`{ vec3 V = normalize(cameraPosition - vWPos); vec3 n = normalize(vec3(wN.x, 1., wN.y)); float fr = .045 + .955 * pow(1. - max(dot(n, V), 0.), 5.); if (uRO > .5) { vec4 rp = uRM * vec4(vWPos, 1.); vec2 ru = rp.xy / rp.w + wN * vec2(.5, .8); vec4 rc = texture2D(tRefl, clamp(ru, .002, .998)); outgoingLight = mix(outgoingLight, rc.rgb, clamp(fr * 2.6 + .10, 0., .7) * rc.a * (1. - wF)); } diffuseColor.a = clamp(max(wA, wA * .5 + fr), 0., 1.) * smoothstep(0., .07, wD); }` });
-    const me = this.water = new THREE.Mesh(g, mat); me.position.y = .32; me.receiveShadow = true; me.renderOrder = 2; this.group.add(me);
+      preout: /* glsl */`{ vec3 V = normalize(cameraPosition - vWPos); vec3 n = normalize(vec3(wN.x, 1., wN.y)); float fr = .045 + .955 * pow(1. - max(dot(n, V), 0.), 5.); if (uRO > .5) { vec4 rp = uRM * vec4(vWPos, 1.); vec2 ru = rp.xy / rp.w + wN * vec2(.5, .8); vec4 rc = texture2D(tRefl, clamp(ru, .002, .998)); outgoingLight = mix(outgoingLight, rc.rgb, clamp(fr * 2.6 + .10, 0., .7) * min(rc.a, 1.) * (1. - wF)); } diffuseColor.a = clamp(max(wA, wA * .5 + fr), 0., 1.) * smoothstep(0., .07, wD); }` });
+    keepAlpha(mat); const me = this.water = new THREE.Mesh(g, mat); me.position.y = .32; me.receiveShadow = true; me.renderOrder = 2; this.group.add(me);
   }
   makeTrees(tr) {
     const l = this.m.trees, n = l.length; if (!n) return; const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: 14 }, (_, i) => [i % 2, (i >> 1) / 6, i >> 1]).flat(), 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Array.from({ length: 14 }, () => [0, 0, 1]).flat(), 3)); g.setIndex(Array.from({ length: 6 }, (_, r) => [r * 2, r * 2 + 1, r * 2 + 3, r * 2, r * 2 + 3, r * 2 + 2]).flat());
@@ -123,11 +133,11 @@ export class Terrain {
     g.setAttribute('aT', new THREE.InstancedBufferAttribute(T, 4)); g.setAttribute('aE', new THREE.InstancedBufferAttribute(E, 3)); this.treeV = new THREE.InstancedBufferAttribute(V, 4); g.setAttribute('aV', this.treeV); g.instanceCount = n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
     const th = this.th, U = { uHull: { value: tr.hull }, tT: { value: tr.a }, tTN: { value: tr.n }, tTS: { value: tr.s }, uCR: { value: CAM_RIGHT }, uCU: { value: CAM_UP }, uTC: { value: new THREE.Vector3(...th.tree) }, uLC: { value: new THREE.Vector3(...th.leaf) }, uSway: { value: this.theme === 'rain' ? 1.8 : 1 }, uTime: G.uTime, uSunDir: G.uSunDir };
     const vp = 'uniform vec2 uHull[56]; attribute vec4 aT, aV; attribute vec3 aE; uniform float uSway; varying vec2 vTU;\n';
-    const mat = new THREE.MeshStandardMaterial({ roughness: .9, envMapIntensity: .9, side: THREE.DoubleSide }); mat.alphaToCoverage = this.q.msaa > 0;
-    patch(mat, { key: 'tree' + this.q.msaa, uniforms: U, vpars: 'uniform float uTime; uniform vec3 uCR, uCU; varying float vMir, vTint, vHg, vLeaf;\n' + vp,
+    const mat = new THREE.MeshStandardMaterial({ roughness: .9, envMapIntensity: .9, side: THREE.DoubleSide });
+    patch(mat, { key: 'tree', uniforms: U, vpars: 'uniform float uTime; uniform vec3 uCR, uCU; varying float vMir, vTint, vHg, vLeaf;\n' + vp,
       vert: TREE_VERT + 'transformed = iPos + uCR * (q.x * ext.x + sway + hgt * fallK * .9) + uCU * ((q.y * ext.y - aE.z * sc) * (1. - fallK * .93)); vMir = mir; vTint = aV.z; vHg = hgt / 9.; vLeaf = step(4.5, aV.x);',
       fpars: 'uniform sampler2D tT, tTN, tTS; uniform vec3 uTC, uLC; varying vec2 vTU; varying float vMir, vTint, vHg, vLeaf; vec4 tN4; float tSv, tAo;\n',
-      color: /* glsl */`{ vec4 t = texture2D(tT, vTU); tN4 = texture2D(tTN, vTU); float lod = max(0., .5 * log2(max(dot(dFdx(vTU * vec2(2048., 1536.)), dFdx(vTU * vec2(2048., 1536.))), 1e-6))); float a = t.a * (1. + lod * .42); ${this.q.msaa > 0 ? 'a = (a - .42) / max(fwidth(a), .0001) + .5; if (a < .05) discard; diffuseColor.a = clamp(a, 0., 1.);' : 'if (a < .42) discard;'}
+      color: /* glsl */`{ vec4 t = texture2D(tT, vTU, uBias); tN4 = texture2D(tTN, vTU, uBias); float lod = max(0., .5 * log2(max(dot(dFdx(vTU * vec2(2048., 1536.)), dFdx(vTU * vec2(2048., 1536.))), 1e-6))); float a = t.a * (1. + lod * .42); if (a < .42) discard;
         vec3 c = t.rgb; float grn = smoothstep(-.02, .05, c.g - c.r * .92); c *= mix(vec3(1.), mix(uTC, uLC, vLeaf * .75) * mix(vec3(.72, .8, .7), vec3(1.12, 1.05, .9), vTint), grn); vec2 s2 = texture2D(tTS, vTU).rg; tSv = vMir > 0. ? s2.x : s2.y; tAo = tN4.b; float ao = tAo; c = mix(vec3(dot(c, vec3(.3, .59, .11))), c, .84) * vec3(.93, .88, .84) * mix(.68, 1.10, ao) * mix(.6, 1.05, clamp(vHg, 0., 1.)); 
         float sn = uSnow * smoothstep(.15, .55, (tN4.g * 2. - 1.) + (t.g - .4) * .9 + (ao - .5) * .5); c = mix(c, vec3(.72, .77, .84), sn * .85); diffuseColor.rgb = c; }`,
       ao: 'reflectedLight.directDiffuse *= .10 + 2.35 * tSv; reflectedLight.directSpecular *= tSv * 1.5; reflectedLight.indirectDiffuse *= .22 + 1.35 * tAo * tAo; reflectedLight.indirectSpecular *= tAo;',

@@ -13,10 +13,10 @@ export class Air {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
       this.U = { ...G, ...DEPTH, uInv: lamps.inv, tSh: { value: null }, uShM: { value: sun.shadow.matrix }, uK: { value: shafts } };
       const m = new THREE.ShaderMaterial({ ...ADD, uniforms: this.U, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }',
-        fragmentShader: 'precision highp sampler2DShadow;\n' + COMMON + AT + /* glsl */`uniform sampler2DShadow tSh; uniform mat4 uShM; uniform vec3 uSunCol; uniform float uK;
-          void main(){ vec3 p = at(gl_FragCoord.xy / uRes); vec3 v = normalize(cameraPosition - p); float T = clamp((${TOP.toFixed(1)} + max(uFocus.y, 0.) - p.y) / v.y, 0., 34.); if (T < .5) discard; float j = ign(), a = 0.;
-            for (int i = 0; i < 9; i++) { vec3 q = p + v * T * (float(i) + j) / 9.; vec4 s = uShM * vec4(q, 1.); float vis = texture(tSh, vec3(s.xy / s.w, s.z / s.w - .0008)); float h = max(q.y - uFocus.y, 0.) / ${TOP.toFixed(1)}; a += vis * (1. - h) * (.55 + .9 * texture2D(uNoise, q.xz * .017 + q.y * .02 + uWind * uTime * .004).r); }
-            a = a / 9. * T / 24. * cloudShadow(p.xz) * seen(p.xz); gl_FragColor = vec4(uSunCol * a * uK, a * uK * .45); }` });
+        fragmentShader: 'precision highp sampler2D;\n' + COMMON + AT + /* glsl */`uniform sampler2D tSh; uniform mat4 uShM; uniform vec3 uSunCol; uniform float uK;
+          void main(){ vec3 p = at(gl_FragCoord.xy / uRes); vec3 v = normalize(cameraPosition - p); float T = clamp((${TOP.toFixed(1)} + max(uFocus.y, 0.) - p.y) / v.y, 0., 34.); if (T < .5) discard; float j = fract(ign() + uTime * 37.17), a = 0.; // a new offset every frame; the resolve pass averages them
+            for (int i = 0; i < 5; i++) { vec3 q = p + v * T * (float(i) + j) / 5.; vec4 s = uShM * vec4(q, 1.); float vis = step(s.z / s.w - .0008, texture2D(tSh, s.xy / s.w).r); float h = max(q.y - uFocus.y, 0.) / ${TOP.toFixed(1)}; a += vis * (1. - h) * (.55 + .9 * texture2D(uNoise, q.xz * .017 + q.y * .02 + uWind * uTime * .004).r); }
+            a = a / 5. * T / 24. * cloudShadow(p.xz) * seen(p.xz); gl_FragColor = vec4(uSunCol * a * uK, a * uK * .45); }` });
       this.me = new THREE.Mesh(g, m); this.me.frustumCulled = false; this.me.renderOrder = 2; this.me.visible = false; group.add(this.me);
     }
     if (glow > 0) {

@@ -1,36 +1,106 @@
-// All sound: positional effects, ambience, radio voices and the generative score.
+// All sound: positional effects, per-vehicle engines, ambience, radio voices and the music bus. Samples come from tools/audio.py.
+import { grab } from '../net.js';
 import { heightAt } from '../sim/map.js';
 import { WEAPONS } from '../sim/data.js';
 import { Music } from './music.js';
 const BASE = 'audio/';
-const NAMES = ['rifle1', 'rifle2', 'rifle3', 'sniper', 'mg1', 'mg2', 'mg3', 'auto', 'flak', 'cannon1', 'cannon2', 'howitzer', 'far', 'launch', 'rocket', 'blastoff', 'boom1', 'boom2', 'boom3', 'boom4', 'boomfar', 'mega', 'debris', 'collapse', 'siren', 'jet', 'thunder', 'click', 'static', 'track', 'engine', 'waves', 'wind', 'birds'];
-const pick = (a) => a[(Math.random() * a.length) | 0];
+// Takes per sound. Numbered sounds never repeat the take they used last.
+const TAKES = { tank: 5, how: 4, gunmid: 4, far: 4, auto: 4, flak: 4, mg: 4, rifle: 6, smallmid: 3, sniper: 3, launch: 3, mlrs: 4, sam: 2, whistle: 3, crack: 4, rico: 5, casing: 3, hitdirt: 4, hitmetal: 4, splash: 3, expl: 4, expm: 4, exps: 3, kill: 3, collapse: 2, debris: 3, rebound: 2, brake: 4, thunder: 3, jet: 2 };
+// Loop lengths in seconds. The files carry .12 s of lead-in and lead-out around the loop.
+const LOOPS = { n_tank_idle: 5, n_tank_load: 5, s_tank_idle: 5, s_tank_load: 5, n_ifv_idle: 5, n_ifv_load: 5, s_ifv_idle: 5, s_ifv_load: 5, truck_idle: 5, truck_load: 5, wheels: 5, trk_heavy: 5, trk_light: 5, squeal: 6, turret: 3, bed: 8, heli_rotor: 5, heli_turb: 4, motor: 3, fire: 9, rain: 18, wind: 20, howl: 20, waves: 24, birds: 24 };
+const all = (...k) => k.flatMap((n) => TAKES[n] ? Array.from({ length: TAKES[n] }, (_, i) => n + (i + 1)) : [n]);
+// Loaded in this order in the background, so the first fight and the first engines are ready early and nothing blocks the match start.
+const ORDER = [...all('rifle', 'mg', 'tank', 'auto', 'exps', 'expm', 'launch'), ...Object.keys(LOOPS).slice(0, 18), ...all('kill', 'hitmetal', 'hitdirt', 'rico', 'crack', 'gunmid', 'smallmid', 'far', 'how', 'expl', 'whistle', 'flak', 'sniper', 'mlrs', 'sam', 'collapse', 'debris', 'rebound', 'brake', 'casing', 'splash'), 'rev_ntank', 'rev_stank', 'rev_nifv', 'rev_sifv', 'rev_truck', 'motor', 'fire', 'waves', 'ignite', ...all('jet'), 'siren', 'blastoff', 'mega'];
+const THEME = { summer: { rain: .30, wind: .34, howl: 0, birds: .10 }, dusk: { rain: 0, wind: .55, howl: .12, birds: .03 }, winter: { rain: 0, wind: .22, howl: .50, birds: 0 }, rain: { rain: .72, wind: .40, howl: .06, birds: 0 } };
+const pick = (a) => a[(Math.random() * a.length) | 0], clamp = (v, a, b) => v < a ? a : v > b ? b : v, smooth = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
+const turned = (a, b) => { let d = (a - b) % 6.2832; if (d > 3.1416) d -= 6.2832; if (d < -3.1416) d += 6.2832; return Math.abs(d); };
 // voice line priority: higher interrupts the queue order, same line is not repeated within `gap` seconds
 const ANN = { warn: [9, 3], base: [8, 14], enemydown: [7, 2], win: [9, 1], lose: [9, 1], lowpow: [6, 25], trucks: [6, 18], funds: [5, 9], done: [4, .5], unit: [3, 2.5], lost: [2, 6], blost: [5, 4], capture: [5, 1], noplace: [5, 1.5], newopt: [2, 3] };
 
+// near / mid / far: sample groups crossfaded over distance. ref: distance where it has lost about half its level, max: silent beyond.
+// pri: who survives when voices run out. send: how much goes into the valley echo. duck: how hard it pushes engines and ambience down.
+const S = {
+  rifle: { near: 'rifle', mid: 'smallmid', vol: .34, ref: 42, max: 150, pri: 1, send: .16, small: 1, gap: .03 }, mg: { near: 'mg', mid: 'smallmid', vol: .50, ref: 48, max: 175, pri: 2, send: .20, small: 1, gap: .05 },
+  sniper: { near: 'sniper', mid: 'smallmid', vol: .60, ref: 60, max: 200, pri: 3, send: .40, gap: .05 }, auto: { near: 'auto', mid: 'smallmid', vol: .60, ref: 62, max: 220, pri: 3, send: .30, gap: .06, duck: .10 }, flak: { near: 'flak', mid: 'smallmid', vol: .46, ref: 62, max: 220, pri: 3, send: .26, gap: .07 },
+  tank: { near: 'tank', mid: 'gunmid', far: 'far', vol: .95, ref: 85, max: 340, pri: 5, send: .42, gap: .05, duck: .42 }, how: { near: 'how', mid: 'gunmid', far: 'far', vol: 1.0, ref: 100, max: 460, pri: 6, send: .50, gap: .07, duck: .55 },
+  launch: { near: 'launch', mid: 'gunmid', vol: .55, ref: 60, max: 210, pri: 3, send: .30, gap: .06 }, mlrs: { near: 'mlrs', mid: 'mlrs', far: 'far', vol: .72, ref: 85, max: 380, pri: 4, send: .40, gap: .06, duck: .25 }, sam: { near: 'sam', mid: 'gunmid', far: 'far', vol: .75, ref: 75, max: 300, pri: 4, send: .42, gap: .06, duck: .2 },
+  exps: { near: 'exps', mid: 'smallmid', vol: .60, ref: 55, max: 190, pri: 3, send: .24, gap: .05, duck: .12 }, expm: { near: 'expm', mid: 'gunmid', far: 'far', vol: .85, ref: 80, max: 320, pri: 5, send: .36, gap: .06, duck: .45 }, expl: { near: 'expl', mid: 'expl', far: 'far', vol: 1.05, ref: 100, max: 460, pri: 7, send: .46, gap: .08, duck: .85 },
+  kill: { near: 'kill', mid: 'expm', far: 'far', vol: 1.0, ref: 90, max: 400, pri: 7, send: .42, gap: .08, duck: .75 }, collapse: { near: 'collapse', vol: .85, ref: 80, max: 260, pri: 6, send: .22, gap: .2, duck: .3 }, mega: { near: 'mega', vol: 1.25, ref: 400, max: 1200, pri: 9, send: .5, gap: 1, duck: 1.4 },
+  debris: { near: 'debris', vol: .45, ref: 45, max: 130, pri: 2, send: .10, gap: .12, small: 1 }, rebound: { near: 'rebound', vol: .50, ref: 50, max: 140, pri: 3, send: .20, gap: .1 }, ignite: { near: 'ignite', vol: .5, ref: 50, max: 140, pri: 3, send: .1, gap: .2 },
+  hitmetal: { near: 'hitmetal', vol: .42, ref: 45, max: 130, pri: 2, send: .18, gap: .05, small: 1 }, hitdirt: { near: 'hitdirt', vol: .30, ref: 32, max: 95, pri: 0, send: .05, gap: .06, small: 1 }, rico: { near: 'rico', vol: .20, ref: 38, max: 110, pri: 1, send: .30, gap: .16, small: 1 }, crack: { near: 'crack', vol: .34, ref: 32, max: 90, pri: 1, send: .10, gap: .1, small: 1 },
+  casing: { near: 'casing', vol: .085, ref: 22, max: 60, pri: 0, send: 0, gap: .12, small: 1 }, splash: { near: 'splash', vol: .7, ref: 65, max: 200, pri: 4, send: .2, gap: .07 }, whistle: { near: 'whistle', vol: .30, ref: 60, max: 120, pri: 4, send: .15, gap: .12 },
+  jet: { near: 'jet', vol: 1.1, ref: 200, max: 700, pri: 8, send: .35, gap: .3, duck: .3 }, blastoff: { near: 'blastoff', vol: 1.0, ref: 180, max: 900, pri: 8, send: .4, gap: 1, duck: .9 },
+  rev: { near: 'rev', vol: .40, ref: 40, max: 130, pri: 2, send: .06, gap: .1, eng: 1 }, brake: { near: 'brake', vol: .22, ref: 38, max: 120, pri: 1, send: .10, gap: .14, eng: 1 },
+};
+// engine sound per unit type: set, pitch, level, running gear and its pitch. The Soviet side runs lower and uses its own recordings.
+const ENG = {
+  tank: { set: 'tank', q: 1, v: 1, run: 'trk_heavy', rq: 1 }, ifv: { set: 'ifv', q: 1, v: .82, run: 'trk_light', rq: 1 }, spaa: { set: 'ifv', q: .92, v: .82, run: 'trk_light', rq: .92 }, arty: { set: 'ifv', q: .80, v: 1, run: 'trk_heavy', rq: 1.1 },
+  mlrs: { set: 'ifv', q: .87, v: .95, run: 'trk_heavy', rq: 1.16 }, grad: { set: 'truck', q: .86, v: .95, run: 'wheels', rq: .85 }, truck: { set: 'truck', q: 1, v: .80, run: 'wheels', rq: .95 }, jeep: { set: 'truck', q: 1.34, v: .55, run: 'wheels', rq: 1.2 }, mcv: { set: 'truck', q: .76, v: 1.1, run: 'wheels', rq: .7 },
+};
+const NV = 8, NH = 3, CAP = 60; // engine voices, helicopter voices, one-shots at once
+
 export class Audio {
-  constructor(opts) { this.o = opts; this.buf = {}; this.vbuf = {}; this.last = {}; this.live = 0; this.queue = []; this.busy = 0; this.fac = 0; this.entT = new Map(); this.loops = {}; this.heat = 0; this.vx = this.vz = 0; this.vd = 118; }
+  constructor(opts) { this.o = opts; this.buf = {}; this.vbuf = {}; this.last = {}; this.live = 0; this.shots = []; this.take = {}; this.queue = []; this.busy = 0; this.fac = 0; this.entT = new Map(); this.loops = {}; this.eng = new Map(); this.fires = []; this.dk = {}; this.heat = 0; this.vx = this.vz = 0; this.vd = 118; this.asp = 1.78; this.still = 0; }
   // must be called from a click or key press
   start() {
     if (this.c) { this.c.resume(); return this.ready; }
-    const c = this.c = new AudioContext({ latencyHint: 'interactive' }); const g = (v, to) => { const n = c.createGain(); n.gain.value = v; n.connect(to); return n; };
-    const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 5; comp.attack.value = .004; comp.release.value = .2; comp.connect(c.destination);
-    this.master = g(1, comp); this.sfx = g(1, this.master); this.amb = g(1, this.master); this.mus = g(1, this.master); this.vox = g(1, this.master); this.ui = g(1, this.master);
+    const c = this.c = new AudioContext({ latencyHint: 'interactive' }), g = (v, to) => { const n = c.createGain(); n.gain.value = v; n.connect(to); return n; }, comp = (th, kn, ra, at, re, to) => { const n = c.createDynamicsCompressor(); n.threshold.value = th; n.knee.value = kn; n.ratio.value = ra; n.attack.value = at; n.release.value = re; n.connect(to); return n; };
+    // master: slow glue, then a fast limiter, then a soft ceiling that only touches what the limiter was too slow for
+    const lid = c.createWaveShaper(), N = 4096, cv = new Float32Array(N + 1); for (let i = 0; i <= N; i++) { const x = (i / N * 2 - 1) * 2, a = Math.abs(x); cv[i] = Math.sign(x) * (a < .8 ? a : .8 + .18 * Math.tanh((a - .8) / .18)); } lid.curve = cv; lid.connect(c.destination);
+    const lim = comp(-5, 3, 20, .0015, .09, g(.5 * .84, lid)), glue = comp(-17, 14, 2, .03, .32, g(.62, lim)); this.lim = lim; this.glue = glue;
+    this.master = g(1, glue); const shelf = (ty, f, v, to) => { const n = c.createBiquadFilter(); n.type = ty; n.frequency.value = f; n.gain.value = v; n.connect(to); return n; }, sub = c.createBiquadFilter(); sub.type = 'highpass'; sub.frequency.value = 30; sub.connect(this.master); const low = shelf('lowshelf', 95, .5, shelf('highshelf', 4200, 3, sub));
+    this.sfx = g(1, low); this.smallD = g(1, this.sfx); this.engD = g(1, this.sfx); this.ambD = g(1, this.master); this.amb = g(1, this.ambD); this.musD = g(1, this.master); this.mus = g(1, this.musD); this.vox = g(1, this.master); this.ui = g(1, this.master);
+    this.engB = g(1, this.engD); // engines
+    const cn = c.createConvolver(); cn.buffer = this.valley(); this.wet = g(1.1, this.sfx); cn.connect(this.wet); this.send = g(1, cn);
     // radio colour for voices: narrow band plus light clipping
     const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 420; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3100; const pk = c.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 1500; pk.gain.value = 7; pk.Q.value = .9;
-    const sh = c.createWaveShaper(), cv = new Float32Array(512); for (let i = 0; i < 512; i++) { const x = i / 256 - 1; cv[i] = Math.tanh(x * 3.2) * .62; } sh.curve = cv; hp.connect(lp); lp.connect(pk); pk.connect(sh); sh.connect(this.vox); this.radio = hp;
+    const sh = c.createWaveShaper(), rc = new Float32Array(512); for (let i = 0; i < 512; i++) { const x = i / 256 - 1; rc[i] = Math.tanh(x * 3.2) * .62; } sh.curve = rc; hp.connect(lp); lp.connect(pk); pk.connect(sh); sh.connect(this.vox); this.radio = hp;
     const nb = c.createBuffer(1, c.sampleRate * 4, c.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1; this.noise = nb;
     this.music = new Music(c, this.mus, nb); this.apply();
-    this.ready = Promise.all(NAMES.map((n) => this.load(BASE + n + '.m4a').then((b) => { this.buf[n] = b; }))).catch((e) => console.error('audio', e)); return this.ready;
+    const get = (n) => this.load(BASE + n + '.m4a').then((b) => { this.buf[n] = LOOPS[n] ? this.trim(b, LOOPS[n]) : b; }).catch((e) => console.error('audio', n, e));
+    this.need = (n) => { if (!this.buf[n] && !(n in this.buf)) { this.buf[n] = null; return get(n); } };
+    this.ready = Promise.all(['click', 'static'].map(this.need)); const q = ORDER.slice(), run = async () => { while (q.length) await this.need(q.shift()); }; this.loaded = this.ready.then(() => Promise.all([run(), run(), run()])); if (this.theme) this.beds(); return this.ready;
   }
-  async load(u) { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); return this.c.decodeAudioData(await r.arrayBuffer()); }
+  async load(u) { return this.c.decodeAudioData(await grab(u, 'arrayBuffer')); }
+  // exact loop length; the last 25 ms blend into the stored lead-in so the wrap is sample-continuous whatever the codec did
+  trim(b, L) { const r = b.sampleRate, n = Math.round(L * r), a = Math.round(.06 * r), m = Math.round(.025 * r), o = this.c.createBuffer(b.numberOfChannels, n, r); for (let k = 0; k < b.numberOfChannels; k++) { const x = b.getChannelData(k), y = o.getChannelData(k); y.set(x.subarray(a, a + n)); for (let i = 0; i < m; i++) { const t = i / (m - 1); y[n - m + i] = y[n - m + i] * (1 - t) + x[a - m + i] * t; } } return o; }
+  // Echo of an open valley with a tree line: a few separate slaps off the far slopes, then a dark tail that keeps losing its top.
+  valley() {
+    const c = this.c, r = c.sampleRate, n = Math.round(3.3 * r), b = c.createBuffer(2, n, r); const E = [[.085, .5], [.16, .42], [.29, .5], [.46, .34], [.71, .30], [1.02, .2], [1.45, .12]];
+    for (let k = 0; k < 2; k++) {
+      const y = b.getChannelData(k); let l1 = 0, l2 = 0;
+      for (let i = 0; i < n; i++) { const t = i / r, f = .40 * Math.exp(-t * 1.5) + .025; l1 += ((Math.random() * 2 - 1) - l1) * f; l2 += (l1 - l2) * f; y[i] = l2 * Math.exp(-t * 2.3) * Math.min(1, t / .05) * (1 / Math.sqrt(f)) * .34; }
+      for (const [t0, a] of E) { const s = Math.round((t0 * (1 + (k ? .06 : -.03)) + Math.random() * .006) * r), w = Math.round((.02 + t0 * .06) * r), f = .5 * Math.exp(-t0 * 1.6) + .06; let q = 0; for (let i = 0; i < w * 4 && s + i < n; i++) { q += ((Math.random() * 2 - 1) - q) * f; y[s + i] += q * a * Math.exp(-i / w) * Math.min(1, i / 40) / Math.sqrt(f) * .5; } }
+    } return b;
+  }
   apply() { if (!this.c) return; const o = this.o, t = this.c.currentTime; const s = (n, v) => n.gain.setTargetAtTime(v, t, .05); s(this.master, o.mute ? 0 : 1); s(this.sfx, o.sfx * .9); s(this.amb, o.sfx * .55); s(this.ui, o.sfx * .7); s(this.mus, o.music * .5); s(this.vox, o.voice * 1.1); }
   view(x, z, d, map) { this.vx = x; this.vz = z; this.vd = d; this.map = map; }
-  play(n, o = {}) {
-    const b = this.buf[n]; if (!b || this.live > 46) return; const c = this.c, now = c.currentTime; const gap = o.gap ?? .045; if (now - (this.last[n] || -9) < gap) return; let v = o.vol ?? 1, pan = 0, lp = 0;
-    if (o.x != null) { const dx = o.x - this.vx, dz = o.z - this.vz, dist = Math.hypot(dx, dz), R = o.reach || 95; const k = 1 - dist / R; if (k <= 0) return; v *= k * k * (1.25 - Math.min(.5, this.vd / 400)); pan = Math.max(-.85, Math.min(.85, (dx - dz) * .7071 / 60)); lp = dist > 45 ? 9000 - Math.min(7600, (dist - 45) * 110) : 0; }
-    if (v < .012) return; this.last[n] = now; const s = c.createBufferSource(); s.buffer = b; s.playbackRate.value = (o.rate || 1) * (1 + (Math.random() - .5) * (o.vary ?? .08)); const g = c.createGain(); g.gain.value = v; let t = s; if (lp) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; t.connect(f); t = f; } t.connect(g);
-    if (pan) { const p = c.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(o.bus || this.sfx); } else g.connect(o.bus || this.sfx); s.start(now + (o.delay || 0)); this.live++; s.onended = () => { this.live--; }; return s;
+  // Where a point sits for the listener: pan follows the screen (90 m to each side on a very wide display), D is a distance that
+  // counts sideways metres less than depth and includes the camera height, so zooming in brings everything closer.
+  at(x, z) { const dx = x - this.vx, dz = z - this.vz, sx = (dx - dz) * .7071, sz = (dx + dz) * .7071, hw = Math.max(20, .2126 * this.vd * this.asp); return { D: Math.hypot(sx * .62, sz * .9, this.vd * .42), pan: clamp(sx / hw * .74, -.92, .92), off: Math.max(0, Math.abs(sx) / hw - 1) }; }
+  gain(D, ref, max) { return D >= max ? 0 : 1 / (1 + (Math.max(0, D - 24) / ref) ** 1.5) * Math.min(1, (max - D) / (max * .3)); }
+  // pushes a bus down for a moment. A weaker push never cancels a stronger one that is still running.
+  duck(k, lv, hold, rel, att = .012) { const n = this[k], t = this.c.currentTime, d = this.dk[k]; if (d && t < d.t && lv > d.lv) return; this.dk[k] = { lv, t: t + hold + rel * .5 }; const p = n.gain; p.cancelScheduledValues(t); p.setTargetAtTime(lv, t, att); p.setTargetAtTime(1, t + hold, rel); }
+  name(g) { const n = TAKES[g]; if (!n) return g; let i = 1 + (Math.random() * n | 0); if (i === this.take[g]) i = i % n + 1; this.take[g] = i; return g + i; }
+  // one buffer into a bus, with voice stealing: the quietest and least important sound gives way
+  voice(b, v, o) {
+    const c = this.c, now = c.currentTime, score = v * (1 + (o.pri || 0)); if (this.shots.length >= CAP) { let w = null; for (const s of this.shots) { const k = s.score * clamp((s.end - now) / s.len, .05, 1); if (!w || k < w.k) w = { k, s }; } if (w.k >= score) return null; this.drop(w.s); }
+    const s = c.createBufferSource(), g = c.createGain(), t = now + (o.delay || 0); s.buffer = b; s.playbackRate.value = o.rate || 1; g.gain.value = v; if (o.fadeIn) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + o.fadeIn); } let n = s; if (o.lp && o.lp < 15000) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = .5; f.frequency.value = o.lp; n.connect(f); n = f; } n.connect(g); n = g;
+    const r = { s, g, score, len: b.duration / s.playbackRate.value }; r.end = t + r.len; if (o.pan != null) { const p = r.p = c.createStereoPanner(); p.pan.value = o.pan; n.connect(p); n = p; } n.connect(o.bus || this.sfx); if (o.send > .01) { const e = c.createGain(); e.gain.value = o.send; n.connect(e); e.connect(this.send); }
+    this.shots.push(r); this.live = this.shots.length; s.onended = () => { const i = this.shots.indexOf(r); if (i >= 0) this.shots.splice(i, 1); this.live = this.shots.length; n.disconnect(); }; s.start(t, o.off || 0); return r;
+  }
+  drop(r) { const t = this.c.currentTime, i = this.shots.indexOf(r); if (i >= 0) this.shots.splice(i, 1); this.live = this.shots.length; r.g.gain.cancelScheduledValues(t); r.g.gain.setTargetAtTime(0, t, .015); try { r.s.stop(t + .08); } catch { /* already over */ } }
+  // non-positional one-shot by file name
+  play(n, o = {}) { const b = this.buf[n]; if (!b) return; const now = this.c.currentTime; if (now - (this.last[n] ?? -9) < (o.gap ?? .045)) return; this.last[n] = now; return this.voice(b, o.vol ?? 1, { pri: 6, ...o, rate: (o.rate || 1) * (1 + (Math.random() - .5) * (o.vary ?? .08)) }); }
+  // positional effect: picks the near, middle and far recordings by distance and blends two of them when in between
+  fx(k, x, z, o = {}) {
+    const d = S[k], now = this.c.currentTime, key = 'x' + (o.group || k); if (!this.c || now - (this.last[key] ?? -9) < d.gap) return; const { D, pan, off } = this.at(x, z), a = this.gain(D, d.ref, d.max); let v = d.vol * (o.vol ?? 1) * a / (1 + off * .5); if (v < .008) return; this.last[key] = now;
+    // many at once: each one gets a little quieter, so a battle grows denser instead of only louder
+    const c = this.crowd ||= {}, q = c[k] ||= { n: 0, t: now }; q.n = q.n * Math.exp(-(now - q.t) / .5) + 1; q.t = now; v /= Math.sqrt(1 + Math.max(0, q.n - 2) * .28);
+    const nf = d.mid && d.mid !== d.near ? 1 - smooth(68, 140, D) : 1 - (d.far ? smooth(150, 240, D) : 0), ff = d.far ? smooth(150, 240, D) : 0, mf = d.mid && d.mid !== d.near ? Math.max(0, 1 - nf - ff) : 0; const lp = 21000 * Math.exp(-Math.max(0, D - 34) / 78), late = Math.min(.6, Math.max(0, D - 48) / 343); let r = null;
+    for (const [g, w] of [[d.near, nf], [d.mid, mf], [d.far, ff]]) { if (w < .04) continue; const b = this.buf[this.name(o[g] || g)]; if (!b) continue; const isFar = g === 'far', e = this.voice(b, v * Math.sqrt(w), { pri: d.pri, pan: isFar ? pan * .7 : pan, lp: isFar ? 0 : Math.max(700, lp), send: d.send * (.7 + Math.min(1.1, D / 120)), bus: d.eng ? this.engB : d.small ? this.smallD : this.sfx, delay: (o.delay || 0) + late, rate: (o.rate || 1) * (1 + (Math.random() - .5) * (o.vary ?? .09)), off: o.off, fadeIn: o.fadeIn }); if (e && !r) r = e; }
+    if (d.duck && r) { const k2 = d.duck * v / d.vol, t = o.delay || 0; if (k2 > .04 && t < .2) { this.duck('engD', 1 - Math.min(.5, k2 * .52), .10 + k2 * .16, .30); this.duck('ambD', 1 - Math.min(.55, k2 * .55), .12 + k2 * .2, .40); this.duck('smallD', 1 - Math.min(.34, k2 * .32), .06 + k2 * .1, .22); if (k2 > .45) this.duck('musD', 1 - Math.min(.32, (k2 - .3) * .4), .15 + k2 * .2, .5, .03); } }
+    return r;
   }
   click(v = .5, rate = 1) { if (this.c) this.play('click', { vol: v, rate, bus: this.ui, vary: .05, gap: .02 }); }
   // ---- voices ----
@@ -41,37 +111,102 @@ export class Audio {
   pump() {
     const c = this.c, now = c.currentTime; if (this.busy > now || !this.queue.length) return; const q = this.queue.shift(); if (now - q.t > 7) return this.pump(); const s = c.createBufferSource(); s.buffer = q.b; s.playbackRate.value = this.fac ? (q.unit ? .84 : .95) : 1; s.connect(this.radio); s.start(now + .04); const d = q.b.duration / s.playbackRate.value; this.busy = now + d + .12;
     const st = c.createBufferSource(); st.buffer = this.buf.static || this.noise; const g = c.createGain(); g.gain.value = .05; st.connect(g); g.connect(this.vox); st.start(now, 0, .08); const g2 = c.createGain(); g2.gain.value = .07; const s2 = c.createBufferSource(); s2.buffer = st.buffer; s2.connect(g2); g2.connect(this.vox); s2.start(now + d + .04, .2, .07);
+    this.duck('engD', .74, d, .3, .06); this.duck('smallD', .80, d, .3, .06); // make room for the radio
     const m = this.mus.gain; m.cancelScheduledValues(now); m.setTargetAtTime(this.o.music * .28, now, .08); m.setTargetAtTime(this.o.music * .5, now + d, .4); setTimeout(() => this.pump(), (d + .15) * 1000);
   }
   ack(u, kind) { const p = u.type === 'truck' ? 't' : u.type === 'eng' ? (kind === 's' ? 'e' : 'i') : u.d.cls === 'inf' ? 'i' : u.d.cls === 'air' ? 'a' : 'v'; const n = { i: { s: 3, m: 3, a: 2 }, v: { s: 3, m: 3, a: 2 }, a: { s: 1, m: 1, a: 1 }, t: { s: 1, m: 1, a: 1 }, e: { s: 1 } }[p][kind] || 1; if (p === 't' && kind === 'a') kind = 'm'; this.say(p + '_' + kind + (1 + (Math.random() * n | 0)), true); }
   // ---- world events ----
+  side(e) { return this.world?.players?.[e.p]?.faction || 0; }
+  fire(o, vis) {
+    const e = o.e, W = WEAPONS[o.w], w = W.snd, red = this.side(e), now = this.c.currentTime, far = Math.hypot(o.x - e.x, o.z - e.z);
+    // a heavy shell announces itself where it is going to land, also when the gun is out of sight
+    if (w === 'howitzer') { const T = far / W.speed + .5; if (T > 1.2 && Math.random() < .75 && this.at(o.x, o.z).off <= 0) this.fx('whistle', o.x, o.z, { delay: Math.max(0, T - 1.9), off: Math.max(0, 1.9 - T), rate: 1, vary: 0 }); }
+    if (!vis(e)) return; this.heat = Math.min(1, this.heat + (w === 'rifle' ? .012 : .02)); const P = (k, x) => this.fx(k, e.x, e.z, x), burst = (gap) => { if (now - (this.entT.get(e.id) || -9) < gap) return false; this.entT.set(e.id, now); return true; };
+    if (w === 'rifle') { P('rifle', { rate: red ? .96 : 1.02, vary: .07, group: 'rifle' + (e.id % 3) }); this.near(o, 'bullet', .5); }
+    else if (w === 'sniper') { P('sniper'); this.near(o, 'bullet', 1); }
+    else if (w === 'cannon') P('tank', { rate: red ? .92 : 1.02, vary: .07 });
+    else if (w === 'howitzer') P('how', { rate: red ? .92 : 1 });
+    else if (w === 'rocket') P('mlrs', { rate: red ? 1.05 : .95, vary: .12 });
+    else if (w === 'launch') { if (o.w === 'sam') P('sam'); else P('launch', { rate: o.w === 'heli' ? 1.12 : o.w === 'atEmp' ? .92 : 1, vary: .08 }); this.motor(e, o, far / W.speed); }
+    else if (w === 'mg') { if (burst(.5)) { P('mg', { rate: o.w === 'bunker' ? .97 : red ? .9 : .94, vary: .05 }); this.near(o, 'bullet', .8); if (this.vd < 100) P('casing', { delay: .2 }); } }
+    else if (w === 'auto') { if (burst(.6)) { P('auto', { rate: red ? .92 : 1.03, vary: .05 }); this.near(o, 'shell', .8); if (this.vd < 100) P('casing', { delay: .3, rate: .7 }); } }
+    else if (w === 'flak') { if (burst(.42)) { P('flak', { rate: red ? .9 : 1.06, vary: .05 }); this.near(o, 'shell', .4); } }
+  }
+  // what the round does at the other end
+  near(o, kind, p) {
+    if (Math.random() > p) return; const t = this.world?.ents?.get(o.id), hard = t && (t.kind === 'b' || t.d.cls === 'veh'), d = .02 + Math.random() * .08; if (t?.d.alt) return;
+    if (hard) { if (kind === 'shell') this.fx('hitmetal', o.x, o.z, { delay: d, vary: .2 }); else if (t.kind !== 'b' && Math.random() < .55) this.fx('hitmetal', o.x, o.z, { delay: d, vol: .4, rate: 1.5, vary: .3 }); if (Math.random() < .3) this.fx('rico', o.x, o.z, { delay: d, vary: .3 }); }
+    else { if (Math.random() < .4) this.fx('crack', o.x, o.z, { vary: .3 }); this.fx('hitdirt', o.x, o.z, { delay: d, vol: kind === 'shell' ? 1.3 : 1, vary: .3 }); if (Math.random() < .08) this.fx('rico', o.x, o.z, { delay: d, vary: .3 }); }
+  }
+  // rocket motor that travels with the missile
+  motor(e, o, T) { const b = this.buf.motor; if (!b || T < .15) return; const a = this.at(e.x, e.z), z = this.at(o.x, o.z), v = .20 * this.gain(Math.min(a.D, z.D), 45, 150); if (v < .012) return; T = Math.min(T, 2.8); const t = this.c.currentTime, r = this.voice(b, 0, { pri: 2, pan: a.pan, send: .12, bus: this.smallD, off: 0, rate: 1.1 + Math.random() * .25 }); if (!r) return; r.score = v * 3; const g = r.g.gain; g.setValueAtTime(0.0001, t); g.linearRampToValueAtTime(v, t + .07); g.setTargetAtTime(v * .5, t + .1, T * .5); g.setTargetAtTime(0, t + T, .02); r.p.pan.setValueAtTime(a.pan, t); r.p.pan.linearRampToValueAtTime(z.pan, t + T); r.s.stop(t + T + .15); }
   event(o, vis) {
-    if (!this.c) return; const at = (x, z, e = {}) => ({ x, z, ...e });
+    if (!this.c) return; const F = (k, x) => this.fx(k, o.x, o.z, x);
     switch (o.t) {
-      case 'fire': { const e = o.e; if (!vis(e)) return; this.heat = Math.min(1, this.heat + .02); const w = WEAPONS[o.w].snd, now = this.c.currentTime; const lt = this.entT.get(e.id) || 0; const P = (n, x) => this.play(n, at(e.x, e.z, x));
-        if (w === 'rifle') P(pick(['rifle1', 'rifle2', 'rifle3']), { vol: .38, vary: .16 }); else if (w === 'sniper') P('sniper', { vol: .7 }); else if (w === 'cannon') P(pick(['cannon1', 'cannon2']), { vol: .85, vary: .14, reach: 130 }); else if (w === 'howitzer') P('howitzer', { vol: .95, reach: 170, rate: .85 });
-        else if (w === 'launch') P('launch', { vol: .6 }); else if (w === 'rocket') P('rocket', { vol: .6, reach: 150, rate: .8 }); else if (now - lt > .5) { this.entT.set(e.id, now); if (w === 'mg') P(pick(['mg1', 'mg2', 'mg3']), { vol: .42 }); else if (w === 'auto') P('auto', { vol: .7, rate: .8 }); else if (w === 'flak') P('flak', { vol: .7, rate: 1.1 }); } break; }
-      case 'blast': { this.heat = Math.min(1, this.heat + .05); if (o.w === 'missile') { this.play('mega', { vol: 1.3 }); return; } if (o.direct) return this.play('boom2', at(o.x, o.z, { vol: .4, rate: 1.3 })); const big = o.w === 'bomb' || o.w === 'c4' || o.w === 'how' || o.w === 'mlrs'; this.play(big ? pick(['boom4', 'boom3', 'boom1']) : 'boom2', at(o.x, o.z, { vol: big ? 1 : .55, rate: big ? .9 : 1.1, reach: big ? 190 : 100, gap: .09 })); break; }
-      case 'die': { const e = o.e; if (!vis(e)) return; if (e.kind === 'b') { this.play('boom4', at(e.x, e.z, { vol: 1.1, rate: .8, reach: 200 })); this.play('collapse', at(e.x, e.z, { vol: 1, delay: .35, reach: 150 })); } else if (e.d.cls !== 'inf') { this.play(pick(['boom1', 'boom3']), at(e.x, e.z, { vol: .8, reach: 150 })); this.play('debris', at(e.x, e.z, { vol: .5, delay: .4 })); } break; }
-      case 'placed': if (!o.instant && vis(o.e)) this.play('debris', at(o.e.x, o.e.z, { vol: .6, rate: .8 })); break;
-      case 'sold': if (vis(o.e)) this.play('collapse', at(o.e.x, o.e.z, { vol: .5, rate: 1.3 })); break;
-      case 'launch': this.play('siren', { vol: .55, gap: 8 }); this.play('blastoff', at(o.e.x, o.e.z, { vol: 1.1, reach: 400 })); break;
-      case 'power': if (o.k === 'strike') this.play('jet', at(o.x, o.z, { vol: 1.1, reach: 260, rate: 1.15 })); else if (o.k === 'recon') this.play('jet', at(o.x, o.z, { vol: .6, reach: 260, rate: 1.3 })); else if (o.k === 'para') this.play('jet', at(o.x, o.z, { vol: .8, reach: 260, rate: .7 })); break;
-      case 'fell': this.play('debris', at(o.x, o.z, { vol: .25, rate: .6, gap: .4 })); break;
+      case 'fire': this.fire(o, vis); break;
+      case 'blast': {
+        this.heat = Math.min(1, this.heat + .05); const sea = this.map && heightAt(this.map.H, o.x, o.z) < .1; if (o.w === 'missile') { F('mega', { vary: 0 }); this.burn(o.x, o.z, 60, 1); return; }
+        if (o.direct) { F('exps', { vol: 1 }); F('hitmetal', { vol: 1.1, rate: .8 }); } else if (sea) F('splash', { rate: o.r > 5 ? .85 : 1.1 }); else if (o.w === 'gun' || o.w === 'gunS') { F('exps', { vol: .95, rate: .88 }); F('hitdirt', { vol: 1.6, rate: .7 }); }
+        else if (o.w === 'mlrs') F('expm', { vary: .2 }); else F('expl', { rate: o.w === 'bomb' ? 1.06 : o.w === 'c4' ? 1.1 : 1, vary: .12 }); break; }
+      case 'hit': F('exps', { vol: 1.1, rate: .92 }); F('hitmetal', { vol: 1, delay: .01 }); break;
+      case 'die': {
+        const e = o.e; if (!vis(e)) return; const G = (k, x) => this.fx(k, e.x, e.z, x);
+        if (e.kind === 'b') { G('expl', { rate: .9 }); G('collapse', { delay: .16, vary: .1 }); G('debris', { delay: 1.7, vol: 1.2 }); G('debris', { delay: 2.9, vol: .7, group: 'd2' }); this.burn(e.x, e.z, 70, 1); }
+        else if (e.d.cls !== 'inf') { const small = e.type === 'jeep' || e.type === 'truck'; G('kill', { rate: small ? 1.12 : .97, vol: small ? .85 : 1 }); G('rebound', { delay: e.d.alt ? 1.1 : .8 + Math.random() * .4, vary: .2, vol: e.d.alt ? 1.6 : 1 }); G('ignite', { delay: .25, vary: .2 }); if (e.d.alt) G('expm', { delay: 1.05 }); this.burn(e.x, e.z, 38, .7); } break; }
+      case 'placed': if (!o.instant && vis(o.e)) { this.fx('debris', o.e.x, o.e.z, { vol: 1, rate: .85 }); this.fx('rebound', o.e.x, o.e.z, { vol: .5, rate: .7, delay: .15 }); } break;
+      case 'sold': if (vis(o.e)) this.fx('collapse', o.e.x, o.e.z, { vol: .5, rate: 1.25 }); break;
+      case 'launch': this.play('siren', { vol: .42, gap: 8, vary: 0 }); this.fx('blastoff', o.e.x, o.e.z, { vary: 0 }); break;
+      // the loudest moment of the fly-by falls on the bombs (4 s), the camera pass (2.2 s) and the drop (3 s)
+      case 'power': if (o.k === 'strike') F('jet', { jet: 'jet1', off: 1.75, fadeIn: .5, vary: 0 }); else if (o.k === 'recon') F('jet', { jet: 'jet2', vol: .7, vary: 0 }); else if (o.k === 'para') F('jet', { jet: 'jet2', vol: .8, rate: .72, vary: 0 }); break;
+      case 'fell': F('debris', { vol: .45, rate: .7 }); break;
     }
   }
+  burn(x, z, dur, k) { this.fires.push({ x, z, k, end: this.c.currentTime + dur }); if (this.fires.length > 24) this.fires.shift(); }
   // ---- loops ----
-  loop(k, buf, bus, rate = 1) { if (this.loops[k] || !buf) return this.loops[k]; const c = this.c, s = c.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = rate; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 18000; const g = c.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(bus); s.start(0, Math.random() * buf.duration); return (this.loops[k] = { s, f, g }); }
-  thunder(delay, k) { if (this.c) this.play('thunder', { vol: .35 + k * .65, rate: .75 + k * .3, delay, bus: this.amb, gap: 3 }); }
-  setLoop(k, v, tc = .3) { const l = this.loops[k]; if (l) l.g.gain.setTargetAtTime(v, this.c.currentTime, tc); }
-  begin(theme, fac) { this.theme = theme; this.fac = fac; this.queue.length = 0; this.entT.clear(); this.heat = 0; }
-  update(dt, world, engine) {
-    if (!this.c || !world) return; this.view(engine.focus.x, engine.focus.z, engine.dist, world.map); this.heat = Math.max(0, this.heat - dt * .035); this.music.intensity = this.heat; this.ut = (this.ut || 0) + dt; if (this.ut < .15) return; this.ut = 0; const b = this.buf; if (!b.wind) return; const z = 1.3 - this.vd / 260;
-    let tr = 0, en = 0, he = 0; for (const u of world.units) { if (!u.shown || u.inside) continue; const d = Math.hypot(u.x - this.vx, u.z - this.vz); if (d > 75) continue; const k = (1 - d / 75) ** 2; if (u.d.alt) he += k; else if (u.d.cls === 'veh' && u.moving) { if (u.d.loc === 'track') tr += k; else en += k; } }
-    this.loop('track', b.track, this.sfx, .9); this.loop('engine', b.engine, this.sfx, 1.2); this.setLoop('track', Math.min(.5, Math.sqrt(tr) * .3) * z); this.setLoop('engine', Math.min(.35, Math.sqrt(en) * .24) * z);
-    if (!this.loops.heli) { const l = this.loop('heli', this.noise, this.sfx, .5); l.f.frequency.value = 340; const lfo = this.c.createOscillator(), am = this.c.createGain(), dep = this.c.createGain(); lfo.type = 'sawtooth'; lfo.frequency.value = 17; dep.gain.value = .6; am.gain.value = .5; lfo.connect(dep); dep.connect(am.gain); l.f.disconnect(); l.f.connect(am); am.connect(l.g); lfo.start(); } this.setLoop('heli', Math.min(1.1, Math.sqrt(he) * .8) * z);
-    let wet = 0; for (let i = 0; i < 12; i++) { const a = i * .5236; for (const r of [18, 40]) if (heightAt(world.map.H, this.vx + Math.cos(a) * r, this.vz + Math.sin(a) * r) < .2) wet += r === 18 ? 1 : .6; } const T = this.theme; this.loop('waves', b.waves, this.amb); this.loop('wind', b.wind, this.amb); this.setLoop('waves', Math.min(.9, wet / 11) * z, .8); this.setLoop('wind', ({ summer: .10, dusk: .22, winter: .5, rain: .2 })[T] * (.7 + this.vd / 300), .8);
-    this.loop('birds', b.birds, this.amb); this.setLoop('birds', T === 'summer' ? .2 * (1 - this.heat) : T === 'dusk' ? .16 * (1 - this.heat) : 0, 1.5); const rn = this.loop('rain', this.noise, this.amb, .9); rn.f.type = 'highpass'; rn.f.frequency.value = 1400; this.setLoop('rain', T === 'rain' ? .12 : T === 'summer' ? .05 : 0, 1);
+  loop(k, buf, bus, rate = 1, pan) { if (this.loops[k] || !buf) return this.loops[k]; const c = this.c, s = c.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = rate; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 18000; const g = c.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); let p = null; if (pan) { p = c.createStereoPanner(); g.connect(p); p.connect(bus); } else g.connect(bus); s.start(0, Math.random() * buf.duration); return (this.loops[k] = { s, f, g, p }); }
+  setLoop(k, v, tc = .3, pan) { const l = this.loops[k]; if (!l) return; const t = this.c.currentTime; l.g.gain.setTargetAtTime(v, t, tc); if (l.p && pan != null) l.p.pan.setTargetAtTime(pan, t, .15); }
+  thunder(delay, k) { if (!this.c) return; const near = k > .72, b = this.buf[near ? 'thunder1' : pick(['thunder2', 'thunder3'])]; const now = this.c.currentTime; if (!b || now - (this.last.thunder ?? -9) < 3) return; this.last.thunder = now; this.voice(b, .30 + k * .55, { pri: 5, rate: .82 + k * .2, delay, bus: this.amb, send: .15 }); }
+  begin(theme, fac) { this.theme = theme; this.fac = fac; this.queue.length = 0; this.entT.clear(); this.heat = 0; this.fires.length = 0; this.world = null; for (const [id, v] of this.eng) this.release(id, v, .1); if (this.c) this.beds(); }
+  // ambience is large, so only what this map needs is decoded; the previous map's loops are let go
+  beds() { const t = THEME[this.theme] || THEME.summer; for (const k of ['rain', 'wind', 'howl', 'birds']) if (t[k]) this.need(k); else if (this.loops[k] || this.buf[k]) { if (this.loops[k]) { this.loops[k].s.stop(); this.loops[k].g.disconnect(); delete this.loops[k]; } delete this.buf[k]; } if (this.theme === 'dusk' || this.theme === 'rain') all('thunder').forEach(this.need); }
+  // ---- engines ----
+  acquire(u) {
+    const c = this.c, heli = !!u.d.alt, red = this.side(u), E = heli ? null : u.type === 'mlrs' && red ? ENG.grad : ENG[u.type] || (u.d.loc === 'wheel' ? ENG.truck : ENG.ifv), pre = red ? 's_' : 'n_'; const names = heli ? ['heli_rotor', 'heli_turb'] : [(E.set === 'truck' ? '' : pre) + E.set + '_idle', (E.set === 'truck' ? '' : pre) + E.set + '_load', E.run, ...(u.d.loc === 'track' && E.run !== 'wheels' ? ['squeal'] : [])]; if (names.some((n) => !this.buf[n])) return null;
+    const f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner(); f.type = 'lowpass'; f.Q.value = .4; f.frequency.value = 1500; g.gain.value = 0; f.connect(g); g.connect(p); p.connect(this.engB);
+    const L = names.map((n, i) => { const s = c.createBufferSource(), a = c.createGain(); s.buffer = this.buf[n]; s.loop = true; a.gain.value = 0; s.connect(a); a.connect(!heli && i < 2 ? f : g); if (heli && !i) { a.disconnect(); a.connect(f); } s.start(0, Math.random() * s.buffer.duration); return { s, a }; });
+    const v = { u, E, heli, red, L, f, g, p, det: 1 + ((u.id * 37 % 17) / 17 - .5) * .07, rpm: u.moving ? .7 : 0, vs: clamp(u.spd / u.d.speed, 0, 1), mv: u.moving, t0: -9, thr: 0, gear: 0 }; v.q = (E ? E.q : 1) * v.det * (red ? .95 : 1.02); this.eng.set(u.id, v); return v;
   }
-  quiet() { if (!this.c) return; for (const k in this.loops) this.setLoop(k, 0, .4); this.queue.length = 0; }
+  release(id, v, tc = .25) { this.eng.delete(id); const t = this.c.currentTime; v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0, t, tc); for (const l of v.L) l.s.stop(t + tc * 6); v.L[0].s.onended = () => v.p.disconnect(); }
+  engines(dt, world) {
+    const c = this.c, t = c.currentTime, veh = [], air = []; let bed = 0, bp = 0, tq = null;
+    for (const u of world.units) { const a = !!u.d.alt; if (!u.shown || u.inside || u.dead || (!a && u.d.cls !== 'veh')) continue; const q = this.at(u.x, u.z), k = a ? this.gain(q.D, 60, 190) : this.gain(q.D, 42, 150); if (k < .02) continue; (a ? air : veh).push({ u, q, k, r: k * (a || u.moving || u.spd > .5 ? 1 : .5) * (this.eng.has(u.id) ? 1.25 : 1) }); }
+    const by = (x, y) => y.r - x.r; veh.sort(by); air.sort(by); const keep = new Map(); for (const x of veh.splice(0, NV)) keep.set(x.u.id, x); for (const x of air.splice(0, NH)) keep.set(x.u.id, x);
+    for (const x of veh) { const w = (x.k * (x.u.moving ? 1 : .35)) ** 2; bed += w; bp += w * x.q.pan; } for (const [id, v] of this.eng) if (!keep.has(id)) this.release(id, v);
+    let sum = 0; for (const x of keep.values()) sum += x.k ** 2; const mix = 1.3 / Math.sqrt(1 + Math.max(0, sum - .5) * .55), S_ = (p, v, tc = .07) => p.setTargetAtTime(v, t, tc);
+    for (const { u, q, k } of keep.values()) {
+      const v = this.eng.get(u.id) || this.acquire(u); if (!v) continue; const s = clamp(u.spd / u.d.speed, 0, 1.2), turn = turned(u.hd, u.phd) / .05; S_(v.p.pan, q.pan, .1);
+      if (v.heli) { const low = u.alt < 3 ? .5 : 1; S_(v.g.gain, k * .95 * mix * low, .15); S_(v.f.frequency, clamp(15000 * Math.exp(-(q.D - 34) / 80), 900, 18000), .15); S_(v.L[0].a.gain, .95 + s * .25); S_(v.L[1].a.gain, .22 + (1 - s) * .06); S_(v.L[0].s.playbackRate, (v.red ? .86 : 1) * v.det * (.95 + s * .07), .2); S_(v.L[1].s.playbackRate, (v.red ? .82 : 1) * v.det * (.97 + s * .05), .2); continue; }
+      const E = v.E, go = u.moving || u.spd > .6; if (u.moving && !v.mv) { if (t - v.t0 > 1.3) { v.kick = t; this.fx('rev', u.x, u.z, { rev: 'rev_' + (E.set === 'truck' ? 'truck' : (v.red ? 's' : 'n') + E.set), rate: v.q / E.q * (E.q ** .7), delay: Math.random() * .12, vol: E.v, vary: .06 }); } } else if (!u.moving && v.mv) { v.t0 = t; if (v.vs > .4 && E.run !== 'wheels') this.fx('brake', u.x, u.z, { rate: (v.red ? .9 : 1) * (E.set === 'tank' ? .92 : 1.12), vol: .6 + v.vs * .5, vary: .15 }); } v.mv = u.moving;
+      // the sim reaches full speed in half a second; the engine takes longer, so it pulls through its gears behind the vehicle
+      v.vs += (Math.min(1, s) - v.vs) * (1 - Math.exp(-dt / (s > v.vs ? 1.15 : .4))); const pull = clamp((s - v.vs) * 1.6, 0, 1), kick = t - (v.kick ?? -9) < .55 ? 1 : 0, gf = v.vs * 3.6, gear = Math.min(3, gf | 0); if (gear > v.gear && pull > .05) v.dip = t; v.gear = gear;
+      const want = go || kick ? Math.max(kick * .92, t - (v.dip ?? -9) < .16 ? .42 : .50 + .44 * Math.min(1, gf - gear) * (.45 + pull * .55) + pull * .12) : 0; v.rpm += (want - v.rpm) * (1 - Math.exp(-dt / (want > v.rpm ? .16 : .42))); const load = go || kick ? clamp(.42 + pull * .6 + kick * .3 + Math.min(.3, turn * .2), 0, 1) : 0; v.thr += (load - v.thr) * (1 - Math.exp(-dt / .18));
+      const x = smooth(.14, .52, v.rpm), run = clamp(v.vs * .55 + s * .45, 0, 1.1); S_(v.g.gain, k * E.v * mix, .12); S_(v.f.frequency, Math.min(16000, 2600 + 9000 * v.thr ** 1.4) * clamp(Math.exp(-(q.D - 30) / 130), .25, 1));
+      S_(v.L[0].a.gain, Math.cos(x * 1.5708) * .62); S_(v.L[0].s.playbackRate, v.q * (.94 + v.rpm * .72)); S_(v.L[1].a.gain, Math.sin(x * 1.5708) * (.62 + v.thr * .5)); S_(v.L[1].s.playbackRate, v.q * (.66 + v.rpm * .44));
+      S_(v.L[2].a.gain, run > .02 ? run ** .8 * (E.run === 'wheels' ? .34 : .50) : 0, .09); S_(v.L[2].s.playbackRate, E.rq * v.det * (.55 + run * .5)); if (v.L[3]) { S_(v.L[3].a.gain, go ? Math.min(.26, turn * .22 * Math.min(1, s * 2.5) + run * .035) : 0, .12); S_(v.L[3].s.playbackRate, v.det * (E.set === 'tank' ? .84 : 1.08) * (.85 + run * .3)); }
+      const tr = u.d.turret ? turned(u.tur, u.ptur) / .05 * k : 0; if (tr > .12 && (!tq || tr > tq.tr)) tq = { tr, q, k };
+    }
+    this.loop('bed', this.buf.bed, this.engB, 1, true); this.setLoop('bed', Math.min(.5, Math.sqrt(bed) * .42), .4, bed ? clamp(bp / bed, -.7, .7) : 0); this.loop('turret', this.buf.turret, this.engB, 1, true); this.setLoop('turret', tq ? .13 * tq.k * Math.min(1, tq.tr) : 0, .06, tq?.q.pan);
+  }
+  update(dt, world, engine) {
+    if (!this.c || !world) return; this.world = world; if (engine.cam?.aspect) this.asp = engine.cam.aspect; this.view(engine.focus.x, engine.focus.z, engine.dist, world.map); this.heat = Math.max(0, this.heat - dt * .035); this.music.intensity = this.heat;
+    // the game keeps calling this while a menu is open: with the world standing still the engines go quiet
+    this.still = world.time === this.wt ? this.still + dt : 0; this.wt = world.time; if (this.still > .3) { if (!this.hushed) { this.hushed = true; this.quiet(true); } return; } this.hushed = false;
+    this.et = (this.et || 0) + dt; if (this.et >= .05) { this.engines(this.et, world); this.et = 0; } this.ut = (this.ut || 0) + dt; if (this.ut < .2) return; this.ut = 0; const b = this.buf, now = this.c.currentTime, z = 1.3 - this.vd / 260;
+    let wet = 0; for (let i = 0; i < 12; i++) { const a = i * .5236; for (const r of [18, 40]) if (heightAt(world.map.H, this.vx + Math.cos(a) * r, this.vz + Math.sin(a) * r) < .2) wet += r === 18 ? 1 : .6; }
+    const T = THEME[this.theme] || THEME.summer; this.loop('waves', b.waves, this.amb); this.setLoop('waves', Math.min(.8, wet / 11) * z, .8); for (const k of ['wind', 'howl', 'rain', 'birds']) if (T[k] && b[k]) { this.loop(k, b[k], this.amb); this.setLoop(k, T[k] * (k === 'rain' ? 1 : k === 'birds' ? 1 - this.heat : .7 + this.vd / 300), .9); }
+    // one crackle for all fires near the view, placed at their loudness-weighted middle
+    let fv = 0, fp = 0; this.fires = this.fires.filter((f) => f.end > now); for (const f of this.fires) { const q = this.at(f.x, f.z), w = (this.gain(q.D, 36, 115) * f.k * Math.min(1, (f.end - now) / 8)) ** 2; fv += w; fp += w * q.pan; } for (const e of world.blds || []) if (!e.dead && e.build >= 1 && e.hp < e.mhp * .4 && e.shown !== false) { const q = this.at(e.x, e.z), w = (this.gain(q.D, 36, 115) * .7) ** 2; fv += w; fp += w * q.pan; }
+    this.loop('fire', b.fire, this.engB, 1, true); this.setLoop('fire', Math.min(.55, Math.sqrt(fv) * .5), .5, fv ? clamp(fp / fv, -.8, .8) : 0);
+  }
+  quiet(keepAir) { if (!this.c) return; for (const k in this.loops) if (!keepAir || this.loops[k].p) this.setLoop(k, 0, .3); for (const [id, v] of [...this.eng]) this.release(id, v, .12); if (!keepAir) this.queue.length = 0; }
 }

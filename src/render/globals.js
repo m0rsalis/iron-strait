@@ -7,16 +7,18 @@ export const CAM_RIGHT = new THREE.Vector3(Math.cos(YAW), 0, -Math.sin(YAW));
 export const CAM_UP = new THREE.Vector3().crossVectors(CAM_DIR, CAM_RIGHT).normalize();
 
 export const G = {
-  uTime: { value: 0 }, uFow: { value: null }, uNoise: { value: null }, uFowOn: { value: 1 },
+  uTime: { value: 0 }, uBias: { value: 0 }, uPx: { value: 1080 }, uFow: { value: null }, uNoise: { value: null }, uFowOn: { value: 1 },
   uHaze: { value: new THREE.Color(0x9fb2c4) }, uHazeAmt: { value: 0.0016 }, uFocus: { value: new THREE.Vector3() },
   uCloud: { value: 0.55 }, uWet: { value: 0 }, uGlow: { value: 1 }, uMist: { value: 0 }, tRefl: { value: null }, uReflM: { value: new THREE.Matrix4() }, uReflOn: { value: 0 }, uReflH: { value: 0 }, uSnow: { value: 0 }, uWind: { value: new THREE.Vector2(1, .35) },
   uHeight: { value: null }, uGround: { value: null }, uMask: { value: null }, uSunDir: { value: new THREE.Vector3(.5, .6, -.4).normalize() }, uSunCol: { value: new THREE.Color(1, 1, 1) },
+  uShS: { value: new THREE.Vector4(0, 0, 459, .08) }, uJit: { value: 0 }, uBnc: { value: new THREE.Color(0, 0, 0) },
 };
 
 export const COMMON = /* glsl */`
 uniform float uTime, uGlow, uMist, uHazeAmt, uCloud, uWet, uSnow, uFowOn; uniform sampler2D uFow, uNoise; uniform vec3 uHaze, uFocus; uniform vec2 uWind;
 vec2 mapUv(vec2 p){ return (p + ${HALF.toFixed(1)}) / ${(HALF * 2).toFixed(1)}; }
 float cloudShadow(vec2 p){ vec2 q = p * .0021 + uWind * uTime * .0028; float n = texture2D(uNoise, q).r * .62 + texture2D(uNoise, q * 2.3 + .37).g * .38; return mix(1., smoothstep(.62, .42, n), uCloud); }
+uniform float uBias, uPx; uniform vec3 uBnc;
 vec3 applyWorld(vec3 c, vec3 p){
   float d = distance(cameraPosition, p); float fh = exp(-max(p.y, 0.) * .05);
   c = mix(c, uHaze, clamp((1. - exp(-d * uHazeAmt)) * (.55 + .45 * fh), 0., .7));
@@ -24,9 +26,29 @@ vec3 applyWorld(vec3 c, vec3 p){
   { float a = texture2D(uNoise, p.xz * .0045 + uWind * uTime * .0016).r, b = texture2D(uNoise, p.xz * .013 - uWind.yx * uTime * .0022).g; float m = smoothstep(.42, .72, a * .65 + b * .35) * exp(-max(p.y - 1., 0.) * .11); c = mix(c, uHaze * 1.05, m * uMist); }
   if (uFowOn > .5) { vec2 f = texture2D(uFow, mapUv(p.xz)).rg; float edge = smoothstep(0., .06, f.g);
     float mist = texture2D(uNoise, p.xz * .006 + uTime * .004).r; float l = dot(c, vec3(.3, .59, .11));
-    c = mix(mix(vec3(l), c, .45) * .36, c, smoothstep(.05, .95, f.r)); c = mix(vec3(.010, .013, .018) * (.6 + mist), c, smoothstep(.08, .8, f.g + (mist - .5) * .25)); }
+    c = mix(mix(vec3(l), c, .34) * .60, c, smoothstep(.05, .95, f.r)); c = mix(vec3(.010, .013, .018) * (.6 + mist), c, smoothstep(.08, .8, f.g + (mist - .5) * .25)); }
   return c; }
 `;
+// Sun shadows that start hard where an object touches the ground and soften with distance, as a real light source of some width
+// makes them. First look for what stands in the way and how far off it is, then blur by that distance. Samples turn every frame and
+// the resolve pass averages them. uShS: map units per metre (x, y), depth range in metres, blur per metre of distance.
+{ const C = THREE.ShaderChunk, a = C.shadowmap_pars_fragment, i = a.lastIndexOf('float getShadow( sampler2D shadowMap'), q = a.slice(i).search(/#endif\s+#if NUM_SUN_LIGHT_SHADOWS/), j = i + q; if (i < 0 || q < 0) throw new Error('three.js changed its shadow code');
+  // sample positions on a spiral disk, worked out once here; the shader only turns them
+  const tap = (n, turn, f) => Array.from({ length: n }, (_, k) => { const r = Math.sqrt((k + .5) / n), t = k * 2.399963 + turn; return f(`vec2(${(Math.cos(t) * r).toFixed(5)}, ${(Math.sin(t) * r).toFixed(5)})`); }).join('\n      ');
+  C.lights_fragment_begin = C.lights_fragment_begin.replace('( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap', '( directLight.visible && receiveShadow && dot( geometryNormal, directLight.direction ) > 0. ) ? getShadow( directionalShadowMap');
+  C.shadowmap_pars_fragment = a.slice(0, i) + /* glsl */`uniform vec4 uShS; uniform float uJit;
+    float getShadow(sampler2D map, vec2 size, float inten, float bias, float radius, vec4 c) {
+      c.xyz /= c.w; vec3 dx = dFdx(c.xyz), dy = dFdy(c.xyz); if (c.x < 0. || c.y < 0. || c.x > 1. || c.y > 1. || c.z > 1.) return 1.; c.z += bias;
+      // how the receiving surface itself tilts towards the light, so that a wide blur does not shade it with itself
+      float det = dx.x * dy.y - dx.y * dy.x; vec2 sl = abs(det) > 1e-13 ? vec2(dy.y * dx.z - dx.y * dy.z, dx.x * dy.z - dy.x * dx.z) / det * uShS.xy : vec2(0.); float l = length(sl) * uShS.z; if (l > 2.6) sl *= 2.6 / l;
+      float ph = fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * uJit, vec2(.06711056, .00583715)))) * 6.2831853, R = clamp(uShS.w * 13., .4, 2.4), sum = 0., n = 0., cs = cos(ph), sn = sin(ph); mat2 T = mat2(cs, sn, -sn, cs) * R; vec2 o; float g;
+      ${tap(5, 0, (v) => `o = T * ${v}; g = (c.z + dot(sl, o) - textureLod(map, c.xy + o * uShS.xy, 0.).r) * uShS.z; if (g > .10) { sum += g; n++; }`)}
+      // all clear or all covered: the blur is never wider than the search, so only the edges need the second look
+      if (n < .5) return 1.; if (n > 4.5) return 1. - inten; float w = clamp(sum / n * uShS.w, .05, R), s = 0.; float e = (.04 + w * .10) / uShS.z;
+      T *= w / R;
+      ${tap(7, 1.7, (v) => `o = T * ${v}; s += step(c.z + dot(sl, o) - e, textureLod(map, c.xy + o * uShS.xy, 0.).r);`)}
+      return mix(1., s / 7., inten); }
+  ` + a.slice(j); }
 const VPARS = 'varying vec3 vWPos;\n';
 const VPOS = `\n{ vec4 wp_ = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\n wp_ = instanceMatrix * wp_;\n#endif\n vWPos = (modelMatrix * wp_).xyz; }\n`;
 
@@ -51,6 +73,8 @@ export function patch(mat, o = {}) {
     // specular antialiasing: where the final normal turns faster than the pixels can follow, widen the highlight instead of letting it sparkle
     f = f.replace('#include <lights_physical_fragment>', '{ vec3 nX = dFdx(normal), nY = dFdy(normal); float kv = min(.5 * (dot(nX, nX) + dot(nY, nY)), .32); float r2 = roughnessFactor * roughnessFactor; roughnessFactor = sqrt(sqrt(clamp(r2 * r2 + kv, 0., 1.))); }\n#include <lights_physical_fragment>');
     if (o.emissive) f = f.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + o.emissive);
+    // sunlit ground throws warm light up onto walls and undersides
+    f = f.replace('#include <aomap_fragment>', '#ifdef STANDARD\n { vec3 wB = inverseTransformDirection(normal, viewMatrix); reflectedLight.indirectDiffuse += BRDF_Lambert(material.diffuseColor) * uBnc * (.5 - .5 * wB.y) * mix(.45, 1., cloudSh); }\n#endif\n#include <aomap_fragment>');
     if (o.ao) f = f.replace('#include <aomap_fragment>', '#include <aomap_fragment>\n' + o.ao);
     f = f.replace('#include <opaque_fragment>', (o.preout || '') + '\n#include <opaque_fragment>\n gl_FragColor.rgb = applyWorld(gl_FragColor.rgb, vWPos);\n' + (o.post || ''));
     s.fragmentShader = f; if (o.hook) o.hook(s);

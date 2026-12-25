@@ -3,23 +3,26 @@ import * as THREE from 'three';
 import { model, palette } from './models.js';
 import { uberMaterial } from './kit.js';
 import { G, patch } from './globals.js';
+import { MOTION } from './post.js';
+import { SPRING, PIVOT, newSway, sway } from './sway.js';
 import { heightAt } from '../sim/map.js';
 import { COLORS } from '../sim/data.js';
 
 const m4 = new THREE.Matrix4(), m5 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
 const lerpA = (a, b, t) => { let d = (b - a) % 6.283185; if (d > Math.PI) d -= 6.283185; if (d < -Math.PI) d += 6.283185; return a + d * t; };
-const INF_S = 1.32;
+const INF_S = 1.32, BARREL = { tank: 1, arty: 1 }; // guns whose barrel slides back when fired
 export const LOD = { v: 0 }; // 0 full detail, 1 usual zoom, 2 reflections
 
+const NOSW = [0, 0, 0, 0], AX = new THREE.Vector3(1, 0, 0), AZ = new THREE.Vector3(0, 0, 1);
 export class Batch {
   constructor(geo, mat, inf, scene) { this.geo = geo; this.mat = mat; this.inf = inf; this.scene = scene; this.n = 0; this.alloc(48); }
   alloc(cap) {
     this.cap = cap; const g = new THREE.BufferGeometry(); for (const k in this.geo.attributes) g.setAttribute(k, this.geo.attributes[k]); if (this.geo.index) g.setIndex(this.geo.index); if (this.inf && !g.attributes.aBone) g.setAttribute('aBone', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count), 1));
-    this.aD = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); this.aT = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); g.setAttribute('aData', this.aD); g.setAttribute('aTeam', this.aT); if (this.inf) { this.aA = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); g.setAttribute('aAnim', this.aA); }
-    const im = new THREE.InstancedMesh(g, this.mat, cap); const L = this.geo.userData.lod; this.lod = L; if (L) { g.setDrawRange(...L[LOD.v]); im.onBeforeShadow = () => g.setDrawRange(...L[2]); im.onAfterShadow = im.onAfterRender = () => {}; im.onBeforeRender = () => g.setDrawRange(...L[LOD.v]); } im.frustumCulled = false; im.castShadow = im.receiveShadow = true; if (this.mat.userData.depth && (this.inf || this.mat.userData.bld)) im.customDepthMaterial = this.mat.userData.depth; if (this.mesh) { this.scene.remove(this.mesh); this.mesh.dispose(); } this.mesh = im; this.scene.add(im);
+    this.aD = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); this.aT = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); g.setAttribute('aData', this.aD); g.setAttribute('aTeam', this.aT); this.aM = new THREE.InstancedBufferAttribute(new Float32Array(cap).fill(1), 1); g.setAttribute('aVel', this.aM); this.aW = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); g.setAttribute('aSw', this.aW); if (this.inf) { this.aA = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); g.setAttribute('aAnim', this.aA); }
+    const im = new THREE.InstancedMesh(g, this.mat, cap); const L = this.geo.userData.lod; this.lod = L; if (L) { g.setDrawRange(...L[LOD.v]); im.onBeforeShadow = () => g.setDrawRange(...L[2]); im.onAfterShadow = im.onAfterRender = () => {}; im.onBeforeRender = () => g.setDrawRange(...L[LOD.v]); } im.frustumCulled = false; im.castShadow = im.receiveShadow = true; if (this.mat.userData.depth) im.customDepthMaterial = this.mat.userData.depth; if (this.mesh) { this.scene.remove(this.mesh); this.mesh.dispose(); } this.mesh = im; this.scene.add(im);
   }
-  add(M, d0, d1, d2, d3, c, a) { if (this.n >= this.cap) { const o = this.mesh.instanceMatrix.array.slice(), d = this.aD.array.slice(), t = this.aT.array.slice(), an = this.aA?.array.slice(); this.alloc(this.cap * 2); this.mesh.instanceMatrix.array.set(o); this.aD.array.set(d); this.aT.array.set(t); if (an) this.aA.array.set(an); } const n = this.n++; M.toArray(this.mesh.instanceMatrix.array, n * 16); const D = this.aD.array, k = n * 4; D[k] = d0; D[k + 1] = d1; D[k + 2] = d2; D[k + 3] = d3; const T = this.aT.array; T[n * 3] = c.r; T[n * 3 + 1] = c.g; T[n * 3 + 2] = c.b; if (a) { const A = this.aA.array; A[k] = a[0]; A[k + 1] = a[1]; A[k + 2] = a[2]; A[k + 3] = a[3]; } }
-  flush() { const m = this.mesh; m.count = this.n; m.visible = this.n > 0; if (this.n) { m.instanceMatrix.needsUpdate = true; this.aD.needsUpdate = true; this.aT.needsUpdate = true; if (this.aA) this.aA.needsUpdate = true; } this.n = 0; }
+  add(M, d0, d1, d2, d3, c, a, mv = 1, sw = NOSW) { if (this.n >= this.cap) { const o = this.mesh.instanceMatrix.array.slice(), d = this.aD.array.slice(), t = this.aT.array.slice(), mo = this.aM.array.slice(), sa = this.aW.array.slice(), an = this.aA?.array.slice(); this.alloc(this.cap * 2); this.mesh.instanceMatrix.array.set(o); this.aD.array.set(d); this.aT.array.set(t); this.aM.array.set(mo); this.aW.array.set(sa); if (an) this.aA.array.set(an); } const n = this.n++; this.aM.array[n] = mv; this.aW.array.set(sw, n * 4); M.toArray(this.mesh.instanceMatrix.array, n * 16); const D = this.aD.array, k = n * 4; D[k] = d0; D[k + 1] = d1; D[k + 2] = d2; D[k + 3] = d3; const T = this.aT.array; T[n * 3] = c.r; T[n * 3 + 1] = c.g; T[n * 3 + 2] = c.b; if (a) { const A = this.aA.array; A[k] = a[0]; A[k + 1] = a[1]; A[k + 2] = a[2]; A[k + 3] = a[3]; } }
+  flush() { const m = this.mesh; m.count = this.n; m.visible = this.n > 0; if (this.n) { m.instanceMatrix.needsUpdate = true; this.aD.needsUpdate = true; this.aT.needsUpdate = true; this.aM.needsUpdate = true; this.aW.needsUpdate = true; if (this.aA) this.aA.needsUpdate = true; } this.n = 0; }
 }
 
 export class Entities {
@@ -31,7 +34,9 @@ export class Entities {
   batch(type, fac, i) { const k = type + fac + '_' + i; let b = this.batches.get(k); if (!b) { const m = model(type, fac); b = new Batch(m.parts[i].geo, m.inf ? this.mats[fac].i : m.isB ? this.mats[fac].b : this.mats[fac].u, m.inf, this.group); this.batches.set(k, b); } return b; }
   makeNodes(as) {
     this.piles = this.w.nodes.map((n) => { const items = []; let s = n.id * 97 + 13; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 40; i++) { const a = i * 2.39996, d = Math.sqrt(i / 40) * 6.4 + .3; items.push({ x: n.x + Math.cos(a) * d + (r() - .5) * .5, z: n.z + Math.sin(a) * d + (r() - .5) * .5, r: r() * 6.28, k: r() < .56 ? 0 : 1, s: r(), st: r() }); } items.sort((a, b) => Math.hypot(b.x - n.x, b.z - n.z) - Math.hypot(a.x - n.x, a.z - n.z)); return items; });
-    const crateParts = as.crate, bar = as.barrel[0]; const prep = (m, key, tint) => { const q = m.clone(); q.color.multiply(new THREE.Color(...tint)); patch(q, { key }); return q; }; const cm = prep(crateParts[0].mat, 'crate', [1, 1, .9]), bm = prep(bar.mat, 'barrel', [.9, 1, .8]);
+    const crateParts = as.crate, bar = as.barrel[0]; const prep = (m, key, tint) => { const q = m.clone(); patch(q, { key, color: `#include <map_fragment>\n{ float l = dot(diffuseColor.rgb, vec3(.3, .59, .11)); vec4 n = texture2D(uNoise, vWPos.xz * .31 + vWPos.y * .2); ${tint} diffuseColor.rgb *= mix(1., .7, uWet); }` }); return q; };
+    // army stores: weathered planks and olive drums with rust showing through
+    const cm = prep(crateParts[0].mat, 'crate', 'diffuseColor.rgb = mix(vec3(l), diffuseColor.rgb, .42) * vec3(1.04, 1., .84) * (.75 + .5 * n.r);'), bm = prep(bar.mat, 'barrel', 'diffuseColor.rgb = mix(vec3(.95, 1., .60) * (l * .75 + .035), diffuseColor.rgb * vec3(.55, .62, .55), smoothstep(.55, .72, n.g) * .8);');
     const mk = (g, m, n) => { const im = new THREE.InstancedMesh(g, m, n); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; this.group.add(im); return im; }; const tot = this.w.nodes.length * 60; this.crateIM = crateParts.map((c) => mk(c.geo, cm, tot)); this.barIM = mk(bar.geo, bm, tot * 2); this.nodeState = null;
   }
   updateNodes() {
@@ -48,19 +53,23 @@ export class Entities {
     if (inf) { q4.setFromAxisAngle(Y, hd); s.M.compose(v1.set(x, y, z), q4, v2.set(INF_S, INF_S, INF_S)); return; }
     if (air) { const sp = Math.hypot(e.x - e.px, e.z - e.pz) * 20 / e.d.speed; let tn = lerpA(0, e.hd - (s.lhd ?? e.hd), 1) / Math.max(dt, .001); s.lhd = e.hd; s.pit = (s.pit || 0) + (sp * .24 - (s.pit || 0)) * Math.min(1, dt * 3); s.rol = (s.rol || 0) + (Math.max(-.4, Math.min(.4, -tn * .22)) - (s.rol || 0)) * Math.min(1, dt * 3); q4.setFromEuler(new THREE.Euler(s.pit, hd, s.rol, 'YXZ')); s.M.compose(v1.set(x, y + Math.sin(G.uTime.value * 1.4 + e.id) * .25, z), q4, one); return; }
     const H = this.w.H, r = 1.8; v1.set(heightAt(H, x - r, z) - heightAt(H, x + r, z), 2 * r, heightAt(H, x, z - r) - heightAt(H, x, z + r)).normalize(); s.n.lerp(v1, Math.min(1, dt * 8)).normalize(); const fx = Math.sin(hd), fz = Math.cos(hd); v2.set(fx, 0, fz); v3.crossVectors(s.n, v2).normalize(); v2.crossVectors(v3, s.n).normalize();
-    m4.makeBasis(v3, s.n, v2); s.M.copy(m4).setPosition(x, y + .02, z); if (s.kick > 0) { const ta = lerpA(e.ptur, e.tur, a) - hd; m5.makeRotationAxis(v1.set(Math.cos(ta), 0, -Math.sin(ta)), -s.kick * .055); s.M.multiply(m5); }
-    if (e.moving) { m5.makeRotationX(Math.sin(G.uTime.value * 9 + e.id) * .006 * Math.min(1, e.spd / 5)); s.M.multiply(m5); }
+    m4.makeBasis(v3, s.n, v2); s.M.copy(m4).setPosition(x, y + .02, z); const w = s.sw ||= newSway(), k = SPRING[e.type] || SPRING.ifv, far = s.wx == null || Math.abs(x - s.wx) + Math.abs(z - s.wz) > 6; if (far) { w.gp = -v2.y; w.gr = v3.y; }
+    if (dt > 0) { sway(w, k, { spd: e.spd, yaw: far ? 0 : lerpA(0, hd - s.whd, 1) / dt, gp: -v2.y, gr: v3.y, x, z }, dt); s.wx = x; s.wz = z; s.whd = hd; }
+    // the shader lifts and tilts everything above the running gear; turrets ride along on this matrix
+    const o = s.so ||= [0, 0, 0, 0]; o[0] = w.p; o[1] = w.r; o[2] = w.h; m4.makeRotationAxis(AZ, w.r); m5.makeRotationAxis(AX, w.p); m4.multiply(m5).multiply(m5.makeTranslation(0, -PIVOT, 0)); m4.elements[13] += PIVOT + w.h; (s.hM ||= new THREE.Matrix4()).multiplyMatrices(s.M, m4);
   }
-  partM(s, p, ang, out) { out.makeTranslation(p.pivot[0], p.pivot[1], p.pivot[2]); if (p.spin === 'tail') m5.makeRotationX(ang); else if (p.spin === 'pump') m5.makeRotationX(ang); else m5.makeRotationY(ang); out.multiply(m5).premultiply(s.M); return out; }
+  partM(s, p, ang, out) { out.makeTranslation(p.pivot[0], p.pivot[1], p.pivot[2]); if (p.spin === 'tail') m5.makeRotationX(ang); else if (p.spin === 'pump') m5.makeRotationX(ang); else m5.makeRotationY(ang); out.multiply(m5).premultiply(s.hM || s.M); return out; }
   muzzle(e, out) { const s = this.state(e), m = model(e.type, this.facOf(e)); const b = e.inside && this.w.ents.get(e.inside); if (b) { const a = e.tur || e.hd; return out.set(b.x + Math.sin(a) * b.r * .8, b.y + 2.6, b.z + Math.cos(a) * b.r * .8); } if (!m.muzzle) return out.set(e.x, e.y + 2, e.z); out.set(...m.muzzle); const t = m.parts.find((p) => p.spin === 'tur'); return out.applyMatrix4(t ? s.tM : s.M); }
+  // remembers where a part was drawn and returns its motion number
+  moved(s, i, M) { const l = s.was ||= [], o = l[i]; if (!o) { l[i] = M.clone(); return 1; } const r = MOTION.add(o, M); o.copy(M); return r; }
   color(e) { return e.p < 0 ? this.neutral : this.colors[e.p]; }
   update(dt, a, pid, sel) {
-    const w = this.w, T = G.uTime.value, spec = pid < 0; this.updateNodes(); this.rotors.length = 0;
+    const w = this.w, T = G.uTime.value, spec = pid < 0; this.updateNodes(); this.rotors.length = 0; MOTION.start();
     for (const e of w.units) {
-      if (e.inside) continue; const s = this.state(e); s.kick = Math.max(0, s.kick - dt * 5); s.flash = Math.max(0, s.flash - dt * 7); e.shown = (spec || w.visible(pid, e)); this.unitM(e, s, a, dt); const mvd = Math.hypot(s.x - s.px, s.z - s.pz); s.px = s.x; s.pz = s.z; s.tr += mvd; if (!e.shown || !this.inView(e.x, e.z, 20)) { s.off = 1; continue; } s.off = 0;
+      if (e.inside) continue; const s = this.state(e); s.kick = Math.max(0, s.kick - dt * 5); s.flash = Math.max(0, s.flash - dt * 7); e.shown = (spec || w.visible(pid, e)); this.unitM(e, s, a, dt); const mvd = Math.hypot(s.x - s.px, s.z - s.pz), H = s.hM || s.M; if (s.off !== 0) s.was = null; const mo = this.moved(s, 0, H); s.px = s.x; s.py = s.y; s.pz = s.z; s.tr += mvd; if (!e.shown || !this.inView(e.x, e.z, 20)) { s.off = 1; continue; } s.off = 0;
       const f = this.facOf(e), m = model(e.type, f), c = this.color(e), dmg = Math.max(0, .75 - e.hp / e.mhp) * .95;
-      if (m.inf) { const mv = e.moving ? 1 : 0; s.mv += (mv - s.mv) * Math.min(1, dt * 9); s.ph += mvd * 1.75; s.aim += ((e.tgt ? 1 : 0) - s.aim) * Math.min(1, dt * 7); this.batch(e.type, f, 0).add(s.M, 0, 0, 0, s.flash, c, [s.ph, e.drop ? 0 : s.mv, s.aim, 0]); s.tM.copy(s.M); if (e.drop > 0) { this.batch('chute', f, 0).add(s.M, 0, 1, 1, 0, c); } continue; }
-      m.parts.forEach((p, i) => { if (p.load && e.load < 60) return; let M = s.M; if (p.spin === 'tur') M = this.partM(s, p, lerpA(e.ptur, e.tur, a) - s.hd, s.tM); else if (p.spin === 'rotor') { M = this.partM(s, p, T * 21 + e.id, m4.clone()); const R = f ? 7 : 6.4; this.rotors.push({ n: f ? 5 : 4, M: M.clone().scale(v2.set(R, 1, R)) }); } else if (p.spin === 'tail') M = this.partM(s, p, T * 33, m4.clone()); this.batch(e.type, f, i).add(M, dmg, s.tr, e.d.alt ? 1 : 0, s.flash, c); });
+      if (m.inf) { const mv = e.moving ? 1 : 0; s.mv += (mv - s.mv) * Math.min(1, dt * 9); s.ph += mvd * 1.75; s.aim += ((e.tgt ? 1 : 0) - s.aim) * Math.min(1, dt * 7); this.batch(e.type, f, 0).add(s.M, 0, 0, 0, s.flash, c, [s.ph, e.drop ? 0 : s.mv, s.aim, 0], mo); s.tM.copy(s.M); if (e.drop > 0) { this.batch('chute', f, 0).add(s.M, 0, 1, 1, 0, c, null, mo); } continue; }
+      m.parts.forEach((p, i) => { if (p.load && e.load < 60) return; let M = s.M; if (p.spin === 'tur') M = this.partM(s, p, lerpA(e.ptur, e.tur, a) - s.hd, s.tM); else if (p.spin === 'rotor') { M = this.partM(s, p, T * 21 + e.id, m4.clone()); const R = f ? 7 : 6.4; this.rotors.push({ n: f ? 5 : 4, M: M.clone().scale(v2.set(R, 1, R)) }); } else if (p.spin === 'tail') M = this.partM(s, p, T * 33, m4.clone()); let sw = s.so; if (p.spin === 'tur') { sw = s.sr ||= [0, 0, 0, 0]; sw[2] = s.sw?.rec || 0; sw[3] = BARREL[e.type] ? Math.max(1.6, m.muzzle?.[2] || 0) : 0; } this.batch(e.type, f, i).add(M, dmg, s.tr, e.d.alt ? 1 : 0, s.flash, c, null, p.spin === 'tur' ? this.moved(s, 1, M) : mo, sw); });
     }
     for (const e of w.blds) {
       const s = this.state(e); s.flash = Math.max(0, s.flash - dt * 6); s.kick = Math.max(0, s.kick - dt * 5); e.shown = e.d.neutral || spec || w.visible(pid, e); if (e.shown) s.known = true; if (!s.known || !this.inView(e.x, e.z, 34)) continue;
