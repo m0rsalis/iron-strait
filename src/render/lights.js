@@ -6,7 +6,7 @@ import { G, COMMON, CAM_RIGHT, CAM_UP, CAM_DIR } from './globals.js';
 import { DEPTH } from './fx.js';
 const MAX = 220;
 // yard lamps by building: x, z, height, heading of the arm
-const LAMPS = { hq: [[7.1, .4, 5.2, -1.6], [-7.2, -.4, 5.2, 1.6]], power: [[-5.5, 3.5, 4.6, .8]], depot: [[7.2, -5.2, 5, -.8]], factory: [[-9.2, 5, 6, .8]], airfield: [[8.9, -1, 6, -1.6], [1.2, 7, 6, 0]], repair: [[-5.5, 5.4, 5, 2.4]], tech: [[-5.5, 5.2, 5, .8]], silo: [[5.3, -5.2, 6, -.8], [-5.3, 5.2, 6, 2.4]] };
+const LAMPS = { hq: [[7.3, -3.4, 5.2, -1.6]], power: [[-5.5, 3.5, 4.6, .8]], depot: [[7.3, -5.3, 5, -.8]], factory: [[-9.4, 6.2, 6, .8]], airfield: [[9.2, .4, 6, -1.6], [1.2, 7, 6, 0]], repair: [[-5.5, 5.4, 5, 2.4]], tech: [[-5.6, 5.3, 5, .8]], silo: [[5, -5, 4.7, -.8], [-5, 5, 4.7, 2.4]] };
 export class Lights {
   constructor(group, world, ents, night) {
     this.w = world; this.en = ents; this.night = night; this.n = 0; this.flashes = [];
@@ -20,7 +20,7 @@ export class Lights {
         void main(){ vec2 u = gl_FragCoord.xy / uRes, e = 1. / uRes; vec3 p = at(u); vec3 L = vP.xyz - p; float d2 = dot(L, L), R2 = vP.w * vP.w; if (d2 > R2) discard;
           // one-sided differences on the nearer neighbour keep normals clean along silhouettes
           vec3 a = at(u + vec2(e.x, 0.)) - p, b = p - at(u - vec2(e.x, 0.)), c = at(u + vec2(0., e.y)) - p, d = p - at(u - vec2(0., e.y)); vec3 dx = dot(a, a) < dot(b, b) ? a : b, dy = dot(c, c) < dot(d, d) ? c : d; vec3 N = normalize(cross(dx, dy));
-          float f = 1. - d2 / R2; f *= f; vec3 l = normalize(L); float nl = max(dot(N, l), 0.) * .68 + .32; float sp = 1.; if (vD.w > -.5) { float k = dot(-l, normalize(vD.xyz)); sp = smoothstep(vD.w, 1., k); sp *= sp * 1.5; }
+          float f = 1. - d2 / R2; f *= f; f *= mix(.32, 1., smoothstep(1., 26., d2)); /* a hull right beside its own fire must not bleach */ vec3 l = normalize(L); float nl = max(dot(N, l), 0.) * .68 + .32; float sp = 1.; if (vD.w > -.5) { float k = dot(-l, normalize(vD.xyz)); sp = smoothstep(vD.w, 1., k); sp *= sp * 1.5; }
           float fog = uFowOn > .5 ? smoothstep(.1, .7, texture2D(uFow, mapUv(p.xz)).r) : 1.; vec3 v = normalize(cameraPosition - p); float gl = pow(max(dot(N, normalize(l + v)), 0.), 40.) * uWet * .7;
           gl_FragColor = vec4(vC.rgb * f * (nl + gl) * sp * fog, 1.); }` });
     this.me = new THREE.Mesh(g, m); this.me.frustumCulled = false; this.me.renderOrder = 1; group.add(this.me);
@@ -32,7 +32,7 @@ export class Lights {
   update(dt, cam, fires) {
     this.n = 0; const w = this.w, en = this.en, T = G.uTime.value, k = this.night; this.inv.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse);
     for (let i = this.flashes.length - 1; i >= 0; i--) { const f = this.flashes[i]; if (en.inView(f.x, f.z, f.r)) this.add(f.x, f.y, f.z, f.r, f.c, f.i * f.t / f.T); f.t -= dt; if (f.t <= 0) this.flashes.splice(i, 1); }
-    for (const f of fires) if (en.inView(f.x, f.z, 20)) { const q = Math.min(1, f.t / 8) * (.8 + .25 * Math.sin(T * 13 + f.x) + .2 * Math.sin(T * 23.7 + f.z)); this.add(f.x, f.y + 1.5, f.z, 9 + f.s * 5, [1, .40, .13], 1.15 * q * (.5 + k)); }
+    for (const f of fires) if (en.inView(f.x, f.z, 20)) { const q = Math.min(1, f.t / 8) * (.8 + .25 * Math.sin(T * 13 + f.x) + .2 * Math.sin(T * 23.7 + f.z)); this.add(f.x, f.y + 1.7, f.z, 11 + f.s * 6, [1, .38, .11], 2.3 * q * (.6 + .5 * Math.min(1, k))); }
     if (k > 0) {
       for (const b of w.blds) { if (b.build < 1 || !b.shown || !en.inView(b.x, b.z, 20)) continue; const l = LAMPS[b.type]; if (!l) continue; const out = b.p >= 0 && !w.powered(w.players[b.p]); if (out && Math.sin(T * 9 + b.id) < .6) continue; for (const [x, z, h, r] of l) this.add(b.x + x + Math.sin(r) * .8, b.y + h - .3, b.z + z + Math.cos(r) * .8, 15, [1, .70, .38], 2.7 * k, 0, -1, 0, .12); }
       for (const u of w.units) { if (u.d.cls !== 'veh' || u.inside || !u.shown || !en.inView(u.x, u.z, 14)) continue; const s = en.state(u); if (s.off) continue; const a = u.hd, X = Math.sin(a), Z = Math.cos(a); this.add(s.x + X * 2.6, u.y + 1.5, s.z + Z * 2.6, 19, [1, .80, .52], 1.35 * k, X, -.16, Z, .74); }

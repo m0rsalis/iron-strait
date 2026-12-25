@@ -9,6 +9,7 @@ export const MAPS = [
   { id: 'kaldvik', name: 'Kaldvik Pass', sub: 'Highlands · storm at dusk', seed: 27, water: .18, hills: 20, ridge: 1, forest: .53, theme: 'dusk', desc: 'A rocky ridge splits the map. Hold the passes or go around the long way.' },
   { id: 'severny', name: 'Severny Mys', sub: 'Arctic cape · blowing snow', seed: 58, water: .3, hills: 11, ridge: 0, forest: .56, theme: 'winter', desc: 'Frozen cape under a pale sky. Open ground suits armour, and there is little cover.' },
   { id: 'grauwald', name: 'Grauwald', sub: 'Border forest · downpour', seed: 91, water: .05, hills: 12, ridge: 0, forest: .5, theme: 'rain', desc: 'Dense border forest in heavy rain. Roads matter and infantry thrives.' },
+  { id: 'varnholm-sun', name: 'Varnholm in Sun', sub: 'Island · clear day', seed: 11, water: .35, hills: 13, ridge: 0, forest: .54, theme: 'clear', desc: 'The same island on the first clear day of the week. Dry ground, long views and nowhere to hide.' },
 ];
 
 export function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
