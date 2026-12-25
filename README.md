@@ -37,8 +37,7 @@ You need [Node.js](https://nodejs.org) 20.19 or newer. The first run downloads t
 | Q W E R T | Build tabs |
 | K / L | Repair, sell |
 | H / Space | Go to HQ, last alert |
-| Arrows, screen edge, two fingers | Move the view |
-| Wheel, pinch | Zoom |
+| Arrows, screen edge, wheel, two fingers | Move the view |
 | + / − | Game speed |
 
 ## Not in the game

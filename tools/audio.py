@@ -1,4 +1,4 @@
-# Builds every sound effect of the game from the Sonniss GDC bundles and renders the radio voices with macOS `say`.
+# Builds every sound effect of the game from the Sonniss GDC bundles.
 # usage: uv run --with numpy,scipy,soundfile python tools/audio.py <folder holding sonniss-audio and sonniss-audio-archive> <scratch folder> <project>/public/audio [name,name | voices | check]
 # Sources are read in place and every intermediate is deleted after use. click.m4a and static.m4a are kept from the first version and are not rebuilt here.
 # Loops are stored with .12 s of themselves on both sides, so the player can loop [.06, .06 + L] and AAC priming never makes a seam.
@@ -100,16 +100,27 @@ def metal(): return [decay(shot('tankhit', 0, .5, 1), .10), decay(shot('rust20',
 
 # engines: [idle, load] for each family. NATO heavy = Chieftain, Soviet heavy = the second tank slowed down with a boat diesel under it
 L5 = 5.0
-add('n_tank_idle', L5, lambda i, r: lay('chief_ext', 4.0, L5, 1.2) * .8 + lay('chief_idle', 20, L5, 1.2, f=lambda x: sat(hp(unit(x), 34), 2)) * .75 + lay('chief_ext', 5.2, L5, .8, f=lambda x: hp(x, 700)) * .22)
-add('n_tank_load', L5, lambda i, r: lay('chief_ext', 20.3, L5, 1.2, f=lambda x: sat(hp(unit(x), 40), 1.8)) * .85 + lay('chief_drive', 70, L5, 1, f=lambda x: bp(x, 38, 420)) * .55 + lay('chief_ext', 20.8, L5, .8, f=lambda x: hp(x, 900)) * .3)
-add('s_tank_idle', L5, lambda i, r: lay('taj_drive', 19.9, L5, .8, .97, f=lambda x: hp(x, 36, 4)) * .75 + lay('boat', 3, L5, 1.2, 1.1, f=lambda x: sat(bp(x, 38, 900, 3) * 6, 1)) * .6 + lay('taj_drive', 20.2, L5, .6, .9, f=lambda x: hp(x, 350, 2)) * .3)
-add('s_tank_load', L5, lambda i, r: lay('taj_drive', 31.4, L5, .5, .86, f=lambda x: sat(unit(hp(x, 62, 4)), 2)) * .7 + lay('sherm', 130, L5, 1, .74, f=lambda x: sat(unit(hp(x, 45)), 1.6)) * .6 + lay('chief_drive', 84, L5, 1, .82, f=lambda x: bp(x, 34, 300)) * .45)
-add('n_ifv_idle', L5, lambda i, r: lay('war_ext', 2.1, L5, .5, .95, f=lambda x: hp(x, 36)) * .9 + lay('war_ext', 43.4, L5, .5, .95, f=lambda x: hp(x, 500)) * .3)
-add('n_ifv_load', L5, lambda i, r: lay('war_ext', 9.3, L5, .3, 1, 2, f=lambda x: sat(unit(hp(x, 45)), 1.8)) * .8 + lay('war_int', 60, L5, 1, f=lambda x: bp(x, 45, 700)) * .5)
-add('s_ifv_idle', L5, lambda i, r: lay('war_ext', 43.5, L5, .5, .84, f=lambda x: sat(unit(hp(x, 36)), 2)) * .75 + lay('boat', 12, L5, 1, 1.35, f=lambda x: sat(bp(x, 40, 1400, 3) * 6, 1)) * .55)
-add('s_ifv_load', L5, lambda i, r: lay('sherm', 150, L5, 1, .92, f=lambda x: sat(unit(hp(x, 50)), 2)) * .7 + lay('war_ext', 51.3, L5, .3, .84, 2, f=lambda x: sat(unit(hp(x, 45)), 2)) * .6)
-add('truck_idle', L5, lambda i, r: lay('ferry', 14.5, L5, 1, 1.22, f=lambda x: hp(x, 45)) * .8 + lay('boat', 8, L5, 1, 1.9, f=lambda x: sat(bp(x, 60, 2500, 3) * 6, 1)) * .35)
-add('truck_load', L5, lambda i, r: lay('ferry', 60, L5, 1, 1.3, f=lambda x: sat(unit(bp(x, 48, 2600)), 2)) * .75 + lay('truck', 1.35, L5, .3, .92, 2, f=lambda x: hp(x, 60)) * .55)
+def knock(L, r, per, cyl, lo, hi, dec):  # diesel clatter: one short tick per firing, every cylinder a little different, the pattern closing exactly at the seam
+    n = round(L * per / cyl) * cyl; o = np.zeros((int(L * SR), 1)); src = unit(bp(noise(SR, r), lo, hi)); G = r.uniform(.45, 1, cyl); D = r.normal(0, .06, cyl); m = int(dec * 6 * SR); w = (np.exp(-np.arange(m) / SR / dec) * np.minimum(1, np.arange(m) / 40))[:, None]
+    for j in range(n): c = j % cyl; q = int(r.integers(0, len(src) - m)); np.add.at(o, (int((j + .5 + D[c]) / n * len(o)) + np.arange(m)) % len(o), src[q:q + m] * w * G[c] * r.uniform(.8, 1.1))
+    return o / rms(o)
+def voice(x, k=None, kg=.3, growl=.7, top=1.6):  # small speakers cannot play what lies under 90 Hz, so the bass also gets overtones (the ear fills in the rest), and the top comes forward
+    x = x / rms(x); low = cycl(lp, x, 150, 2); g = cycl(bp, np.tanh(low / rms(low) * 2.2) + .5 * np.tanh(np.maximum(low / rms(low), 0) * 3), 115, 850, 2); g = g / rms(g); y = cycl(hp, x, 52, 2) * .75 + g * growl * .6 + cycl(hp, x, 800, 1) * top
+    return y / rms(y) + (k * kg if k is not None else 0)
+add('n_tank_idle', L5, lambda i, r: voice(lay('chief_ext', 4.0, L5, 1.2) * .8 + lay('chief_idle', 20, L5, 1.2, f=lambda x: sat(hp(unit(x), 34), 2)) * .75 + lay('chief_ext', 5.2, L5, .8, f=lambda x: hp(x, 700)) * .22, knock(L5, r, 68, 12, 900, 4800, 0.0026), 0.34, 0.8, 1.5))
+add('n_tank_load', L5, lambda i, r: voice(lay('chief_ext', 20.3, L5, 1.2, f=lambda x: sat(hp(unit(x), 40), 1.8)) * .85 + lay('chief_drive', 70, L5, 1, f=lambda x: bp(x, 38, 420)) * .55 + lay('chief_ext', 20.8, L5, .8, f=lambda x: hp(x, 900)) * .3, knock(L5, r, 122, 12, 900, 5200, 0.0022), 0.26, 0.6, 1.6))
+add('s_tank_idle', L5, lambda i, r: voice(lay('taj_drive', 19.9, L5, .8, .97, f=lambda x: hp(x, 36, 4)) * .75 + lay('boat', 3, L5, 1.2, 1.1, f=lambda x: sat(bp(x, 38, 900, 3) * 6, 1)) * .6 + lay('taj_drive', 20.2, L5, .6, .9, f=lambda x: hp(x, 350, 2)) * .3, knock(L5, r, 58, 12, 700, 4200, 0.0032), 0.38, 0.9, 1.9))
+add('s_tank_load', L5, lambda i, r: voice(lay('taj_drive', 31.4, L5, .5, .86, f=lambda x: sat(unit(hp(x, 62, 4)), 2)) * .7 + lay('sherm', 130, L5, 1, .74, f=lambda x: sat(unit(hp(x, 45)), 1.6)) * .6 + lay('chief_drive', 84, L5, 1, .82, f=lambda x: bp(x, 34, 300)) * .45, knock(L5, r, 108, 12, 700, 4600, 0.0026), 0.28, 0.7, 1.7))
+add('n_ifv_idle', L5, lambda i, r: voice(lay('war_ext', 2.1, L5, .5, .95, f=lambda x: hp(x, 36)) * .9 + lay('war_ext', 43.4, L5, .5, .95, f=lambda x: hp(x, 500)) * .3, knock(L5, r, 39, 6, 1000, 5200, 0.003), 0.34, 0.6, 1.5))
+add('n_ifv_load', L5, lambda i, r: voice(lay('war_ext', 9.3, L5, .3, 1, 2, f=lambda x: sat(unit(hp(x, 45)), 1.8)) * .8 + lay('war_int', 60, L5, 1, f=lambda x: bp(x, 45, 700)) * .5, knock(L5, r, 96, 6, 1000, 5600, 0.0022), 0.26, 0.5, 2.0))
+add('s_ifv_idle', L5, lambda i, r: voice(lay('war_ext', 43.5, L5, .5, .84, f=lambda x: sat(unit(hp(x, 36)), 2)) * .75 + lay('boat', 12, L5, 1, 1.35, f=lambda x: sat(bp(x, 40, 1400, 3) * 6, 1)) * .55, knock(L5, r, 41, 6, 850, 4600, 0.0034), 0.38, 0.8, 1.9))
+add('s_ifv_load', L5, lambda i, r: voice(lay('sherm', 150, L5, 1, .92, f=lambda x: sat(unit(hp(x, 50)), 2)) * .7 + lay('war_ext', 51.3, L5, .3, .84, 2, f=lambda x: sat(unit(hp(x, 45)), 2)) * .6, knock(L5, r, 104, 6, 850, 5000, 0.0026), 0.28, 0.6, 1.6))
+add('truck_idle', L5, lambda i, r: voice(lay('ferry', 14.5, L5, 1, 1.22, f=lambda x: hp(x, 45)) * .8 + lay('boat', 8, L5, 1, 1.9, f=lambda x: sat(bp(x, 60, 2500, 3) * 6, 1)) * .35, knock(L5, r, 31, 6, 900, 5000, 0.0038), 0.42, 0.7, 2.0))
+add('truck_load', L5, lambda i, r: voice(lay('ferry', 60, L5, 1, 1.3, f=lambda x: sat(unit(bp(x, 48, 2600)), 2)) * .75 + lay('truck', 1.35, L5, .3, .92, 2, f=lambda x: hp(x, 60)) * .55, knock(L5, r, 84, 6, 900, 5400, 0.0026), 0.28, 0.6, 1.6))
+def whine(L, fs, r, wob=.12): t = np.arange(int(L * SR)) / SR; return sum(np.sin(2 * np.pi * round(f * L) / L * t + r.random() * 6 + .5 * np.sin(2 * np.pi * 2 / L * t + r.random() * 6)) * g * (1 + wob * np.sin(2 * np.pi * (3 + i) / L * t + r.random() * 6)) for i, (f, g) in enumerate(fs))[:, None]
+# gas turbines of the M1 and the T-80: rushing air and a whine instead of a diesel's hammering, with the weight of the hull underneath
+add('turb_idle', L5, lambda i, r: voice(lay('taj_jet', 15.2, L5, 1.2, 1.0, f=lambda x: bp(x, 240, 7000)) * .75 + lay('heli', 44, L5, 1, 1.5, f=lambda x: hp(x, 900)) * .55 + lay('chief_drive', 88, L5, 1, .8, f=lambda x: bp(x, 40, 240)) * .6, whine(L5, [(742, .5), (1484, .34), (2226, .16), (3710, .20), (5194, .07)], r), .22, .4, 1.3))
+add('turb_load', L5, lambda i, r: voice(lay('taj_jet', 14.6, L5, 1.2, .9, f=lambda x: sat(unit(hp(x, 110)), 1.6)) * 1.0 + lay('heli', 50, L5, 1, 1.3, f=lambda x: hp(x, 1100)) * .4 + lay('chief_drive', 70, L5, 1, .9, f=lambda x: bp(x, 40, 300)) * .6, whine(L5, [(1010, .5), (2020, .30), (3030, .15), (5050, .14)], r), .17, .5, 1.3))
 add('wheels', L5, lambda i, r: lay('truck', 1.4, L5, .3, .85, 2, f=lambda x: bp(x, 260, 7000)) * .7 + grains(L5, r, [hp(unit(shot('dirt', .8, .25, 1)), 200), hp(unit(shot('slide', .4, .2, 1)), 700), hp(unit(shot('bricks', .3, .2, 1)), 500)], 60, 1.0, (.8, 1.6)))
 def tracks(i, r):
     heavy = i == 0; m = [hp(unit(q), 260) for q in metal()]; a = lay('chief_drive', 88, L5, 1, .95, f=lambda x: hp(x, 190)) if heavy else lay('war_int', 74, L5, 1, 1.05, f=lambda x: hp(x, 260))
@@ -122,9 +133,11 @@ add('turret', 3.0, lambda i, r: lay('war_tur', 11, 3, .5, 1, f=lambda x: bp(x, 1
 add('bed', 8.0, lambda i, r: lay('chief_ext', 48, 8, 1.5, .9, ch=2, f=lambda x: bp(x, 40, 1100)) * .7 + lay('chief_drive', 40, 8, 1.5, .8, ch=2, f=lambda x: bp(x, 45, 500)) * .5 + lay('ferry', 90, 8, 1.5, .8, ch=2, f=lambda x: bp(x, 40, 700)) * .35)
 # one-shots of the driveline: throttle up on a move order, track squeal when braking
 def rev(i, r):
+    if i == 5:  # a turbine does not bark, it spools up
+        n = int(2.6 * SR); t = np.arange(n) / SR; f = 760 + 520 * (1 - np.exp(-t / .7)); ph = 2 * np.pi * np.cumsum(f) / SR; w = (np.sin(ph) * .5 + np.sin(2 * ph) * .3 + np.sin(5 * ph) * .1)[:, None]; x = unit(hp(flat(seg('taj_jet', 14.0, 16.6, 1), .8, .6), 140))[:n]; e = (.25 + .75 * (1 - np.exp(-t / .45)))[:, None]; return fade(limit((x * .9 + w[:len(x)] * .16) * e[:len(x)], 11), 1.1, .03)
     k, a, ln, q = [('chief_ext', 12.2, 2.7, 1.12), ('taj_drive', 26.55, 3.6, 1.25), ('war_ext', 7.85, 2.3, 1.0), ('war_int', 44.4, 2.6, 1.15), ('ferry', 28.4, 3.2, 1.45)][i]
     x = rate(seg(k, a, a + ln, 1), q); x = hp(x, 45 if i != 1 else 58, 4); x = flat(x, .8, .5); return fade(limit(sat(unit(x), 1.6), 3), .8, .03)
-add('rev_ntank rev_stank rev_nifv rev_sifv rev_truck', 'shot', rev)
+add('rev_ntank rev_stank rev_nifv rev_sifv rev_truck rev_turb', 'shot', rev)
 def brake(i, r):
     k = [(17.0, .55, 1.9), (24.3, .6, 1.7), (10.45, .5, 1.6), (2.9, .58, 1.7)][i]; x = bp(rate(seg('scrape', k[0], k[0] + k[2] * k[1] + .3, 1), k[1]), 420, 4200, 2); x = decay(unit(x), .55, .5)
     e = unit(hp(seg('chief_ext', 165.0, 167.2, 1), 50)); m = metal(); return fade(mix(k[2], 1, (x, .8), (e, .55), (hp(unit(m[i]), 200), .6, k[2] * .55), (thump(70, 45, .05, .12, .4), .5, k[2] * .55)), .5, .02)
@@ -264,23 +277,6 @@ add('howl', 20.0, lambda i, r: lay('howl', 60, 20, 4, .9, ch=2, f=lambda x: hp(x
 add('waves', 24.0, lambda i, r: lay('waves', 60, 24, 4, ch=2, f=lambda x: hp(x, 45), fl=False))
 add('birds', 24.0, lambda i, r: lay('meadow', 42, 24, 4, ch=2, f=lambda x: hp(x, 2100, 4), fl=False))
 
-# ---- radio voices ----
-V = {
- 'welcome': ('Command link established.', 'Связь с командованием установлена.'), 'done': ('Construction complete.', 'Строительство завершено.'), 'unit': ('Unit ready.', 'Подразделение готово.'),
- 'base': ('Our base is under attack.', 'Нашу базу атакуют!'), 'trucks': ('Supply trucks under attack.', 'Грузовики под обстрелом!'), 'lowpow': ('Power is low.', 'Не хватает энергии.'), 'funds': ('Insufficient supplies.', 'Недостаточно ресурсов.'),
- 'build': ('Building.', 'Строим.'), 'train': ('Training.', 'Готовим.'), 'cancel': ('Cancelled.', 'Отменено.'), 'hold': ('On hold.', 'Приостановлено.'), 'lost': ('Unit lost.', 'Подразделение потеряно.'), 'blost': ('Structure lost.', 'Здание потеряно.'),
- 'capture': ('Building captured.', 'Здание захвачено.'), 'warn': ('Warning. Ballistic missile launch detected.', 'Внимание! Обнаружен пуск баллистической ракеты.'),
- 'recon': ('Recon flight standing by.', 'Разведка готова.'), 'strike': ('Air strike ready.', 'Авиаудар готов.'), 'para': ('Paratroopers ready.', 'Десант готов.'), 'missile': ('Missile armed.', 'Ракета готова к пуску.'),
- 'win': ('Victory. The strait is ours.', 'Победа! Пролив наш.'), 'lose': ('We have lost the island.', 'Мы потерпели поражение.'), 'noplace': ('Cannot build there.', 'Здесь строить нельзя.'), 'newopt': ('New equipment available.', 'Доступна новая техника.'),
- 'repair': ('Repairing.', 'Ремонт.'), 'sold': ('Structure sold.', 'Здание продано.'), 'promo': ('Unit promoted.', 'Повышение в звании.'), 'radaron': ('Radar online.', 'Радар включён.'), 'radaroff': ('Radar offline.', 'Радар отключён.'), 'enemydown': ('Enemy command destroyed.', 'Вражеский штаб уничтожен.'),
- 'i_s1': ('Ready, sir.', 'Слушаю!'), 'i_s2': ('Squad here.', 'Отделение на связи.'), 'i_s3': ('Awaiting orders.', 'Жду приказа.'), 'i_m1': ('Moving out.', 'Есть!'), 'i_m2': ('On our way.', 'Выдвигаемся.'), 'i_m3': ('Roger that.', 'Так точно.'), 'i_a1': ('Engaging.', 'Атакуем!'), 'i_a2': ('Open fire!', 'Огонь!'),
- 'v_s1': ('Crew standing by.', 'Экипаж готов.'), 'v_s2': ('Armour here.', 'Броня на связи.'), 'v_s3': ('Engine running.', 'Двигатель запущен.'), 'v_m1': ('Rolling.', 'Едем.'), 'v_m2': ('Copy, moving.', 'Понял, выдвигаюсь.'), 'v_m3': ('Driver, advance.', 'Вперёд!'), 'v_a1': ('Target acquired.', 'Цель вижу.'), 'v_a2': ('Gunner, fire!', 'Наводчик, огонь!'),
- 'a_s1': ('Pilot here.', 'Пилот на связи.'), 'a_m1': ('Changing course.', 'Меняю курс.'), 'a_a1': ('Guns hot.', 'Захожу на цель.'), 't_s1': ('Supply truck.', 'Снабжение слушает.'), 't_m1': ('On the road.', 'Еду.'), 'e_s1': ('Engineer ready.', 'Сапёр готов.'),
-}
-def say(job):
-    k, f = job; unit = len(k) > 2 and k[1] == '_'; voice = 'Milena' if f else {'i': 'Reed (English (US))', 'v': 'Rocko (English (US))', 'a': 'Eddy (English (US))', 't': 'Rocko (English (US))', 'e': 'Reed (English (US))'}.get(k[0], 'Daniel') if unit or f else 'Daniel'
-    p = f'{TMP}/{k}_{f}.aiff'; r = subprocess.run(['say', '-v', voice, '-r', '205' if unit else '185', '-o', p, V[k][f]], capture_output=True, text=True); assert r.returncode == 0, (k, r.stderr)
-    r = subprocess.run(['afconvert', '-f', 'm4af', '-d', 'aac', '-b', '40000', '-c', '1', p, f'{OUT}/v/{k}_{f}.m4a'], capture_output=True, text=True); assert r.returncode == 0, (k, r.stderr); return os.path.getsize(p)
 def render(n):  # raw recipe, cached so that a group can be balanced afterwards
     k, g, f = A[n]; x = f(); x = x - x.mean(0) if k != 'shot' else x; assert np.isfinite(x).all(), n
     np.save(f'{TMP}/raw_{n}.npy', x.astype('f4')); return n
@@ -290,7 +286,7 @@ def encode(n, x, bits, d=None):
 def finish(g):  # same loudness for every take of a group, then one common gain up to -1 dBFS (loops: -20 dB RMS, peaks below -2)
     ns = [n for n in A if A[n][1] == g]; X = {n: np.load(f'{TMP}/raw_{n}.npy').astype(float) for n in ns}; out = []
     if A[ns[0]][0] == 'shot': ref = np.median([loud(x) for x in X.values()]); X = {n: x * ref / loud(x) for n, x in X.items()}; k = (.78 if g == 'collapse1' else .84) / max(np.abs(x).max() for x in X.values()); X = {n: x * k for n, x in X.items()}
-    else: X = {n: x * min(.1 / rms(x), .79 / np.abs(x).max()) for n, x in X.items()}
+    else: X = {n: x * min((.085 / rms(hp(x, 120)) if n.endswith(('_idle', '_load')) else .1 / rms(x)), .79 / np.abs(x).max()) for n, x in X.items()}  # engines: by the part that can be heard
     for n, x in X.items():
         kind = A[n][0]
         if kind != 'shot': p = int(PAD * SR); x = np.concatenate([x[-p:], x, x[:p]])
@@ -339,14 +335,10 @@ if __name__ == '__main__':
     if what == 'check':
         with cf.ProcessPoolExecutor(5, ctx) as ex: rows = list(ex.map(check, A))
         print('band dB of total:', BANDS); [print(r) for r, _ in rows]; print(sum(bool(b) for _, b in rows), 'files with problems of', len(rows)); sys.exit(any(b for _, b in rows))
-    if what != 'voices':
-        want = [n for n in A if not what or n in what.split(',') or A[n][1] in what.split(',')]; groups = sorted({A[n][1] for n in want}); want = [n for n in A if A[n][1] in groups]
-        with cf.ProcessPoolExecutor(5, ctx) as ex:
-            for f in cf.as_completed({ex.submit(render, n): n for n in want}): print(f.result(), end=' ', flush=True)
-            print(); tot = 0
-            for rows in ex.map(finish, groups):
-                for n, k, sh, b in rows: tot += b; print(f'{n:12s} {str(k):5s} {sh[0] / SR:6.2f}s {sh[1]}ch {b / 1024:7.1f}K')
-            print(f'{len(want)} files, {tot / 1e6:.2f} MB')
-    if what in ('', 'voices'):
-        todo = [(k, f) for k in V for f in (0, 1) if not os.path.exists(f'{out}/v/{k}_{f}.m4a')]
-        with cf.ThreadPoolExecutor(6) as ex: print('voices rendered', len(list(ex.map(say, todo))), 'of', 2 * len(V))
+    want = [n for n in A if not what or n in what.split(',') or A[n][1] in what.split(',')]; groups = sorted({A[n][1] for n in want}); want = [n for n in A if A[n][1] in groups]
+    with cf.ProcessPoolExecutor(5, ctx) as ex:
+        for f in cf.as_completed({ex.submit(render, n): n for n in want}): print(f.result(), end=' ', flush=True)
+        print(); tot = 0
+        for rows in ex.map(finish, groups):
+            for n, k, sh, b in rows: tot += b; print(f'{n:12s} {str(k):5s} {sh[0] / SR:6.2f}s {sh[1]}ch {b / 1024:7.1f}K')
+        print(f'{len(want)} files, {tot / 1e6:.2f} MB')

@@ -1,4 +1,5 @@
 // Draws units, buildings, wrecks, supply piles and projectiles with instancing.
+import { thin } from './far.js';
 import * as THREE from 'three';
 import { model, palette } from './models.js';
 import { uberMaterial } from './kit.js';
@@ -11,16 +12,16 @@ import { COLORS } from '../sim/data.js';
 const m4 = new THREE.Matrix4(), m5 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
 const lerpA = (a, b, t) => { let d = (b - a) % 6.283185; if (d > Math.PI) d -= 6.283185; if (d < -Math.PI) d += 6.283185; return a + d * t; };
 const INF_S = 1.32, BARREL = { tank: 1, arty: 1, heavy: 1 }; // guns whose barrel slides back when fired
-export const LOD = { v: 0 }; // 0 full detail, 1 usual zoom, 2 reflections and shadows, 3 zoomed out
+export const PASS = { dark: 0 }; // 1 while the mirror is drawn
 
-const VARIANTS = { house: 4, house2: 4 }, CITY = new Set(['shop', 'flats', 'office', 'high']), COVER = 1.11; // ground hidden behind a wall, per metre of its height
+const VARIANTS = { house: 4, house2: 4, shop: 5, flats: 5, office: 5, high: 5 }, CITY = new Set(['shop', 'flats', 'office', 'high']), COVER = 1.11; // ground hidden behind a wall, per metre of its height
 const NOSW = [0, 0, 0, 0], AX = new THREE.Vector3(1, 0, 0), AZ = new THREE.Vector3(0, 0, 1);
 export class Batch {
   constructor(geo, mat, inf, scene) { this.geo = geo; this.mat = mat; this.inf = inf; this.scene = scene; this.n = 0; this.alloc(48); }
   alloc(cap) {
     this.cap = cap; const g = new THREE.BufferGeometry(); for (const k in this.geo.attributes) g.setAttribute(k, this.geo.attributes[k]); if (this.geo.index) g.setIndex(this.geo.index); if (this.inf && !g.attributes.aBone) g.setAttribute('aBone', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count), 1));
     this.aD = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); this.aT = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); g.setAttribute('aData', this.aD); g.setAttribute('aTeam', this.aT); this.aM = new THREE.InstancedBufferAttribute(new Float32Array(cap).fill(1), 1); g.setAttribute('aVel', this.aM); this.aW = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); g.setAttribute('aSw', this.aW); if (this.inf) { this.aA = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); g.setAttribute('aAnim', this.aA); }
-    const im = new THREE.InstancedMesh(g, this.mat, cap); const L = this.geo.userData.lod; this.lod = L; if (L) { g.setDrawRange(...L[LOD.v]); im.onBeforeShadow = () => g.setDrawRange(...L[2]); im.onAfterShadow = im.onAfterRender = () => {}; im.onBeforeRender = () => g.setDrawRange(...L[LOD.v]); } im.frustumCulled = false; im.castShadow = im.receiveShadow = true; if (this.mat.userData.depth) im.customDepthMaterial = this.mat.userData.depth; if (this.mesh) { this.scene.remove(this.mesh); this.mesh.dispose(); } this.mesh = im; this.scene.add(im);
+    const im = new THREE.InstancedMesh(g, this.mat, cap); const L = this.geo.userData.draw; if (L) { g.setDrawRange(...L[0]); im.onBeforeShadow = () => g.setDrawRange(...L[1]); im.onBeforeRender = () => g.setDrawRange(...L[PASS.dark]); } im.frustumCulled = false; im.castShadow = im.receiveShadow = true; if (this.mat.userData.depth) im.customDepthMaterial = this.mat.userData.depth; if (this.mesh) { this.scene.remove(this.mesh); this.mesh.dispose(); } this.mesh = im; this.scene.add(im);
   }
   add(M, d0, d1, d2, d3, c, a, mv = 1, sw = NOSW) { if (this.n >= this.cap) { const o = this.mesh.instanceMatrix.array.slice(), d = this.aD.array.slice(), t = this.aT.array.slice(), mo = this.aM.array.slice(), sa = this.aW.array.slice(), an = this.aA?.array.slice(); this.alloc(this.cap * 2); this.mesh.instanceMatrix.array.set(o); this.aD.array.set(d); this.aT.array.set(t); this.aM.array.set(mo); this.aW.array.set(sa); if (an) this.aA.array.set(an); } const n = this.n++; this.aM.array[n] = mv; this.aW.array.set(sw, n * 4); M.toArray(this.mesh.instanceMatrix.array, n * 16); const D = this.aD.array, k = n * 4; D[k] = d0; D[k + 1] = d1; D[k + 2] = d2; D[k + 3] = d3; const T = this.aT.array; T[n * 3] = c.r; T[n * 3 + 1] = c.g; T[n * 3 + 2] = c.b; if (a) { const A = this.aA.array; A[k] = a[0]; A[k + 1] = a[1]; A[k + 2] = a[2]; A[k + 3] = a[3]; } }
   flush() { const m = this.mesh; m.count = this.n; m.visible = this.n > 0; if (this.n) { m.instanceMatrix.needsUpdate = true; this.aD.needsUpdate = true; this.aT.needsUpdate = true; this.aM.needsUpdate = true; this.aW.needsUpdate = true; if (this.aA) this.aA.needsUpdate = true; } this.n = 0; }
@@ -34,8 +35,13 @@ export class Entities {
   }
   // how a building stands and looks: turned by quarters, one of several models, one of several paints. Only the picture, never the game.
   look(b) {
-    let s = b.id * 7 + (b.cx * 31 + b.cz * 17); const h = (n) => { s = Math.imul(s ^ s >>> 13, 0x5bd1e995) + 0x9e3779b9 | 0; return ((s ^ s >>> 15) >>> 0) % n; }; h(9); const neu = b.d.neutral && b.type !== 'oil', n = VARIANTS[b.type] || 2, city = CITY.has(b.type), sq = b.d.w === b.d.h, r = b.face ?? (neu ? sq ? h(4) : h(2) * 2 : 0), f = neu ? h(n) : 0;
-    return { r: b.type === 'church' ? 0 : r, f, sw: neu ? [b.type === 'church' ? 0 : 1 + (city ? 8 + h(4) : h(8)) + 12 * h(6), 0, 0, 0] : [0, 0, b.d.minor || b.d.w < 2 ? 0 : b.d.w * 2, b.d.h * 2] };
+    let s = b.id * 7 + (b.cx * 31 + b.cz * 17); const h = (n) => { s = Math.imul(s ^ s >>> 13, 0x5bd1e995) + 0x9e3779b9 | 0; return ((s ^ s >>> 15) >>> 0) % n; }; h(9); const neu = b.d.neutral && b.type !== 'oil', n = VARIANTS[b.type] || 2, city = CITY.has(b.type) && this.street(b), sq = b.d.w === b.d.h, r = b.face ?? (neu ? sq ? h(4) : h(2) * 2 : 0), f = city ? city.f : neu ? h(n) : 0;
+    return { r: b.type === 'church' ? 0 : r, f, up: city ? .90 + h(5) * .04 : 1, sw: neu ? [b.type === 'church' ? 0 : 1 + (city ? 8 + city.p : h(8)) + 24 * h(6), 0, 0, 0] : [.03 + .4 * (((this.made ||= {})[b.type + b.p] = (this.made[b.type + b.p] || 0) + 1) * .618 % 1), 0, b.d.minor || b.d.w < 2 ? 0 : b.d.w * 2, b.d.h * 2] };
+  }
+  // Model and paint of every city building, chosen one after another: whatever is rarest among the buildings around it, so that neighbours differ.
+  street(b) {
+    if (!this.streets) { this.streets = new Map(); const done = [], pick = (n, cost, seed) => { let k = 0, best = 1e9; for (let i = 0; i < n; i++) { const c = cost(i) + (Math.imul(seed + i * 7919, 0x5bd1e995) >>> 20) / 4096 * .004; if (c < best) { best = c; k = i; } } return k; }; for (const q of this.w.blds) { if (!CITY.has(q.type)) continue; const near = done.map((o) => ({ o, w: 1 / (8 + Math.hypot(o.x - q.x, o.z - q.z)) ** 1.5 })), sum = (t) => near.reduce((s, e) => s + (t(e.o) ? e.w : 0), 0), f = pick(VARIANTS[q.type], (i) => sum((o) => o.t === q.type && o.f === i), q.id), p = pick(12, (i) => sum((o) => o.p === i) + sum((o) => o.t === q.type && o.f === f && o.p === i) * 3, q.id * 31); done.push({ x: q.x, z: q.z, t: q.type, f, p }); this.streets.set(q.id, { f, p }); } }
+    return this.streets.get(b.id) || { f: b.id % VARIANTS[b.type], p: b.id % 12 };
   }
   // tall buildings turn glassy while something worth seeing stands behind them
   hides(b, H) {
@@ -49,7 +55,7 @@ export class Entities {
     const crateParts = as.crate, bar = as.barrel[0]; const prep = (m, key, tint) => { const q = m.clone(); patch(q, { key, color: `#include <map_fragment>\n{ float l = dot(diffuseColor.rgb, vec3(.3, .59, .11)); vec4 n = texture2D(uNoise, vWPos.xz * .31 + vWPos.y * .2); ${tint} diffuseColor.rgb *= mix(1., .7, uWet); }` }); return q; };
     // army stores: weathered planks and olive drums with rust showing through
     const cm = prep(crateParts[0].mat, 'crate', 'diffuseColor.rgb = mix(vec3(l), diffuseColor.rgb, .42) * vec3(1.04, 1., .84) * (.75 + .5 * n.r);'), bm = prep(bar.mat, 'barrel', 'diffuseColor.rgb = mix(vec3(.95, 1., .60) * (l * .75 + .035), diffuseColor.rgb * vec3(.55, .62, .55), smoothstep(.55, .72, n.g) * .8);');
-    const mk = (g, m, n) => { const im = new THREE.InstancedMesh(g, m, n); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; this.group.add(im); return im; }; const tot = this.w.nodes.length * 60; this.crateIM = crateParts.map((c) => mk(c.geo, cm, tot)); this.barIM = mk(bar.geo, bm, tot * 2); this.nodeState = null;
+    const mk = (g, m, n) => { const im = new THREE.InstancedMesh(g, m, n); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; this.group.add(im); return im; }; const tot = this.w.nodes.length * 60; this.crateIM = crateParts.map((c) => mk(thin(c.geo, .1), cm, tot)); this.barIM = mk(thin(bar.geo, .2), bm, tot * 2); this.nodeState = null;
   }
   updateNodes() {
     const key = this.w.nodes.map((n) => this.inView(n.x, n.z, 40) ? Math.ceil(n.amt / n.max * 40) : -1).join(); if (key === this.nodeState) return; this.nodeState = key; let c = 0, b = 0;
@@ -92,8 +98,8 @@ export class Entities {
     }
     for (const e of w.blds) {
       const s = this.state(e); s.flash = Math.max(0, s.flash - dt * 6); s.kick = Math.max(0, s.kick - dt * 5); e.shown = e.d.neutral || spec || w.visible(pid, e); if (e.shown) s.known = true; if (!s.known || !this.inView(e.x, e.z, 34 + (e.d.tall || 0))) continue;
-      const lk = s.lk ||= this.look(e), f = e.d.neutral ? lk.f : this.facOf(e), m = model(e.type, f), c = this.color(e), dmg = Math.max(0, .72 - e.hp / e.mhp) * .9; q4.setFromAxisAngle(Y, lk.r * Math.PI / 2); if (CITY.has(e.type)) { if ((s.ht = (s.ht || 0) - dt) <= 0) { s.ht = .12; s.hide = this.hides(e); } lk.sw[1] += (s.hide - lk.sw[1]) * Math.min(1, dt * 7); if (lk.sw[1] < .01) lk.sw[1] = 0; } s.M.compose(v1.set(e.x, e.y, e.z), q4, one); const on = e.p < 0 || w.powered(w.players[e.p]); if (on && e.build >= 1) s.dish += dt;
-      m.parts.forEach((p, i) => { let M = s.M; if (p.spin && e.build < 1) return; if (p.charge >= 0 && e.hp / e.mhp * e.d.charges < p.charge + .02) return; if (p.spin === 'tur') M = this.partM(s, p, lerpA(e.ptur, e.tur, a), s.tM); else if (p.spin === 'dish') M = this.partM(s, p, s.dish * .9, m4.clone()); else if (p.spin === 'crane') M = this.partM(s, p, Math.sin(s.dish * .3) * 1.1 + .5, m4.clone()); else if (p.spin === 'pump') M = this.partM(s, p, Math.sin(s.dish * 1.8) * .24, m4.clone()); else if (p.pivot) M = this.partM(s, p, 0, m4.clone()); this.batch(e.type, f, i, CITY.has(e.type) && dmg <= 0 && lk.sw[1] <= 0 && e.build >= 1).add(M, dmg, e.build, m.h + 1, s.flash, c, null, p.spin ? this.moved(s, i, M) : 1, lk.sw); });
+      const lk = s.lk ||= this.look(e), f = e.d.neutral ? lk.f : this.facOf(e), m = model(e.type, f), c = this.color(e), dmg = Math.max(0, .72 - e.hp / e.mhp) * .9; q4.setFromAxisAngle(Y, lk.r * Math.PI / 2); if (CITY.has(e.type)) { if ((s.ht = (s.ht || 0) - dt) <= 0) { s.ht = .12; s.hide = this.hides(e); } lk.sw[1] += (s.hide - lk.sw[1]) * Math.min(1, dt * 7); if (lk.sw[1] < .01) lk.sw[1] = 0; } s.M.compose(v1.set(e.x, e.y + (e.type === 'oil' && w.map.city ? .16 : 0), e.z), q4, lk.up && lk.up !== 1 ? v2.set(1, lk.up, 1) : one); const on = e.p < 0 || w.powered(w.players[e.p]); if (on && e.build >= 1) s.dish += dt;
+      m.parts.forEach((p, i) => { let M = s.M; if (p.spin && e.build < 1) return; if (p.charge >= 0 && e.hp / e.mhp * e.d.charges < p.charge + .02) return; if (p.spin === 'tur') M = this.partM(s, p, lerpA(e.ptur, e.tur, a), s.tM); else if (p.spin === 'dish') M = this.partM(s, p, s.dish * .9, m4.clone()); else if (p.spin === 'move') { M = m4.clone(); p.pose(s.dish + e.id * 3.7, M, Math.atan2(G.uWind.value.x, G.uWind.value.y) - lk.r * Math.PI / 2 + Math.PI); M.premultiply(s.M); } else if (p.spin === 'crane') M = this.partM(s, p, Math.sin(s.dish * .3) * 1.1 + .5, m4.clone()); else if (p.spin === 'pump') M = this.partM(s, p, Math.sin(s.dish * 1.8) * .24, m4.clone()); else if (p.pivot) M = this.partM(s, p, 0, m4.clone()); this.batch(e.type, f, i, CITY.has(e.type) && dmg <= 0 && lk.sw[1] <= 0 && e.build >= 1).add(M, dmg, e.build, m.h + 1, s.flash, c, null, p.spin ? this.moved(s, i, M) : 1, lk.sw); });
     }
     this.updateWrecks(dt); this.updateProjs(dt, a, pid);
     for (const b of this.batches.values()) b.flush(); if (this.st.size > 900) for (const id of this.st.keys()) if (!w.ents.has(id)) this.st.delete(id);
