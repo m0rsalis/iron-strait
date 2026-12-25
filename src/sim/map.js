@@ -1,5 +1,6 @@
 // Deterministic map generation. Height samples every 2 m, gameplay cells every 4 m.
 // Everything is point-symmetric so opposing starts are fair.
+// Optional in a map: open (gentle swells instead of terraces and cliffs), fields (a patchwork of crops), rich (one more pair of supply sites).
 import { CELL } from './data.js';
 import { astar } from './path.js';
 export const N = 144, SIZE = N * CELL, HN = N * 2 + 1, HALF = SIZE / 2;
@@ -10,6 +11,7 @@ export const MAPS = [
   { id: 'severny', name: 'Severny Mys', sub: 'Arctic cape · blowing snow', seed: 58, water: .3, hills: 11, ridge: 0, forest: .56, theme: 'winter', desc: 'Frozen cape under a pale sky. Open ground suits armour, and there is little cover.' },
   { id: 'grauwald', name: 'Grauwald', sub: 'Border forest · downpour', seed: 91, water: .05, hills: 12, ridge: 0, forest: .5, theme: 'rain', desc: 'Dense border forest in heavy rain. Roads matter and infantry thrives.' },
   { id: 'varnholm-sun', name: 'Varnholm in Sun', sub: 'Island · clear day', seed: 11, water: .35, hills: 13, ridge: 0, forest: .54, theme: 'clear', desc: 'The same island on the first clear day of the week. Dry ground, long views and nowhere to hide.' },
+  { id: 'hohenfeld', name: 'Hohenfeld', sub: 'Harvest plain · golden evening', seed: 137, water: 0, hills: 6, ridge: 0, forest: .64, theme: 'harvest', open: 1, fields: 1, rich: 1, desc: 'Wide harvested fields and barely a tree. Armies see each other coming from far off, so armour, long guns and flanking win here. Two extra supply sites.' },
 ];
 
 export function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -44,6 +46,7 @@ export function generateMap(def) {
   pair(starts[2].x + 40, starts[2].z + 34, 36000);
   pair(-HALF * .34, HALF * .16, 32000);
   pair(-HALF * .02, HALF * .84, 32000);
+  if (def.rich) pair(HALF * .50, HALF * .20, 32000);
   nodes.forEach((n) => flats.push({ x: n.x, z: n.z, r: 15, h: 3 }));
   const oils = [{ x: -HALF * .47, z: -HALF * .22 }, { x: HALF * .3, z: -HALF * .36 }];
   oils.push(...oils.map((o) => ({ x: -o.x, z: -o.z })));
@@ -54,7 +57,7 @@ export function generateMap(def) {
     const x = i * 2 - HALF, z = j * 2 - HALF;
     let h = 2.6 + (hills(x, z) - .47) * def.hills * 2.1 + (rough(x, z) - .5) * 2.2;
     // terraces give RA-style plateaus with cliffs between them
-    const step = 5, q = Math.floor(h / step), f = h / step - q; if (h > step) h = (q + smooth(.32, .68, f)) * step * .86 + h * .14;
+    const step = 5, q = Math.floor(h / step), f = h / step - q; if (def.open) h = h < 3.2 ? 2.5 + Math.max(0, h + 3) * .11 : h; else if (h > step) h = (q + smooth(.32, .68, f)) * step * .86 + h * .14;
     if (def.ridge) { const d = Math.abs(x * .62 + z * .78 + (ridgeN(x, z) - .5) * 70); h += smooth(46, 12, d) * 17 * smooth(.34, .52, ridgeN(x * 1.3, z * 1.3)); }
     const e = Math.max(Math.abs(x), Math.abs(z)) / HALF, rr = Math.hypot(x, z) / HALF;
     const edge = def.water > .1 ? smooth(.85, 1.04, e * .74 + rr * .26 + (coast(x, z) - .5) * .26) : 0;
@@ -107,6 +110,7 @@ export function generateMap(def) {
     else if (forestN(wx, wz) > def.forest && rd < .02 && !nearFlat(wx, wz, 1.02)) { block[i] = 2; forest[i] = smooth(def.forest, def.forest + .06, forestN(wx, wz)); }
     if (block[i] || hi - lo > 1.9) nobuild[i] = 1;
   }
+  const crop = def.fields ? fields(S, block, roadCell, nearFlat) : null;
   // scenery
   const trees = [], rocks = [], P = (l) => l[Math.floor(rnd() * l.length)];
   const winter = def.theme === 'winter';
@@ -116,7 +120,8 @@ export function generateMap(def) {
       const n = forest[i] > .5 ? 3 : 2; const conif = vnoise(wx / 40, wz / 40, S + 5) > (winter ? .1 : .33);
       for (let k = 0; k < n; k++) { const v = conif ? P([0, 1, 2, 0, 1, 3]) : P([5, 6, 5, 4, 2]); trees.push({ x: wx + rnd() * CELL, z: wz + rnd() * CELL, v, s: (v >= 5 ? 2.0 : v >= 3 ? 1.0 : .72) * (.78 + rnd() * .45), m: rnd() < .5 ? 1 : 0, t: rnd(), c: i }); }
     } else if (!block[i] && !roadCell[i]) {
-      if (rnd() < .012 && !nearFlat(wx, wz, .9)) { const v = P(winter ? [3, 4] : [5, 6, 4, 5]); trees.push({ x: wx + 2, z: wz + 2, v, s: (v >= 5 ? 1.7 : .8) * (.8 + rnd() * .5), m: rnd() < .5 ? 1 : 0, t: rnd(), c: -1 }); }
+      if (crop?.hedge[i] && rnd() < .62) { const big = rnd() < .16; trees.push({ x: wx + rnd() * 4, z: wz + rnd() * 4, v: big ? 5 : 6, s: big ? 1.7 + rnd() * .5 : .55 + rnd() * .5, m: rnd() < .5 ? 1 : 0, t: rnd(), c: -1 }); }
+      if (rnd() < (crop ? crop.kind[i] ? 0 : .006 : .012) && !nearFlat(wx, wz, .9)) { const v = P(winter ? [3, 4] : [5, 6, 4, 5]); trees.push({ x: wx + 2, z: wz + 2, v, s: (v >= 5 ? 1.7 : .8) * (.8 + rnd() * .5), m: rnd() < .5 ? 1 : 0, t: rnd(), c: -1 }); }
       if (rnd() < .012) rocks.push({ x: wx + rnd() * 4, z: wz + rnd() * 4, s: .25 + rnd() * .5, r: rnd() * 6.28, v: Math.floor(rnd() * 6) });
     } else if (block[i] === 1) {
       const h = H[(z * 2 + 1) * HN + x * 2 + 1];
@@ -139,7 +144,18 @@ export function generateMap(def) {
   for (let k = 0, n = neutral.length; k < 50 && neutral.length < n + 8; k++) both(P(['house', 'barn', 'house2']), Math.floor(hc[0] - 6 + rnd() * 11), Math.floor(hc[1] - 6 + rnd() * 11));
   for (const n of nodes) { const x = c(n.x), z = c(n.z); for (let q = -2; q <= 2; q++) for (let p = -2; p <= 2; p++) nobuild[(z + q) * N + x + p] = 1; }
 
-  return { def, N, SIZE, HN, HALF, H, road, roadLines, roadCell, block, nobuild, forest, trees, rocks, neutral, nodes, starts, village, hamlets, flats };
+  return { def, crop, N, SIZE, HN, HALF, H, road, roadLines, roadCell, block, nobuild, forest, trees, rocks, neutral, nodes, starts, village, hamlets, flats };
+}
+
+// Splits the land into plots. kind: 1 stubble, 2 ploughed, 3 green crop; rows: which way the furrows run; hedge: bushes along some borders.
+function fields(S, block, roadCell, nearFlat) {
+  const r = mulberry(S * 131 + 5), kind = new Uint8Array(N * N), rows = new Uint8Array(N * N), hedge = new Uint8Array(N * N); let last = 0;
+  const plot = (x0, z0, x1, z1) => {
+    const w = x1 - x0, h = z1 - z0; if (w > 25 || h > 21) { const v = w / 25 > h / 21, L = v ? w : h, c = Math.round(L * (.36 + r() * .28)); if (v) { plot(x0, z0, x0 + c, z1); plot(x0 + c, z0, x1, z1); } else { plot(x0, z0, x1, z0 + c); plot(x0, z0 + c, x1, z1); } return; }
+    let k = [1, 1, 1, 2, 2, 3, 0][r() * 7 | 0]; if (k === last) k = [1, 1, 2, 3][r() * 4 | 0]; last = k; const dir = r() < .5 ? 1 : 0, hx = r() < .38, hz = r() < .38;
+    for (let z = z0; z < z1; z++) for (let x = x0; x < x1; x++) { const i = z * N + x, X = (x + .5) * CELL - HALF, Z = (z + .5) * CELL - HALF, side = x === x0 || z === z0; if (block[i] || roadCell[i] || nearFlat(X, Z, 1.04)) continue; if (side) { if ((x === x0 && hx) || (z === z0 && hz)) hedge[i] = 1; } else { kind[i] = k; rows[i] = dir; } }
+  };
+  plot(0, 0, N, N); return { kind, rows, hedge };
 }
 
 export function heightAt(H, x, z) {

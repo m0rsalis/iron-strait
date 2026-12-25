@@ -8,6 +8,13 @@ All are licensed [CC Attribution 4.0](https://creativecommons.org/licenses/by/4.
 
 | In the game | Model | Author |
 | --- | --- | --- |
+| Leopard 2A4 | [Leopard 2A4 High Poly.](https://sketchfab.com/3d-models/87ad15ba11b24921b104cca2f030a56f) | Aldeveron |
+| T-80U | [T80-UD](https://sketchfab.com/3d-models/9dc882be9eeb4422a7a26d1c3b5f3555) | MFA |
+| MT-LB | [Mtlb](https://sketchfab.com/3d-models/d38c5f52c10d420094e8e8b49a7e3d05) | sacher |
+| BRDM-2 Konkurs | [BRDM (LOW POLY)](https://sketchfab.com/3d-models/dc3ae496e7da458e9a9588843211f720) | LM3D |
+| UH-60 | [Sikorsky UH-60 Black Hawk](https://sketchfab.com/3d-models/ee81eb66006b4d8980d0cf9ff6304b69) | helijah |
+| Mi-8 | [Russian Transport Heli](https://sketchfab.com/3d-models/ab981d28f7124a489cd1b1992b2e467b) | SpatialNeglect |
+| Howitzer pit | [M777 howitzer](https://sketchfab.com/3d-models/2a2c381888ef4e4790ed883cddda0aca) | Milo Schnack |
 | M1 Abrams | [M1A2 Abrams](https://sketchfab.com/3d-models/f4b253b878e4496084701a3b844f2aad) | FoxFX |
 | T-72 | [T-72 (outdated)](https://sketchfab.com/3d-models/fe83405ad7c441ff851b2760b3370b1c) | buh |
 | Marder | [MARDER IFV](https://sketchfab.com/3d-models/d741ad4cac3c4798b1a78f7b835bbb51) | LM3D |
@@ -50,7 +57,7 @@ The ZSU-23-4, Patriot, 2K12 and P-12 radar come from [OPRF assets](https://githu
 
 ## Buildings
 
-The base buildings, village houses, barns, church, bunker and the Hawk launcher were made for this game with `tools/models/bld.mjs`.
+The base buildings, village houses, barns, church, bunker, tank barriers, gun pit and the Hawk launcher were made for this game with `tools/models/bld.mjs`, the M113 and M901 with `tools/models/m113.py`.
 
 ## Sound
 

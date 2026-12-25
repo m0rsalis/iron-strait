@@ -6,7 +6,8 @@ import { G, COMMON, CAM_RIGHT, CAM_UP, CAM_DIR } from './globals.js';
 import { DEPTH } from './fx.js';
 const MAX = 220;
 // yard lamps by building: x, z, height, heading of the arm
-const LAMPS = { hq: [[7.3, -3.4, 5.2, -1.6]], power: [[-5.5, 3.5, 4.6, .8]], depot: [[7.3, -5.3, 5, -.8]], factory: [[-9.4, 6.2, 6, .8]], airfield: [[9.2, .4, 6, -1.6], [1.2, 7, 6, 0]], repair: [[-5.5, 5.4, 5, 2.4]], tech: [[-5.6, 5.3, 5, .8]], silo: [[5, -5, 4.7, -.8], [-5, 5, 4.7, 2.4]] };
+const LAMPS = { hq: [[7.3, -3.4, 5.2, -1.6]], power: [[-5.5, 3.5, 4.6, .8]], depot: [[7.3, -5.3, 5, -.8]], factory: [[-9.4, 6.2, 6, .8]], airfield: [[9.2, .4, 6, -1.6], [1.2, 7, 6, 0]], repair: [[-5.5, 5.4, 5, 2.4]], tech: [[-5.6, 5.3, 5, .8]], hospital: [[-5.5, 3.5, 4.6, .8]], fuel: [[-5.5, 2.6, 5, .8]], tower: [[1.0, 1.4, 7.6, .7]], silo: [[5, -5, 4.7, -.8], [-5, 5, 4.7, 2.4]] };
+export const shareLight = (n) => 1 / (1 + Math.max(0, n - 3) * .34);
 export class Lights {
   constructor(group, world, ents, night) {
     this.w = world; this.en = ents; this.night = night; this.n = 0; this.flashes = [];
@@ -32,7 +33,8 @@ export class Lights {
   update(dt, cam, fires) {
     this.n = 0; const w = this.w, en = this.en, T = G.uTime.value, k = this.night; this.inv.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse);
     for (let i = this.flashes.length - 1; i >= 0; i--) { const f = this.flashes[i]; if (en.inView(f.x, f.z, f.r)) this.add(f.x, f.y, f.z, f.r, f.c, f.i * f.t / f.T); f.t -= dt; if (f.t <= 0) this.flashes.splice(i, 1); }
-    for (const f of fires) if (en.inView(f.x, f.z, 20)) { const q = Math.min(1, f.t / 8) * (.8 + .25 * Math.sin(T * 13 + f.x) + .2 * Math.sin(T * 23.7 + f.z)); this.add(f.x, f.y + 1.7, f.z, 11 + f.s * 6, [1, .38, .11], 2.3 * q * (.6 + .5 * Math.min(1, k))); }
+    // fires close together share their light: three burn at full strength, a whole field alight is hardly brighter than that
+    const lit = fires.filter((f) => en.inView(f.x, f.z, 20)); for (const f of lit) { let n = 0; for (const o of lit) n += Math.max(0, 1 - Math.hypot(o.x - f.x, o.z - f.z) / 14) * Math.min(1, o.t / 8); const q = shareLight(n) * Math.min(1, f.t / 8) * (.8 + .25 * Math.sin(T * 13 + f.x) + .2 * Math.sin(T * 23.7 + f.z)); this.add(f.x, f.y + 1.7, f.z, 11 + f.s * 6, [1, .38, .11], 2.3 * q * (.6 + .5 * Math.min(1, k))); }
     if (k > 0) {
       for (const b of w.blds) { if (b.build < 1 || !b.shown || !en.inView(b.x, b.z, 20)) continue; const l = LAMPS[b.type]; if (!l) continue; const out = b.p >= 0 && !w.powered(w.players[b.p]); if (out && Math.sin(T * 9 + b.id) < .6) continue; for (const [x, z, h, r] of l) this.add(b.x + x + Math.sin(r) * .8, b.y + h - .3, b.z + z + Math.cos(r) * .8, 15, [1, .70, .38], 2.7 * k, 0, -1, 0, .12); }
       for (const u of w.units) { if (u.d.cls !== 'veh' || u.inside || !u.shown || !en.inView(u.x, u.z, 14)) continue; const s = en.state(u); if (s.off) continue; const a = u.hd, X = Math.sin(a), Z = Math.cos(a); this.add(s.x + X * 2.6, u.y + 1.5, s.z + Z * 2.6, 19, [1, .80, .52], 1.35 * k, X, -.16, Z, .74); }

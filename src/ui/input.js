@@ -1,5 +1,5 @@
 // Mouse, trackpad and keyboard control of the match.
-import { UNITS, BUILDINGS, POWERS, CELL } from '../sim/data.js';
+import { UNITS, BUILDINGS, POWERS, CELL, WEAPONS } from '../sim/data.js';
 import { cellOf } from '../sim/world.js';
 import { N, HALF } from '../sim/map.js';
 import { model } from '../render/models.js';
@@ -28,7 +28,8 @@ export class Input {
   intent(t, x, z) {
     const w = this.g.world, me = this.g.me.id, us = this.mine(); if (!us.length) return null; const any = (f) => us.some(f);
     if (t && t.p >= 0 && w.enemy(me, t.p)) { if (t.kind === 'b' && !t.d.slots && any((u) => u.d.eng)) return { t: 'enter', id: t.id, c: 'enter' }; if (any((u) => w.canHit(u, t))) return { t: 'attack', id: t.id, c: 'attack' }; return { t: 'move', x: t.x, z: t.z, c: 'no' }; }
-    if (t && t.kind === 'b') { if (t.d.slots && (t.p < 0 || t.p === me) && t.inside.length < t.d.slots && any((u) => u.d.garrison)) return { t: 'enter', id: t.id, c: 'enter', f: (u) => u.d.garrison }; if (any((u) => u.d.eng) && ((t.p < 0 && !t.d.slots) || (t.p === me && t.hp < t.mhp))) return { t: 'enter', id: t.id, c: 'enter', f: (u) => u.d.eng }; if (t.p === me) { if (t.type === 'depot' && any((u) => u.d.harv)) return { t: 'harvest', c: 'harvest', f: (u) => u.d.harv }; if (t.type === 'airfield' && any((u) => u.d.ammo)) return { t: 'rearm', c: 'enter', f: (u) => u.d.ammo }; } }
+    if (t && t.kind === 'u' && t.p === me && t.d.carry && t.cargo.length < t.d.carry && any((u) => u.d.cls === 'inf')) return { t: 'enter', id: t.id, c: 'enter', f: (u) => u.d.cls === 'inf' };
+    if (t && t.kind === 'b') { if (t.d.slots && (t.p < 0 || t.p === me) && t.inside.length < t.d.slots && any((u) => u.d.garrison)) return { t: 'enter', id: t.id, c: 'enter', f: (u) => u.d.garrison }; if (any((u) => u.d.eng) && ((t.p < 0 && !t.d.slots) || (t.p === me && t.hp < t.mhp))) return { t: 'enter', id: t.id, c: 'enter', f: (u) => u.d.eng }; if (t.p === me) { if (t.type === 'depot' && any((u) => u.d.harv)) return { t: 'harvest', c: 'harvest', f: (u) => u.d.harv }; if (t.type === 'airfield' && any((u) => u.d.alt)) return { t: 'rearm', c: 'enter', f: (u) => u.d.alt }; } }
     const n = this.node(x, z); if (n && any((u) => u.d.harv)) return { t: 'harvest', node: n.id, c: 'harvest', f: (u) => u.d.harv }; return { t: 'move', x, z, c: 'move' };
   }
   order(x, z, t, queue) {
@@ -73,13 +74,15 @@ export class Input {
       case 'Equal': case 'NumpadAdd': g.setSpeed(1); break; case 'Minus': case 'NumpadSubtract': g.setSpeed(-1); break;
     }
   }
+  // how far a building shoots, and how far it spots mines
+  reach(d, x, z, a) { const E = this.g.eng, w = WEAPONS[d.wp[0]]; if (w) { E.ring(x, z, w.range, 0xffd98a, a, 2); if (w.min) E.ring(x, z, w.min, 0xff8a4a, a * .7, 2); } if (d.detect) E.ring(x, z, d.detect, 0x9fd0e8, a, 2); }
   update(dt) {
     const { eng: E, world: w, me } = this.g, K = this.keys; let px = 0, py = 0; if (K.has('ArrowLeft')) px--; if (K.has('ArrowRight')) px++; if (K.has('ArrowUp')) py--; if (K.has('ArrowDown')) py++; const m = this.m; if (!m.out && !this.press && this.g.opt.edge && document.hasFocus()) { const e = 5; if (m.x <= e) px--; if (m.x >= innerWidth - 1 - e) px++; if (m.y <= e) py--; if (m.y >= innerHeight - 1 - e) py++; } if (px || py) E.pan(px * dt * 78, py * dt * 92);
     const over = m.over && !m.out, t = over && !this.box ? this.pick(m.x, m.y) : null; this.hover = t?.id || 0; const g = over ? E.ground(m.x, m.y) : null; let c = 'none'; const md = this.mode;
-    if (md && g) { if (md.k === 'place') { const d = BUILDINGS[md.type], q = this.placeCell(md.type), ok = w.canPlace(me.id, md.type, q.cx, q.cz); const x = (q.cx + d.w / 2) * CELL - HALF, z = (q.cz + d.h / 2) * CELL - HALF; E.showGhost(md.type, me.faction, x, w.h(x, z), z, ok, model(md.type, me.faction)); for (let j = 0; j < d.h; j++) for (let i = 0; i < d.w; i++) E.ring((q.cx + i + .5) * CELL - HALF, (q.cz + j + .5) * CELL - HALF, 2, ok && w.cellOk(me, q.cx + i, q.cz + j) ? 0x9cc25a : 0xe0523a, .55, 1); const wp = d.wp[0]; if (wp) E.ring(x, z, { bunker: 31, atEmp: 40, sam: 62 }[wp], 0xffd98a, .8, 2); }
+    if (md && g) { if (md.k === 'place') { const d = BUILDINGS[md.type], q = this.placeCell(md.type), ok = w.canPlace(me.id, md.type, q.cx, q.cz); const x = (q.cx + d.w / 2) * CELL - HALF, z = (q.cz + d.h / 2) * CELL - HALF; E.showGhost(md.type, me.faction, x, w.h(x, z), z, ok, model(md.type, me.faction)); for (let j = 0; j < d.h; j++) for (let i = 0; i < d.w; i++) E.ring((q.cx + i + .5) * CELL - HALF, (q.cz + j + .5) * CELL - HALF, 2, ok && w.cellOk(me, q.cx + i, q.cz + j) ? 0x9cc25a : 0xe0523a, .55, 1); this.reach(d, x, z, .8); }
       else if (md.k === 'power') { E.ring(g.x, g.z, POWERS[md.type].r, md.type === 'recon' || md.type === 'para' ? 0xcfe39a : 0xff5a3a, 1, 2); c = 'attack'; } else if (md.k === 'amove') c = 'attack'; else if (md.k === 'sell' || md.k === 'repair') c = t?.kind === 'b' && t.p === me.id && !t.d.neutral ? md.k : 'no'; }
     else if (over) { const i = this.intent(t, g.x, g.z); c = t && t.p === me.id && (!i || i.c === 'move') ? 'select' : i ? i.c : t ? 'select' : 'none'; } if (md?.k === 'place') c = 'none'; if (c !== this.cc) { this.cc = c; this.cv.style.cursor = CUR[c]; }
-    for (const e of this.selected()) { const own = e.p === me.id, col = own ? 0xcfe39a : e.p >= 0 && w.enemy(me.id, e.p) ? 0xff5a3a : 0xd9d8cb, s = e.kind === 'u' ? E.ents.state(e) : e; E.ring(s.x, s.z, e.kind === 'b' ? Math.hypot(e.d.w, e.d.h) * 2.15 : e.r * (e.d.cls === 'inf' ? 1.35 : 1.5), col, .85); if (e.kind === 'b' && own && e.d.wp.length) E.ring(e.x, e.z, { bunker: 31, atEmp: 40, sam: 62 }[e.d.wp[0]], 0xffd98a, .5, 2); }
+    for (const e of this.selected()) { const own = e.p === me.id, col = own ? 0xcfe39a : e.p >= 0 && w.enemy(me.id, e.p) ? 0xff5a3a : 0xd9d8cb, s = e.kind === 'u' ? E.ents.state(e) : e; E.ring(s.x, s.z, e.kind === 'b' ? Math.hypot(e.d.w, e.d.h) * 2.15 : e.r * (e.d.cls === 'inf' ? 1.35 : 1.5), col, .85); if (e.kind === 'b' && own) this.reach(e.d, e.x, e.z, .5); }
     if (t && !this.ids.has(t.id)) E.ring(t.x, t.z, t.kind === 'b' ? Math.hypot(t.d.w, t.d.h) * 2.15 : t.r * 1.5, t.p === me.id ? 0xcfe39a : t.p >= 0 && w.enemy(me.id, t.p) ? 0xff5a3a : 0xd9d8cb, .35);
     for (const q of this.marks) { q.t += dt; const k = q.t / .55; if (k < 1) E.ring(q.x, q.z, q.r * (1.7 - k * .9), q.c, 1 - k); } this.marks = this.marks.filter((q) => q.t < .55);
   }
