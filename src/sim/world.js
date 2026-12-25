@@ -18,7 +18,7 @@ export class World {
   constructor(cfg) {
     this.cfg = cfg; this.map = cfg.mapData || generateMap(cfg.map); this.rnd = mulberry((cfg.seed || 1) * 2654435761 | 0);
     this.time = 0; this.tick = 0; this.nextId = 1; this.events = []; this.ents = new Map(); this.units = []; this.blds = []; this.projs = []; this.fires = []; this.delayed = [];
-    this.H = this.map.H; this.block = this.map.block.slice(); this.nobuild = this.map.nobuild.slice(); this.owner = new Int32Array(N * N);
+    this.H = this.map.H; this.block = this.map.block.slice(); this.nobuild = this.map.nobuild.slice(); this.owner = new Int32Array(N * N); this.tops = this.map.city ? new Float32Array(N * N) : null; /* roof heights, kept only where towers stop shells and helicopters */
     this.hash = Array.from({ length: HNc * HNc }, () => []); this.pathQ = []; this.over = null;
     this.nodes = this.map.nodes.map((n, i) => ({ id: i, x: n.x, z: n.z, amt: n.amt, max: n.amt, y: this.h(n.x, n.z) }));
     this.players = cfg.players.map((p, i) => ({
@@ -28,7 +28,7 @@ export class World {
       seen: new Uint8Array(N * N), vis: new Uint8Array(N * N), known: new Map(), reveals: [], primary: {},
       stats: { built: 0, lost: 0, kills: 0, razed: 0, earned: 0, spent: 0 },
     }));
-    for (const n of this.map.neutral) { const b = this.addBuilding(n.t, -1, n.cx, n.cz, true); b.rot = n.rot; }
+    for (const n of this.map.neutral) { const b = this.addBuilding(n.t, -1, n.cx, n.cz, true); b.rot = n.rot; b.face = n.face; }
     for (const p of this.players) this.setupStart(p);
     this.updateVision(); this.refreshPlayers();
   }
@@ -53,7 +53,7 @@ export class World {
     const d = BUILDINGS[type]; const x = (cx + d.w / 2) * CELL - HALF, z = (cz + d.h / 2) * CELL - HALF;
     const b = { id: this.nextId++, kind: 'b', type, d, p: pid, cx, cz, x, z, y: this.h(x, z), hp: d.hp, mhp: d.hp, build: instant ? 1 : 0, tur: 0.8, ptur: .8, cd: d.wp.map(() => 0), burst: null, tgt: 0, think: this.rnd() * .4, inside: [], repair: false, rally: null, rot: 0, born: this.time, xp: 0, rank: 0, lastHit: -99, r: Math.max(d.w, d.h) * CELL / 2 };
     b.px = x; b.pz = z; b.py = b.y;
-    for (let j = 0; j < d.h; j++) for (let i = 0; i < d.w; i++) { const k = (cz + j) * N + cx + i; this.block[k] = d.block ?? 4; this.owner[k] = b.id; }
+    for (let j = 0; j < d.h; j++) for (let i = 0; i < d.w; i++) { const k = (cz + j) * N + cx + i; this.block[k] = d.block ?? 4; this.owner[k] = b.id; if (this.tops && d.neutral) this.tops[k] = d.tall || 0; }
     this.ents.set(b.id, b); this.blds.push(b); this.dirtyPlayers = true; this.ev('placed', { e: b, instant }); return b;
   }
   hashAdd(u) { u.hc = Math.min(HNc - 1, Math.max(0, (u.z + HALF) / HC | 0)) * HNc + Math.min(HNc - 1, Math.max(0, (u.x + HALF) / HC | 0)); this.hash[u.hc].push(u); }
@@ -66,10 +66,10 @@ export class World {
   remove(e) {
     this.ents.delete(e.id); e.dead = true;
     if (e.kind === 'u') { this.units.splice(this.units.indexOf(e), 1); if (!e.inside) this.hashDel(e); }
-    else { this.blds.splice(this.blds.indexOf(e), 1); for (let j = 0; j < e.d.h; j++) for (let i = 0; i < e.d.w; i++) { const k = (e.cz + j) * N + e.cx + i; this.block[k] = 0; this.owner[k] = 0; } this.dirtyPlayers = true; }
+    else { this.blds.splice(this.blds.indexOf(e), 1); for (let j = 0; j < e.d.h; j++) for (let i = 0; i < e.d.w; i++) { const k = (e.cz + j) * N + e.cx + i; this.block[k] = 0; this.owner[k] = 0; if (this.tops) this.tops[k] = 0; } this.dirtyPlayers = true; }
   }
   passable(i, foot) { const b = this.block[i]; return b === 0 || (foot && (b === 2 || b === 5)); }
-  passAt(x, z, u) { if (u.d.loc === 'air') return Math.abs(x) < HALF - 4 && Math.abs(z) < HALF - 4; return this.passable(cellOf(z) * N + cellOf(x), u.d.loc === 'foot'); }
+  passAt(x, z, u) { if (u.d.loc === 'air') { if (Math.abs(x) >= HALF - 4 || Math.abs(z) >= HALF - 4) return false; const T = this.tops; return !T || T[cellOf(z) * N + cellOf(x)] < 11 || T[cellOf(u.z) * N + cellOf(u.x)] >= 11; } return this.passable(cellOf(z) * N + cellOf(x), u.d.loc === 'foot'); }
   freeNear(x, z, type, maxR = 14, avoid = true) {
     const foot = UNITS[type]?.loc === 'foot', air = UNITS[type]?.loc === 'air'; const c0 = cellOf(x), c1 = cellOf(z);
     for (let r = 0; r <= maxR; r++) { let best = null, bd = 1e9; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const a = c0 + i, b = c1 + j; if (a < 1 || b < 1 || a >= N - 1 || b >= N - 1) continue; if (!air && !this.passable(b * N + a, foot)) continue; const px = cellPos(a), pz = cellPos(b); if (avoid) { let occ = false; this.near(px, pz, foot ? 1.2 : 2.6, (u) => { if (!u.d.alt || air) occ = true; }); if (occ) continue; } const d = (px - x) ** 2 + (pz - z) ** 2; if (d < bd) { bd = d; best = { x: px, z: pz }; } } if (best) return best; }
@@ -201,13 +201,18 @@ export class World {
   canHit(u, t) { return !!this.weaponVs(u, t) || (u.d.demo && t.kind === 'b'); }
   range(e, w) { return w.range * (e.d.rangeMul || 1) * (e.rank >= 2 ? 1.1 : 1) + (e.inside ? 5 : 0); }
   distTo(e, t) { if (t.kind === 'b') { const dx = Math.max(0, Math.abs(e.x - t.x) - t.d.w * CELL / 2), dz = Math.max(0, Math.abs(e.z - t.z) - t.d.h * CELL / 2); return Math.hypot(dx, dz); } return Math.hypot(e.x - t.x, e.z - t.z); }
+  // Towers stop direct fire. The line runs from muzzle to target, so men on an upper floor shoot over lower roofs.
+  sees(e, t) {
+    const T = this.tops; if (!T) return true; const top = (q) => q.kind === 'b' ? Math.max(4, (q.d.tall || 0) * .7) : q.alt ? q.alt + 1 : 2; const from = e.inside ? this.ents.get(e.inside) : null, h0 = from ? top(from) : top(e), h1 = top(t);
+    const dx = t.x - e.x, dz = t.z - e.z, n = Math.ceil(Math.hypot(dx, dz) / 2), a = from?.id || e.id, b = t.id; for (let i = 1; i < n; i++) { const f = i / n, k = cellOf(e.z + dz * f) * N + cellOf(e.x + dx * f); if (T[k] > h0 + (h1 - h0) * f && this.owner[k] !== a && this.owner[k] !== b) return false; } return true;
+  }
   acquire(e, maxR) {
     const pl = this.players[e.p]; if (!pl) return 0; let best = 0, bs = -1e9;
     const consider = (t, d) => {
       const w = this.weaponVs(e, t); if (!w || d < w.min || !this.visible(e.p, t)) return;
       const m = WARHEAD[w.wh][t.d.armor]; let s = m * 40 - d * .55; const threat = this.weaponsOf(t).length > 0 || t.inside?.length; if (threat) s += 14; else if (t.kind === 'b') s -= 22;
       if (w.prio === 'veh' && t.d.cls === 'veh') s += 10; if (w.prio === 'air' && t.d.cls === 'air') s += 25; if (w.prio === 'bldg' && t.kind === 'b') s += 12;
-      s += (1 - t.hp / t.mhp) * 10; if (t.id === e.tgt) s += 7; if (t.tgt === e.id) s += 5; if (s > bs) { bs = s; best = t.id; }
+      s += (1 - t.hp / t.mhp) * 10; if (t.id === e.tgt) s += 7; if (t.tgt === e.id) s += 5; if (this.tops && w.p !== 'arc' && s + 70 > bs && !this.sees(e, t)) { if (e.inside || e.kind === 'b') return; s -= 70; } if (s > bs) { bs = s; best = t.id; }
     };
     this.near(e.x, e.z, maxR, (t, q) => { if (this.enemy(e.p, t.p)) consider(t, Math.sqrt(q)); });
     for (const t of this.blds) if (this.enemy(e.p, t.p) && !(t.d.minor && !(e.walled && t.d.block))) { const d = this.distTo(e, t); if (d <= maxR) consider(t, d); }
@@ -221,7 +226,7 @@ export class World {
     if (e.d.turret) { e.tur = turnTo(e.tur, want, e.d.turret * DT); aim = Math.abs(angDiff(e.tur, want)) < .12; }
     else if (!e.inside && e.kind === 'u') { if (!e.moving) e.hd = turnTo(e.hd, want, e.d.turn * DT); aim = Math.abs(angDiff(e.hd, want)) < .2; }
     for (let i = 0; i < l.length; i++) {
-      const w = WEAPONS[l[i]]; if (!(air ? w.a : w.g)) continue; const R = this.range(e, w); if (d > R || d < w.min) continue; inR = true;
+      const w = WEAPONS[l[i]]; if (!(air ? w.a : w.g)) continue; const R = this.range(e, w); if (d > R || d < w.min) continue; if (this.tops && w.p !== 'arc') { if (e.losT !== t.id || !(this.time - e.losAt < .3)) { e.losT = t.id; e.losAt = this.time; e.los = this.sees(e, t); } if (!e.los) continue; } inR = true;
       if (e.d.still && e.moving) continue; if (!canMoveFire && e.moving) continue;
       if (e.cd[i] <= 0 && aim && !e.burst) {
         if (e.d.ammo) { if (e.ammo <= 0) return false; e.ammo--; }
@@ -315,9 +320,9 @@ export class World {
   }
 
   // ---------- movement ----------
-  requestPath(u, x, z) { u.gx = x; u.gz = z; if (u.d.alt) { u.path = [{ x, z }]; u.pi = 0; return; } if (!u.wantPath) { u.wantPath = true; this.pathQ.push(u); } }
+  requestPath(u, x, z) { u.gx = x; u.gz = z; if (u.d.alt && !this.tops) { u.path = [{ x, z }]; u.pi = 0; return; } if (!u.wantPath) { u.wantPath = true; this.pathQ.push(u); } }
   solvePath(u) {
-    u.wantPath = false; if (u.dead || u.inside) return; const foot = u.d.loc === 'foot', wheel = u.d.loc === 'wheel', bl = this.block, rc = this.map.roadCell;
+    u.wantPath = false; if (u.dead || u.inside) return; if (u.d.alt) return this.fly(u); const foot = u.d.loc === 'foot', wheel = u.d.loc === 'wheel', bl = this.block, rc = this.map.roadCell;
     let tx = cellOf(u.gx), tz = cellOf(u.gz); if (!this.passable(tz * N + tx, foot)) { const c = this.freeNear(u.gx, u.gz, u.type, 12, false); tx = cellOf(c.x); tz = cellOf(c.z); if (!u.keepGoal) { u.gx = c.x; u.gz = c.z; } }
     const cost = foot ? (i) => bl[i] === 0 || bl[i] === 5 ? 1 : bl[i] === 2 ? 1.5 : 0 : (i) => bl[i] ? 0 : rc[i] ? (wheel ? .72 : .88) : 1;
     const sx = cellOf(u.x), sz = cellOf(u.z), p = astar(N, sx, sz, tx, tz, cost, 14000, .9); if (!p) { u.path = null; u.nopath = (u.nopath || 0) + 1; return; } u.nopath = 0;
@@ -326,6 +331,13 @@ export class World {
     const pts = p.map((i) => ({ x: cellPos(i % N), z: cellPos(i / N | 0) })); if (!p.partial) pts[pts.length - 1] = { x: u.gx, z: u.gz };
     const out = []; let a = { x: u.x, z: u.z }, i = 0; while (i < pts.length) { let j = Math.min(pts.length - 1, i + 14); while (j > i && !this.clear(a, pts[j], foot)) j--; out.push(pts[j]); a = pts[j]; i = j + 1; }
     u.path = out; u.pi = 0;
+  }
+  // helicopters keep to the streets: round the towers, and not close along a wall if there is room
+  fly(u) {
+    const T = this.tops, hi = (i) => T[i] >= 11, near = (i) => hi(i - 1) || hi(i + 1) || hi(i - N) || hi(i + N); let tx = cellOf(u.gx), tz = cellOf(u.gz); for (let r = 1; r < 6 && hi(tz * N + tx); r++) for (const [a, b] of [[0, r], [r, 0], [0, -r], [-r, 0]]) { const x = cellOf(u.gx) + a, z = cellOf(u.gz) + b; if (x > 0 && z > 0 && x < N - 1 && z < N - 1 && !hi(z * N + x)) { tx = x; tz = z; u.gx = cellPos(x); u.gz = cellPos(z); break; } }
+    const sx = cellOf(u.x), sz = cellOf(u.z), out = hi(sz * N + sx), p = astar(N, sx, sz, tx, tz, (i) => hi(i) ? (out ? 9 : 0) : near(i) ? 2.6 : 1, 16000, 1); if (!p || p.partial) { u.path = [{ x: u.gx, z: u.gz }]; u.pi = 0; return; }
+    const free = (a, b) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 2); for (let i = 0; i <= n; i++) { const k = cellOf(a.z + (b.z - a.z) * i / n) * N + cellOf(a.x + (b.x - a.x) * i / n); if (hi(k) || near(k)) return false; } return true; }; const pts = p.map((i) => ({ x: cellPos(i % N), z: cellPos(i / N | 0) })); pts[pts.length - 1] = { x: u.gx, z: u.gz };
+    const way = []; let a = { x: u.x, z: u.z }, i = 0; while (i < pts.length) { let j = Math.min(pts.length - 1, i + 40); while (j > i && !free(a, pts[j])) j--; way.push(pts[j]); a = pts[j]; i = j + 1; } u.path = way; u.pi = 0;
   }
   clear(a, b, foot) {
     const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(d / 1.6), nx = d ? -(b.z - a.z) / d : 0, nz = d ? (b.x - a.x) / d : 0, w = foot ? .6 : 1.5; let f0 = -1;

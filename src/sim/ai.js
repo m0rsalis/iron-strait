@@ -113,7 +113,7 @@ export class AI {
   army() {
     const w = this.w, T = w.time, mine = this.mine; const inSquad = new Set(this.squads.flatMap((s) => s.ids));
     const R = this.raid; const fighters = mine.filter((u) => u.d.w.length && !u.inside && !u.d.alt && u.type !== 'apc' && !(R && R.ids.includes(u.id))); let pool = fighters.filter((u) => !inSquad.has(u.id) && !this.scouts.includes(u.id) && !u.fixing);
-    this.scout(mine); this.engineers(mine); if (this.lv >= 2) this.raiding(mine, pool);
+    this.scout(mine); this.engineers(mine); if (w.map.city && this.lv >= 1) this.occupy(mine, pool); if (this.lv >= 2) this.raiding(mine, pool);
     for (const u of mine) if (u.d.harv && u.order.t === 'idle') this.cmd([u], { t: 'harvest' });
     const hq = this.blds.find((b) => b.type === 'hq') || this.blds[0] || this.p.start, dir = this.enemyDir(); const post = w.freeNear(hq.x + dir.x * 38, hq.z + dir.z * 38, 'tank', 14, false);
     // defend
@@ -166,6 +166,16 @@ export class AI {
       }
     }
     if (s.state === 'back') { if (!s.backed) { s.backed = 1; this.cmd(us, { t: 'move', x: post.x, z: post.z }); } if (Math.hypot(s.x - post.x, s.z - post.z) < 32 || T - s.born > 400) this.squads.splice(this.squads.indexOf(s), 1); else if (us.every((u) => u.order.t === 'idle')) this.squads.splice(this.squads.indexOf(s), 1); }
+  }
+  // In a city the houses are the front line: small parties hold corners between home and the enemy, near supplies first, and move up later.
+  occupy(mine, pool) {
+    const w = this.w, T = w.time; if (T < [0, 150, 110, 80][this.lv] || T - (this.occT || -99) < 9) return; this.occT = T; const home = this.p.start, dir = this.enemyDir(), held = w.blds.filter((b) => b.p === this.p.id && b.d.slots); const inside = held.reduce((a, b) => a + b.inside.length, 0), cap = Math.min([0, 6, 12, 18][this.lv], [0, 3, 5, 6][this.lv] + T / 60);
+    // a post that has seen nobody for a while is given up, and its men come back into the pool
+    const seen = this.enemySeen(); for (const b of held) { if (seen.some((e) => Math.hypot(e.x - b.x, e.z - b.z) < 60)) b.quiet = T; b.quiet ??= T; if (T - b.quiet > 170 && inside > cap * .5) { b.quiet = undefined; w.eject(b); return; } }
+    const men = pool.filter((u) => u.d.garrison && u.type !== 'spec' && u.order.t === 'idle' && !u.tgt && u.hp > u.mhp * .5); if (inside >= cap || men.length < 3) return;
+    const front = 55 + Math.min(90, T * .16), pts = [{ x: home.x + dir.x * front, z: home.z + dir.z * front, s: 0 }]; for (const n of w.nodes) if (n.amt > 3000 && Math.hypot(n.x - home.x, n.z - home.z) < 170) pts.push({ x: n.x, z: n.z, s: 8 }); for (const b of w.blds) if (b.type === 'oil' && b.p === this.p.id) pts.push({ x: b.x, z: b.z, s: 5 });
+    let best = null, bs = 1e9; for (const b of w.blds) { if (!b.d.slots || b.p >= 0 || b.hp < b.mhp * .5 || !this.p.seen[cellOf(b.z) * N + cellOf(b.x)] || Math.hypot(b.x - home.x, b.z - home.z) > 210) continue; let s = 1e9; for (const p of pts) s = Math.min(s, Math.hypot(b.x - p.x, b.z - p.z) + p.s); for (const h of held) { const d = Math.hypot(b.x - h.x, b.z - h.z); if (d < 46) s += 46 - d; } s -= Math.min(20, (b.d.tall || 0) * .5); s += w.rnd() * 10; if (s < bs) { bs = s; best = b; } }
+    if (!best) return; best.quiet = T; const at = men.sort((a, b) => Math.hypot(a.x - best.x, a.z - best.z) - Math.hypot(b.x - best.x, b.z - best.z)), pick = at.slice(0, 3); const hit = at.find((u) => u.type === 'at'); if (hit && !pick.includes(hit)) pick[2] = hit; this.cmd(pick, { t: 'enter', id: best.id });
   }
   // a carrier full of soldiers is set down beside something soft behind the enemy's line
   raiding(mine, pool) {

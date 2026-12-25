@@ -1,8 +1,9 @@
 // Deterministic map generation. Height samples every 2 m, gameplay cells every 4 m.
 // Everything is point-symmetric so opposing starts are fair.
-// Optional in a map: open (gentle swells instead of terraces and cliffs), fields (a patchwork of crops), rich (one more pair of supply sites).
+// Optional in a map: open (gentle swells instead of terraces and cliffs), fields (a patchwork of crops), rich (one more pair of supply sites), city (see city.js).
 import { CELL } from './data.js';
 import { astar } from './path.js';
+import { generateCity } from './city.js';
 export const N = 144, SIZE = N * CELL, HN = N * 2 + 1, HALF = SIZE / 2;
 
 export const MAPS = [
@@ -12,6 +13,8 @@ export const MAPS = [
   { id: 'grauwald', name: 'Grauwald', sub: 'Border forest · downpour', seed: 91, water: .05, hills: 12, ridge: 0, forest: .5, theme: 'rain', desc: 'Dense border forest in heavy rain. Roads matter and infantry thrives.' },
   { id: 'varnholm-sun', name: 'Varnholm in Sun', sub: 'Island · clear day', seed: 11, water: .35, hills: 13, ridge: 0, forest: .54, theme: 'clear', desc: 'The same island on the first clear day of the week. Dry ground, long views and nowhere to hide.' },
   { id: 'hohenfeld', name: 'Hohenfeld', sub: 'Harvest plain · golden evening', seed: 137, water: 0, hills: 6, ridge: 0, forest: .64, theme: 'harvest', open: 1, fields: 1, rich: 1, desc: 'Wide harvested fields and barely a tree. Armies see each other coming from far off, so armour, long guns and flanking win here. Two extra supply sites.' },
+  { id: 'hudson', name: 'Hudson Point', sub: 'City · cold drizzle', seed: 212, water: .3, hills: 0, ridge: 0, forest: 1, theme: 'summer', city: 1, desc: 'High-rise blocks, wet avenues and a park in the middle. Whoever holds the towers sees everything, and tanks without infantry die in the streets.' },
+  { id: 'hudson-dusk', name: 'Hudson Point at Dusk', sub: 'City · storm, lights on', seed: 212, water: .3, hills: 0, ridge: 0, forest: 1, theme: 'dusk', city: 1, desc: 'The same city when the lights come on and the storm rolls in from the sea.' },
 ];
 
 export function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -22,6 +25,7 @@ export const smooth = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - 
 
 export function generateMap(def) {
   if (!def || typeof def.seed !== 'number') throw new Error('generateMap needs a map definition from MAPS');
+  if (def.city) return generateCity(def, { N, HN, HALF, CELL, mulberry, smooth, heightAt });
   const S = def.seed, rnd = mulberry(S * 7919);
   const sym = (f) => (x, z) => { const w = smooth(-40, 40, x + z * .6); return w * f(x, z) + (1 - w) * f(-x, -z); };
   const hills = sym((x, z) => fbm(x / 95 + 31, z / 95 + 7, S, 4));

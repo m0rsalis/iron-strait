@@ -2,6 +2,7 @@
 // Vehicles return { parts: [{ geo, spin?, pivot? }], muzzle, h }. spin: 'tur' | 'rotor' | 'tail' | 'dish'
 import * as THREE from 'three';
 import { Kit, mat } from './kit.js';
+import { BUILDINGS } from '../sim/data.js';
 const rgb = (r, g, b) => new THREE.Color(r, g, b);
 const M = {
   camo: mat(0, rgb(.1, .1, .1), .78, .12, 1), steel: mat(1, rgb(.42, .41, .40), .6, .75), dark: mat(0, rgb(.022, .022, .024), .7, .2), black: mat(0, rgb(.012, .012, .013), .55, .3), rubber: mat(0, rgb(.020, .019, .018), 1.05), track: mat(0, rgb(.1, .1, .1), .8, 0, 5),
@@ -151,7 +152,7 @@ Object.assign(V, { apc: V.ifv, td: V.jeep, heavy: V.tank, lift: V.heli }); Objec
 const INF = ['rifle', 'at', 'aa', 'eng', 'spec', 'mgun', 'mortar', 'flame']; const cache = {};
 let detail = null; export const useDetail = (fn) => { detail = fn; for (const k in cache) delete cache[k]; };
 const simple = (type, fac) => INF.includes(type) ? soldier(type, fac) : (V[type] || B[type])(fac);
-export function model(type, fac) { const key = type + fac; if (cache[key]) return cache[key]; const m = detail?.(type, fac, simple) || simple(type, fac); m.isB = !!B[type] || type === 'ruin'; return (cache[key] = m); }
+export function model(type, fac) { const key = type + fac; if (cache[key]) return cache[key]; const m = detail?.(type, fac, simple) || simple(type, fac); m.isB = !!B[type] || !!BUILDINGS[type] || type === 'ruin'; return (cache[key] = m); }
 export const lib = { M, rgb, win, wheel, mg, jerry, hatch, antenna, gable, gableWall, bags, drums, cratesP, ac, lampP, flag, fence, stack, slab, door };
 export const EXTRA = ['jet', 'plane', 'missile', 'bigmissile', 'chute'];
 export const palette = (fac, theme) => (theme === 'winter' ? (fac ? [[.40, .42, .42], [.40, .42, .42], [.085, .10, .06], [.40, .42, .42]] : [[.42, .44, .45], [.42, .44, .45], [.12, .13, .09], [.05, .05, .045]]) : fac ? [[.070, .082, .034], [.070, .082, .034], [.040, .050, .022], [.115, .100, .050]] : [[.072, .092, .038], [.088, .054, .028], [.012, .012, .012], [.135, .108, .058]]).map((a) => new THREE.Vector3(...a));

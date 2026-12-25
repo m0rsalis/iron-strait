@@ -12,7 +12,7 @@ test('new entries are complete: every weapon, warhead and requirement exists', (
   for (const w of Object.values(WEAPONS)) for (const a of ['inf', 'light', 'heavy', 'air', 'bldg']) assert.equal(typeof WARHEAD[w.wh][a], 'number');
 });
 test('the open map really is open and stays fair', () => {
-  const free = (m) => { const g = generateMap(MAPS[m]); return g.block.filter((b) => !b).length / (N * N); }; const o = free(OPEN); for (let m = 0; m < MAPS.length; m++) if (m !== OPEN) assert.ok(o > free(m) + .1, `${o} against ${free(m)} on ${MAPS[m].name}`);
+  const free = (m) => { const w = new World({ map: MAPS[m], seed: 1, credits: 0, players: [0, 1].map((i) => ({ faction: i, color: i, level: null, name: 'p' + i })) }); let k = 0; for (let i = 0; i < N * N; i++) k += w.passable(i, false) ? 1 : 0; return k / (N * N); }; /* with the houses standing: in the city they are the obstacle */ const o = free(OPEN); for (let m = 0; m < MAPS.length; m++) if (m !== OPEN) assert.ok(o > free(m) + .1, `${o} against ${free(m)} on ${MAPS[m].name}`);
   const g = generateMap(MAPS[OPEN]); for (const n of g.nodes) assert.ok(g.nodes.some((q) => Math.hypot(q.x + n.x, q.z + n.z) < 4.1), 'supply site without a twin'); assert.ok(g.crop.kind.some((k) => k === 1) && g.crop.kind.some((k) => k === 2));
 });
 for (const type of ['apc', 'lift']) test(type + ' takes eight soldiers aboard, drives off and unloads them', () => {
