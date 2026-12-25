@@ -70,7 +70,7 @@ Effects are built from the [Sonniss GDC game audio bundles](https://sonniss.com/
 - Metal, stone and dirt: Alexander Kopeikin, Mattia Cellotto, Mechanical Wave, Bluezone, Soundopolis, Soundrangers, Matt Script, Sound Spark.
 - Weather and nature: The Noisery, Epic Stock Media, 344 Audio, Just Sound Effects, Jake Fielding, Ivo Vicic.
 
-Shell whistles, ricochets, cartridge cases, sub-bass thumps and the valley echo are synthesised. Radio voices were made with the macOS system voices, which are for personal use only.
+Shell whistles, ricochets, cartridge cases, sub-bass thumps and the valley echo are synthesised. The radio voices are synthetic: `tools/voices.py` made them with [Qwen3-TTS VoiceDesign](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) (Apache 2.0) from written descriptions of the speakers. No real person was imitated.
 
 ## Software
 

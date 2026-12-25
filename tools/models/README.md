@@ -5,7 +5,7 @@ How a downloaded original becomes a game model that keeps its detail. `ORIG` is 
 1. `HI=1 node --max-old-space-size=7000 cook.mjs ORIG HI tank0` lines the original up, cuts it into moving parts and writes it out in full detail. The recipe for each model is in `recipes.mjs`. The M113 and M901 have no download: `Blender -b --factory-startup -noaudio -P m113.py -- ORIG/obja` writes them.
 2. `node low.mjs HI tank0` thins it out without moving any surface more than a few millimetres.
 3. `Blender -b --factory-startup -noaudio -P hero.py -- HI OUT tank0` removes what is never seen and bakes colour, relief, shading in gaps, worn edges and roughness.
-4. `node packhero.mjs OUT ../../public/models` packs every finished model into `hero.json`, `hero.bin` and `skins/h*.webp`. It also makes the version for the zoomed-out view (at most 3.5 cm off, under a pixel there), which keeps large armies fast. With an empty OUT folder it only renews that version.
+4. `node packhero.mjs OUT ../../public/models` packs every finished model into `hero.json`, `hero.bin` and `skins/h*.webp`. The camera stays at one distance, so a packed model holds only the version made for it (at most 3.5 cm off, under a pixel) and a lighter one for shadows. The full detail is not kept: to change what is dropped, pack again from step 3.
 
 Turret pivots, muzzle positions and stowage are in `src/render/real.js`, table `T`. Models without a `hero` entry in their recipe still use the older route (`cook.mjs` without `HI=1`, `bake.mjs`, `pack.mjs`).
 
@@ -13,11 +13,11 @@ Turret pivots, muzzle positions and stowage are in `src/render/real.js`, table `
 
 ## Buildings
 
-Buildings are written as code, not downloaded. Their surfaces are tiled photographs chosen at run time, so walls and roofs stay sharp at any zoom. Only the shading in corners and the worn edges are baked.
+Buildings are written as code, not downloaded. Their surfaces are tiled photographs chosen at run time, so walls and roofs stay sharp. Only the shading in corners and the worn edges are baked.
 
 1. `node bld.mjs BLD hq0 factory1` writes the named buildings (all of them without names). 0 is NATO, 1 is Soviet.
 2. `Blender -b --factory-startup -noaudio -P bldbake.py -- BLD hq0 factory1` removes what is never seen and bakes the shading. A change of colour or surface alone does not need this step.
-3. `node packbld.mjs BLD ../../public/models` packs them into `bld.json`, `bld.bin` and `skins/b*.webp`. Buildings that are already packed and not in `BLD` stay as they are.
+3. `node packbld.mjs BLD ../../public/models` packs them into `bld.json`, `bld.bin` and `skins/b*.webp`. Buildings that are already packed and not in `BLD` stay as they are. Step 1 also notes where fans, vents and chimneys are, so that the game can turn them and let them smoke; for a change of those alone, steps 1 and 3 are enough.
 4. `node tex.mjs DOWNLOADS ../../public/tex 512 name...` prepares a new surface from Poly Haven. Ground surfaces use 1536 in place of 512. `concrete_floor_damaged_01` is used for both, so keep it at 1536.
 
 To drop old models that a building replaces, name them: `node prune.mjs ../../public/models hq depot`.
