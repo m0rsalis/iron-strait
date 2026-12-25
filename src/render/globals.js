@@ -11,13 +11,13 @@ export const G = {
   uHaze: { value: new THREE.Color(0x9fb2c4) }, uHazeAmt: { value: 0.0016 }, uFocus: { value: new THREE.Vector3() },
   uCloud: { value: 0.55 }, uWet: { value: 0 }, uGlow: { value: 1 }, uMist: { value: 0 }, tRefl: { value: null }, uReflM: { value: new THREE.Matrix4() }, uReflOn: { value: 0 }, uReflH: { value: 0 }, uSnow: { value: 0 }, uWind: { value: new THREE.Vector2(1, .35) },
   uHeight: { value: null }, uGround: { value: null }, uMask: { value: null }, uSunDir: { value: new THREE.Vector3(.5, .6, -.4).normalize() }, uSunCol: { value: new THREE.Color(1, 1, 1) },
-  uShS: { value: new THREE.Vector4(0, 0, 459, .08) }, uJit: { value: 0 }, uBnc: { value: new THREE.Color(0, 0, 0) },
+  uShS: { value: new THREE.Vector4(0, 0, 459, .08) }, uJit: { value: 0 }, uBnc: { value: new THREE.Color(0, 0, 0) }, uRim: { value: new THREE.Color(0, 0, 0) },
 };
 
 export const COMMON = /* glsl */`
 uniform float uTime, uGlow, uMist, uHazeAmt, uCloud, uWet, uSnow, uFowOn; uniform sampler2D uFow, uNoise; uniform vec3 uHaze, uFocus; uniform vec2 uWind;
 vec2 mapUv(vec2 p){ return (p + ${HALF.toFixed(1)}) / ${(HALF * 2).toFixed(1)}; }
-float cloudShadow(vec2 p){ vec2 q = p * .0021 + uWind * uTime * .0028; float n = texture2D(uNoise, q).r * .62 + texture2D(uNoise, q * 2.3 + .37).g * .38; return mix(1., smoothstep(.62, .42, n), uCloud); }
+float cloudShadow(vec2 p){ vec2 q = p * .0021 + uWind * uTime * .0028; float n = texture2D(uNoise, q).r * .50 + texture2D(uNoise, q * 2.3 + .37).g * .30 + texture2D(uNoise, q * 5.1 + .71).b * .20; /* pools of sun a few dozen metres wide between darker ground */ return mix(1., smoothstep(.60, .44, n), uCloud); }
 uniform float uBias, uPx; uniform vec3 uBnc;
 vec3 applyWorld(vec3 c, vec3 p){
   float d = distance(cameraPosition, p); float fh = exp(-max(p.y, 0.) * .05);
@@ -26,7 +26,7 @@ vec3 applyWorld(vec3 c, vec3 p){
   { float a = texture2D(uNoise, p.xz * .0045 + uWind * uTime * .0016).r, b = texture2D(uNoise, p.xz * .013 - uWind.yx * uTime * .0022).g; float m = smoothstep(.42, .72, a * .65 + b * .35) * exp(-max(p.y - 1., 0.) * .11); c = mix(c, uHaze * 1.05, m * uMist); }
   if (uFowOn > .5) { vec2 f = texture2D(uFow, mapUv(p.xz)).rg; float edge = smoothstep(0., .06, f.g);
     float mist = texture2D(uNoise, p.xz * .006 + uTime * .004).r; float l = dot(c, vec3(.3, .59, .11));
-    c = mix(mix(vec3(l), c, .34) * .60, c, smoothstep(.05, .95, f.r)); c = mix(vec3(.010, .013, .018) * (.6 + mist), c, smoothstep(.08, .8, f.g + (mist - .5) * .25)); }
+    /* ground seen before but not watched now: cooler and calmer, never black */ c = mix(mix(vec3(l), c, .58) * vec3(.66, .70, .76), c, smoothstep(.05, .95, f.r)); c = mix(vec3(.018, .023, .030) * (.6 + mist), c, smoothstep(.08, .8, f.g + (mist - .5) * .25)); }
   return c; }
 `;
 // Sun shadows that start hard where an object touches the ground and soften with distance, as a real light source of some width

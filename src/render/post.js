@@ -87,10 +87,10 @@ export class OutPass extends Pass {
         float lo = min(a, min(min(b0, b1), min(b2, b3))), hi = max(a, max(max(b0, b1), max(b2, b3))); float q = sqrt(clamp(min(lo, 1. / exp_ - hi) / max(hi, 1e-4), 0., 1.)) * sharp * -.2; float r = (a + (b0 + b1 + b2 + b3) * q) / (1. + 4. * q); r = clamp(r, lo * .92, hi * 1.06); c *= clamp(r / max(a, 1e-5), .4, 2.2);
         vec4 B = texture2D(tB, uv_); float bl = max(B.a, 1e-4), l = max(L(c), 1e-5); c *= clamp(pow(l / bl, clar), .62, 1.5);
         c = grade(c + B.rgb * bloom); float y = L(c);
-        vec2 v = uv_ - .5; c *= 1. - dot(v * vec2(.8, 1.), v * vec2(.8, 1.)) * .55; c = mix(c, vec3(1., .97, .9), white);
+        vec2 v = uv_ - .5; c *= 1. - dot(v * vec2(.8, 1.), v * vec2(.8, 1.)) * .85; c = mix(c, vec3(1., .97, .9), white);
         c = srgb(c);
         float g = fract(sin(dot(gl_FragCoord.xy + fract(time) * 61.7, vec2(12.9898, 78.233))) * 43758.5453); c += (g - .5) * (.010 + .012 * (1. - y)); gl_FragColor = vec4(c, 1.); }`,
-      { t: U(null), tB: U(null), e: U(new THREE.Vector2()), ...GRADE, bloom: U(look.bloom ?? .06), white: U(0), sharp: U(o.sharp ?? .8), clar: U(look.clar ?? .22), time: U(0) }); GRADE.exp_.value = look.exp; GRADE.sat.value = look.sat; GRADE.con.value = look.con; GRADE.toe.value = look.toe; for (const k of ['lift', 'shad', 'high']) GRADE[k].value.set(...look[k]);
+      { t: U(null), tB: U(null), e: U(new THREE.Vector2()), ...GRADE, bloom: U(look.bloom ?? .11), white: U(0), sharp: U(o.sharp ?? .8), clar: U(look.clar ?? .22), time: U(0) }); GRADE.exp_.value = look.exp; GRADE.sat.value = look.sat; GRADE.con.value = look.con; GRADE.toe.value = look.toe; for (const k of ['lift', 'shad', 'high']) GRADE[k].value.set(...look[k]);
     this.fin.uniforms.white = U(0); this.pv = new THREE.Matrix4(); this.vp = new THREE.Matrix4(); this.iv = new THREE.Matrix4(); this.j = [0, 0];
   }
   setDepthTexture(t) { this.taa.uniforms.tD.value = OVER.tDepth.value = t; }

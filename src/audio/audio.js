@@ -11,7 +11,7 @@ const LOOPS = { n_tank_idle: 5, n_tank_load: 5, s_tank_idle: 5, s_tank_load: 5, 
 const all = (...k) => k.flatMap((n) => TAKES[n] ? Array.from({ length: TAKES[n] }, (_, i) => n + (i + 1)) : [n]);
 // Loaded in this order in the background, so the first fight and the first engines are ready early and nothing blocks the match start.
 const ORDER = [...all('rifle', 'mg', 'tank', 'auto', 'exps', 'expm', 'launch'), ...Object.keys(LOOPS).slice(0, 18), ...all('kill', 'hitmetal', 'hitdirt', 'rico', 'crack', 'gunmid', 'smallmid', 'far', 'how', 'expl', 'whistle', 'flak', 'sniper', 'mlrs', 'sam', 'collapse', 'debris', 'rebound', 'brake', 'casing', 'splash'), 'rev_ntank', 'rev_stank', 'rev_nifv', 'rev_sifv', 'rev_truck', 'motor', 'fire', 'waves', 'ignite', ...all('jet'), 'siren', 'blastoff', 'mega'];
-const THEME = { summer: { rain: .30, wind: .34, howl: 0, birds: .10 }, dusk: { rain: 0, wind: .55, howl: .12, birds: .03 }, winter: { rain: 0, wind: .22, howl: .50, birds: 0 }, rain: { rain: .72, wind: .40, howl: .06, birds: 0 } };
+const THEME = { clear: { rain: 0, wind: .20, howl: 0, birds: .22 }, summer: { rain: .30, wind: .34, howl: 0, birds: .10 }, dusk: { rain: 0, wind: .55, howl: .12, birds: .03 }, winter: { rain: 0, wind: .22, howl: .50, birds: 0 }, rain: { rain: .72, wind: .40, howl: .06, birds: 0 } };
 const pick = (a) => a[(Math.random() * a.length) | 0], clamp = (v, a, b) => v < a ? a : v > b ? b : v, smooth = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
 const turned = (a, b) => { let d = (a - b) % 6.2832; if (d > 3.1416) d -= 6.2832; if (d < -3.1416) d += 6.2832; return Math.abs(d); };
 // voice line priority: higher interrupts the queue order, same line is not repeated within `gap` seconds

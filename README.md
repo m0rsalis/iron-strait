@@ -1,6 +1,6 @@
 # Iron Strait 1985
 
-A single-player real-time strategy game for the browser. NATO and Soviet forces fight over four northern islands in autumn 1985. You play skirmishes against one to three computer opponents.
+A single-player real-time strategy game for the browser. NATO and Soviet forces fight over four northern islands in autumn 1985, one of them in two kinds of weather. You play skirmishes against one to three computer opponents.
 
 ## Play
 

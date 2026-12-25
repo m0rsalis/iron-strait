@@ -1,10 +1,10 @@
 // Light made visible by damp air: sun shafts marched through the shadow map just above the ground, and glowing cones
-// around every local light. Both are drawn over the shaded scene, against its depth.
+// around every local light. Both have no fine detail, so they go to the half-size picture together with the smoke.
 import * as THREE from 'three';
 import { G, COMMON, CAM_RIGHT, CAM_UP } from './globals.js';
 import { DEPTH } from './fx.js';
 const AT = 'uniform sampler2D tDepth; uniform vec2 uRes; uniform mat4 uInv; vec3 at(vec2 u) { vec4 p = uInv * vec4(vec3(u, texture2D(tDepth, u).r) * 2. - 1., 1.); return p.xyz / p.w; } float ign() { return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); } float seen(vec2 p) { return uFowOn > .5 ? smoothstep(.1, .7, texture2D(uFow, mapUv(p)).r) : 1.; }\n';
-const ADD = { transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
+const ADD = { transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }; // see-through amounts add up in the half-size picture
 export class Air {
   // shafts, glow: strengths; TOP: height of the damp layer
   constructor(group, lamps, sun, { shafts, glow, full }) {

@@ -2,49 +2,38 @@
 
 Iron Strait 1985 is an original game made for private use. Its name, islands, interface, rules and code were made for it. The models, textures and sounds below were made by other people, and their licences apply if you ever pass the game on.
 
-## Vehicles, soldiers and buildings from Sketchfab
+## Vehicles, soldiers and equipment from Sketchfab
 
 All are licensed [CC Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Each was simplified, recoloured, cut into moving parts and packed into `public/models/real.bin` and `public/models/skins/`.
 
 | In the game | Model | Author |
 | --- | --- | --- |
-| M1 | [M1 Abrams](https://sketchfab.com/3d-models/2577a4eccbc74b2da6dba5bfd09b7511) | Artem Goyko |
+| M1 Abrams | [M1A2 Abrams](https://sketchfab.com/3d-models/f4b253b878e4496084701a3b844f2aad) | FoxFX |
 | T-72 | [T-72 (outdated)](https://sketchfab.com/3d-models/fe83405ad7c441ff851b2760b3370b1c) | buh |
-| BMP-2 | [BMP-2 photogrammetry 3D scan](https://sketchfab.com/3d-models/fe516c430c3849fd995c9c8b89d587d1) | pervonharke |
-| BTR-80 | [BTR 80](https://sketchfab.com/3d-models/004c8509eb1e4aad8093eba9b4707e79) | Brout |
-| NATO truck, command truck | [M35 2½-ton Cargo Truck (Raw Scan)](https://sketchfab.com/3d-models/10d8bfecd24c48519d4fd327b905edb0) | Renafox |
-| Command truck body | [Abandoned soviet military body-van KUNG](https://sketchfab.com/3d-models/ed8dd9fe963347b1bedf3a46fc3aa42c) | Mikhail Volkov |
-| Soviet truck | [Ural 4320](https://sketchfab.com/3d-models/f953c51a5dbc4a15949f4dcc0905c4e8) | Brout |
-| M110 | [M110 Howitzer (Free Raw Scan)](https://sketchfab.com/3d-models/e36a37526dfe4f2f815e828b50c26008) | Renafox |
-| 2S1 | [2S1 - 3D scan](https://sketchfab.com/3d-models/52031865a9dc4f67a084969ff0afba87) | pervonharke |
-| BM-21 | [BM-21 GRAD (LOW POLY)](https://sketchfab.com/3d-models/0a358a81e71140d7b0446c2fb25291cc) | LM3D |
-| M163 hull | [M113A1 Troop Carrier (Raw Scan)](https://sketchfab.com/3d-models/0b9335fa237e41c9ae1bd68de7203896) | Renafox |
+| Marder | [MARDER IFV](https://sketchfab.com/3d-models/d741ad4cac3c4798b1a78f7b835bbb51) | LM3D |
+| Humvee | [[XYZ School] Course work HMMWV M1151 Draft](https://sketchfab.com/3d-models/2a98ea8a759c44ce916f4ef2313b6b86) | kiro_sin |
+| BTR-80 | [Btr-80](https://sketchfab.com/3d-models/b4c54c0469904512b14e3d9b8712fe1c) | MFA |
+| M35 truck, NATO command truck | [Military Truck 1/2 Ton](https://sketchfab.com/3d-models/5d19c751b12849eeb390d637b2b686a1) | Arion Digital |
+| ZIL-131 truck | [ZIL 131](https://sketchfab.com/3d-models/5c1c4ff26bee4754aa3288b13d5a6830) | danieljorge435 |
+| NATO howitzer, turret of the Soviet howitzer | [Howitzer Artillery Tank](https://sketchfab.com/3d-models/3a3fe13e103a490f989e2192b1998d06) | Mathias |
+| Soviet howitzer hull | [MTLB](https://sketchfab.com/3d-models/369d8a7eb1ed4daeaa52843ba7563beb) | Tim Samedov |
+| M270 | [M270](https://sketchfab.com/3d-models/0518d40c89c3469cb9b730755db4a918) | Antice |
+| BM-21 Grad | [BM-21 GRAD (LOW POLY)](https://sketchfab.com/3d-models/0a358a81e71140d7b0446c2fb25291cc) | LM3D |
+| Gepard | [Flakepanzer Gepard Model](https://sketchfab.com/3d-models/e4a76617f98e49d6bf86ca4d06dbd0ee) | Boagnnnnnnnnnnnnnnnnnn |
 | AH-64 | [Ah64](https://sketchfab.com/3d-models/3bc9b90cc97a40a6bfc13237329ce51b) | manilov.ap |
+| Mi-24 | [Mi24](https://sketchfab.com/3d-models/5d0b5d8dc985401685f217a775deadad) | manilov.ap |
 | A-10 | [A10](https://sketchfab.com/3d-models/8fec9884fe07476bbcaa34d9521726c4) | manilov.ap |
-| Su-25 | [SU-25](https://sketchfab.com/3d-models/9ef5e164315b4375b207b0102b0cc288) | manilov.ap |
+| MiG-27 | [Mig27](https://sketchfab.com/3d-models/a9d22acdb582444a91c2adc8b123d674) | manilov.ap |
+| AC-130 | [Lockheed AC-130 "Hercules"](https://sketchfab.com/3d-models/361991c9874d4680931b3e0d23500e43) | helijah |
 | Soviet command truck | [URAL-4320 (LOW POLY)](https://sketchfab.com/3d-models/1bbcef68f4fa4ab6889cd28e9914821e) | LM3D |
+| Shelter on the NATO command truck | [Abandoned soviet military body-van KUNG](https://sketchfab.com/3d-models/ed8dd9fe963347b1bedf3a46fc3aa42c) | Mikhail Volkov |
+| NATO rifleman | [Russian Soldier](https://sketchfab.com/3d-models/66df4b2856194d40a546afe2d1d77cfe) | Bzovius |
 | NATO infantry | [Low Poly Soldiers Rigged Free](https://sketchfab.com/3d-models/8474871344b041b690d9c91d983cc214) | MadTrollStudio |
 | Soviet infantry | [China-Vietnam Border War Soldiers](https://sketchfab.com/3d-models/09b1b3c406dd444dae8e1dee3f8e747f) | fukin70all |
-| HQ | [Old Building (3D Scan)](https://sketchfab.com/3d-models/f220479855da4aa0a5bbfda99e5a86e4) | MrUnity |
-| Watchtower | [WWII Air Trafic Control Tower](https://sketchfab.com/3d-models/9e7f035ed7f4449593ad1bebe6ac71b1) | standerwickd |
-| Generator | [Konshin's manufactory power plant](https://sketchfab.com/3d-models/3290c577d278462d89b3c335c7cd1218) | alresaarvi |
-| Supply depot | [Quonset Hut](https://sketchfab.com/3d-models/5213606fbe334f64b929dfedffcf71af) | John |
-| Barracks | [Small Barracks](https://sketchfab.com/3d-models/6bf1d1cb834d433bb3cd169695d87bc2) | creationwasteland |
-| Vehicle works | [Modular industrial building](https://sketchfab.com/3d-models/4bb58f7548c7464ebdf41a51958f712a) | Niko_Forest1889 |
-| Radar station | [Brick Building #free](https://sketchfab.com/3d-models/e48dc73afd864eac9b5a5c73a7ee74ff) | Abandoned Scans |
-| Airbase hangar | [j type hanger](https://sketchfab.com/3d-models/d86713d61b4941378a6ad21569e0cbac) | ElectricL |
-| Field workshop | [Garage / Warehouse](https://sketchfab.com/3d-models/316c4f801e274662a61e74e1cb25ea52) | Dogus ß ô â |
-| Division HQ | [industrial building](https://sketchfab.com/3d-models/770acf6b0da74af397f748d95141f8be) | spicybamer |
+| Soviet special forces | [FSB Operator](https://sketchfab.com/3d-models/43a561e941704eefb1ab0614be4f0049) | SpatialNeglect |
+| BMP-2 | [BMP-2 photogrammetry 3D scan](https://sketchfab.com/3d-models/fe516c430c3849fd995c9c8b89d587d1) | pervonharke |
 | Missile site | [Desert SCUD Missile Launcher](https://sketchfab.com/3d-models/fe6d547e73694367ab47f663413dd5d1) | JacobGroneman |
-| Bunker | [Erdbunker (DDR, Inner German Border)](https://sketchfab.com/3d-models/7504d87de98344d6ae7f39e687e81686) | pervonharke |
 | Oil pump | [Oil Pump Jack](https://sketchfab.com/3d-models/08f0fc1d37d74831912c7b9c59c84d5a) | _._bespalov_._ |
-| Farmhouse | [Old House](https://sketchfab.com/3d-models/5382f0f9706d47a2acd19ad7222679af) | selfie 3D scan |
-| Farmhouse | [Log Cabin + Ruined Version](https://sketchfab.com/3d-models/f00cf20dcb394724a4f42221ca09b1b6) | Edmund 3D |
-| Village house | [Ruined single-floor building. Game model](https://sketchfab.com/3d-models/18d1d4af0d654fcda2dc8deb2bd82d67) | Вячеслав |
-| Village house | [Old Industrial Building](https://sketchfab.com/3d-models/0dafa7aaadfd4666bb4a32776c84b14e) | Hrvoje Wächter |
-| Barn | [Old barn (georeferenced scan)](https://sketchfab.com/3d-models/55b72929dd804e9b8d7be5acaf420225) | GNSSStylist |
-| Barn | [Old Barn](https://sketchfab.com/3d-models/ad7e09068f894858b8193616dbab2f10) | ToppiNappi |
-| Church | [Church - Abandoned](https://sketchfab.com/3d-models/c95d57412b5c45218b244626830ad877) | reramil |
 | GAZ-24 | [Gaz 24](https://sketchfab.com/3d-models/8492f930a3b64b52a24b7c4dff9f7b4f) | Sergey Egelsky |
 | VAZ-2101 | [VAZ 2101](https://sketchfab.com/3d-models/95d34f63b5b14e2197fd41383776e031) | Javkal |
 | Moskvich | [Moskvich 412](https://sketchfab.com/3d-models/b6eb96e28f184cf5a8098f68570f2314) | Alexander Bakhtin |
@@ -53,11 +42,15 @@ All are licensed [CC Attribution 4.0](https://creativecommons.org/licenses/by/4.
 
 ## Models from the FlightGear community
 
-The Bradley, Humvee, M270, ZSU-23-4, Patriot, 2K12 and P-12 radar come from [OPRF assets](https://github.com/l0k1/oprf_assets) (pinto, Nikolai V. Chr., onox, FGUK, Rudolf, Leto, J Maverick 16). That repository has no licence file. The Mi-24, C-130 and An-12 come from FGAddon, licensed GPL v2 or later.
+The ZSU-23-4, Patriot, 2K12 and P-12 radar come from [OPRF assets](https://github.com/l0k1/oprf_assets) (pinto, Nikolai V. Chr., onox, FGUK, Rudolf, Leto, J Maverick 16). That repository has no licence file. The An-12 comes from FGAddon, licensed GPL v2 or later.
 
 ## Textures, skies, trees and rocks
 
-[Poly Haven](https://polyhaven.com), CC0.
+[Poly Haven](https://polyhaven.com), CC0. This covers the ground, and every wall, roof and concrete surface on the buildings.
+
+## Buildings
+
+The base buildings, village houses, barns, church, bunker and the Hawk launcher were made for this game with `tools/models/bld.mjs`.
 
 ## Sound
 
