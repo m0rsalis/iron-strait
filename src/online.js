@@ -31,7 +31,7 @@ export class Online {
   take(m, to = '') {
     this.seen = performance.now();
     switch (m.k) {
-      case 'hi': this.srv = m.at; this.lan = m.lan; this.rooms = m.l; this.set('on'); if (this.token) this.send({ k: 'back', token: this.token, n: this.run && !this.stale ? this.have : 0 }); break;
+      case 'hi': this.srv = m.at; this.acc = m.acc || null; /* { name }: this server knows accounts; the name of the one signed in, or null */ this.lan = m.lan; this.rooms = m.l; this.set('on'); if (this.token) this.send({ k: 'back', token: this.token, n: this.run && !this.stale ? this.have : 0 }); break;
       case 'old': this.set('old'); this.emit('page', to, m.v); break;
       case 'rooms': this.rooms = m.l; this.emit('room'); break; case 'lan': this.lan = m.lan; this.emit('room'); break;
       case 'seat': this.token = m.token; break; case 'lost': this.ended(); this.emit('room'); if (to) this.connect(this.name); break;

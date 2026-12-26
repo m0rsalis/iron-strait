@@ -1,0 +1,19 @@
+# Written by deploy/setup.sh. A copy of the accounts for each day in /var/lib/iron-strait/backup; deploy/backup.sh fetches them.
+[Unit]
+Description=Iron Strait 1985 backup of the accounts
+ConditionPathExists=/srv/iron-strait/accounts/accounts/backup.mjs
+
+[Service]
+Type=oneshot
+User=ironstrait-accounts
+Group=ironstrait
+StateDirectory=iron-strait
+StateDirectoryMode=0700
+ExecStart=/usr/bin/node /srv/iron-strait/accounts/accounts/backup.mjs /var/lib/iron-strait/accounts.sqlite /var/lib/iron-strait/backup
+PrivateNetwork=yes
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes

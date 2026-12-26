@@ -1,0 +1,63 @@
+// The account service: signing in with Discord, names and match history. It answers the browser under /account/ and, on a line of its own, the
+// match servers. It is the only part of the game that keeps anything and the only one that talks to the outside. Without it everybody plays as a guest.
+import http from 'node:http'; import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'; import { COOKIE, visitor, session } from '../server/visitor.mjs';
+const GO = COOKIE + '-go', DAY = 86400, b64 = (n) => randomBytes(n).toString('base64url'), same = (a, b) => typeof a === 'string' && typeof b === 'string' && a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, text = (v, n) => typeof v === 'string' && v.length <= n;
+// a match report, held to its shape even though it comes from our own server
+const report = (m) => m && text(m.id, 40) && /^[\w-]{10,40}$/.test(m.id) && int(m.map, 0, 999) && int(m.at, 0, 1e14) && int(m.secs, 0, 1e6) && Array.isArray(m.players) && m.players.length > 1 && m.players.length <= 16 && m.players.every((p) => p && (p.user === null || int(p.user, 1, 1e12)) && text(p.name, 40) && ['human', 'ai'].includes(p.kind) && int(p.faction, 0, 99) && int(p.team, 0, 99) && ['won', 'lost', 'none'].includes(p.result) && typeof p.vs === 'boolean');
+class Limit { // so many at once, then one every `each` ms, for every visitor
+  constructor(n, each) { this.n = n; this.each = each; this.m = new Map(); }
+  ok(by) { const t = Date.now(), e = this.m.get(by) || { k: this.n, t }; e.k = Math.min(this.n, e.k + (t - e.t) / this.each); e.t = t; this.m.delete(by); this.m.set(by, e); if (this.m.size > 5000) this.m.delete(this.m.keys().next().value); if (e.k < 1) return false; e.k--; return true; }
+}
+class No extends Error { constructor(code, s) { super(s); this.code = code; } }
+const body = (q, max) => new Promise((ok, no) => { let n = 0; const l = []; q.on('data', (d) => { n += d.length; if (n > max) { no(new No(413, 'too long')); q.destroy(); } else l.push(d); }); q.on('end', () => { try { const o = JSON.parse(Buffer.concat(l)); if (!o || typeof o !== 'object') throw 0; ok(o); } catch { no(new No(400, 'no JSON')); } }); q.on('error', no); q.on('close', () => no(new No(400, 'cut off'))); });
+export class Accounts {
+  // o: { site: 'https://play.example.com', id, secret: of the application at Discord, discord: another address for tests, wait: ms for its answers }
+  constructor(store, o) { this.s = store; this.o = { discord: 'https://discord.com', wait: 8000, ...o }; this.host = new URL(o.site).host; this.any = new Limit(60, 500); this.sign = new Limit(10, 15000); this.busy = 0; const make = (f) => { const s = http.createServer({ maxHeaderSize: 16384, headersTimeout: 10000, requestTimeout: 15000 }, (q, r) => f.call(this, q, r).catch((e) => { if (!e.code || typeof e.code !== 'number') console.error(q.method, (q.url || '').split('?')[0], e); if (!r.headersSent) this.json(r, { error: e instanceof No ? e.message : 'failed' }, e instanceof No ? e.code : 500); else r.destroy(); })); s.maxConnections = 256; return s; }; this.web = make(this.browser); this.game = make(this.server); }
+  json(r, o, code = 200, more = {}) { r.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...more }).end(JSON.stringify(o)); }
+  cookie(name, v, age) { return `${name}=${v}; Path=/; Max-Age=${age}; Secure; HttpOnly; SameSite=Lax`; }
+  // the end of signing in, in a window of its own or in place of the game: tells the game and gets out of the way
+  page(r, code, say, own, cookies, done) {
+    const n = b64(16), to = own ? "location.replace('/')" : 'close()'; r.writeHead(code, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${n}'; style-src 'nonce-${n}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`, 'Set-Cookie': cookies })
+      .end(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Iron Strait 1985</title><style nonce="${n}">body{margin:0;height:100vh;display:grid;place-content:center;gap:14px;text-align:center;background:#0b0d0c;color:#dcd9ca;font:18px sans-serif}a{color:#ffb84a}</style><p>${say}</p><a href="/">${own ? 'Back to the game' : 'Open the game here'}</a>${done ? `<script nonce="${n}">try{new BroadcastChannel('iron-strait-account').postMessage('in')}catch{}setTimeout(()=>{${to}},150)</script>` : ''}</html>`);
+  }
+  async browser(q, r) {
+    const u = new URL(q.url, 'http://x'), token = session(q), by = visitor(q) || '-', at = `${q.method} ${u.pathname}`; if ((q.headers.host || '').toLowerCase() !== this.host) throw new No(421, 'unknown host'); if (!this.any.ok(by)) throw new No(429, 'Too many requests. Wait a moment.');
+    // only the game's own page may change anything: a form or a script elsewhere cannot name this origin
+    let m; if (q.method === 'POST') { if (q.headers.origin !== this.o.site || !/^application\/json\b/.test(q.headers['content-type'] || '')) throw new No(403, 'not from here'); m = await body(q, 2000); }
+    const gone = { 'Set-Cookie': this.cookie(COOKIE, '', 0) };
+    switch (at) {
+      case 'GET /account/me': { const a = await this.s.who(token); return this.json(r, { on: true, me: a && { name: a.name, since: a.since } }, 200, token && !a ? gone : {}); }
+      case 'GET /account/matches': { const l = await this.s.matches(token); if (!l) throw new No(401, 'You are not signed in.'); return this.json(r, l); }
+      case 'POST /account/name': { const a = await this.s.rename(token, m.name); if (a.out) throw new No(401, 'You are not signed in.'); if (a.bad) throw new No(409, a.bad); return this.json(r, a); }
+      case 'POST /account/out': await this.s.leave(token); return this.json(r, {}, 200, gone);
+      case 'POST /account/delete': if (m.sure !== true) throw new No(400, 'not confirmed'); if (!await this.s.remove(token)) throw new No(401, 'You are not signed in.'); return this.json(r, {}, 200, gone);
+      case 'GET /account/in': {
+        if (!this.sign.ok(by)) return this.page(r, 429, 'Too many attempts. Wait a minute and try again.', true, []); const state = b64(24), proof = b64(32), to = new URL('/oauth2/authorize', this.o.discord);
+        to.search = new URLSearchParams({ response_type: 'code', client_id: this.o.id, scope: 'identify', redirect_uri: this.o.site + '/account/back', state, code_challenge: createHash('sha256').update(proof).digest('base64url'), code_challenge_method: 'S256' }); r.writeHead(302, { Location: String(to), 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'Set-Cookie': this.cookie(GO, [state, proof, u.searchParams.has('page') ? 1 : 0].join('.'), 600) }).end(); return;
+      }
+      case 'GET /account/back': return this.back(r, u.searchParams, (new RegExp(`(?:^|;\\s*)${GO}=([\\w.-]{1,200})(?:;|$)`).exec(q.headers.cookie || '')?.[1] || '').split('.'), token, by);
+      default: throw new No(404, 'not found');
+    }
+  }
+  // Back from Discord. The state must be the one this very browser was sent away with, or somebody could sign others in to an account of theirs
+  async back(r, p, [state, proof, own], old, by) {
+    const page = own === '1', end = this.cookie(GO, '', 0), no = (code, s) => this.page(r, code, s, page, [end]); if (!state || !same(p.get('state'), state)) return no(400, 'This sign-in has run out or was started in another browser. Please try again.'); if (p.get('error')) return no(200, 'You have not signed in. You can close this window and play as a guest.'); const code = p.get('code'); if (!code || code.length > 500) return no(400, 'Discord sent an answer that makes no sense. Please try again.'); if (!this.sign.ok(by) || this.busy >= 20) return no(429, 'Too many attempts. Wait a minute and try again.');
+    let who; this.busy++; try { who = await this.ask(code, proof); } catch (e) { console.error('Discord:', e.message); return no(502, 'Discord did not answer as expected. Please try again in a moment.'); } finally { this.busy--; }
+    const { token } = await this.s.enter(who.id, who.name); if (old) await this.s.leave(old); this.page(r, 200, 'You are signed in. You can close this window.', page, [end, this.cookie(COOKIE, token, 90 * DAY)], true);
+  }
+  // The code becomes a key for one question, who this is; the key is then given back and nothing of it is kept
+  async ask(code, proof) {
+    const agent = `DiscordBot (${this.o.site}, 1)`, signal = AbortSignal.timeout(this.o.wait), api = this.o.discord + '/api/v10', me = 'Basic ' + Buffer.from(`${this.o.id}:${this.o.secret}`).toString('base64'), form = (path, f) => fetch(api + path, { method: 'POST', redirect: 'error', signal, headers: { 'User-Agent': agent, Authorization: me, 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(f) });
+    const t = await form('/oauth2/token', { grant_type: 'authorization_code', code, redirect_uri: this.o.site + '/account/back', code_verifier: proof }); if (!t.ok) throw new Error('token: ' + t.status); const { access_token: k } = await t.json(); if (typeof k !== 'string' || !k) throw new Error('token: none'); const w = await fetch(api + '/users/@me', { redirect: 'error', signal, headers: { 'User-Agent': agent, Authorization: 'Bearer ' + k } }); if (!w.ok) throw new Error('user: ' + w.status);
+    const u = await w.json(); form('/oauth2/token/revoke', { token: k, token_type_hint: 'access_token' }).then((x) => x.body?.cancel()).catch(() => {}); if (typeof u.id !== 'string' || !/^\d{5,25}$/.test(u.id)) throw new Error('user: no id'); return { id: u.id, name: String(u.global_name || u.username || '') };
+  }
+  // For the match servers, an older version among them for a while after an update: what they ask and get here may grow, but not change
+  async server(q, r) {
+    const m = q.method === 'POST' ? await body(q, 8000) : null; switch (m && q.url) {
+      case '/hello': return this.json(r, await this.s.hello(text(m.session, 100) ? m.session : null, m.name));
+      case '/match': if (!report(m)) throw new No(400, 'not a match'); return this.json(r, { new: await this.s.note(m) });
+      default: throw new No(404, 'not found');
+    }
+  }
+}

@@ -3,6 +3,7 @@ import { MAPS } from '../sim/map.js';
 import { FACTIONS, LEVELS, COLORS } from '../sim/data.js';
 import { el, esc } from './hud.js';
 import { hex, sel, picture } from './menu.js';
+import { AccountBox } from './account.js';
 const TEAMS = ['Team A', 'Team B', 'Team C', 'Team D'], CREDITS = [[5000, '5 000'], [10000, '10 000'], [20000, '20 000'], [50000, '50 000']];
 const btn = (cls, text, f) => { const b = el('button', cls); b.textContent = text; b.onclick = f; return b; };
 export class Lobby {
@@ -10,7 +11,7 @@ export class Lobby {
     this.n = net; this.o = opt; this.audio = audio; this.lines = []; const m = this.el = el('div'); m.id = 'menu'; m.className = 'lobby'; m.innerHTML = '<div class="in"><div><h1>Iron Strait <span>1985</span></h1></div><div class="body"></div><p class="hint bad"></p></div>'; this.body = m.querySelector('.body'); this.note = m.querySelector('.hint'); document.getElementById('ui').append(m); this.back = () => { audio.click(); net.leave(); net.close(); this.remove(); onBack(); };
     if (net.state === 'off' || net.state === 'none' || net.state === 'old') net.connect(opt.name || 'Player'); this.draw();
   }
-  remove() { this.el.remove(); clearTimeout(this.noteT); }
+  remove() { this.el.remove(); clearTimeout(this.noteT); this.acc?.end(); }
   err(s) { this.note.textContent = s; clearTimeout(this.noteT); this.noteT = setTimeout(() => { this.note.textContent = ''; }, 6000); }
   said(m) { this.lines.push(m); if (this.lines.length > 40) this.lines.shift(); this.audio.click(.4, 1.5); this.talk(); }
   talk() { const t = this.log; if (!t) return; t.replaceChildren(...this.lines.map((m) => { const d = el('div'), b = el('b'); b.textContent = m.by + ' '; b.style.color = hex(COLORS[m.color] ?? 0xffffff); d.append(b, document.createTextNode(m.s)); return d; })); t.scrollTop = 1e6; }
@@ -21,7 +22,8 @@ export class Lobby {
   }
   off() { const s = this.n.state, p = el('p', 'lead'); p.textContent = s === 'none' ? 'No game server answers here. Start the game with Play.command and try again.' : s === 'old' ? 'The server runs another version of the game. Reload this page. If you play with Play.command, restart that first.' : 'Connecting to the server…'; const g = el('div', 'go'); if (s === 'none') g.append(btn('big', 'Try again', () => { this.audio.click(); this.n.connect(this.o.name || 'Player'); })); g.append(btn('big alt', 'Back', this.back)); return [p, g]; }
   list() {
-    const n = this.n, out = []; out.push(el('p', 'lead', 'Play against each other or side by side against the computer, up to four in a match.')); const me = el('label', 'named', 'Your name'), i = el('input', 'name'); i.maxLength = 16; i.value = this.o.name || ''; i.placeholder = 'Player'; const save = () => { this.o.name = i.value.trim(); this.o.save(); n.name = this.o.name || 'Player'; n.send({ k: 'name', name: n.name }); }; i.onchange = save; me.append(i); out.push(me);
+    this.acc ||= new AccountBox(this.n, this.audio, () => this.draw(), (s) => this.err(s)); if (this.acc.open && this.acc.me) return this.acc.page();
+    const n = this.n, out = []; out.push(el('p', 'lead', 'Play against each other or side by side against the computer, up to four in a match.')); const me = el('label', 'named', 'Your name'), i = el('input', 'name'); i.maxLength = 16; i.value = this.o.name || ''; i.placeholder = 'Player'; const save = () => { if (this.acc.me) return; this.o.name = i.value.trim(); this.o.save(); n.name = this.o.name || 'Player'; n.send({ k: 'name', name: n.name }); }; i.onchange = save; me.append(i); out.push(this.acc.row(me));
     const l = el('div', 'rows'); for (const r of n.rooms) { const d = el('div', 'row game'), c = el('canvas'); c.width = c.height = 144; picture(r.map, c); const t = el('div', 'who'); t.textContent = r.name; const s = el('div'); s.textContent = `${MAPS[r.map]?.name}, ${r.n} ${r.n === 1 ? 'player' : 'players'}`; d.append(c, t, s, r.run ? el('div', 'dim', 'Already playing') : !r.free ? el('div', 'dim', 'Full') : btn('key', 'Join', () => { save(); this.send({ k: 'join', id: r.id }); })); l.append(d); } if (!n.rooms.length) l.append(el('p', 'hint', 'No open games yet. Host one, and it appears here for everybody else.')); out.push(l);
     if (n.lan.can || n.lan.on) { const d = el('div', 'lan'); const t = el('p'); if (n.lan.on) { t.append('Others open this address in their browser: '); n.lan.urls.forEach((u, k) => { if (k) t.append(' or '); const b = el('b', 'mono'); b.textContent = u; t.append(b); }); } else t.textContent = 'Only this computer can join at the moment.'; d.append(t); if (n.lan.can) d.append(btn('key' + (n.lan.on ? ' on' : ''), n.lan.on ? 'Close to other computers' : 'Open to other computers', () => this.send({ k: 'lan', on: !n.lan.on }))); out.push(d); }
     const st = this.o.setup, g = el('div', 'go'); g.append(btn('big', 'Host a game', () => { save(); this.send({ k: 'host', map: st?.map || 0, credits: st?.credits || 10000, ...st?.me }); }), btn('big alt', 'Back', this.back)); out.push(g); return out;

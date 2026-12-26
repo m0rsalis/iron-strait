@@ -1,7 +1,7 @@
 #!/bin/bash
 # The server's side of deploy/setup.sh: runs as root on Debian 13, may be run again at any time.
 # The server may be shared with other projects: everything here is either named after this game or only added to.
-#   box.sh play.example.com        (Caddyfile, iron-strait@.service and activate.sh lie next to it)
+#   box.sh play.example.com        (the other files of this folder lie next to it)
 set -euo pipefail
 domain=${1:?domain}
 here=$(cd "$(dirname "$0")" && pwd)
@@ -9,17 +9,17 @@ export DEBIAN_FRONTEND=noninteractive
 . /etc/os-release
 [ "$ID ${VERSION_ID:-}" = "debian 13" ] || { echo "This needs Debian 13, not $PRETTY_NAME."; exit 1; }
 [ "$(id -u)" = 0 ] || { echo "This needs root."; exit 1; }
-# releases run side by side; one from before that has to be replaced first, while everything is still as it was
+# this sets up more than a release from before the accounts knows; it has to be replaced first, while everything is still as it was
 now=$(basename "$(readlink /srv/iron-strait/current || true)")
-if [ -n "$now" ] && ! grep -q -e --socket "/srv/iron-strait/releases/$now/tools/serve.mjs"; then
-  echo "The release on this server, $now, cannot run next to another one yet. Deploy a newer one, then run this again. Nothing has changed."
+if [ -n "$now" ] && [ ! -e "/srv/iron-strait/releases/$now/accounts/main.mjs" ]; then
+  echo "The release on this server, $now, does not know accounts yet. Deploy a newer one, then run this again. Nothing has changed."
   exit 1
 fi
 
 echo "== packages"
 apt-get update -q >/dev/null
 apt-get upgrade -y -q >/dev/null
-apt-get install -y -q --no-install-recommends nodejs caddy rsync sudo curl ca-certificates ufw unattended-upgrades >/dev/null
+apt-get install -y -q --no-install-recommends nodejs node-sqlite3 caddy rsync sudo curl ca-certificates ufw unattended-upgrades >/dev/null
 echo unattended-upgrades unattended-upgrades/enable_auto_updates boolean true | debconf-set-selections
 dpkg-reconfigure -f noninteractive unattended-upgrades
 echo "node $(node -v), caddy $(caddy version | cut -d' ' -f1)"
@@ -45,6 +45,8 @@ systemctl reload ssh
 
 echo "== game"
 id ironstrait >/dev/null 2>&1 || useradd --system --home-dir /srv/iron-strait --no-create-home --shell /usr/sbin/nologin ironstrait
+# the account service has a user of its own: the match servers cannot read its database
+id ironstrait-accounts >/dev/null 2>&1 || useradd --system --gid ironstrait --home-dir /var/lib/iron-strait --no-create-home --shell /usr/sbin/nologin ironstrait-accounts
 # GitHub comes in as this user, with a key that deploy/github.sh puts in place. It may add releases of this game and put one into use,
 # nothing more. Every project has a user of its own, so that none can touch another
 u=iron-strait-deploy
@@ -53,6 +55,7 @@ passwd -l $u >/dev/null
 install -d -m 755 /srv/iron-strait
 install -d -m 755 -o $u -g $u /srv/iron-strait/releases
 install -m 755 "$here/activate.sh" /usr/local/sbin/iron-strait-activate
+install -m 700 "$here/discord.sh" /usr/local/sbin/iron-strait-discord
 echo "$u ALL=(root) NOPASSWD: /usr/local/sbin/iron-strait-activate" >/etc/sudoers.d/iron-strait
 chmod 440 /etc/sudoers.d/iron-strait
 visudo -cqf /etc/sudoers.d/iron-strait
@@ -60,7 +63,13 @@ echo "$domain" >/srv/iron-strait/domain
 unit=/etc/systemd/system/iron-strait@.service
 was=$(cat "$unit" 2>/dev/null || true)
 sed "s/@DOMAIN@/$domain/g" "$here/iron-strait@.service" >"$unit"
+for f in iron-strait-accounts.service iron-strait-backup.service iron-strait-backup.timer; do sed "s/@DOMAIN@/$domain/g" "$here/$f" >"/etc/systemd/system/$f"; done
 systemctl daemon-reload
+if [ -n "$now" ]; then ln -sfn "releases/$now" /srv/iron-strait/accounts.new && mv -T /srv/iron-strait/accounts.new /srv/iron-strait/accounts; fi
+systemctl enable -q iron-strait-accounts
+systemctl enable -q --now iron-strait-backup.timer
+# does nothing until deploy/discord.sh has been run
+systemctl restart iron-strait-accounts
 serving=$(basename "$(readlink /srv/iron-strait/play.sock || true)" .sock)
 if [ -z "$serving" ]; then
   [ -z "$now" ] || /usr/local/sbin/iron-strait-activate "$now"
