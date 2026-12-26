@@ -2,6 +2,8 @@
 
 A real-time strategy game that runs in the browser. It is autumn 1985, and NATO and Soviet forces are fighting over cold islands, wet forests and one very unlucky city.
 
+**[Play it at ironstrait.m0rsalis.com](https://ironstrait.m0rsalis.com/)**. It works best on a computer with a decent graphics chip.
+
 ![A base under attack, with the game's interface](docs/base.jpg)
 
 ## About the game
@@ -21,7 +23,7 @@ All pictures are taken in the game.
 
 ## Run it locally
 
-You need [Node.js](https://nodejs.org) 20.19 or newer, and a computer with a decent graphics chip.
+You need [Node.js](https://nodejs.org) 20.19 or newer.
 
 ```bash
 git clone https://github.com/m0rsalis/iron-strait.git
