@@ -55,7 +55,7 @@ def bank(P, W):
             i = int((t - .003) * SR); n = int((min(nx - t - .004, .5) if w != 'C' else max(.25, min(nx - t, 1))) * SR); x = r[i:i + n].copy()
             if w == 'C': x = hp(x, 900, 3)
             if w == 'H': x = hp(x, 1500, 2)
-            f = min(n // 3, int(.05 * SR)); x[-f:] *= np.linspace(1, 0, f)[:, None]; p = abs(x).max()
+            x[:120] *= (.5 - .5 * np.cos(np.linspace(0, np.pi, 120)))[:, None]; f = min(n // 3, int(.05 * SR)); x[-f:] *= np.linspace(1, 0, f)[:, None]; p = abs(x).max()   # the fade-in matters: whatever still rang from before would start with a click
             if p > .02: D[w].append(dict(x=(x / p).astype(np.float32), d=n / SR, id=len(D[w])))
     for k in D: D[k] = sorted(D[k], key=lambda h: -h['d'])[:40]
     print(len(G), 'guitar notes;', {k: (len(v), round(v[0]['d'], 2) if v else 0) for k, v in D.items()}); pickle.dump(dict(g=G, d=D), open(W + '/cut.pkl', 'wb'))
@@ -67,10 +67,11 @@ def guitar(S, B, n):
         if a == 'x': x *= np.exp(-np.arange(len(x)) / (.02 * SR))[:, None]
         f = min(len(x), int(.012 * SR)); x[-f:] *= np.linspace(1, 0, f)[:, None]; put(y, (t + r.normal(0, .0015)) * SR, x, 1.2 if a == 'M' else 1)
     return y
+def end(t): return np.clip((t[-1] - t) / .06, 0, 1) ** 2      # a tone that is still ringing where it is cut off ends with a click
 def drums(S, D, irs, room=.2, tune=0, hard=6.):
     n = int((S.bars * S.bar + 3) * SR); r = np.random.default_rng(S.seed + 5); y = np.zeros((n, 2), np.float32); sn = np.zeros((n, 2), np.float32); kicks = []; last = {}
-    t = np.arange(int(.26 * SR)) / SR; f2 = 2 ** (tune / 12); sub = (np.sin(2 * np.pi * np.cumsum(f2 * (46 + 120 * np.exp(-t / .016))) / SR) * np.exp(-t / .085))[:, None]; body = (np.sin(2 * np.pi * np.cumsum(f2 * (185 + 70 * np.exp(-t / .01))) / SR) * np.exp(-t / .055))[:, None]
-    def tom(f): q = np.arange(int(.6 * SR)) / SR; return ((np.sin(2 * np.pi * np.cumsum(f * (1 + .7 * np.exp(-q / .03))) / SR) + .25 * lp(r.normal(0, 1, len(q)), 900) * np.exp(-q / .03)) * np.exp(-q / .17))[:, None]
+    t = np.arange(int(.26 * SR)) / SR; f2 = 2 ** (tune / 12); sub = (np.sin(2 * np.pi * np.cumsum(f2 * (46 + 120 * np.exp(-t / .016))) / SR) * np.exp(-t / .085) * end(t))[:, None]; body = (np.sin(2 * np.pi * np.cumsum(f2 * (185 + 70 * np.exp(-t / .01))) / SR) * np.exp(-t / .055) * end(t))[:, None]
+    def tom(f): q = np.arange(int(.6 * SR)) / SR; return ((np.sin(2 * np.pi * np.cumsum(f * (1 + .7 * np.exp(-q / .03))) / SR) + .25 * lp(r.normal(0, 1, len(q)), 900) * np.exp(-q / .03)) * np.exp(-q / .17) * end(q))[:, None]
     tm = {'1': tom(150), '2': tom(118), '3': tom(88), '4': tom(66)}; pan = {'1': -.4, '2': -.1, '3': .2, '4': .4, 'H': .35, 'O': .35}
     for bar, lanes in S.d:
         for ln, p in lanes.items():
