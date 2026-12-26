@@ -74,6 +74,8 @@ After a change to `deploy/server`, run `deploy/setup.sh` again: GitHub cannot ch
 
 Signing in is optional and works with Discord. The game stores the number of the Discord account, the name in the game and the matches, no e-mail address and no password. `accounts/` holds the service: one for all versions, it restarts only when it has changed itself, which takes a second and disturbs no match. When it is down, everybody plays as a guest.
 
+Players earn experience and ranks (`accounts/ranks.mjs`). The match server reports matches between players. A single-player match runs in the browser, so its orders are sent in and `iron-strait-referee.service` plays it again: one match at a time, without network and only with processor time nobody else needs. A match can be played again as long as the release it was played with is still on the server. What the referee did not accept, and why: `journalctl -u iron-strait-referee`.
+
 Its database, `/var/lib/iron-strait/accounts.sqlite`, is the only thing on the server that cannot be made again. The server makes a copy every night and keeps fourteen. Fetch them to your own computer now and then:
 
 ```bash

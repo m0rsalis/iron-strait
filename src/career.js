@@ -1,0 +1,24 @@
+// Experience for the matches of a player who is signed in. A single-player match gets its number from the account service when it begins; at the end
+// the orders go there, and the match is played again to see how it went. Without an account, or without an answer, a match is simply not counted.
+const LEAST = 1200, sleep = (t) => new Promise((r) => { setTimeout(r, t); });
+async function ask(path, o = {}, ms = 8000) { const r = await fetch('/account/' + path, { cache: 'no-store', signal: AbortSignal.timeout(ms), ...o }), j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'no answer'), { code: r.status }); return j; }
+const pack = async (s) => new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+const who = async (ms) => { try { return (await ask('me', {}, ms)).me; } catch { return null; } };
+export class Career {
+  constructor() { this.way = null; /* a match that is on its way */ }
+  // before a match: what it is to begin with, or null when it will not count. solo: there is no match server
+  async begin(solo) { this.text = ''; this.old = this.tag = null; const me = await who(2500); if (!me) return null; this.old = me; if (!solo) return null; try { const t = await ask('solo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }, 2500); return Number.isInteger(t.seed) ? { ...t, log: [] } : null; } catch { return null; } }
+  // a single-player match is over, one way or another
+  send(rec, cfg, w) {
+    if (w.tick < LEAST) return; const m = JSON.stringify({ cfg: { map: cfg.map, credits: cfg.credits, players: cfg.players.map(({ faction, nat, color, team, start, level }, i) => ({ faction, nat: nat ?? 0, color, team: team ?? i, start: start ?? i, level: level ?? null })) }, end: w.tick, sum: w.sum(), log: rec.log }); this.tell('The server is checking the match…');
+    const go = async () => { const body = await pack(m); for (let i = 0; ; i++) try { await ask(`played?id=${rec.id}&sim=${__SIM__}`, { method: 'POST', headers: { 'Content-Type': 'application/gzip' }, body }, 30000); break; } catch (e) { if (i > 3 || e.code && e.code < 500) throw e; await sleep(2000 * 2 ** i); } };
+    const way = this.way = go().then(() => this.watch((me) => me.solo?.id === rec.id && !['sent', 'taken'].includes(me.solo.state) && (me.solo.state === 'done' && me.last?.id === rec.id ? me.last : { xp: null })), () => this.tell('This match could not be sent, so it does not count.')).finally(() => { if (this.way === way) this.way = null; });
+  }
+  // a match on a match server is over; that one has told the accounts itself
+  over() { const { old } = this; if (old) this.watch((me) => me.last && me.last.id !== old.last?.id && me.last, 20); }
+  async watch(found, most = 150) { const { old } = this; for (let i = 0; i < most; i++) { await sleep(i < 5 ? 1000 : 2500); if (this.old !== old) return; const me = await who(), l = me && found(me); if (l) return this.tell(l.xp === null ? 'This match could not be checked, so it does not count.' : `+${l.xp} experience` + (me.rank.n > old.rank.n ? `. You are now ${me.rank.name}!` : me.rank.to ? `, ${me.rank.to - me.xp} more to ${me.rank.next}` : '')); } }
+  // el: where it is shown at the end of the match
+  show(el) { this.tag = el; el.textContent = this.text || ''; }
+  tell(s) { this.text = s; if (this.tag) this.tag.textContent = s; }
+}
+export const career = new Career();

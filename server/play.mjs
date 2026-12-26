@@ -2,7 +2,7 @@
 // that it knows how it stands, can tell a computer that has fallen out of step, and can bring back a player who lost the connection.
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { TURN, SUM, build, apply, seat } from '../src/sim/match.js'; import { check } from '../src/sim/cmd.js'; import { MAPS, generateMap } from '../src/sim/map.js'; import { COLORS, FACTIONS, NATIONS, LEVELS, DT } from '../src/sim/data.js';
-import { accept } from './ws.mjs'; import { simver } from './simver.mjs'; import { FORWARDED, clean, visitor, session } from './visitor.mjs';
+import { accept } from './ws.mjs'; import { Watch } from './watch.mjs'; import { simver } from './simver.mjs'; import { FORWARDED, clean, visitor, session } from './visitor.mjs';
 export { clean, visitor };
 const SEATS = 4, ROOMS = 12, CONNS = 64, EACH = { rooms: 3, conns: 12 }, LOG = 6e6, CREDITS = [5000, 10000, 20000, 50000], int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 // A pass phrase is often passed on by voice: capitals and extra spaces do not count. Nothing else is dropped, so that no phrase can turn out to be empty
@@ -57,8 +57,8 @@ export class Play {
   out(r, pid, good) { const p = r.w.players[pid], x = r.who?.[pid]; if (!x || !p.alive || x.out === 'good') return; const foes = r.w.players.filter((q) => q.alive && q.team !== p.team); x.won = foes.length > 0 && foes.every((q) => r.who[q.id].kind === 'human' && r.who[q.id].out && (good || r.who[q.id].out === 'good') && !r.who[q.id].won); x.out = good ? 'good' : 'away'; }
   // How the match went, for the accounts in it. team: the winner; without one everybody has left before the end
   record(r, team) {
-    const { book } = this.o, l = r.who, ms = r.n * TURN * DT * 1000; if (!book || !l || !l.some((x) => x.acc) || ms < this.o.least) return; r.who = null; const people = l.map((x) => x.kind === 'human');
-    book.note({ id: r.key, map: r.cfg.map, at: r.at, secs: Math.round(ms / 1000), players: l.map((x, i) => ({ user: x.acc, name: x.name, kind: x.kind, faction: x.faction, team: x.team, vs: l.some((y, k) => people[k] && y.team !== x.team), result: x.out && (x.kind === 'human') ? (x.won ? 'won' : x.out === 'away' && team === undefined ? 'none' : 'lost') : team === undefined ? (r.w.players[i].alive ? 'none' : 'lost') : team < 0 ? 'none' : team === x.team ? 'won' : 'lost' })) });
+    const { book } = this.o, l = r.who, ms = r.n * TURN * DT * 1000; if (!book || !l || !l.some((x) => x.acc) || ms < this.o.least) return; r.who = null; const people = l.map((x) => x.kind === 'human'), play = r.eye.sum(r.w);
+    book.note({ id: r.key, map: r.cfg.map, at: r.at, secs: Math.round(ms / 1000), players: l.map((x, i) => ({ user: x.acc, name: x.name, kind: x.kind, faction: x.faction, nat: x.nat, level: x.level, play: x.acc ? play[i] : null, team: x.team, vs: l.some((y, k) => people[k] && y.team !== x.team), result: x.out && (x.kind === 'human') ? (x.won ? 'won' : x.out === 'away' && team === undefined ? 'none' : 'lost') : team === undefined ? (r.w.players[i].alive ? 'none' : 'lost') : team < 0 ? 'none' : team === x.team ? 'won' : 'lost' })) });
   }
   close(r, why) { clearTimeout(r.timer); clearTimeout(r.gone); clearTimeout(r.wait); for (const s of r.seats) { clearTimeout(s.drop); if (s.u) { const u = s.u; s.u = null; u.room = null; u.send({ k: 'out', s: why }); if (this.old) u.c.close(1001); } } r.w = null; this.rooms.delete(r.id); this.lobby(); this.rest(); }
   stop(why) { for (const r of [...this.rooms.values()]) this.close(r, why); for (const u of [...this.conns]) u.c.close(1001); }
@@ -71,7 +71,7 @@ export class Play {
   start(r) {
     const act = r.seats.filter((s) => s.kind === 'human' || s.kind === 'ai'), teams = act.map((s) => s.team), st = this.starts[r.map] ||= generateMap(MAPS[r.map]).starts, at = seat(st, teams, Math.random); act.forEach((s, i) => { s.pid = i; s.ai = s.kind === 'ai'; s.loaded = false; });
     let bot = 0; r.cfg = { map: r.map, credits: r.credits, seed: randomInt(1, 1e9), players: act.map((s, i) => ({ faction: s.faction, nat: s.nat, color: s.color, team: s.team, level: s.kind === 'ai' ? s.level : null, name: s.kind === 'ai' ? `${LEVELS[s.level].name} ${++bot}` : s.name, start: at[i] })) };
-    r.who = act.map((s, i) => ({ acc: s.acc || null, name: r.cfg.players[i].name, kind: s.kind, faction: s.faction, team: s.team, out: null })); r.key = randomBytes(12).toString('base64url'); r.at = Date.now(); r.w = build(r.cfg); r.n = 0; r.log = []; r.size = 0; r.from = 0; r.cmds = []; r.paused = null; r.live = false; for (const s of act) if (s.u) { s.u.send({ k: 'go', cfg: r.cfg, pid: s.pid }); s.u.n = 0; } r.wait = setTimeout(() => this.begin(r), this.o.load); this.sync(r);
+    r.who = act.map((s, i) => ({ acc: s.acc || null, name: r.cfg.players[i].name, kind: s.kind, faction: s.faction, nat: s.nat, level: s.kind === 'ai' ? s.level : null, team: s.team, out: null })); r.key = randomBytes(12).toString('base64url'); r.at = Date.now(); r.w = build(r.cfg); r.eye = this.o.book ? new Watch(r.w) : null; r.n = 0; r.log = []; r.size = 0; r.from = 0; r.cmds = []; r.paused = null; r.live = false; for (const s of act) if (s.u) { s.u.send({ k: 'go', cfg: r.cfg, pid: s.pid }); s.u.n = 0; } r.wait = setTimeout(() => this.begin(r), this.o.load); this.sync(r);
   }
   begin(r) { if (r.live || !r.w) return; clearTimeout(r.wait); r.live = true; this.tell(r, { k: 'begin' }); r.due = performance.now(); this.next(r); }
   next(r) {
@@ -83,7 +83,7 @@ export class Play {
   // but nobody can begin it from the start any more
   keep(r, e) { const n = JSON.stringify(e).length + 1; r.log.push([...e, n]); r.size += n; let i = 0; while (r.size > this.o.log && i < r.log.length) { r.size -= r.log[i][2]; r.from = r.log[i++][0] + 1; } if (i) r.log.splice(0, i); }
   turn(r) {
-    const w = r.w, c = r.cmds, m = { k: 't', n: r.n }; r.cmds = []; if (c.length) { m.c = c; this.keep(r, [r.n, c]); } if (r.n % SUM === 0) m.s = w.sum(); this.tell(r, m); apply(w, c); for (let i = 0; i < TURN; i++) w.step(); w.events.length = 0; r.n++;
+    const w = r.w, c = r.cmds, m = { k: 't', n: r.n }; r.cmds = []; if (c.length) { m.c = c; this.keep(r, [r.n, c]); } if (r.n % SUM === 0) m.s = w.sum(); this.tell(r, m); if (r.eye) for (const [pid, x] of c) if (x[0] !== 'ai') r.eye.order(w, pid); apply(w, c); for (let i = 0; i < TURN; i++) w.step(); r.eye?.look(w); w.events.length = 0; r.n++;
     if (w.over) { const team = w.over.team; clearTimeout(r.timer); this.record(r, team); r.w = null; r.log = []; for (const s of r.seats) { clearTimeout(s.drop); s.ready = false; if (s.kind === 'human' && !s.u) this.free(s); s.ai = false; } if (!r.seats[r.host]?.u) r.host = Math.max(0, r.seats.findIndex((s) => s.kind === 'human')); this.tell(r, { k: 'over', team }); if (this.old) return this.close(r, NEWER); this.empty(r); if (this.rooms.has(r.id)) this.sync(r); }
   }
 }

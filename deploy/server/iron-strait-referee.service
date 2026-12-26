@@ -1,0 +1,40 @@
+# Written by deploy/setup.sh. The referee plays single-player matches again to see how they went (accounts/referee.mjs). It gets orders that strangers have
+# sent in, so it has no network, no secrets and a user of its own, and it only takes the time nobody else needs. Without it matches wait until it is back.
+[Unit]
+Description=Iron Strait 1985 referee
+After=iron-strait-accounts.service
+ConditionPathExists=/etc/iron-strait/discord
+ConditionPathExists=/srv/iron-strait/accounts/accounts/referee.mjs
+
+[Service]
+User=ironstrait-referee
+# this group may open game.sock
+Group=ironstrait
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node /srv/iron-strait/accounts/accounts/referee.mjs /run/iron-strait-accounts/game.sock /srv/iron-strait/releases
+Restart=always
+RestartSec=5
+TimeoutStopSec=5
+Nice=19
+CPUWeight=1
+IOSchedulingClass=idle
+MemoryMax=700M
+TasksMax=64
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+InaccessiblePaths=-/var/lib/iron-strait -/etc/iron-strait -/run/iron-strait
+
+[Install]
+WantedBy=multi-user.target
