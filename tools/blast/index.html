@@ -1,0 +1,1 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Blast simulator</title><script type="module">import { look, bake } from "./look.js"; const q = new URLSearchParams(location.search); window.LOOK = (q.get('bake') ? bake(q) : look(q)).catch((e) => "ERR " + String(e) + " | " + e.stack + " | " + window.LG);</script>

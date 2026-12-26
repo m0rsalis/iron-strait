@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { ready } from './far.js';
 import { again, grab } from '../net.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
-import { setReal } from './real.js';
+import { setReal } from './real.js'; import { KINDS } from './sheet.js'; import { pack } from './shell.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // ground photographed from a drone: one tile really covers 15 to 30 metres, so stones, ruts and tussocks have their true size
@@ -47,14 +47,17 @@ async function trees() {
 }
 // textures and models are the same for every map, only the sky differs
 let shared = null;
+export async function unpack(r, as, half) { const b = as.boom; if (!b.sim) { b.sim = await pack(r, b.files, half, () => new Promise((ok) => setTimeout(ok, 0))); b.files = null; } return as; }
 export async function loadAssets(theme, progress) {
   const s = shared ||= loadShared(progress).catch((e) => { shared = null; throw e; }); const [a, hdr] = await Promise.all([s, loadSky(theme)]); progress(1); return { ...a, rocks: a.rocks.map((r) => ({ ...r, geo: r.geo.clone() })), hdr };
 }
 async function loadShared(progress) {
-  const bj = await grab('models/bld.json', 'json'), surfs = [...SURF, ...bj.tex]; let done = 0; const total = GROUND.length + surfs.length + 4; const tick = () => progress(++done / total);
+  const bj = await grab('models/bld.json', 'json'), surfs = [...SURF, ...bj.tex]; let done = 0; const total = GROUND.length + surfs.length + 5; const tick = () => progress(++done / total);
   await ready; const gl = new GLTFLoader(); const glb = (n) => again(() => gl.loadAsync(`models/${n}.glb`)).then((g) => { const out = []; g.scene.updateMatrixWorld(true); g.scene.traverse((o) => { if (o.isMesh) { const ge = o.geometry.clone().applyMatrix4(o.matrixWorld); out.push({ geo: ge, mat: o.material, name: o.name }); } }); return out; });
   const sheet = (n) => img(`fx/${n}.webp`).then((b) => { const t = new THREE.Texture(b); t.flipY = false; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t; });
-  const [boom, ground, surf, tree, rocks, crate, barrel, barrier, skin] = await Promise.all([Promise.all(['boom_a_l', 'boom_a_d', 'boom_b_l', 'boom_b_d'].map(sheet)), arrays(GROUND, 1536, tick, false, true), arrays(surfs, 512, tick, true) /* a tile covers 1 to 6 m, so this is still over 100 texels a metre */, trees().then((t) => (tick(), t)), glb('rock_moss_set_01'), glb('wooden_military_crate'), glb('Barrel_01').then((t) => (tick(), t)), glb('concrete_road_barrier'), skins(tick, bj)]); const gt = new THREE.Texture(await img('tex/grass.png')); gt.flipY = false; gt.minFilter = THREE.LinearMipmapLinearFilter; gt.anisotropy = 2; gt.needsUpdate = true; tick();
+  // the simulated blasts are only fetched here; shell.js unpacks them one by one
+  const files = Promise.all(Object.keys(KINDS).map(async (k) => [k, await Promise.all(['a', 'b'].map((p) => grab(`fx/${k}_${p}.jpg`, 'blob')))])).then((l) => (tick(), Object.fromEntries(l)));
+  const [boom, ground, surf, tree, rocks, crate, barrel, barrier, skin] = await Promise.all([Promise.all(['boom_a_l', 'boom_a_d', 'boom_b_l', 'boom_b_d'].map(sheet)), arrays(GROUND, 1536, tick, false, true), arrays(surfs, 512, tick, true) /* a tile covers 1 to 6 m, so this is still over 100 texels a metre */, trees().then((t) => (tick(), t)), glb('rock_moss_set_01'), glb('wooden_military_crate'), glb('Barrel_01').then((t) => (tick(), t)), glb('concrete_road_barrier'), skins(tick, bj)]); boom.files = await files; const gt = new THREE.Texture(await img('tex/grass.png')); gt.flipY = false; gt.minFilter = THREE.LinearMipmapLinearFilter; gt.anisotropy = 2; gt.needsUpdate = true; tick();
   return { grass: gt, boom, skins: skin, ground, surf, tree, rocks, crate, barrel, barrier };
 }
 export async function loadSky(theme) {

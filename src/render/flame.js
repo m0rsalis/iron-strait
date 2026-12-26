@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { G, COMMON, CAM_RIGHT, CAM_UP, CAM_DIR } from './globals.js';
 import { GRADE, GRADE_GL, OVER } from './post.js';
-import { DEPTH, DGL } from './fx.js'; import { noise3 } from './blast.js';
+import { DEPTH, DGL } from './fx.js'; import { noise3 } from './noise3.js';
 const MAX = 128;
 export class Flames {
   constructor(over) {

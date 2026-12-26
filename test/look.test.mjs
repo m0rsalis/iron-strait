@@ -14,3 +14,10 @@ test('everything that can be built is in exactly one menu', () => {
 });
 test('every vehicle has springs and an engine', () => { for (const [t, d] of Object.entries(UNITS)) if (d.cls === 'veh' && !d.alt) { assert.ok(SPRING[t], t + ' springs'); assert.ok(ENG[t], t + ' engine'); } });
 test('a field on fire is hardly brighter than three fires', () => { assert.equal(shareLight(1), 1); assert.equal(shareLight(3), 1); for (const n of [4, 10, 40, 200]) assert.ok(n * shareLight(n) < 3.1, n + ' fires'); });
+test('the pictures of every simulated blast have the size that the player of them counts on, and no two share a place', async () => {
+  const { KINDS, SIDE, LAYERS, timeOf, extOf } = await import('../src/render/sheet.js'), size = (n) => { const b = readFileSync(new URL('../public/fx/' + n, import.meta.url)); let i = 2; while (i < b.length) { const m = b[i + 1], l = b.readUInt16BE(i + 2); if (m >= 0xc0 && m <= 0xc2) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)]; i += 2 + l; } }, used = [];
+  assert.ok(Object.keys(KINDS).length >= 6); for (const [n, k] of Object.entries(KINDS)) {
+    assert.deepEqual(size(n + '_a.jpg'), [k.cols * k.px * 2, k.rows * k.px * 2], n); assert.deepEqual(size(n + '_b.jpg'), [k.cols * k.px, k.rows * k.px], n); assert.ok(k.n <= k.cols * k.rows, n); for (let i = 1; i < k.n; i++) assert.ok(timeOf(k, i) > timeOf(k, i - 1) && extOf(k, timeOf(k, i)) >= extOf(k, timeOf(k, i - 1)), n);
+    const a = k.at[1] * k.px, b = a + k.rows * k.px; assert.ok(k.at[0] < LAYERS && b <= SIDE && k.cols * k.px <= SIDE, n + ' leaves its sheet'); for (const [l, c, d, m] of used) assert.ok(l !== k.at[0] || b <= c || a >= d, n + ' lies on ' + m); used.push([k.at[0], a, b, n]);
+  }
+});
