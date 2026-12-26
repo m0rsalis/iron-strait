@@ -54,3 +54,14 @@ test('a shot in flight, which is only a point with an owner, can be asked whethe
   const w = mk(), s = w.players[0].start, e = w.players[1].start; run(w, 1); // the picture asks this for every enemy shell and every smoke puff
   for (const p of [1, -5]) { assert.equal(w.visible(0, { x: s.x, z: s.z, p, kind: 'u' }), true); assert.equal(w.visible(0, { x: e.x, z: e.z, p, kind: 'u' }), false); }
 });
+
+test('Altmark: three ways over the river, each enough on its own, and no fourth', async () => {
+  const { MAPS } = await import('../src/sim/map.js'), { World } = await import('../src/sim/world.js'), map = MAPS.find((m) => m.id === 'altmark'), w = new World({ map, seed: 3, credits: 0, players: [0, 1, 2, 3].map((i) => ({ faction: i & 1, team: i, level: null, color: i, name: 'p' + i, start: i })) }), N = Math.sqrt(w.block.length);
+  // a path over free ground from base 0 to every other, with some of the crossings closed. Along the river: u, across: v
+  const cell = (x, z) => Math.floor((z + N * 2) / 4) * N + Math.floor((x + N * 2) / 4), way = (shut) => { const ok = (k) => { if (w.block[k]) return false; const x = (k % N + .5) * 4 - N * 2, z = ((k / N | 0) + .5) * 4 - N * 2, u = (x + z) * .7071, v = (x - z) * .7071; return !shut.some((c) => Math.abs(u - c) < 60 && Math.abs(v - 26 * Math.sin(u / 70)) < 14); }, s = w.players.map((p) => w.freeNear(p.start.x + 14, p.start.z + 14, 'tank')), seen = new Uint8Array(N * N), q = [cell(s[0].x, s[0].z)]; seen[q[0]] = 1; for (let i = 0; i < q.length; i++) for (const d of [1, -1, N, -N]) { const k = q[i] + d; if (k >= 0 && k < N * N && !seen[k] && ok(k)) { seen[k] = 1; q.push(k); } } return s.map((p) => seen[cell(p.x, p.z)]); };
+  assert.deepEqual(way([]), [1, 1, 1, 1]); const C = [-172, 0, 172]; for (const open of C) assert.deepEqual(way(C.filter((c) => c !== open)), [1, 1, 1, 1], `only the crossing at ${open}`); assert.ok(way(C).includes(0), 'with all three closed nobody gets over');
+});
+
+test('the computer keeps the ground for its runway free, and every order for an airport ends in one', { timeout: 100000 }, async () => {
+  const { build } = await import('../src/sim/match.js'); let got = 0, orders = 0; for (const [map, seed] of [[1, 2], [0, 2]]) { const w = build({ map, seed, credits: 10000, players: [0, 1].map((f, i) => ({ faction: f, team: i, level: 3, color: i, name: 'c' + i, start: i })) }), st = w.startProd.bind(w); w.startProd = (i, t) => { if (t === 'airport' && i === 0) orders++; return st(i, t); }; while (!w.over && w.time < 760 && !w.players[0].count.airport) { w.step(); w.events.length = 0; } got += !!w.players[0].count.airport; } assert.equal(got, 2, 'airports'); assert.equal(orders, 2, 'orders');
+});

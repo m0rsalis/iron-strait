@@ -2,10 +2,10 @@
 
 How a downloaded original becomes a game model that keeps its detail. `ORIG` is a folder with the originals (`obja/<id>.glb`, `fg/<name>.glb`), `HI` and `OUT` are working folders outside the project.
 
-1. `HI=1 node --max-old-space-size=7000 cook.mjs ORIG HI tank0` lines the original up, cuts it into moving parts and writes it out in full detail. The recipe for each model is in `recipes.mjs`. The M113 and M901 have no download: `Blender -b --factory-startup -noaudio -P m113.py -- ORIG/obja` writes them.
+1. `HI=1 node --max-old-space-size=7000 cook.mjs ORIG HI tank0` lines the original up, cuts it into moving parts and writes it out in full detail. The recipe for each model is in `recipes.mjs`. The M113 and M901 have no download: `Blender -b --factory-startup -noaudio -P m113.py -- ORIG/obja` writes them. The DANA, the TOS-1, the Bergepanzer and the two guns in the howitzer pits have none either: `Blender -b --factory-startup -noaudio -P special.py -- HI [name ...]` writes them ready for step 3. Both scripts share the shapes and paints in `mkit.py`.
 2. `node low.mjs HI tank0` thins it out without moving any surface more than a few millimetres.
 3. `Blender -b --factory-startup -noaudio -P hero.py -- HI OUT tank0` removes what is never seen and bakes colour, relief, shading in gaps, worn edges and roughness.
-4. `node packhero.mjs OUT ../../public/models` packs every finished model into `hero.json`, `hero.bin` and `skins/h*.webp`. The camera stays at one distance, so a packed model holds only the version made for it (at most 3.5 cm off, under a pixel) and a lighter one for shadows. The full detail is not kept: to change what is dropped, pack again from step 3.
+4. `node packhero.mjs OUT ../../public/models` packs every finished model into `hero.json`, `hero.bin` and `skins/h*.webp`. The camera stays at one distance, so a packed model holds only the version made for it (at most 3.5 cm off, under a pixel) and a lighter one for shadows. The full detail is not kept: to change what is dropped, pack again from step 3. Models that are not in OUT stay as they are in the pack; `DROP=name,name` takes some out. `here: 1` in a recipe keeps the model's own origin, for guns and turrets that turn on a mount.
 
 Turret pivots, muzzle positions and stowage are in `src/render/real.js`, table `T`. Models without a `hero` entry in their recipe still use the older route (`cook.mjs` without `HI=1`, `bake.mjs`, `pack.mjs`).
 

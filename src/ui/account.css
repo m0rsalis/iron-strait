@@ -2,3 +2,7 @@
 .account .why { flex: 1 1 240px; align-self: center; font-size: 15px; line-height: 1.25; color: #a5a795; } .account .why a { color: var(--amber); }
 .row.past { grid-template-columns: 92px 1.2fr 2fr 104px; font-size: 16px; } .row.past .res { font-weight: 700; font-size: 18px; } .row.past .won { color: #d3e79c; } .row.past .lost { color: #ff9079; } .row.past .none { color: var(--dim); }
 .account .rdy { flex: 1 1 100%; }
+#menu .corner { position: fixed; right: clamp(20px, 3vw, 48px); bottom: clamp(18px, 4vh, 44px); display: grid; gap: 7px; justify-items: end; text-align: right; text-shadow: 0 1px 3px #000, 0 0 14px #000a; } #menu .corner:empty { display: none; } #menu .corner .key { height: 38px; padding: 0 16px; } #menu .acct { display: grid; gap: clamp(10px, 2vh, 20px); } #menu .corner .two { display: flex; gap: 10px; } #menu .corner .as { font-size: 18px; color: #c9cabb; } #menu .corner .as b { color: var(--ink); font-size: 20px; }
+#menu .corner .discord { background: #4752c4; color: #fff; } #menu .corner .discord:hover { background: #5865f2; } #menu .corner .why { font-size: 15px; line-height: 1.25; color: #c4c6b6; } #menu .corner .why a { color: var(--amber); } #menu .corner .hint { margin: 0; }
+body:has(#menu.home:not([hidden]) .corner:not(:empty)) #place { bottom: calc(clamp(18px, 4vh, 44px) + 92px); }
+@media (max-width: 860px) { #menu .corner { position: static; justify-items: start; text-align: left; } }

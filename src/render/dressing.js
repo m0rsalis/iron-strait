@@ -60,7 +60,7 @@ export class Dressing {
   constructor(world, ents, fx, scene, theme) {
     this.w = world; this.en = ents; this.fx = fx; this.theme = theme; this.group = new THREE.Group(); scene.add(this.group); this.items = []; this.grid = new Map(); this.hulks = []; this.spans = []; this.anim = new Set(); this.bat = {};
     let s = world.map.def.seed * 7919 + 17; this.r = () => (s = (s * 16807) % 2147483647) / 2147483647; this.occ = new Uint8Array(N * N); for (const b of world.map.neutral) { const { w, h } = BUILDINGS[b.t]; for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) this.occ[(b.cz + z) * N + b.cx + x] = 1; }
-    this.steam = []; if (world.map.city) { this.streets(); this.wires(); } else { this.poles(); this.yards(); this.fields(); this.roadside(); this.wires(); this.ruts(); }
+    this.steam = []; if (world.map.city) { this.streets(); this.wires(); } else { this.poles(); if (fx.lamps?.night >= 1 || fx.lamps?.turns) this.village(); this.yards(); this.fields(); this.roadside(); this.wires(); this.ruts(); }
   }
   cell(x, z) { const i = Math.floor((x + HALF) / CELL), j = Math.floor((z + HALF) / CELL); return i < 2 || j < 2 || i > N - 3 || j > N - 3 ? -1 : j * N + i; }
   road(x, z) { const i = Math.round((x + HALF) / 2), j = Math.round((z + HALF) / 2); return this.w.map.road[Math.max(0, Math.min(HN - 1, j)) * HN + Math.max(0, Math.min(HN - 1, i))]; }
@@ -80,6 +80,11 @@ export class Dressing {
     const k = (vert ? 'v' : 'h') + cx + '_' + cz; if ((this.edges ||= new Set()).has(k)) return; const x = cx * CELL - HALF + (vert ? 0 : 2), z = cz * CELL - HALF + (vert ? 2 : 0); if (!this.free(x + (vert ? .5 : 0), z + (vert ? 0 : .5)) || !this.free(x - (vert ? .5 : 0), z - (vert ? 0 : .5)) || this.inBase(x, z)) return; this.edges.add(k); this.put(kind === 'picket' ? 'picket' : this.r() < .16 ? 'fenceB' : 'fence', x, z, vert ? Math.PI / 2 : this.r() < .5 ? 0 : Math.PI);
   }
   rect(x0, z0, x1, z1, kind, keep) { for (let x = x0; x < x1; x++) { if (this.r() < keep) this.edge(x, z0, false, kind); if (this.r() < keep) this.edge(x, z1, false, kind); } for (let z = z0; z < z1; z++) { if (this.r() < keep) this.edge(x0, z, true, kind); if (this.r() < keep) this.edge(x1, z, true, kind); } }
+  // lamps along the village street, and light from the windows on the ground in front of the houses
+  village() {
+    const m = this.w.map, L = this.fx.lamps, at = []; for (const v of [m.village, ...m.hamlets]) for (const l of m.roadLines) { let run = 9, side = 1; for (let i = 1; i < l.length - 1; i++) { const a = l[i], b = l[i + 1], d = Math.hypot(b.x - a.x, b.z - a.z); run += d; if (run < 21 || Math.hypot(a.x - v.x, a.z - v.z) > (v.r || 26) + 14) continue; const nx = (b.z - a.z) / d * side, nz = -(b.x - a.x) / d * side; for (const k of [5.4, 6.4, 7.6]) { const x = a.x + nx * k, z = a.z + nz * k; if (!this.free(x, z, .3) || at.some((q) => Math.hypot(q.x - x, q.z - z) < 17)) continue; at.push(this.put('lamp', x, z, Math.atan2(-nx, -nz), 1)); run = 0; side = -side; break; } } }
+    L.street = at; L.fronts = []; for (const b of this.w.blds) if (b.d.neutral && b.type !== 'oil' && b.type !== 'barn' && b.id % 4) for (const s of [1, -1]) L.fronts.push({ b, x: b.x + (b.id * 37 % 5 - 2), z: b.z + s * (b.d.h * 2 + 1.4), c: [[.42, .27, .14], [.36, .27, .17], [.42, .24, .12]][b.id % 3] });
+  }
   yards() {
     for (const b of this.w.map.neutral) {
       const x = b.cx * CELL - HALF, z = b.cz * CELL - HALF, near = (n, a, d, s) => { for (let t = 0; t < 8; t++) { const px = x + 5 + Math.cos(a + t) * d, pz = z + 4 + Math.sin(a + t) * d; if (this.free(px, pz)) { this.put(n, px, pz, this.r() * 6.28, s); return; } } };

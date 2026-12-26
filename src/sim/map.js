@@ -1,7 +1,7 @@
 // Deterministic map generation. Height samples every 2 m, gameplay cells every 4 m.
 // Everything is point-symmetric so opposing starts are fair.
 // Optional in a map: open (gentle swells instead of terraces and cliffs), fields (a patchwork of crops), rich (one more pair of supply sites), city (see city.js).
-import { hyp } from './dm.js';
+import { hyp, sin } from './dm.js';
 import { CELL } from './data.js';
 import { astar } from './path.js';
 import { generateCity } from './city.js';
@@ -18,7 +18,15 @@ export const MAPS = [
   { id: 'hudson-dusk', name: 'Hudson Point at Dusk', sub: 'City · storm, lights on', seed: 212, water: .3, hills: 0, ridge: 0, forest: 1, theme: 'dusk', city: 1, desc: 'The same city when the lights come on and the storm rolls in from the sea.' },
   { id: 'skerries', name: 'The Skerries', sub: 'Islands · clear day', seed: 318, water: .4, hills: 8, ridge: 0, forest: .57, theme: 'clear', sea: 'isles', desc: 'Every base has an island of its own and nobody can walk to anybody. Win the sea or the sky first, then bring the tanks over in landing craft.' },
   { id: 'nordsund', name: 'Nordsund', sub: 'Inland sea · cold drizzle', seed: 402, water: .06, hills: 10, ridge: 0, forest: .56, theme: 'summer', sea: 'sound', desc: 'A cold sea in the middle, two roads around it and a rich island in its heart. Army, fleet and air force all have work to do.' },
+  { id: 'altmark', name: 'Altmark', sub: 'River country · clear night', seed: 733, water: .05, hills: 7, ridge: 0, forest: .57, theme: 'night', lay: 'river', desc: 'A river cuts the country in two, and only the town and two causeways carry tanks across. The lamps, headlights and fires are all you see by.' },
 ];
+// Other ways to lay out dry land. river: its middle runs along the diagonal and swings to either side of it
+const swing = (u) => 26 * sin(u / 70);
+const LAYS = {
+  river: { starts: [[-200, 34], [200, -34], [-34, -200], [34, 200]], cross: [-172, 172], bank: (x, z, n) => smooth(27, 12, Math.abs((x - z) * .7071 - swing((x + z) * .7071)) + n * 14),
+    nodes: [[-150, 66, 36000], [18, -156, 36000], [-206, -112, 32000], [124, -124, 32000], [62, -44, 24000]], oils: [[-74, 66], [112, -40]], hamlets: [[196, -206]],
+    routes: (s, h, n, x) => [[s[0], { x: 0, z: 0 }], [s[1], { x: 0, z: 0 }], [s[2], { x: 0, z: 0 }], [s[3], { x: 0, z: 0 }], [s[0], x[0]], [x[0], s[2]], [s[1], x[1]], [x[1], s[3]], [s[0], h[1]], [h[1], s[3]], [s[1], h[0]], [h[0], s[2]], [n[4], s[0]], [n[5], s[1]], [n[6], h[0]], [n[7], h[1]]] },
+};
 // Maps with room for a navy. land: islands as [x, z, radius], each of them mirrored; lake: half axes of an inland sea
 const SEAS = {
   isles: { starts: [[-158, 142], [158, -142], [-150, -148], [150, 148]], land: [[-158, 142, 100], [-150, -148, 100], [0, 0, 66], [6, 206, 50], [-226, -4, 44]], nodes: [[-116, 116, 36000], [-112, -122, 36000], [-196, 176, 24000], [-188, -184, 24000], [6, 206, 32000], [-226, -4, 28000]], oils: [[-26, 24], [-196, 98]], hamlets: [[-172, 196]], routes: (s, h, n) => [[s[0], n[0]], [s[1], n[1]], [s[2], n[2]], [s[3], n[3]], [s[0], n[4]], [s[1], n[5]], [s[2], n[6]], [s[3], n[7]], [s[0], h[0]], [s[1], h[1]]] },
@@ -42,28 +50,30 @@ export function generateMap(def) {
   const ridgeN = sym((x, z) => fbm(x / 60, z / 60, S + 301, 3));
   const forestN = sym((x, z) => fbm(x / 48 + 4, z / 48 + 80, S + 401, 3));
 
-  const a = HALF * .70, b = HALF * .60, sea = SEAS[def.sea], xz = ([x, z]) => ({ x, z });
-  const starts = sea ? sea.starts.map(xz) : [{ x: -a, z: b }, { x: a, z: -b }, { x: -a * .92, z: -a * .88 }, { x: a * .92, z: a * .88 }];
-  const flats = starts.map((s) => ({ ...s, r: sea ? 54 : 52, h: 3.2 }));
+  const sea = SEAS[def.sea], lay = sea || LAYS[def.lay], isle = !sea && def.water > .1, a = HALF * (isle ? .63 : .70), b = HALF * (isle ? .54 : .60), xz = ([x, z]) => ({ x, z });
+  const starts = lay ? lay.starts.map(xz) : [{ x: -a, z: b }, { x: a, z: -b }, { x: -a * .92, z: -a * .88 }, { x: a * .92, z: a * .88 }];
+  const flats = starts.map((s) => ({ ...s, r: sea ? 54 : isle ? 62 : 52, h: 3.2 }));
   const village = { x: 0, z: 0, r: sea ? 30 : 40, h: 3.6 };
   flats.push(village);
-  const ham = sea ? xz(sea.hamlets[0]) : { x: -HALF * .12, z: -HALF * .66 };
+  const ham = lay ? xz(lay.hamlets[0]) : { x: -HALF * .12, z: -HALF * .66 };
   const hamlets = [ham, { x: -ham.x, z: -ham.z }];
   hamlets.forEach((h) => flats.push({ ...h, r: sea ? 18 : 26, h: 3 }));
 
   // resource nodes: one per start, plus contested ones
   const nodes = [];
   const pair = (x, z, amt) => { nodes.push({ x, z, amt }, { x: -x, z: -z, amt }); };
-  if (sea) for (const n of sea.nodes) pair(...n); else {
+  if (lay) for (const n of lay.nodes) pair(...n); else {
   pair(starts[0].x + 47, starts[0].z - 22, 36000);
   pair(starts[2].x + 40, starts[2].z + 34, 36000);
   pair(-HALF * .34, HALF * .16, 32000);
-  pair(-HALF * .02, HALF * .84, 32000);
+  pair(-HALF * .02, HALF * (isle ? .70 : .84), 32000);
   if (def.rich) pair(HALF * .50, HALF * .20, 32000); }
   nodes.forEach((n) => flats.push({ x: n.x, z: n.z, r: 15, h: 3 }));
-  const oils = sea ? sea.oils.map(xz) : [{ x: -HALF * .47, z: -HALF * .22 }, { x: HALF * .3, z: -HALF * .36 }];
+  const oils = lay ? lay.oils.map(xz) : [{ x: -HALF * .47, z: -HALF * .22 }, { x: HALF * .3, z: -HALF * .36 }];
   oils.push(...oils.map((o) => ({ x: -o.x, z: -o.z })));
   oils.forEach((n) => flats.push({ x: n.x, z: n.z, r: 11, h: 3 }));
+
+  const cross = (lay?.cross || []).map((u) => { const v = swing(u); return { x: (u + v) * .7071, z: (u - v) * .7071 }; }); cross.forEach((p) => flats.push({ ...p, r: 9, h: 1.7 })); // causeways
 
   // 1 on land, 0 where the sea is deep: islands and lakes with a ragged coast
   const isles = sea?.land.flatMap(([x, z, r]) => x || z ? [[x, z, r], [-x, -z, r]] : [[x, z, r]]), shoreOf = (x, z) => { const n = (coast(x * 2.1, z * 2.1) - .5) * .34 + (rough(x * .8, z * .8) - .5) * .10; let w = 0; for (const [a, b, r] of isles) w = Math.max(w, smooth(1.06, .62, hyp(x - a, z - b) / r + n)); if (sea.lake) { const d = hyp(x / sea.lake[0], z / sea.lake[1]); w = Math.max(w, smooth(.80, 1.10, d + n * .62)); } return w; };
@@ -79,7 +89,9 @@ export function generateMap(def) {
     const edge = sea ? 1 - shoreOf(x, z) : def.water > .1 ? smooth(.85, 1.04, e * .74 + rr * .26 + (coast(x, z) - .5) * .26) : 0;
     h = h * (1 - edge) - 9 * edge;
     if (def.water > .1 && !sea) h -= smooth(.64 - def.water * .1, .76, coast(x + 200, z + 90)) * 12;
+    if (lay?.bank) { const w = lay.bank(x, z, coast(x * 2, z * 2) - .5); h = Math.max(h, 1.6) * (1 - w) - 5 * w; }
     let fw = 0; for (const p of flats) { const d = hyp(x - p.x, z - p.z), w = smooth(p.r + 26, p.r * .82, d); if (w > 0) { h = h * (1 - w) + p.h * w; fw = Math.max(fw, w); } }
+    if (isle) { const w = smooth(240, 256, Math.max(Math.abs(x), Math.abs(z), (Math.abs(x) + Math.abs(z)) * .60) + (coast(x * 2.3, z * 2.3) - .5) * 34 + (rough(x, z) - .5) * 9); h = h * (1 - w) - 9 * w; }
     H[j * HN + i] = Math.max(h, -8);
   }
 
@@ -87,7 +99,7 @@ export function generateMap(def) {
   const road = new Float32Array(HN * HN), roadCells = new Uint8Array(N * N);
   const cellH = (cx, cz) => H[(cz * 2 + 1) * HN + cx * 2 + 1];
   const c = (v) => Math.min(N - 2, Math.max(1, Math.floor((v + HALF) / CELL)));
-  const routes = sea?.routes ? sea.routes(starts, hamlets, nodes) : sea ? [[starts[0], starts[2]], [starts[1], starts[3]], [starts[0], hamlets[0]], [hamlets[0], starts[3]], [starts[1], hamlets[1]], [hamlets[1], starts[2]], [starts[0], nodes[0]], [starts[1], nodes[1]], [starts[2], nodes[2]], [starts[3], nodes[3]], [nodes[8], village], [nodes[9], village]] : [[starts[0], village], [starts[2], village], [starts[0], hamlets[1]], [starts[2], hamlets[0]], [hamlets[0], starts[1]], [hamlets[1], starts[3]], [starts[1], village], [starts[3], village], [starts[0], starts[2]], [starts[1], starts[3]], [nodes[4], village], [nodes[5], village], [nodes[6], starts[0]], [nodes[7], starts[1]], [nodes[2], starts[2]], [nodes[3], starts[3]], [oils[0], village], [oils[1], village], [oils[2], village], [oils[3], village]];
+  const routes = lay?.routes ? lay.routes(starts, hamlets, nodes, cross) : sea ? [[starts[0], starts[2]], [starts[1], starts[3]], [starts[0], hamlets[0]], [hamlets[0], starts[3]], [starts[1], hamlets[1]], [hamlets[1], starts[2]], [starts[0], nodes[0]], [starts[1], nodes[1]], [starts[2], nodes[2]], [starts[3], nodes[3]], [nodes[8], village], [nodes[9], village]] : [[starts[0], village], [starts[2], village], [starts[0], hamlets[1]], [starts[2], hamlets[0]], [hamlets[0], starts[1]], [hamlets[1], starts[3]], [starts[1], village], [starts[3], village], [starts[0], starts[2]], [starts[1], starts[3]], [nodes[4], village], [nodes[5], village], [nodes[6], starts[0]], [nodes[7], starts[1]], [nodes[2], starts[2]], [nodes[3], starts[3]], [oils[0], village], [oils[1], village], [oils[2], village], [oils[3], village]];
   const roadLines = [];
   for (const [p, q] of routes) {
     const path = astar(N, c(p.x), c(p.z), c(q.x), c(q.z), (i, from) => {

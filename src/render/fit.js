@@ -3,7 +3,7 @@
 import { Vector3 as V3 } from 'three';
 import { Kit } from './kit.js';
 import { model, lib } from './models.js';
-import { UNITS, BUILDINGS } from '../sim/data.js';
+import { UNITS, BUILDINGS, mayHave } from '../sim/data.js';
 const { M, rgb, flag } = lib, tone = (m, r, g, b) => ({ ...m, c: rgb(r, g, b) });
 const BAG = [tone(M.sand, .86, .74, .50), tone(M.sand, .70, .60, .41), tone(M.sand, .98, .86, .60)], TILE = [tone(M.tan, .25, .205, .125), tone(M.tan, .19, .165, .10), tone(M.tan, .225, .175, .105)]; // light against the paint: this has to be read from far above
 
@@ -49,15 +49,15 @@ function paint(k, geo, res, pick, low = -1e9, ny = .75) { const r = new Relief(g
 const rings = (k, mz, n = 3) => { for (let i = 0; i < n; i++) k.cyl(.125, .125, .13, mz[0], mz[1], mz[2] - 1.15 - i * .30, 'z', M.white, 12); };
 const bagRow = (k, n, rows, w = .56) => { for (let j = 0; j < rows; j++) { const c = n - (j % 2); for (let i = 0; i < c; i++) k.box(w * 1.03, .25, .38, (i - (c - 1) / 2) * w + (rnd() - .5) * .05, j * .215, (rnd() - .5) * .05, BAG[Math.floor(rnd() * 3)], { b: .10 }); } };
 const cage = (k, w, h, y, z) => { for (let i = 0; i <= 5; i++) k.box(w, .035, .05, 0, y + i * h / 5, z, M.steel, { b: 0 }); for (let i = 0; i <= 6; i++) k.box(.04, h, .04, (i / 6 - .5) * w, y, z - .04, M.dark, { b: 0 }); for (const s of [-1, 1]) for (let i = 0; i <= 5; i++) k.box(.035, .035, 1.0, s * w / 2, y + i * h / 5, z + .5, M.steel, { b: 0 }); };
-const BARREL = { tank: 1, heavy: 1, arty: 1 }, HULLS = { tank: 1, heavy: 1, ifv: 1, apc: 1, td: 1, spaa: 1, arty: 1, mlrs: 1, jeep: 1, truck: 1, mcv: 1 };
+const BARREL = { tank: 1, heavy: 1, arty: 1, dana: 1 }, HULLS = { arv: 1, tos: 1, dana: 1, tank: 1, heavy: 1, ifv: 1, apc: 1, td: 1, spaa: 1, arty: 1, mlrs: 1, jeep: 1, truck: 1, mcv: 1 };
 function eliteOf(type, f) {
-  const m = model(type, f), d = UNITS[type], out = []; seed = 77 + f * 13 + type.length * 7; const K = (fn, p) => { const k = new Kit(); fn(k, p?.geo); if (k.p.length) out.push({ geo: k.geo(), spin: p?.spin, pivot: p?.pivot, aux: p?.aux, rear: p?.rear }); };
+  const m = model(type, f), d = UNITS[type], out = []; f &= 1; seed = 77 + f * 13 + type.length * 7; const K = (fn, p) => { const k = new Kit(); fn(k, p?.geo); if (k.p.length) out.push({ geo: k.geo(), spin: p?.spin, pivot: p?.pivot, aux: p?.aux, rear: p?.rear }); };
   if (m.inf) return (K((k) => { // plates, a full pack, blackened gear and the colours around the neck
     k.bone = 0; k.box(.44, .38, .13, 0, 1.05, .135, TILE[2], { b: .04 }); k.box(.40, .40, .10, 0, 1.02, -.17, M.olive, { b: .04 }); for (const q of [-.13, 0, .13]) k.box(.11, .16, .08, q, 1.03, .22, M.dark, { b: .02 }); k.box(.44, .52, .26, 0, 1.04, -.34, BAG[1], { b: .06 }); k.cyl(.10, .10, .52, 0, 1.56, -.32, 'x', M.canvas, 9); k.box(.34, .10, .30, 0, 1.44, -.02, M.team, { b: .04 }); k.box(.12, .30, .04, -.06, 1.16, .205, M.team, { b: .01 }); k.cyl(.012, .008, .8, .15, 1.9, -.36, 'y', M.black, 4);
     k.bone = 6; for (const q of [-1, 1]) k.box(.15, .13, .20, q * .27, 1.36, 0, M.olive, { b: .05 }); for (const q of [-1, 1]) k.box(.17, .16, .22, q * .27, 1.34, 0, M.team, { b: .05 }); k.bone = 1; k.cyl(.165, .15, .10, .02, 1.86, 0, 'y', M.team, 12); k.box(.05, .07, .02, .07, 1.85, .16, M.brass, { b: 0 }); }), out);
   const hull = m.parts.find((p) => !p.spin && !p.load), tur = m.parts.find((p) => p.spin === 'tur'), mz = m.muzzle;
   if (HULLS[type]) {
-    const heavy = type === 'tank' || type === 'heavy', track = !['jeep', 'truck', 'mcv', 'td'].includes(type) && !(type === 'mlrs' && f) && !(type === 'apc' && f);
+    const heavy = type === 'tank' || type === 'heavy', track = !['jeep', 'truck', 'mcv', 'td', 'dana'].includes(type) && !(type === 'mlrs' && f) && !(type === 'apc' && f);
     K((k, g) => { const b = new Relief(g, 1, 1, .1), [w, h, th] = f ? [.40, .29, .19] : [.70, .42, .17]; if (track || type === 'apc' || type === 'td' || type === 'mcv') skirts(k, g, f); tiles(k, g, 2, 1, .7, 2.6, w, h, th); tiles(k, g, 2, -1, .9, 2.4, w * 1.4, h * 1.4, .05, M.camo); if (!heavy) { for (const s of [-1, 1]) tiles(k, g, 0, s, 1.15, 3.2, w * 1.5, h * 1.5, .07); } topTiles(k, g, w, w * .8, b.v1 - 1.9, b.v1 - .2, null, .8); if (!f || !heavy) { const z = b.v1 - .75, y = b.top(0, z, 1.4, .3); if (y > .5 && y < 2.2) k.at(0, y - .02, z, 0, () => bagRow(k, 5, 2)); } }, hull);
     if (tur && tur.geo.index) K((k, g) => { const b = new Relief(g, 1, 1, .08), [w, h, th] = f ? [.40, .30, .22] : [.62, .46, .22]; for (const s of [-1, 1]) tiles(k, g, 0, s, .7, 4, w, h, th); if (heavy) { tiles(k, g, 2, 1, .7, 4, w, h, th); topTiles(k, g, w, w, -.5, b.v1, null, 1.2); } if (BARREL[type] && mz) { rings(k, mz); const z = b.v0, y = b.top(0, z + .5, 1.4, .3); cage(k, Math.min(2.2, b.u1 - b.u0), .62, y - .75, z - .42); } const z = b.v0 + (heavy ? 1.0 : .5), y = b.top(-.45, z, .3, .3); if (y > -1e8) { k.cyl(.02, .012, 2.6, -.45, y + 1.3, z, 'y', M.black, 5); k.box(.03, .62, 1.05, -.45, y + 1.85, z - .55, M.team, { b: 0 }); } }, tur);
     else K((k, g) => { const b = new Relief(g, 1, 1, .1), z = b.v0 + 1.2, y = b.top(-.6, z, .3, .3); k.cyl(.02, .012, 2.6, -.6, y + 1.3, z, 'y', M.black, 5); k.box(.03, .62, 1.05, -.6, y + 1.85, z - .55, M.team, { b: 0 }); }, hull);
@@ -114,7 +114,7 @@ const E = new Map(), H = new Map(), I = new Map(), once = (map, fn) => (type, f)
 export const elite = once(E, (t, f) => eliteOf(t, f) || []), held = once(H, heldOf), inside = once(I, insideOf);
 // Every one of these takes a noticeable moment to make, and would be made just when the fight begins: so they are made while the match loads. variants: kinds of each house
 export function* fitAll(w, variants) {
-  const has = new Set(w.blds.filter((b) => b.d.neutral && b.d.slots).map((b) => b.type)), fac = new Set(w.players.map((p) => p.faction)); for (const t of has) for (let f = 0; f < (variants[t] || 2); f++) { held(t, f); yield; if (BUILDINGS[t].tall > 8 && variants[t] === 5) { inside(t, f); yield; } }
-  for (const f of fac) for (const t in UNITS) { elite(t, f); yield; }
+  const has = new Set(w.blds.filter((b) => b.d.neutral && b.d.slots).map((b) => b.type)), fac = new Set(w.players.map((p) => p.faction + 2 * (p.nat || 0))); for (const t of has) for (let f = 0; f < (variants[t] || 2); f++) { held(t, f); yield; if (BUILDINGS[t].tall > 8 && variants[t] === 5) { inside(t, f); yield; } }
+  for (const f of fac) for (const t in UNITS) { if (!mayHave(UNITS[t], { faction: f & 1, nat: f >> 1 })) continue; elite(t, f); yield; }
 }
 export const isHeld = (b) => b.p >= 0 && b.d.neutral && !!b.d.slots;

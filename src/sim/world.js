@@ -1,6 +1,6 @@
 // Authoritative game simulation. Runs headless in Node (tests, AI-vs-AI) and in the browser.
 import { sin, cos, atan2, hyp, sq } from './dm.js';
-import { CELL, DT, UNITS, BUILDINGS, WEAPONS, WARHEAD, POWERS, LEVELS, unitDef, homeOf, FACTION_MOD, CRATER } from './data.js';
+import { CELL, DT, UNITS, BUILDINGS, WEAPONS, WARHEAD, POWERS, LEVELS, unitDef, homeOf, FACTION_MOD, CRATER, NATIONS, mayHave } from './data.js';
 import { N, HN, HALF, heightAt, mulberry, generateMap } from './map.js';
 import { astar } from './path.js';
 import { wings } from './wing.js';
@@ -20,6 +20,7 @@ export const defOf = (type) => UNITS[type] || BUILDINGS[type];
 export const tabOf = (type) => BUILDINGS[type]?.tab || UNITS[type]?.cls;
 
 export const SEA = .32; // where the water stands
+const DRY = { clear: .17, harvest: .21, summer: .09, dusk: .10, winter: .06, rain: .02, night: .12 }; // how readily a wood burns under each sky
 const AID = 45; // how far from its post a unit goes to help a friend under fire
 export const DITCH = 6; // value of World.block for a trench: men walk through it, vehicles crawl over it
 export const FACE = [[0, 1], [1, 0], [0, -1], [-1, 0]]; // which way a tank position looks: quarter turns, as in b.face
@@ -33,12 +34,12 @@ export class World {
   // cfg: { map, seed, players: [{faction, color, level|null(human), team, name}], credits }
   constructor(cfg) {
     this.cfg = cfg; this.map = cfg.mapData || generateMap(cfg.map); this.rnd = mulberry((cfg.seed || 1) * 2654435761 | 0);
-    this.time = 0; this.tick = 0; this.nextId = 1; this.events = []; this.ents = new Map(); this.units = []; this.blds = []; this.projs = []; this.fires = []; this.delayed = [];
+    this.time = 0; this.tick = 0; this.nextId = 1; this.events = []; this.ents = new Map(); this.units = []; this.blds = []; this.projs = []; this.fires = []; this.blaze = []; this.delayed = [];
     this.H = this.map.H; this.block = this.map.block.slice(); this.nobuild = this.map.nobuild.slice(); this.owner = new Int32Array(N * N); this.cov = new Uint8Array(N * N); /* 1 a shell hole, 2 rubble: cover for soldiers */ this.holes = []; this.tops = this.map.city ? new Float32Array(N * N) : null; /* roof heights, kept only where towers stop shells and helicopters */
     this.soundings(); this.hash = Array.from({ length: HNc * HNc }, () => []); this.sqs = new Map(); /* squads: the id of the first man and everybody still alive */ this.pathQ = []; this.over = null;
     this.nodes = this.map.nodes.map((n, i) => ({ id: i, x: n.x, z: n.z, amt: n.amt, max: n.amt, y: this.h(n.x, n.z) }));
     this.players = cfg.players.map((p, i) => ({
-      id: i, faction: p.faction, color: p.color, level: p.level ?? null, team: p.team ?? i, name: p.name, start: this.map.starts[p.start ?? i],
+      id: i, faction: p.faction, nat: NATIONS[p.faction]?.[p.nat] ? p.nat : 0, color: p.color, level: p.level ?? null, team: p.team ?? i, name: p.name, start: this.map.starts[p.start ?? i],
       credits: cfg.credits ?? 10000, pow: 0, use: 0, alive: true, income: p.level != null ? LEVELS[p.level].income : 1,
       q: Object.fromEntries(TABS.map((t) => [t, []])), count: {}, powers: Object.fromEntries(Object.keys(POWERS).map((k) => [k, { t: 0, ok: false }])),
       seen: new Uint8Array(N * N), vis: new Uint8Array(N * N), known: new Map(), reveals: [], primary: {},
@@ -110,7 +111,7 @@ export class World {
   }
   powered(p) { return p.pow >= p.use; }
   canBuild(p, type) {
-    const d = defOf(type); if (!d || d.neutral || d.fac !== undefined && d.fac !== p.faction) return false;
+    const d = defOf(type); if (!d || d.neutral || !mayHave(d, p)) return false;
     if (d.limit && (p.count[type] || 0) + (p.count['_' + type] || 0) >= d.limit) return false;
     if (d.sea && !this.navy) return false;
     if (d.kind === 'u') { if (!p.count[homeOf(type)]) return false; }
@@ -204,6 +205,7 @@ export class World {
   setOrder(u, o) { u.order = o; if (o.t !== 'idle') u.hold = o.t === 'man' ? o.key : 0; u.path = null; u.wantPath = false; u.burstHold = 0; if (o.t !== 'idle') { u.stuck = 0; } if (o.t === 'move' || o.t === 'amove') { u.hx = o.x; u.hz = o.z; } if (u.d.w.length && o.t !== 'attack') u.tgt = 0; }
   command(pid, ids, o) {
     const us = ids.map((i) => this.ents.get(i)).filter((u) => u && u.kind === 'u' && u.p === pid && !u.inside); if (!us.length) return;
+    const crew = o.queue ? [] : us.filter((u) => u.d.role); for (const u of crew) u.wave = null; if (crew.length > 1 && !o.solo) { this.command(pid, ids, { ...o, solo: 1 }); return this.muster(crew); }
     const give = (u, ord) => { if (o.queue && u.order.t !== 'idle') u.queue.push(ord); else { u.queue.length = 0; this.setOrder(u, ord); } };
     if (o.t === 'move' || o.t === 'amove') {
       if (us.length === 1) return give(us[0], { t: us[0].d.w.length ? o.t : 'move', x: o.x, z: o.z });
@@ -253,7 +255,7 @@ export class World {
   }
 
   // ---------- combat ----------
-  visible(pid, e) { if (e.p === pid) return true; const pl = this.players[pid]; if (!pl) return true; if (e.d?.hidden && this.enemy(pid, e.p) && !(e.spotted & 1 << pid)) return false; if (e.dive && this.enemy(pid, e.p) && !(e.spotted & 1 << pid)) return false; if (e.kind === 'b') { for (let j = 0; j < e.d.h; j++) for (let i = 0; i < e.d.w; i++) if (pl.vis[(e.cz + j) * N + e.cx + i]) return true; return false; } return pl.vis[cellOf(e.z) * N + cellOf(e.x)] === 1; }
+  visible(pid, e) { if (e.p === pid) return true; const pl = this.players[pid]; if (!pl) return true; if (e.d?.hidden && this.enemy(pid, e.p) && !(e.spotted & 1 << pid)) return false; if ((e.dive || e.d?.sly && e.alt > 3) && this.enemy(pid, e.p) && !(e.spotted & 1 << pid)) return false; if (e.kind === 'b') { for (let j = 0; j < e.d.h; j++) for (let i = 0; i < e.d.w; i++) if (pl.vis[(e.cz + j) * N + e.cx + i]) return true; return false; } return pl.vis[cellOf(e.z) * N + cellOf(e.x)] === 1; }
   weaponsOf(e) { return e.kind === 'b' ? e.d.wp : e.d.w; }
   weaponVs(e, t) { const l = this.weaponsOf(e); if (l.length > 1 && (e.kind === 'b' || e.d.cls === 'ship')) return this.bestVs(e, t); for (let i = 0; i < l.length; i++) { const w = WEAPONS[l[i]]; if (reaches(w, t)) return w; } return null; }
   // a strongpoint has more than one weapon: the one that hurts this target most
@@ -324,7 +326,7 @@ export class World {
   }
   blast(x, z, r, dmg, wh, pid, wid, src, direct) {
     if (!direct) this.crater(x, z, wid);
-    this.ev('blast', { x, z, y: direct && direct.d.cls === 'ship' ? 1.4 : this.h(x, z), r, w: wid, direct: !!direct }); const F = WEAPONS[wid]?.fire; if (F && this.h(x, z) > .3) { this.fires.push({ x, z, r: F[0], until: this.time + F[1], dps: F[2] * (src?.d?.dmgMul || 1), p: pid, src: src || { p: pid } }); this.ev('burn', { x, z, r: F[0], T: F[1] }); } if (r > 5) this.fell(x, z, r * .8);
+    this.ev('blast', { x, z, y: direct && direct.d.cls === 'ship' ? 1.4 : this.h(x, z), r, w: wid, direct: !!direct }); const F = WEAPONS[wid]?.fire; if (F && this.h(x, z) > .3) { this.fires.push({ x, z, r: F[0], until: this.time + F[1], dps: F[2] * (src?.d?.dmgMul || 1), p: pid, src: src || { p: pid } }); this.ev('burn', { x, z, r: F[0], T: F[1] }); } if (r >= 3) this.singe(x, z, r, wh);
     const how = wh === 'fire' ? 'fire' : WEAPONS[wid] && WEAPONS[wid].p !== 'arc' ? 'flat' : 'steep'; const hit = (t, d) => { if (flying(t) || t.dive && !WEAPONS[wid]?.u) return; const own = t.p === pid && t !== direct ? .35 : 1; const f = t === direct ? 1 : Math.max(0, 1 - d / r) * .85; if (f > .05) this.damage(t, dmg * f * own * WARHEAD[wh][armorOf(t)], src || { p: pid }, null, how); };
     const us = []; this.near(x, z, r + 1, (u, q) => us.push([u, Math.sqrt(q)])); us.forEach(([u, d]) => hit(u, d));
     for (const b of this.blds.slice()) { const d = this.distTo({ x, z }, b); if (d < r) hit(b, d * .8); }
@@ -333,16 +335,33 @@ export class World {
   tickFires() {
     this.fires = this.fires.filter((f) => f.until > this.time); if (this.tick % 10) return;
     for (const f of this.fires) {
-      const hit = []; this.near(f.x, f.z, f.r, (u) => { if (!(u.alt > 3) && u.d.cls !== 'ship') hit.push(u); }); for (const u of hit) { this.damage(u, f.dps * .5 * WARHEAD.fire[armorOf(u)] * (u.p === f.p ? .5 : 1), f.src, null, 'fire'); if (!u.dead && u.d.cls === 'inf' && u.order.t === 'idle' && !u.path) { const a = atan2(u.x - f.x, u.z - f.z), c = this.freeNear(f.x + sin(a) * (f.r + 3), f.z + cos(a) * (f.r + 3), u.type); this.requestPath(u, c.x, c.z); } }
+      const hit = []; this.near(f.x, f.z, f.r, (u) => { if (!(u.alt > 3) && u.d.cls !== 'ship') hit.push(u); }); for (const u of hit) { this.damage(u, f.dps * .5 * WARHEAD.fire[armorOf(u)] * (u.p === f.p ? .5 : 1), f.src, null, 'fire'); if (!u.dead && u.d.cls === 'inf' && u.order.t === 'idle' && !u.path) this.flee(u, f.x, f.z, f.r + 3); }
       for (const b of this.blds.slice()) if (b.d.slots && b.inside.length && this.enemy(f.p, b.p) && this.distTo(f, b) < f.r) for (const id of b.inside.slice()) { const u = this.ents.get(id); if (!u) continue; u.hp -= f.dps * .8; if (u.hp <= 0) { b.inside.splice(b.inside.indexOf(id), 1); this.kill(u, f.src); if (!b.inside.length) { b.p = -1; this.ev('owner', { e: b }); break; } } }
     }
   }
-  fell(x, z, r) { // knock down forest cells
-    const a = Math.ceil(r / CELL), cx = cellOf(x), cz = cellOf(z); for (let j = -a; j <= a; j++) for (let i = -a; i <= a; i++) { const c = cx + i, d = cz + j; if (c < 0 || d < 0 || c >= N || d >= N) continue; const k = d * N + c; if (this.block[k] === 2 && hyp(cellPos(c) - x, cellPos(d) - z) < r) { this.fellHp ??= new Uint8Array(N * N); this.fellHp[k] += r > 10 ? 9 : 1; if (this.fellHp[k] >= 3) { this.block[k] = 0; this.ev('fell', { k, x: cellPos(c), z: cellPos(d) }); } } }
+  // What shells do to a wood. Every hit adds up in fellHp, square by square: a little of it splinters and may set the trees alight, a lot
+  // brings them down. burnt: 0 green, 1 on fire, 2 black trunks. Fire creeps from square to square, far in dry corn country, hardly in rain.
+  singe(x, z, r, wh) {
+    const R = r + 2.5, a = Math.ceil(R / CELL), cx = cellOf(x), cz = cellOf(z), hot = r > 10 ? 330 : r > 5 ? 78 : r > 4 ? 52 : 30, dry = DRY[this.map.def.theme] ?? .1;
+    for (let j = -a; j <= a; j++) for (let i = -a; i <= a; i++) {
+      const c = cx + i, d = cz + j; if (c < 0 || d < 0 || c >= N || d >= N) continue; const k = d * N + c; if (this.block[k] !== 2) continue; const f = 1 - hyp(cellPos(c) - x, cellPos(d) - z) / R; if (f <= 0) continue;
+      this.fellHp ??= new Uint8Array(N * N); const n = this.fellHp[k] = Math.min(255, this.fellHp[k] + hot * f); if (!this.burnt?.[k] && this.rnd() < (wh === 'fire' ? .8 : n > 24 ? .16 + dry : 0)) this.kindle(k); if (n >= 150) { this.block[k] = 0; this.ev('fell', { k, x: cellPos(c), z: cellPos(d) }); }
+    }
   }
+  kindle(k) { this.burnt ??= new Uint8Array(N * N); if (this.blaze.length > 80) return; const T = 11 + this.rnd() * 9; this.burnt[k] = 1; this.blaze.push({ k, end: this.time + T, creep: this.time + 4 + this.rnd() * 4 }); this.ev('ignite', { k, x: cellPos(k % N), z: cellPos((k / N) | 0), T }); }
+  tickBlaze() {
+    if (!this.blaze.length || this.tick % 10 !== 6) return; const dry = DRY[this.map.def.theme] ?? .1;
+    for (const b of this.blaze.slice()) {
+      const x = cellPos(b.k % N), z = cellPos((b.k / N) | 0); if (b.creep < this.time) { b.creep = 1e9; for (const o of [1, -1, N, -N, N + 1, N - 1, 1 - N, -1 - N]) { const k = b.k + o; if (this.block[k] === 2 && !this.burnt[k] && this.rnd() < dry * .5 + (this.fellHp?.[k] > 12 ? .55 : 0)) this.kindle(k); } /* splintered wood catches at once */ }
+      const hit = []; this.near(x, z, 2.6, (u) => { if (u.d.cls === 'inf' && !(u.alt > 3) && !u.inside) hit.push(u); }); for (const u of hit) { this.damage(u, 2.5, null, null, 'fire'); if (!u.dead && u.order.t === 'idle' && !u.path) this.flee(u, x, z, 6); }
+      if (b.end < this.time) { this.burnt[b.k] = 2; this.ev('burnt', { k: b.k, x, z }); }
+    }
+    this.blaze = this.blaze.filter((b) => this.burnt[b.k] === 1);
+  }
+  flee(u, x, z, r) { const a = atan2(u.x - x, u.z - z), c = this.freeNear(x + sin(a) * r, z + cos(a) * r, u.type); this.requestPath(u, c.x, c.z); }
   // how: steep (from above), flat, fire. An earth wall stops what comes in flat, less of what falls from above, and no flames.
   damage(t, amt, src, w, how = 'flat') {
-    if (t.dead || t.inside > 0) return; if (t.kind === 'u' && t.d.cls === 'inf' && this.block[cellOf(t.z) * N + cellOf(t.x)] === 2) amt *= .6; // forest cover
+    if (t.dead || t.inside > 0) return; if (t.kind === 'u' && t.d.cls === 'inf' && this.block[cellOf(t.z) * N + cellOf(t.x)] === 2) amt *= this.burnt?.[cellOf(t.z) * N + cellOf(t.x)] > 1 ? .8 : .6; // forest cover; black trunks hide less
     if (t.kind === 'u' && how !== 'fire') { if (t.pit) amt *= how === 'flat' ? .5 : .8; else if (this.dug(t)) amt *= how === 'flat' ? .4 : .65; else { const c = this.cover(t); if (c) amt *= how === 'flat' ? (c > 1 ? .55 : .7) : .85; else if (t.d.cls === 'inf') this.duck(t); } }
     amt *= HIDE[t.rank]; if (t.kind === 'b' && t.build < 1) amt *= 1.4;
     t.hp -= amt; t.lastHit = this.time; if (src && src.p >= 0 && src.p !== t.p) t.lastBy = src.id || 0;
@@ -499,7 +518,7 @@ export class World {
   // ---------- unit brain ----------
   tickUnit(u) {
     if (u.d.heal && u.hp < u.mhp) u.hp = Math.min(u.mhp, u.hp + u.d.heal * DT); if (u.rank >= 2 && u.hp < u.mhp) u.hp = Math.min(u.mhp, u.hp + u.mhp * .025 * DT);
-    if (u.d.role) return this.tickPlane(u); if (u.d.dive && !u.dive && u.upT < this.time) u.dive = 1;
+    if (u.d.role) return this.tickPlane(u); if (u.d.dive && !u.dive && u.upT < this.time) u.dive = 1; if (u.d.mend && this.tick % 4 === 0 && !u.moving) this.mend(u);
     const armed = u.d.w.length > 0; u.think -= DT; const scan = u.think <= 0; if (scan) u.think = .35 + this.rnd() * .15;
     if (u.aboard) { const c = this.ents.get(u.inside); if (c) { u.x = c.x; u.z = c.z; u.y = c.y; } return; }
     if (u.inside) { if (armed) { let t = this.ents.get(u.tgt); const w = WEAPONS[u.d.w[0]]; if (scan || !t) u.tgt = scan ? this.acquire(u, w.range + 5) : 0; t = this.ents.get(u.tgt); this.tickWeapons(u, t, true); } return; }
@@ -582,6 +601,16 @@ export class World {
   spotMines() {
     for (const m of this.blds) if (m.d.hidden && m.p >= 0) { this.near(m.x, m.z, 16, (u) => { if (u.d.eng && this.enemy(u.p, m.p)) m.spotted |= this.teamBits(u.p); }); for (const b of this.blds) if (b.d.detect && b.build >= 1 && b.p >= 0 && this.enemy(b.p, m.p) && hyp(b.x - m.x, b.z - m.z) < b.d.detect) m.spotted |= this.teamBits(b.p); }
   }
+  // an aircraft made to hide is seen only from close by; radar stations and anti-air batteries see it from twice as far
+  spotSly() {
+    for (const u of this.units) { if (!u.d.sly || !(u.alt > 3)) continue; let m = 0; const R = u.d.sly, was = u.spotted || 0, more = (b) => was & b ? 6 : 0; /* once found it is not lost again at the very same distance */ this.near(u.x, u.z, R + 7, (q, d) => { if (!this.enemy(q.p, u.p)) return; const b = this.teamBits(q.p); if (d < sq(R + more(b))) m |= b; });
+      for (const q of this.blds) if (q.build >= 1 && this.enemy(q.p, u.p)) { const b = this.teamBits(q.p), eye = q.type === 'radar' || q.d.wp.includes('sam'); if (hyp(q.x - u.x, q.z - u.z) < R * (eye && this.powered(this.players[q.p]) ? 2 : 1) + more(b)) m |= b; } u.spotted = m; }
+  }
+  // a recovery tank mends what stands around it, the worst hit first
+  mend(u) {
+    const p = this.players[u.p], l = []; this.near(u.x, u.z, u.d.mend, (q) => { if (q !== u && q.p === u.p && q.d.cls === 'veh' && !q.d.alt && q.hp < q.mhp && !q.inside && q.spd < 1) l.push(q); }); l.sort((a, b) => a.hp / a.mhp - b.hp / b.mhp || a.id - b.id); u.busy = 0;
+    for (const q of l.slice(0, 3)) { const h = q.mhp * .035 * DT * 4, c = h / q.mhp * q.d.cost * .25; if (p.credits < c) break; p.credits -= c; q.hp = Math.min(q.mhp, q.hp + h); q.fix = this.time; u.busy = q.id; }
+  }
   updateVision() {
     for (const p of this.players) p.vis.fill(0);
     const stamp = (team, x, z, r) => { const c = cellOf(x), d = cellOf(z), R = Math.ceil(r / CELL), r2 = sq(r / CELL); for (let j = -R; j <= R; j++) { const zz = d + j; if (zz < 0 || zz >= N) continue; const w = Math.floor(Math.sqrt(Math.max(0, r2 - j * j))); const a = Math.max(0, c - w), b = Math.min(N - 1, c + w); for (const p of team) { p.vis.fill(1, zz * N + a, zz * N + b + 1); p.seen.fill(1, zz * N + a, zz * N + b + 1); } } };
@@ -597,7 +626,7 @@ export class World {
     for (let i = this.delayed.length - 1; i >= 0; i--) if (this.delayed[i].t <= this.time) { const f = this.delayed[i].f; this.delayed.splice(i, 1); f(); }
     for (let n = 0, k = 0; k < 5 && n < this.pathQ.length; n++) { if (!this.along(this.pathQ[n])) { this.solvePath(this.pathQ[n]); k++; } if (k === 5 || n === this.pathQ.length - 1) this.pathQ.splice(0, n + 1); }
     for (const p of this.players) if (p.alive) { this.tickProd(p); for (const k in p.powers) { const o = p.powers[k]; if (o.ok && o.t > 0 && this.powered(p)) { o.t -= DT; if (o.t <= 0) { o.t = 0; this.ev('powerReady', { p: p.id, k }); } } } }
-    for (const b of this.blds.slice()) if (!b.dead) this.tickBuilding(b); for (const u of this.units.slice()) if (!u.dead) this.tickUnit(u); this.tickProjs(); this.tickFires(); if (this.tick % 10 === 3) { this.spotMines(); this.listen(); }
+    for (const b of this.blds.slice()) if (!b.dead) this.tickBuilding(b); for (const u of this.units.slice()) if (!u.dead) this.tickUnit(u); this.tickProjs(); this.tickFires(); this.tickBlaze(); if (this.tick % 10 === 3) { this.spotMines(); this.spotSly(); this.listen(); }
     for (const n of this.nodes) if (n.amt < n.max) n.amt = Math.min(n.max, n.amt + 7 * DT); // convoys slowly restock every site
     if (this.dirtyPlayers) this.refreshPlayers(); if (this.tick % 5 === 0) this.updateVision();
     for (const p of this.players) if (p.ai && p.alive && !this.over) p.ai.step();

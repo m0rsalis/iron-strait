@@ -1,35 +1,8 @@
 # The M113 carrier and the M901 with its raised launcher, built from measurements because no free model of either is any good.
 # usage: Blender -b --factory-startup -noaudio -P m113.py -- <outDir>    writes m113.glb and m901.glb; recipes.mjs treats them like any other source
 import bpy, sys, math, os
-from mathutils import Matrix, Vector
-OUT = sys.argv[sys.argv.index('--') + 1]; os.makedirs(OUT, exist_ok=True); PI = math.pi
-COL = dict(paint=(.16,.18,.10), track=(.07,.065,.06), rubber=(.02,.02,.022), glass=(.02,.03,.035), dark=(.035,.035,.035), canvas=(.20,.18,.11), wood=(.24,.15,.07), white=(.55,.55,.5), red=(.35,.03,.02), brass=(.35,.24,.07))
-class Kit:  # game axes: x left, y up, z forward; Blender gets (x, -z, y)
-    def __init__(s): s.o = []; s.M = Matrix(); s.part = 'hull'; s.mats = {}
-    def mat(s, n):
-        if n not in s.mats: m = s.mats[n] = bpy.data.materials.new(n); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (*COL[n], 1); b.inputs['Roughness'].default_value = .75
-        return s.mats[n]
-    def add(s, V, F, mt='paint', bev=0, seg=2, smooth=True, cap=.6):
-        me = bpy.data.meshes.new('m'); me.from_pydata([s.M @ Vector(v) for v in V], [], F); me.update(); me.materials.append(s.mat(mt)); o = bpy.data.objects.new(s.part, me); bpy.context.scene.collection.objects.link(o); s.o.append(o)
-        import bmesh; b = bmesh.new(); b.from_mesh(me); bmesh.ops.remove_doubles(b, verts=b.verts, dist=1e-6); bmesh.ops.recalc_face_normals(b, faces=b.faces)
-        if bev: bmesh.ops.bevel(b, geom=[e for e in b.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > cap], offset=bev, segments=seg, affect='EDGES', profile=.6, clamp_overlap=True)
-        b.to_mesh(me); b.free()
-        if smooth: me.shade_smooth_by_angle(angle=.65) if hasattr(me, 'shade_smooth_by_angle') else None
-        return o
-    def at(s, x, y, z, rx=0, ry=0, rz=0): m = s.M.copy(); s.M = m @ Matrix.Translation((x, y, z)) @ Matrix.Rotation(ry, 4, 'Y') @ Matrix.Rotation(rx, 4, 'X') @ Matrix.Rotation(rz, 4, 'Z'); return m
-    def box(s, w, h, d, x=0, y=0, z=0, mt='paint', b=.012, rx=0, ry=0, rz=0, taper=(1, 1)):
-        m = s.at(x, y, z, rx, ry, rz); a, c = taper; V = [(sx * w / 2 * (a if sy > 0 else 1), sy * h / 2, sz * d / 2 * (c if sy > 0 else 1)) for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]
-        s.add(V, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)], mt, min(b, min(w, h, d) * .3)); s.M = m
-    def cyl(s, r, l, x=0, y=0, z=0, ax='y', mt='paint', n=20, r2=None, b=.006, rx=0, ry=0, rz=0):
-        m = s.at(x, y, z, rx, ry, rz); r2 = r if r2 is None else r2; f = {'y': lambda a, b_, c: (a, b_, c), 'x': lambda a, b_, c: (b_, a, c), 'z': lambda a, b_, c: (a, c, b_)}[ax]
-        V = [f(math.cos(i / n * 2 * PI) * q, h, math.sin(i / n * 2 * PI) * q) for q, h in ((r, -l / 2), (r2, l / 2)) for i in range(n)]; F = [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)] + [tuple(range(n)), tuple(range(n, 2 * n))]
-        s.add(V, F, mt, min(b, l * .3, max(min(r, r2), .004) * .4), cap=.9); s.M = m
-    def ring(s, prof, x=0, y=0, z=0, mt='paint', n=28, ax='x'):  # turned part: prof = [(radius, along)...]
-        m = s.at(x, y, z); f = {'x': lambda a, h, c: (h, a, c), 'y': lambda a, h, c: (a, h, c), 'z': lambda a, h, c: (a, c, h)}[ax]; k = len(prof); V = [f(math.cos(i / n * 2 * PI) * r, h, math.sin(i / n * 2 * PI) * r) for i in range(n) for r, h in prof]; F = [(i * k + j, ((i + 1) % n) * k + j, ((i + 1) % n) * k + (j + 1) % k, i * k + (j + 1) % k) for i in range(n) for j in range(k)]; s.add(V, F, mt); s.M = m
-    def prism(s, P, x0, x1, mt='paint', b=.015): n = len(P); s.add([(x, y, z) for x in (x0, x1) for y, z in P], [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], mt, b)
-    def rod(s, pts, r, mt='dark', n=8):
-        for a, b in zip(pts, pts[1:]): a, b = Vector(a), Vector(b); d = b - a; m = s.M.copy(); s.M = m @ Matrix.Translation((a + b) / 2) @ d.to_track_quat('Y', 'X').to_matrix().to_4x4(); s.cyl(r, d.length + r, 0, 0, 0, 'y', mt, n, b=0); s.M = m
-    def bolts(s, pts, r=.016, h=.012, ax='y', mt='paint'): [s.cyl(r, h, *p, ax, mt, 6, b=0) for p in pts]
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from mkit import *
+OUT = sys.argv[sys.argv.index('--') + 1]; os.makedirs(OUT, exist_ok=True)
 
 def hull(k):
     # upper hull over the tracks, lower hull between them

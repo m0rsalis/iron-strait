@@ -1,4 +1,4 @@
-// The account in the multiplayer lobby: signing in, the name, the record. The account itself lives on the server; a game that runs without one
+// The account on the front page and in the multiplayer lobby: signing in, the name, the record. The account itself lives on the server; a game that runs without one
 // (Play.command, a local network) says so when the connection opens, and nothing of this appears.
 import './account.css';
 import { MAPS } from '../sim/map.js';
@@ -32,6 +32,20 @@ export class AccountBox {
       if (!r.list.length) l.append(p('hint', 'No matches yet. Every multiplayer match of a minute or more is recorded here.')); out.push(l);
     }
     const g = el('div', 'go'); if (this.sure) g.append(p('lead', 'Delete your account? Your name becomes free and your record is gone for good.'), btn('big', 'Delete for good', () => this.send('delete', { sure: true }, () => { this.done = 'Your account has been deleted.'; this.left(); })), btn('big alt', 'Keep it', () => { this.audio.click(); this.sure = false; this.draw(); }));
-    else g.append(btn('big alt', 'Back to the games', () => { this.audio.click(); this.open = false; this.draw(); }), btn('key', 'Delete account', () => { this.audio.click(); this.sure = true; this.draw(); })); out.push(g); return out;
+    else g.append(btn('big alt', this.back || 'Back to the games', () => { this.audio.click(); this.open = false; this.draw(); }), btn('key', 'Delete account', () => { this.audio.click(); this.sure = true; this.draw(); })); out.push(g); return out;
+  }
+}
+// The same on the front page, in the corner. There is no connection to the match server there: it asks the account service itself, and where none
+// answers (Play.command) the corner stays empty.
+let known = false;
+export class Corner {
+  // page: shows the page of the account in the menu, home: goes back to the front page
+  constructor(audio, page, home) { this.el = el('div', 'corner'); this.page = page; this.home = home; this.b = new AccountBox({ acc: { name: null }, state: 'off' }, audio, () => this.draw(), (s) => { this.b.done = s; this.draw(); }); this.b.back = 'Back'; this.start(); }
+  async start() { if (!known) { try { known = !!(await this.b.ask('me')).on; } catch { /* no accounts here */ } } if (known && !this.b.shut) this.b.load(); }
+  end() { this.b.end(); }
+  draw() {
+    const b = this.b; if (this.at) { if (b.me && b.open) this.at.replaceChildren(...b.page()); else { this.at = null; this.home(); } } if (!known || b.me === undefined) return;
+    if (b.me) { const w = el('div', 'as'), g = el('div', 'two'); w.append('Signed in as ', Object.assign(el('b'), { textContent: b.me.name })); g.append(btn('key', 'Your account', () => { b.audio.click(); b.open = true; b.done = ''; b.record(); this.page(); }), btn('key', 'Sign out', () => b.signOut())); return this.el.replaceChildren(w, g); }
+    const w = el('div', 'why'), a = el('a'); a.textContent = 'What is stored'; a.href = '/privacy.html'; a.target = '_blank'; a.rel = 'noopener'; w.append('Optional. Keeps your name and your matches. ', a); this.el.replaceChildren(btn('key discord', 'Sign in with Discord', () => b.signIn()), w); if (b.done) this.el.prepend(p('hint rdy', b.done));
   }
 }
