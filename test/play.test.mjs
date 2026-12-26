@@ -104,6 +104,7 @@ test('an update: running matches end on the old version, new ones begin on the n
     const w = b.w; b.n.s.close(); await until(() => b.n.state === 'on' && b.n.live && b.n.have > a.n.have - 20, 'the way back to the old one', 6000); assert.equal(b.w, w); assert.equal(b.n.srv, 'v-1'); b.end(); b = player(h.url, 'Ben', keep); await until(() => b.w && b.w.tick > a.w.tick - 60, 'the way back after a reload'); assert.equal(b.n.srv, 'v-1'); await until(() => Math.min(a.w.tick, b.w.tick) > 100, 'more play'); same(a, b, 4); assert.equal(a.desync + b.desync, 0);
     b.n.act(['quit']); await until(() => a.w.over && b.w.over, 'the end of the match'); await until(() => old.code !== null, 'the end of the old server'); assert.equal(old.code, 0); assert.ok(a.err.some((x) => /updated/.test(x)));
     a.n.connect('Ada'); await until(() => a.n.state === 'on', 'the next connection'); assert.equal(a.n.srv, 'v-2');
+    for (let i = 0; i < 14; i++) more('Many' + i); await until(() => l.every((p) => ['on', 'none'].includes(p.n.state)), 'an answer for everybody'); assert.equal([a, ...l].filter((p) => p.n.state === 'on').length, 12, 'one address gets twelve places here too');
   } finally { a.end(); b.end(); for (const p of l) p.end(); h.end(); }
 });
 test('an old server that has gone, or has to go, says so', async () => {

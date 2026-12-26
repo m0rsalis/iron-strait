@@ -10,7 +10,7 @@ export const clean = (s, n, or = '') => (typeof s === 'string' ? s.normalize('NF
 // has added; anything before it is the visitor's own claim) or the one that calls. A household has a whole /64 of IPv6 addresses and counts as one.
 // null: the person at this computer, or a proxy that does not say; they are not limited
 export function visitor(req) {
-  const at = req.socket.remoteAddress || '', far = FORWARDED.some((h) => h in req.headers), near = /^(::ffff:)?127\.|^::1$/.test(at); if (near && !far) return null;
+  const at = req.socket.remoteAddress || '', far = FORWARDED.some((h) => h in req.headers), near = !at || /^(::ffff:)?127\.|^::1$/.test(at); /* no address: a proxy that comes in through a file */ if (near && !far) return null;
   const a = (near ? String(req.headers['x-forwarded-for'] || '').split(',').pop().trim() : at).replace(/^::ffff:(?=\d+\.)/i, '').replace(/%.*$/, ''); if (isIPv4(a)) return a; if (!isIPv6(a)) return null;
   const [l, r] = a.toLowerCase().split('::'), L = l ? l.split(':') : [], R = r ? r.split(':') : [], n = r === undefined ? 0 : 8 - L.length - R.length - (a.includes('.') ? 1 : 0); return [...L, ...Array(n).fill('0'), ...R].slice(0, 4).map((x) => parseInt(x, 16).toString(16)).join(':') + '::/64';
 }
