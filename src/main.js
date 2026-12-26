@@ -1,4 +1,5 @@
 import './ui/style.css';
+import { friends } from './friends.js';
 const q = new URLSearchParams(location.search);
 // worn-paint texture for the panels
 { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#e4e4de'; x.fillRect(0, 0, 256, 256); let s = 5; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 2600; i++) { x.fillStyle = `rgba(${r() > .6 ? '255,255,250' : '40,38,28'},${r() * .10})`; x.fillRect(r() * 256, r() * 256, 1 + r() * 5, 1 + r() * 2); } for (let i = 0; i < 26; i++) { x.strokeStyle = `rgba(30,28,20,${.08 + r() * .22})`; x.lineWidth = .6; x.beginPath(); const a = r() * 256, b = r() * 256; x.moveTo(a, b); x.lineTo(a + (r() - .5) * 50, b + (r() - .5) * 26); x.stroke(); } document.documentElement.style.setProperty('--wear', `url(${c.toDataURL()})`); }
@@ -20,6 +21,7 @@ async function boot() {
   const other = (at, v) => { const top = location.pathname.replace(/r\/[^/]+\/$/, ''), to = (at ? `${top}r/${at}/` : top) + location.search, k = 'iron-strait-page', t = `${to} ${v} ${__SIM__}`; try { if (sessionStorage.getItem(k) === t) return; sessionStorage.setItem(k, t); } catch { return; } if (to === location.pathname + location.search) location.reload(); else location.replace(to); };
   Object.assign(net.on, { go: play, again: play, chat: (m) => { if (game.running && game.net) game.ready(m); else lobby?.said(m); }, pause: (m) => game.ready(m), who: (m) => game.ready(m), room: () => { lobby?.draw(); if (lobby && net.room && !net.room.run) game.behind(net.room.map); }, state: () => lobby?.draw(), err: (s) => { if (lobby) lobby.err(s); else game.hud?.msg(s, 'bad'); },
     desync: (n) => { if (n > 3) { game.hud?.msg('This computer keeps falling out of step.', 'bad'); return game.leave(); } game.hud?.msg('Out of step with the server. Loading the match again.', 'bad'); setTimeout(() => net.resync(), 300); }, page: (at, v) => { if (!game.running) other(at, v); }, lost: () => { if (!game.net) return; game.stop(); game.net = null; show().then(() => { together(); lobby?.err('The match is over or the server was restarted.'); }); } });
+  friends.where = () => (game.running ? (game.net ? 'match' : 'solo') : lobby ? 'lobby' : 'menu');
   setInterval(() => game.pump(), 200); await show();
   document.addEventListener('visibilitychange', () => { if (document.hidden && game.running && game.net) audio.quiet(); else if (document.hidden && game.running && !game.paused && !game.ended) game.pauseMenu(); });
 }
