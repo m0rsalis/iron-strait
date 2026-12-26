@@ -34,10 +34,11 @@ function figure(geo, ix) {
 }
 // err: how far anything may move, in metres; see: also leave out what is never seen
 export function trim(r, geo, err, see) {
-  const L = geo.userData.draw, old = geo.index.array, n = L[0][1]; let ix = old.slice(0, n); if (see) { const s = seen(r, geo, n), o = []; for (let t = 0; t < s.length; t++) if (s[t]) o.push(ix[t * 3], ix[t * 3 + 1], ix[t * 3 + 2]); ix = o; }
+  const L = geo.userData.draw, old = geo.index.array, n = L[0][1], keep = n - (geo.userData.fine || 0) /* what lies flat on the surface, such as a badge, would be merged into it: it stays as it is */; let ix = [], fine = []; const s = see && seen(r, geo, n); for (let t = 0; t < n / 3; t++) if (!s || s[t]) (t * 3 < keep ? ix : fine).push(old[t * 3], old[t * 3 + 1], old[t * 3 + 2]);
   const g = geo.attributes, c = g.position.count, on = KEEP.filter(([k]) => g[k]), W = on.flatMap(([, s, f]) => Array(s).fill(f)), A = new Float32Array(c * W.length); let k = 0; for (const [q, s] of on) for (let j = 0; j < s; j++, k++) for (let i = 0; i < c; i++) A[i * W.length + k] = g[q].getComponent(i, j);
   [ix] = MS.simplifyWithAttributes(new Uint32Array(ix), new Float32Array(g.position.array), 3, A, W.length, W, null, 0, err, ['ErrorAbsolute']);
   if (g.aBone && g.aUv && g.aMat && g.aCol) ix = figure(geo, ix);
+  if (fine.length) { const all = new Uint32Array(ix.length + fine.length); all.set(ix); all.set(fine, ix.length); ix = all; }
   const X = new old.constructor(ix.length + L[1][1]); X.set(ix); X.set(old.subarray(L[1][0], L[1][0] + L[1][1]), ix.length); geo.setIndex(new THREE.BufferAttribute(X, 1)); geo.setDrawRange(0, ix.length); geo.userData.draw = [[0, ix.length], [ix.length, L[1][1]]]; geo.userData.trim = [n / 3, ix.length / 3];
 }
 // Every unit, once. Aircraft bank, ships roll over when they sink and turrets fly off burning tanks: those can show any side and are only simplified.

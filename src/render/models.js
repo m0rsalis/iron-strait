@@ -152,9 +152,9 @@ Object.assign(V, { apc: V.ifv, td: V.jeep, heavy: V.tank, lift: V.heli }); Objec
 const INF = ['rifle', 'at', 'aa', 'eng', 'spec', 'mgun', 'mortar', 'flame']; const cache = {};
 let detail = null; export const useDetail = (fn) => { detail = fn; for (const k in cache) delete cache[k]; };
 const simple = (type, fac) => INF.includes(type) ? soldier(type, fac) : (V[type] || B[type])(fac);
-// fac: the side (0 or 1) plus twice the number of the army. Only what carries a national flag is made once per army; the rest is shared by the side
+// fac: the side (0 or 1) plus twice the number of the army. Only what carries the badge of an army is made once per army; the rest is shared by the side
 // (the paint of an army is a matter of the material). Neutral houses use the same number for their variant and are left alone.
-const FLAGGED = new Set(['tank', 'ifv', 'jeep', 'spaa', 'arty', 'mlrs', 'heavy', 'apc', 'td', 'tos', 'dana', 'arv']);
+const FLAGGED = new Set(['boat', 'lander', 'sub', 'frigate', 'cruiser', 'truck', 'mcv', 'heli', 'lift', 'fighter', 'cas', 'bomber', 'stealth', 'harrier', 'hoplite', 'tank', 'ifv', 'jeep', 'spaa', 'arty', 'mlrs', 'heavy', 'apc', 'td', 'tos', 'dana', 'arv']);
 export const kin = (type, fac) => FLAGGED.has(type) || BUILDINGS[type]?.neutral || !(UNITS[type] || BUILDINGS[type]) ? fac : fac & 1;
 export function model(type, fac) { fac = kin(type, fac); const key = type + fac; if (cache[key]) return cache[key]; const m = detail?.(type, fac, simple) || simple(type, fac & 1); m.isB = !!B[type] || !!BUILDINGS[type] || type === 'ruin'; return (cache[key] = m); }
 export const lib = { M, rgb, win, wheel, mg, jerry, hatch, antenna, gable, gableWall, bags, drums, cratesP, ac, lampP, flag, fence, stack, slab, door };

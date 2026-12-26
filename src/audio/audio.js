@@ -56,17 +56,25 @@ export class Audio {
     const lid = c.createWaveShaper(), N = 4096, cv = new Float32Array(N + 1); for (let i = 0; i <= N; i++) { const x = (i / N * 2 - 1) * 2, a = Math.abs(x); cv[i] = Math.sign(x) * (a < .8 ? a : .8 + .18 * Math.tanh((a - .8) / .18)); } lid.curve = cv; lid.connect(c.destination);
     const lim = comp(-5, 3, 20, .0015, .09, g(.5 * .84, lid)), glue = comp(-17, 14, 2, .03, .32, g(.62, lim)); this.lim = lim; this.glue = glue;
     this.master = g(1, glue); const shelf = (ty, f, v, to) => { const n = c.createBiquadFilter(); n.type = ty; n.frequency.value = f; n.gain.value = v; n.connect(to); return n; }, sub = c.createBiquadFilter(); sub.type = 'highpass'; sub.frequency.value = 30; sub.connect(this.master); const low = shelf('lowshelf', 95, .5, shelf('highshelf', 4200, 3, sub));
-    this.sfx = g(1, low); this.smallD = g(1, this.sfx); this.engD = g(1, this.sfx); this.ambD = g(1, this.master); this.amb = g(1, this.ambD); this.musD = g(1, this.master); this.mus = g(1, this.musD); this.vox = g(1, this.master); this.ui = g(1, this.master);
+    this.sfx = g(1, low); this.smallD = g(1, this.sfx); this.engD = g(1, this.sfx); this.ambD = g(1, this.master); this.amb = g(1, this.ambD); this.musM = g(1, lim); this.musD = g(.8, this.musM); this.mus = g(1, this.musD); /* the music does not go through the glue: gunfire would push its bass down, and its bass the guns */ this.vox = g(1, this.master); this.ui = g(1, this.master);
     this.engB = g(1, this.engD); // engines
     const cn = c.createConvolver(); cn.buffer = this.valley(); this.wet = g(1.1, this.sfx); cn.connect(this.wet); this.send = g(1, cn);
     // units speak over a field radio: narrow band, a little overdriven. The command post sits next to you: full voice, only the rumble taken out.
     const line = (lo, hi, mid, up, drive, out) => { const f = (ty, fr, q) => { const n = c.createBiquadFilter(); n.type = ty; n.frequency.value = fr; if (q) n.Q.value = q; return n; }, a = f('highpass', lo), b = f('lowpass', hi), m = f('peaking', mid, .9), sh = c.createWaveShaper(), rc = new Float32Array(1024); m.gain.value = up; for (let i = 0; i < 1024; i++) rc[i] = Math.tanh((i / 511.5 - 1) * drive) * out; sh.curve = rc; a.connect(b); b.connect(m); m.connect(sh); sh.connect(this.vox); return a; };
     this.radio = line(330, 3700, 1700, 5, 2.4, .72); this.desk = line(130, 9000, 2600, 2.5, 1.3, .86);
     const nb = c.createBuffer(1, c.sampleRate * 4, c.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1; this.noise = nb;
-    this.music = new Music(c, this.mus, nb); this.apply(); fetch(BASE + 'v/lines.json').then((q) => q.json()).then((q) => { this.lines = q; }).catch((e) => console.warn(e)); // how many lines there are of each kind
+    this.music = new Music(c, this.tone(c, this.mus), nb); this.apply(); fetch(BASE + 'v/lines.json').then((q) => q.json()).then((q) => { this.lines = q; }).catch((e) => console.warn(e)); // how many lines there are of each kind
     const get = (n) => this.load(BASE + n + '.m4a').then((b) => { this.buf[n] = LOOPS[n] ? this.trim(b, LOOPS[n]) : b; }).catch((e) => console.error('audio', n, e));
     this.need = (n) => { if (!this.buf[n] && !(n in this.buf)) { this.buf[n] = null; return get(n); } };
     this.ready = Promise.all(['click', 'static'].map(this.need)); if (this.theme) this.beds();
+  }
+  // What the recording lacks on ordinary speakers: weight around 75 Hz, the overtones by which small speakers let you hear a bass at all, and air above 6 kHz.
+  tone(c, out) {
+    const f = (type, fr, v = 0, q = .8) => { const n = c.createBiquadFilter(); n.type = type; n.frequency.value = fr; n.Q.value = q; if (v) n.gain.value = v; return n; }, line = (...l) => { l.reduce((a, b) => (a.connect(b), b)); return l[0]; }, vol = (v) => { const n = c.createGain(); n.gain.value = v; return n; };
+    const bend = (k, lean) => { const n = c.createWaveShaper(), a = new Float32Array(2049); for (let i = 0; i < 2049; i++) a[i] = Math.tanh((i / 1024 - 1) * k + lean) - Math.tanh(lean); n.curve = a; n.oversample = '4x'; return n; };
+    const top = line(f('highpass', 28, 0, .7), f('peaking', 74, 4, .9), f('peaking', 270, -2.2, .8), f('peaking', 2600, 1.5, .8), f('highshelf', 6000, 5.5), out);
+    const low = line(f('bandpass', 72, 0, .9), bend(3.2, .35), f('highpass', 105, 0, .7), f('lowpass', 620, 0, .7), vol(.30), out), air = line(f('highpass', 3800, 0, .7), bend(5, .2), f('highpass', 7500, 0, .7), vol(.12), out);
+    const into = vol(1); for (const n of [top, low, air]) into.connect(n); return into;
   }
   async load(u) { return this.c.decodeAudioData(await grab(u, 'arrayBuffer')); }
   // exact loop length; the last 25 ms blend into the stored lead-in so the wrap is sample-continuous whatever the codec did
@@ -80,7 +88,7 @@ export class Audio {
       for (const [t0, a] of E) { const s = Math.round((t0 * (1 + (k ? .06 : -.03)) + Math.random() * .006) * r), w = Math.round((.02 + t0 * .06) * r), f = .5 * Math.exp(-t0 * 1.6) + .06; let q = 0; for (let i = 0; i < w * 4 && s + i < n; i++) { q += ((Math.random() * 2 - 1) - q) * f; y[s + i] += q * a * Math.exp(-i / w) * Math.min(1, i / 40) / Math.sqrt(f) * .5; } }
     } return b;
   }
-  apply() { if (!this.c) return; const o = this.o, t = this.c.currentTime; const s = (n, v) => n.gain.setTargetAtTime(v, t, .05); s(this.master, o.mute ? 0 : 1); s(this.sfx, o.sfx * .9); s(this.amb, o.sfx * .55); s(this.ui, o.sfx * .7); s(this.mus, o.music * .5); s(this.vox, o.voice * 1.1); }
+  apply() { if (!this.c) return; const o = this.o, t = this.c.currentTime; const s = (n, v) => n.gain.setTargetAtTime(v, t, .05); s(this.master, o.mute ? 0 : 1); s(this.musM, o.mute ? 0 : 1); s(this.sfx, o.sfx * .9); s(this.amb, o.sfx * .55); s(this.ui, o.sfx * .7); s(this.mus, o.music * .5); s(this.vox, o.voice * 1.1); }
   view(x, z, map) { this.vx = x; this.vz = z; this.map = map; }
   // Where a point sits for the listener: pan follows the screen (90 m to each side on a very wide display), D is a distance that
   // counts sideways metres less than depth. The microphone hangs 63 m up, much lower than the camera: from the camera's own

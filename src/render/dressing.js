@@ -16,9 +16,11 @@ const q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), v = new THREE.Vec
 const ARM = 7.3, WX = [-.85, .85];
 // loose strands that break up a smooth outline
 const wisps = (k, n, f) => { let s = 11; const r = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < n; i++) { const a = r() * 6.2832, [x, y, z, b, up] = f(a, r()); const l = .28 + r() * .34; k.at(x, y, z, up ? -b + Math.PI / 2 : 0, () => k.box(.035, l, .03, 0, -l * .55, 0, i % 4 ? straw : strawM, { b: 0 }), up ? -.5 - r() * .6 : r() * 6.28, up ? (r() - .5) * .9 : (r() - .5)); } };
-const iron2 = mat(0, rgb(.032, .040, .036), .6, .4), glow = mat(4, rgb(1.0, .80, .48), .4, 0, 4), taxiY = mat(0, rgb(.62, .36, .028), .42, .1), redP = mat(0, rgb(.34, .035, .025), .5, .1), glassD = mat(0, rgb(.012, .016, .018), .12, 0), tyre = mat(0, rgb(.014, .014, .014), .9), chrome = mat(1, rgb(.42, .42, .42), .35, .8);
-// a big American saloon of the time, with or without the roof sign
-const cab = (k, p, sign) => { k.box(1.86, .42, 5.1, 0, .34, 0, p, { b: .10 }); k.box(1.80, .22, 5.0, 0, .72, 0, p, { b: .09 }); k.box(1.62, .52, 2.3, 0, .92, -.25, glassD, { b: .10, t: [.84, .74] }); k.box(1.40, .07, 1.66, 0, 1.42, -.25, p, { b: .03 }); for (const x of [-.76, .76]) for (const z of [-1.18, -.2, .72]) k.at(x, .92, z, 0, () => k.box(.06, .52, .07, 0, 0, 0, p, { b: 0 }), z < -1 ? .26 : z > .5 ? -.30 : 0, x > 0 ? .16 : -.16); for (const z of [-2.56, 2.56]) k.box(1.84, .15, .12, 0, .40, z, chrome, { b: .02 }); k.box(1.3, .18, .04, 0, .66, 2.55, M.black, { b: 0 }); for (const x of [-.72, .72]) { k.box(.28, .16, .04, x, .66, 2.56, M.white, { b: .01 }); k.box(.34, .14, .04, x, .66, -2.55, redP, { b: .01 }); for (const z of [-1.55, 1.6]) { k.cyl(.35, .35, .24, x * 1.17, .35, z, 'x', tyre, 14); k.cyl(.18, .18, .26, x * 1.17, .35, z, 'x', chrome, 10); } } if (sign) { k.box(.62, .20, .22, 0, 1.50, -.2, M.white, { b: .02 }); for (const x of [-.94, .94]) k.box(.012, .13, 2.3, x, .60, -.1, M.black, { b: 0 }); } };
+const iron2 = mat(0, rgb(.032, .040, .036), .6, .4), glow = mat(4, rgb(1.0, .80, .48), .4, 0, 4), taxiY = mat(0, rgb(.62, .36, .028), .42, .1), redP = mat(0, rgb(.34, .035, .025), .5, .1), chrome = mat(1, rgb(.42, .42, .42), .35, .8);
+// what makes a taxi of a saloon: the lamp on the roof, the chequered band and the plate on the boot
+const cabbie = (k) => { k.box(.72, .20, .24, 0, 1.42, -.30, M.white, { b: .03 }); k.box(.50, .09, .252, 0, 1.475, -.30, M.black, { b: 0 }); for (const s of [-1, 1]) for (let i = 0; i < 16; i++) k.box(.012, .055, .11, s * .945, .70 + (i % 2) * .055, .95 - i * .11, M.black, { b: 0 }); };
+// the finish of the cars, darker than a brochure would show them
+const PAINTC = { r: [.150, .026, .020], w: [.33, .315, .275], b: [.036, .060, .098], g: [.048, .070, .042], s: [.165, .168, .165], t: [.180, .130, .075], k: [.022, .023, .026], o: [.235, .098, .030], y: [.42, .245, .028], c: [.105, .150, .160] };
 const box20 = (k, c) => { const p = mat(1, c, 1.0, .2), d = mat(1, c.clone ? c.clone().multiplyScalar(.6) : c.map((v) => v * .6), 1.0, .2); k.box(2.44, 2.5, 6.05, 0, .08, 0, p, { b: .02 }); for (let i = 0; i < 20; i++) for (const s of [-1, 1]) k.box(.05, 2.2, .13, s * 1.235, .22, -2.8 + i * .295, i % 2 ? p : d, { b: 0 }); for (let i = 0; i < 20; i++) k.box(2.2, .035, .13, 0, 2.575, -2.8 + i * .295, d, { b: 0 }); for (const x of [-1.2, 1.2]) for (const z of [-3, 3]) k.box(.16, 2.62, .16, x, .04, z, d, { b: .01 }); for (const x of [-.6, .6]) { k.box(1.08, 2.25, .06, x, .22, 3.04, p, { b: .01 }); for (const q of [-.2, .2]) k.cyl(.025, .025, 2.3, x + q, 1.35, 3.1, 'y', chrome, 5); } };
 // name: [builder, radius, how it falls: 1 tips over, 2 is flattened, 0 stays]
 const MODELS = {
@@ -36,10 +38,6 @@ const MODELS = {
   sign: [(k) => { k.cyl(.05, .05, 2.5, 0, 1.2, 0, 'y', M.steel, 6); k.box(1.5, .36, .05, .35, 1.95, .05, sign, { b: .01 }); k.box(1.2, .3, .05, -.2, 1.5, .05, M.white, { b: .01 }); k.box(.8, .07, .055, .35, 2.09, .055, M.black, { b: 0 }); k.box(.6, .06, .055, -.2, 1.62, .055, M.black, { b: 0 }); }, .4, 1],
   logs: [(k) => { for (let r = 0; r < 4; r++) for (let i = 0; i < 7 - r; i++) k.cyl(.155, .15, 1.9 + ((i * 5 + r) % 3) * .08, 0, .15 + r * .27, (i - (6 - r) / 2) * .32, 'x', (i + r) % 3 ? old : M.wood, 7); for (const s of [-1, 1]) k.box(.1, 1.2, .1, .5 * s, 0, 1.15, old, { b: .01 }); }, 1, 2],
   well: [(k) => { k.cyl(.85, .8, .95, 0, .42, 0, 'y', stone, 12, 2); k.cyl(.62, .62, .04, 0, .91, 0, 'y', M.black, 12, 2); for (const s of [-1, 1]) k.box(.12, 2.1, .12, s * .75, 0, 0, old, { b: .01 }); k.cyl(.09, .09, 1.6, 0, 1.6, 0, 'x', old, 7); for (const s of [-1, 1]) k.at(0, 2.32, s * .42, 0, () => k.box(2, .06, 1.05, 0, 0, 0, old, { b: .01 }), s * .62); }, 1, 0],
-  car: [{ n: 'car3', gain: .55 }, 1.9, 0],
-  carA: [{ n: 'car0', gain: .8 }, 2.0, 0],
-  carB: [{ n: 'car2' }, 1.9, 0],
-  carC: [{ n: 'car1', gain: .85 }, 1.9, 0],
   tractor: [{ n: 'tractor' }, 1.8, 0],
   // the city
   lamp: [(k) => { k.cyl(.16, .12, .7, 0, .35, 0, 'y', iron2, 8); k.cyl(.075, .055, 7.2, 0, 3.9, 0, 'y', iron2, 8); k.at(0, 7.4, 0, 0, () => { k.box(.07, .07, 1.9, 0, 0, .9, iron2, { b: 0 }); k.box(.26, .12, .7, 0, -.06, 1.9, iron2, { b: .03 }); k.box(.2, .03, .56, 0, -.09, 1.9, glow, { b: 0 }); }); k.box(.3, .42, .3, 0, 2.6, .0, iron2, { b: .03 }); }, .3, 1],
@@ -49,12 +47,13 @@ const MODELS = {
   bags: [(k) => { let s = 5; const r = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 9; i++) k.sphere(.24 + r() * .16, (r() - .5) * 1.7, .16 + (i > 6 ? .3 : 0), (r() - .5) * .9, i % 4 ? M.black : M.canvas, 7, 1, .75); }, .8, 2],
   jersey: [(k) => { k.box(3.0, .28, .62, 0, 0, 0, M.concD, { b: .03 }); k.box(3.0, .62, .34, 0, .24, 0, M.concD, { b: .05, t: [1, .6] }); }, 1.2, 0],
   news: [(k) => { k.box(2.6, 2.3, 1.7, 0, 0, 0, M.olive, { b: .04 }); k.box(3.0, .12, 2.3, 0, 2.3, .2, iron2, { b: .02 }); k.box(2.2, .95, .06, 0, 1.0, .87, M.black, { b: 0 }); k.box(2.3, .1, .5, 0, .9, 1.05, old, { b: .01 }); for (let i = 0; i < 8; i++) k.box(.22, .28, .03, -.95 + i * .27, 1.15 + (i % 2) * .33, .91, i % 3 ? M.white : redP, { b: 0 }); }, 1.4, 2],
-  taxi: [(k) => cab(k, taxiY, 1), 2.0, 2],
-  sedan: [(k) => cab(k, mat(0, rgb(.10, .025, .022), .35, .2), 0), 2.0, 2],
+  taxi: [{ n: 'auto0', tint: PAINTC.y }, 2.3, 2, cabbie],
   cont0: [(k) => box20(k, rgb(.30, .075, .045)), 3.6, 0], cont1: [(k) => box20(k, rgb(.055, .115, .19)), 3.6, 0], cont2: [(k) => box20(k, rgb(.09, .15, .08)), 3.6, 0], cont3: [(k) => box20(k, rgb(.36, .33, .27)), 3.6, 0], cont4: [(k) => box20(k, rgb(.38, .22, .045)), 3.6, 0],
 };
+// saloons, estates, vans and small hatchbacks, each in several colours
+const CARS = []; for (const [n, l] of [['auto0', 'rwbsk'], ['auto1', 'tgw'], ['auto2', 'wbo'], ['auto3', 'orcy']]) for (const c of l) { MODELS[n + c] = [{ n, tint: PAINTC[c] }, n === 'auto3' ? 1.9 : 2.3, 2]; CARS.push(n + c); } const TOWN = ['taxi', 'taxi', 'taxi', 'taxi', ...CARS], VILLAGE = CARS.filter((c) => /[13][^y]$/.test(c));
 const cache = {};
-const geoOf = (n) => cache[n] ||= (() => { const b = MODELS[n][0]; if (typeof b !== 'function') return fuse([b]); const k = new Kit(); b(k); return k.geo(); })();
+const geoOf = (n) => cache[n] ||= (() => { const [b, , , extra] = MODELS[n], k = new Kit(); if (typeof b !== 'function') { extra?.(k); return fuse([b], k); } b(k); return k.geo(); })();
 
 export class Dressing {
   constructor(world, ents, fx, scene, theme) {
@@ -92,7 +91,7 @@ export class Dressing {
         for (const [ox, oz] of [[-10, 0], [14, 0], [0, 14], [0, -10]]) { let n = 0; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const px = x + ox + i * 2.5 + (this.r() - .5) * .5, pz = z + oz + j * 2.9 + (this.r() - .5) * .5; if (this.free(px, pz) && this.r() < .85) { this.put(this.r() < .55 ? 'cross' : 'grave', px, pz, (this.r() - .5) * .3, .85 + this.r() * .3, { lean: (this.r() - .5) * .22 }); n++; } } if (n > 7) break; }
         this.rect(b.cx - 3, b.cz - 3, b.cx + 6, b.cz + 6, 'picket', .7); continue; }
       const w = b.t === 'house' ? 2 : 3; this.rect(b.cx - 2, b.cz - 1, b.cx + w + 1, b.cz + 4, b.t === 'barn' ? 'fence' : 'picket', .72);
-      if (b.t === 'barn') { for (let i = 0; i < 4; i++) near('bale', this.r() * 6, 9 + this.r() * 3, 1); near('stackH', 2, 11, .9 + this.r() * .3); if (this.r() < .45) near('tractor', -4, 10, 1.1); } else { near('logs', 1, 8, 1); if (this.r() < .4) near('well', 4, 9, 1); if (this.r() < .35) near(['carA', 'carB', 'carC'][this.r() * 3 | 0], 3, 10, 1.12); }
+      if (b.t === 'barn') { for (let i = 0; i < 4; i++) near('bale', this.r() * 6, 9 + this.r() * 3, 1); near('stackH', 2, 11, .9 + this.r() * .3); if (this.r() < .45) near('tractor', -4, 10, 1.1); } else { near('logs', 1, 8, 1); if (this.r() < .4) near('well', 4, 9, 1); if (this.r() < .35) near(VILLAGE[this.r() * VILLAGE.length | 0], 3, 10, 1.05); }
     }
   }
   // street furniture: lamps, signals at the junctions, parked and burnt cars along the kerb, what people left on the pavement
@@ -104,10 +103,10 @@ export class Dressing {
     const walk = (fix, lines, others, vert) => { for (const c of lines) for (let t = -262; t < 262; t += 3) { const at = (o, tt = t) => vert ? [c + o, tt] : [tt, c + o]; const [mx, mz] = at(0); if (!on(mx, mz) || !far(mx, mz)) continue; const d = cross(t, others); if (d < 12.5) continue; const n = Math.round(t / 3), yaw = vert ? 0 : Math.PI / 2;
       for (const s of [-1, 1]) { const [px, pz] = at(s * 6.8), [kx, kz] = at(s * 4.75), q = r(); if (!open(px, pz)) continue; const face = yaw + (s > 0 ? -Math.PI / 2 : Math.PI / 2);
         if ((n + (s > 0 ? 3 : 0)) % 6 === 0) this.put('lamp', px, pz, face, 1); else if (q < .035) this.put('hydrant', px, pz, r() * 6); else if (q < .085) this.put('bags', ...at(s * 7.3), r() * 6, .8 + r() * .5); else if (q < .10) this.put('news', ...at(s * 7.1), face, 1); else if (q < .115) this.put('bench', ...at(s * 7.2), face + Math.PI, 1);
-        if (n % 2 === 0 && d > 15 && r() < .30) { const wreck = r() < .16; this.put(['taxi', 'carA', 'taxi', 'carB', 'sedan', 'carC', 'sedan', 'car'][r() * 8 | 0], kx, kz, yaw + (s > 0 ? 0 : Math.PI) + (r() - .5) * (wreck ? .9 : .06), 1.05, { f: 2, d: wreck ? .62 + r() * .3 : r() * .12 }); } } } };
+        if (n % 2 === 0 && d > 15 && r() < .30) { const wreck = r() < .16; this.put(TOWN[r() * TOWN.length | 0], kx, kz, yaw + (s > 0 ? 0 : Math.PI) + (r() - .5) * (wreck ? .9 : .06), 1.05, { f: 2, d: wreck ? .62 + r() * .3 : r() * .12 }); } } } };
     walk(0, A, Q, true); walk(0, Q, A, false); if (L) L.street = this.items.filter((p) => p.n === 'lamp');
     // behind the houses: car parks, bins, heaps of rubbish
-    for (let z = -224; z <= 224; z += 56) for (let x = -180; x <= 180; x += 72) { if (!far(x, z) || r() < .25 || !z && Math.abs(x) < 72) continue; const k = r(); for (let i = -4; i <= 4; i++) for (const s of [-1, 1]) { const X = x + i * 3.1 + 1, Z = z + s * 3.4; if (!open(X, Z) || !open(X, Z + s * 2) || !open(X - 1, Z) || !open(X + 1, Z)) continue; const q = r(); if (k < .7 && q < .5) this.put(['sedan', 'carA', 'carB', 'carC', 'taxi', 'car'][r() * 6 | 0], X, Z, (s > 0 ? 0 : Math.PI) + (r() - .5) * .08, 1.05, { f: 2, d: r() < .12 ? .7 : r() * .15 }); else if (q > .90) this.put('bags', X, Z, r() * 6, 1.2); else if (q > .86) this.put('jersey', X, Z, r() * .4, 1); } }
+    for (let z = -224; z <= 224; z += 56) for (let x = -180; x <= 180; x += 72) { if (!far(x, z) || r() < .25 || !z && Math.abs(x) < 72) continue; const k = r(); for (let i = -4; i <= 4; i++) for (const s of [-1, 1]) { const X = x + i * 3.1 + 1, Z = z + s * 3.4; if (!open(X, Z) || !open(X, Z + s * 2) || !open(X - 1, Z) || !open(X + 1, Z)) continue; const q = r(); if (k < .7 && q < .5) this.put(CARS[r() * CARS.length | 0], X, Z, (s > 0 ? 0 : Math.PI) + (r() - .5) * .08, 1.05, { f: 2, d: r() < .12 ? .7 : r() * .15 }); else if (q > .90) this.put('bags', X, Z, r() * 6, 1.2); else if (q > .86) this.put('jersey', X, Z, r() * .4, 1); } }
     for (const a of A) for (const b of Q) { if (!on(a, b) || !far(a, b)) continue; for (const [x, z, y] of [[7, 7, Math.PI], [-7, -7, 0]]) if (open(a + x, b + z)) this.put('signal', a + x, b + z, y); if (r() < .34) this.steam.push([a + (r() - .5) * 8, b + (r() - .5) * 8]); if (r() < .16) { const y = r() < .5; for (let i = -1; i <= 1; i++) if (i || r() < .5) this.put('jersey', a + (y ? i * 3.6 : 12), b + (y ? 12 : i * 3.6), (y ? 0 : Math.PI / 2) + (r() - .5) * .2, 1); } }
     for (let i = 0; i < 26; i++) { const x = (r() - .5) * 116, z = (r() - .5) * 34; if (Math.abs(Math.abs(z) - 11) < 1.6 && this.free(x, z)) this.put('bench', x, z > 0 ? 11.5 : -11.5, z > 0 ? 0 : Math.PI); }
   }
@@ -120,7 +119,7 @@ export class Dressing {
     L.forEach((pts, n) => { if (pts.length < 14) return;
       if (n < 8) { const i = pts.length - 5 - (this.r() * 4 | 0), [x, z, a] = off(pts[i], pts[i - 1], pts[i + 1], 5.2); if (this.free(x, z)) this.put('sign', x, z, a + 1.4); }
       if (n % 2 === 0) { const i = pts.length * (.35 + this.r() * .3) | 0; for (const s of [-1, 1]) for (let k = 0; k < 4; k++) { const j = Math.min(pts.length - 2, i + k), [x, z] = off(pts[j], pts[j - 1], pts[j + 1], s * (5.6 + (k & 1) * 1.8)); if (this.free(x, z) && !this.inBase(x, z)) this.put('trap', x, z, this.r() * 6, .95 + this.r() * .15); } }
-      if (n % 3 === 1) { const i = pts.length * (.25 + this.r() * .5) | 0, [x, z, a] = off(pts[i], pts[i - 1], pts[i + 1], (this.r() < .5 ? -1 : 1) * 5.6); if (this.free(x, z) && !this.inBase(x, z)) this.put(['car', 'carB', 'carA', 'car', 'carC'][n % 5], x, z, a + (this.r() - .5) * 1.4, 1.1, n % 5 % 3 ? {} : { d: .5 + this.r() * .3 }); }
+      if (n % 3 === 1) { const i = pts.length * (.25 + this.r() * .5) | 0, [x, z, a] = off(pts[i], pts[i - 1], pts[i + 1], (this.r() < .5 ? -1 : 1) * 5.6); if (this.free(x, z) && !this.inBase(x, z)) this.put(VILLAGE[n * 3 % VILLAGE.length], x, z, a + (this.r() - .5) * 1.4, 1.05, n % 5 % 3 ? {} : { d: .5 + this.r() * .3 }); }
     });
     // burnt-out vehicles at the forest edge, where nothing drives
     const m = this.w.map, c = []; for (let z = 3; z < N - 3; z++) for (let x = 3; x < N - 3; x++) { const i = z * N + x; if (m.block[i] === 2 && [1, -1, N, -N].some((d) => !m.block[i + d])) { const X = (x + .5) * CELL - HALF, Z = (z + .5) * CELL - HALF; if (!this.inBase(X, Z, 1.1) && !m.trees.some((t) => Math.hypot(t.x - X, t.z - Z) < 1.7)) c.push([X, Z]); } }

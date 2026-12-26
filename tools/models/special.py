@@ -1,5 +1,5 @@
 # The vehicles only one army has, built from measurements: the DANA howitzer, the launcher of the TOS-1 and the upper works of the Bergepanzer 2.
-# Also the two guns of the howitzer pit.
+# Also the two guns of the howitzer pit and four civilian cars.
 # The last two sit on tank hulls that are already in the game (tank1, heavy0), so they are drawn at the true height above the ground of those hulls.
 # usage: Blender -b --factory-startup -noaudio -P special.py -- <hiDir> [name...]    writes what hero.py reads; low.mjs may be skipped
 import bpy, sys, math, os, json
@@ -201,6 +201,52 @@ def pit1(k):
     k.cyl(.10, .16, 0, 0, 2.78, 'z', n=24, r2=.15, b=.01); [k.cyl(.155, .05, 0, 0, 2.90 + i * .105, 'z', n=24, b=.01) for i in range(5)]; k.cyl(.10, .50, 0, 0, 3.10, 'z', 'dark', 18); k.cyl(.165, .07, 0, 0, 3.42, 'z', n=24, b=.012); k.cyl(.065, .02, 0, 0, 3.462, 'z', 'dark', 16, b=0)
     k.box(.13, .24, .18, .40, .10, -.36, 'dark', .025); k.cyl(.04, .30, .40, .30, -.36, mt='dark', n=12); k.cyl(.035, .10, .40, .44, -.32, 'z', 'glass', 12); k.M = g; handwheel(k, .50, 1.05, -.42); handwheel(k, -.50, 1.05, -.42); k.box(.26, .05, .26, .58, .74, -.86, 'canvas', .02); k.rod([(.58, .72, -.86), (.30, .66, -.40)], .022, 'paint', 7); k.part = 'hull'
 
+# ---------------------------------------------------------------- civilian cars of the late seventies. Their paint is given its colour in the game (src/render/dressing.js)
+def car(k, L, W, wb, hood, cowl, roof, tail, deck, H, r=.34, wagon=False, van=False, belt=.90):
+    # L length, W width, wb front and rear axle, hood height, cowl/roof/tail: where along z the glass starts and ends, deck height behind it, H height of the roof
+    w = W / 2; F, B = L / 2, -L / 2; zf, zr = wb; arch = r + .075
+    def arc(z): return [(r + math.sin(a) * arch, z + math.cos(a) * arch, w) for a in [PI * i / 10 for i in range(11)]]
+    P = [(.24, F - .16, w - .08), (.42, F, w - .05), (hood - .10, F, w - .04), (hood, F - .10, w - .06), (belt, cowl + .02, w - .05), (belt + .02, tail, w - .05), (deck, tail - .10 if not (wagon or van) else B + .06, w - .06), (deck - .12, B, w - .05), (.44, B, w - .05), (.26, B + .14, w - .08)]
+    P += [(.22, zr - arch, w - .02)] + arc(zr)[::-1] + [(.20, zr + arch + .02, w - .01), (.20, zf - arch - .02, w - .01)] + arc(zf)[::-1] + [(.22, zf + arch, w - .02)]
+    k.loft(P, b=.022); k.box(W * .80, .10, L * .86, 0, .27, 0, 'dark', .02)
+    for s in (-1, 1):
+        for z in (zf, zr):
+            tyre(k, s * (w - .13), r, z, r, .20); k.ring([(r * .60, -.02), (r * .60, .035), (r * .50, .05), (r * .22, .062), (r * .05, .066), (r * .05, -.02)], s * (w - .035) - (0 if s > 0 else .066), r, z, 'steel', 24) if s > 0 else k.ring([(r * .60, .02), (r * .60, -.035), (r * .50, -.05), (r * .22, -.062), (r * .05, -.066), (r * .05, .02)], s * (w - .035), r, z, 'steel', 24)
+            k.rod([(s * (w + .002), r + math.sin(a) * (arch + .012), z + math.cos(a) * (arch + .012)) for a in [PI * i / 10 for i in range(11)]], .016, 'steel' if not van else 'paint', 6)
+        k.box(.018, .03, zf - zr - 2 * arch - .10, s * (w - .012), .44, (zf + zr) / 2, 'steel', .005); k.box(.016, .045, zf - zr - 2 * arch - .06, s * (w - .022), .60, (zf + zr) / 2, 'dark', .005)
+    # glass house: dark panes under a painted roof, held by pillars
+    t = w * .80; zb = tail if not (wagon or van) else B + .10; rb = roof[1]; q = w - .10
+    k.loft([(belt - .02, cowl, q), (H - .04, roof[0], t - .02), (H - .04, rb, t - .02), (belt - .02, zb, q)], mt='glass', b=.015)
+    k.loft([(H - .055, roof[0] + .05, t - .005), (H - .005, roof[0] - .04, t - .04), (H + .012, (roof[0] + rb) / 2, t - .06), (H - .005, rb + .04, t - .04), (H - .055, rb - .05, t - .005)], b=.018)
+    def pil(z0, z1, wd, mt='paint'):
+        for s in (-1, 1): a, b_ = Vector((s * (q + .004), belt - .02, z0)), Vector((s * (t - .008), H - .045, z1)); d = b_ - a; m = k.M.copy(); k.M = m @ Matrix.Translation((a + b_) / 2) @ d.to_track_quat('Y', 'X').to_matrix().to_4x4(); k.box(.035, d.length, wd, mt=mt, b=.008); k.M = m
+    pil(cowl - .02, roof[0], .06); pil(zb + (.13 if not (wagon or van) else .07), rb + (.10 if not (wagon or van) else .02), .20 if not (wagon or van) else .10); mid = (cowl + zb) / 2 - (.10 if not van else -.55); pil(mid, mid + .02, .07)
+    if wagon and L > 5: pil(-1.42, -1.38, .10)
+    for s in (-1, 1):  # door seams, handles, mirrors, bright strip under the windows
+        for z in ([mid, cowl - .12] + ([zr + arch + .16] if not van else [])): k.box(.012, belt - .30, .016, s * (w - .034), (belt + .28) / 2, z, 'dark', .002)
+        for z in ([mid + .16] + ([zr + arch + .32] if not van else [])): k.box(.03, .028, .14, s * (w - .028), belt - .13, z, 'steel', .008)
+        k.box(.02, .022, cowl - zb, s * (q + .035), belt + .012, (cowl + zb) / 2, 'steel', .006); k.box(.15, .10, .07, s * (w + .03), belt + .07, cowl - .30, 'paint', .025); k.box(.11, .07, .012, s * (w + .03), belt + .07, cowl - .34, 'glass', .003)
+    # front: grille, lamps, bumper with rubber, number plate, wipers, creases of the bonnet
+    g = (hood + .40) / 2 + .03; k.box(W * .46, hood - .52, .03, 0, g, F + .004, 'dark', .006); [k.box(W * .46, .012, .02, 0, g - (hood - .56) / 2 + i * (hood - .56) / 4, F + .022, 'steel', .003) for i in range(5)]; [k.box(.014, hood - .52, .02, x * W * .23, g, F + .022, 'steel', .003) for x in (-1, -.33, .33, 1)]
+    for s in (-1, 1): k.box(W * .20, .15, .03, s * (w - .24), g + .02, F + .006, 'steel', .01); [k.box(W * .083, .11, .02, s * (w - .24 + x * W * .048), g + .02, F + .022, 'white', .012) for x in (-1, 1)]; k.box(.05, .10, .06, s * (w - .075), g, F - .02, 'orange', .012)
+    for z, e in ((F + .06, 1), (B - .06, -1)):
+        k.box(W * .98, .13, .11, 0, .46, z, 'steel', .03); k.box(W * .96, .035, .03, 0, .46, z + e * .055, 'dark', .008); [k.box(.10, .13, .30, s * (w - .055), .46, z - e * .15, 'steel', .03) for s in (-1, 1)]; k.box(.32, .11, .012, 0, .44, z + e * .078, 'white', .004)
+    [k.box(.016, .012, abs(F - cowl) * .82, s * w * .52, (hood + belt) / 2 + .012, (F + cowl) / 2, 'paint', .004, rx=math.atan2(belt - hood, F - .1 - cowl)) for s in (-1, 1)] if not van else None; k.box(W * .74, .02, .10, 0, belt + .004, cowl + .10, 'dark', .005); [k.rod([(x, belt + .03, cowl + .05), (x + .42, belt + .12, cowl - .06)], .010, 'dark', 5) for x in (-.50, .06)]
+    # back: lamps, seam of the lid
+    for s in (-1, 1): hb = wagon and L < 5; k.box(.30 if not (wagon or van) else .12, .13 if not (wagon or van) else .16 if hb else .26, .03, s * (w - (.24 if not (wagon or van) else .12)), deck - .20 if not (wagon or van) else .62 if hb else .70, B - .004, 'red', .01); k.box(.08, .10, .035, s * (w - (.44 if not (wagon or van) else .12)), deck - .20 if not (wagon or van) else .54, B - .005, 'white', .01) if not hb else None
+    if not (wagon or van): k.box(W * .80, .008, .014, 0, deck + .012, tail - .16, 'dark', .002); [k.box(.014, .008, abs(tail - B) - .3, s * W * .40, (deck + belt) / 2 + .008, (tail + B) / 2, 'dark', .002, rx=math.atan2(deck - belt, -(tail - B)) * -1) for s in (-1, 1)]
+    k.rod([(-w + .12, hood, F - .75), (-w + .10, hood + .85, F - .95)], .008, 'dark', 5); k.cyl(.03, .22, w * .5, .25, B - .02, 'z', 'rust', 10)
+def auto0(k): car(k, 5.25, 1.94, (1.62, -1.32), .80, .92, (.18, -.82), -1.38, .84, 1.40)
+def auto1(k):
+    car(k, 5.30, 1.94, (1.62, -1.36), .80, .92, (.18, -2.38), -2.55, .90, 1.44, wagon=True); [k.box(.03, .03, 1.75, s * .56, 1.51, -1.30, 'steel', .008) for s in (-1, 1)]; [k.box(1.12, .025, .04, 0, 1.51, z, 'steel', .008) for z in (-.50, -1.05, -1.60, -2.12)]
+    k.box(.62, .20, .80, -.18, 1.62, -1.70, 'canvas', .05); k.box(.42, .16, .60, .32, 1.60, -1.10, 'wood', .02); [k.box(.012, .26, 2.6, s * .955, .72, .1, 'wood', .004) for s in (-1, 1)]
+def auto2(k):
+    car(k, 5.10, 2.02, (1.55, -1.45), 1.02, 1.72, (1.22, .25), .10, 1.10, 2.02, r=.37, van=True, belt=1.12)
+    k.loft([(1.06, .32, .96), (1.90, .28, .90), (2.06, .20, .82), (2.06, -2.44, .82), (1.90, -2.53, .90), (1.06, -2.54, .96)], b=.03); [k.box(1.52, .02, .03, 0, 2.075, -.15 - i * .42, 'paint', .006) for i in range(6)]
+    for s in (-1, 1): [k.box(.012, .86, .02, s * .945, 1.50, z, 'dark', .002, rz=s * .07) for z in (.12, -1.05)]; k.box(.02, .03, 2.2, s * .965, 1.16, -1.25, 'dark', .005); k.box(.52, .38, .02, s * .40, 1.62, -2.535, 'glass', .02)
+    k.box(.014, 1.45, .02, 0, 1.25, -2.55, 'dark', .002); k.ring([(.20, 0), (.20, .10), (.14, .12), (.14, 0)], 0, 2.06, -1.40, 'steel', 20, 'y'); [k.box(.03, .03, 2.3, s * .70, 2.16, -1.15, 'dark', .006) for s in (-1, 1)]; [k.box(1.46, .03, .04, 0, 2.16, z, 'dark', .006) for z in (-.15, -1.15, -2.1)]; [k.box(.09, .03, 2.9, .30 + q, 2.20, -.95, 'wood', .008) for q in (-.12, 0, .12)]
+def auto3(k): car(k, 3.95, 1.62, (1.22, -1.22), .76, .72, (.18, -.98), -1.72, .84, 1.41, r=.29, wagon=True)
+
 def write(name, k, tris):  # one raw file per part and material, corners kept apart so that hard edges stay hard
     d = f'{OUT}/{name}'; os.makedirs(d, exist_ok=True); [os.remove(f'{d}/{f}') for f in os.listdir(d)]; J = dict(name=name, tris=tris, res=1024, scan=False, groups=[]); by = {}
     for o in k.o: by.setdefault((o.name.split('.')[0], o.data.materials[0].name.split('.')[0]), []).append(o)
@@ -212,4 +258,4 @@ def write(name, k, tris):  # one raw file per part and material, corners kept ap
         P, N, C = np.concatenate(P), np.concatenate(N), np.concatenate(C); f = f'g{n}'; P.tofile(f'{d}/{f}.p'); N.tofile(f'{d}/{f}.n'); np.zeros((len(P), 2), np.float32).tofile(f'{d}/{f}.u'); np.arange(len(P), dtype=np.uint32).tofile(f'{d}/{f}.i'); C.tofile(f'{d}/{f}.c')
         J['groups'].append(dict(f=f, part=part, kind=KIND.get(mt, 6), base=None, nor=None, mr=None, fac=[1, 1, 1, 1], ro=.8, sat=1, gain=1, hasN=True, vc=True, n=len(P) // 3, mat=mt))
     json.dump(J, open(f'{d}/hi.json', 'w')); print('SPECIAL', name, {f"{g['part']}/{g['mat']}": g['n'] for g in J['groups']}, sum(g['n'] for g in J['groups']), flush=True)
-for name in A[1:] or ('dana', 'tos', 'arv', 'pit0', 'pit1'): bpy.ops.wm.read_factory_settings(use_empty=True); k = Kit(); globals()[name](k); write(name, k, 60000)
+for name in A[1:] or ('dana', 'tos', 'arv', 'pit0', 'pit1', 'auto0', 'auto1', 'auto2', 'auto3'): bpy.ops.wm.read_factory_settings(use_empty=True); k = Kit(); globals()[name](k); write(name, k, 60000)

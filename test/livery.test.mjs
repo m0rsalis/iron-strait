@@ -1,0 +1,15 @@
+// Every vehicle and aircraft of every army must show whose it is: the owner's colour on some of its pieces, and the badge of its army.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
+import { UNITS, mayHave } from '../src/sim/data.js'; import { setReal } from '../src/render/real.js'; import { model } from '../src/render/models.js'; import { placed, INKS } from '../src/render/livery.js';
+const P = new URL('../public/models/', import.meta.url), J = (n) => JSON.parse(readFileSync(new URL(n + '.json', P))), B = (n) => { const b = readFileSync(new URL(n + '.bin', P)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
+setReal(J('real').models, B('real'), J('hero').models, B('hero'), 0, J('bld').models, B('bld'), 0, 0);
+const ALL = []; for (let f = 0; f < 8; f++) for (const t in UNITS) if (UNITS[t].cls !== 'inf' && mayHave(UNITS[t], { faction: f & 1, nat: f >> 1 })) ALL.push([t, f]);
+// square metres of a model in the owner's colour, seen from above and from the side, and of the whole model
+const area = (m) => { let own = 0, all = 0; for (const p of m.parts) { if (p.load || p.spin === 'rotor' || p.spin === 'tail') continue; const g = p.geo, a = g.attributes, I = g.index?.array, [i0, n] = g.userData.draw?.[0] || [0, I ? I.length : a.position.count]; for (let i = i0; i < i0 + n; i += 3) { const q = [0, 1, 2].map((k) => (I ? I[i + k] : i + k)), v = q.map((k) => [0, 1, 2].map((e) => a.position.array[k * 3 + e])), u = [0, 1, 2].map((e) => v[1][e] - v[0][e]), w = [0, 1, 2].map((e) => v[2][e] - v[0][e]), up = (u[2] * w[0] - u[0] * w[2]) / 2; if (up <= 0) continue; all += up; if (Math.round(a.aMat.array[q[0] * 4 + 3]) === 2) own += up; } } return [own, all]; };
+test('the owner of a vehicle can be told from above, and it does not wear a coat of it', () => {
+  assert.ok(ALL.length > 80, 'found ' + ALL.length); const bad = [], say = [];
+  for (const [t, f] of ALL) { const [own, all] = area(model(t, f)), s = own / all; say.push(`${t}${f} ${own.toFixed(1)}/${all.toFixed(0)}`); if (own < (t === 'jeep' ? .7 : 1.1) || s > .22) bad.push(say.at(-1)); } if (process.env.SAY) console.log(say.join('  ')); assert.deepEqual(bad, []);
+});
+// the paint of the badges, and whether any of it faces the sky with nothing right above it
+const seen = (m) => { let up = 0, all = 0; for (const p of m.parts) { if (p.load || !p.geo.index) continue; const a = p.geo.attributes, I = p.geo.index.array, [i0, n] = p.geo.userData.draw[0], c = a.aCol.array; for (let i = i0; i < i0 + n; i += 3) { const k = I[i] * 3; if (!INKS.some(([r, g]) => Math.abs(c[k] - r) < 1e-4 && Math.abs(c[k + 1] - g) < 1e-4)) continue; all++; if (a.normal.array[k + 1] > .5) up++; } } return [up, all]; };
+test('every vehicle carries the badge of its army, and it faces up', () => { const none = []; for (const [t, f] of ALL) { model(t, f); const [up, all] = seen(model(t, f)); if (!placed[t + f]?.badge || !all || up < all) none.push(`${t}${f} ${up}/${all}`); } if (process.env.SAY) console.log(JSON.stringify(placed).replace(/"/g, '')); assert.deepEqual(none, []); });

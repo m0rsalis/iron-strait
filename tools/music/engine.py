@@ -224,7 +224,7 @@ def mix_drums(song, D, irs, room=1., snare_verb=.16, trig=.5, tone=0, layer=None
     k = norm(B['kick'], .1) if kicks else B['kick']; pk = lambda x: x / (np.percentile(abs(x), 99.95) + 1e-9)
     kick = eq(comp(pk(B['kick']) * .5, -16, 4, .012, .08, make=4), ('pk', 62, 4, 1.2), ('pk', 350, -9, .8), ('pk', 3600, 7, .9), ('hs', 8000, 3)) + s * .42 + eq(hp(pk(B['click']) * .5, 1800), ('pk', 4200, 5, 1)) * trig
     # snare: close mic + tuned body + crack, plate reverb
-    ts = np.arange(int(.18 * SR)) / SR; body = np.sin(2 * np.pi * np.cumsum(188 + 60 * np.exp(-ts / .01)) / SR) * np.exp(-ts / .05); crack = hp(r.normal(0, 1, len(ts)), 1800) * np.exp(-ts / .035) * .5; tr = np.zeros(n, np.float32)
+    ts = np.arange(int(.18 * SR)) / SR; body = np.sin(2 * np.pi * np.cumsum(188 + 60 * np.exp(-ts / .01)) / SR) * np.exp(-ts / .05) * np.clip((ts[-1] - ts) / .04, 0, 1) ** 2; crack = hp(r.normal(0, 1, len(ts)), 1800) * np.exp(-ts / .035) * .5; tr = np.zeros(n, np.float32)
     for (tk, v, ln) in snares:
         if v > .5 and ln != 'I': put(tr, tk * SR, body * .5 + crack * .35, v); 
         if layer is not None and v > .7: put(tr, tk * SR, layer, v)
@@ -258,7 +258,7 @@ def morse(text, unit=.06, f=740):
         out.append((0, unit * (2 if ch != ' ' else 5)))
     e = np.concatenate([np.full(int(d * SR), float(v)) for v, d in out]); e = lfilter([.01], [1, -.99], e); t = np.arange(len(e)) / SR; return np.sin(2 * np.pi * f * t) * e
 def radio_bed(dur, seed=0):
-    r = np.random.default_rng(seed); n = int(dur * SR); w = r.normal(0, 1, n); a = np.interp(np.arange(n), np.linspace(0, n, max(4, int(dur * 5))), r.uniform(.1, 1, max(4, int(dur * 5))) ** 2); t = np.arange(n) / SR; het = np.sin(2 * np.pi * np.cumsum(1100 + 500 * np.interp(t, np.linspace(0, dur, 9), r.uniform(-1, 1, 9))) / SR) * .12; y = sosfilt(butter(2, (420, 2700), 'bp', fs=SR, output='sos'), w * a + het * a[::-1]); cr = (r.random(n) < 6 / SR) * r.normal(0, 30, n); y = y + lp(hp(cr, 600), 5000); return np.stack([y, .7 * y + .3 * np.roll(y, 911)], 1) * .2
+    r = np.random.default_rng(seed); n = int(dur * SR); w = r.normal(0, 1, n); a = np.interp(np.arange(n), np.linspace(0, n, max(4, int(dur * 5))), r.uniform(.1, 1, max(4, int(dur * 5))) ** 2); t = np.arange(n) / SR; het = np.sin(2 * np.pi * np.cumsum(1100 + 500 * np.interp(t, np.linspace(0, dur, 9), r.uniform(-1, 1, 9))) / SR) * .12; y = sosfilt(butter(2, (420, 2700), 'bp', fs=SR, output='sos'), w * a + het * a[::-1]); return np.stack([y, .7 * y + .3 * np.roll(y, 911)], 1) * .2
 def riser(dur, seed=0, lo=300, hi=9000):
     n = int(dur * SR); t = np.arange(n) / n; r = np.random.default_rng(seed); w = r.normal(0, 1, (n, 2)); f = lo * (hi / lo) ** t; y = np.stack([_ladder(w[:, k], f, .55, .8) for k in (0, 1)], 1); y = y * (t ** 2.2)[:, None]; s = _osc(hz(38 + 24 * t ** 2), 0, 0, .5) * t ** 3 * .25; return y * 1.2 + lp(s, 3000)[:, None]
 def subdrop(dur=1.6, a=85, b=28): t = np.arange(int(dur * SR)) / SR; return np.sin(2 * np.pi * np.cumsum(b + (a - b) * np.exp(-t / (dur * .3))) / SR) * np.exp(-t / (dur * .45)) * np.clip((dur - t) * 20, 0, 1)
