@@ -41,6 +41,14 @@
 		}
 	}
 
+	# a single-player match that has been played, for the referee
+	handle /account/played {
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy unix//run/iron-strait-accounts/web.sock
+	}
+
 	# Signing in, names and match history. Where the account service does not run the answer is 502, and everybody plays as a guest
 	handle /account/* {
 		request_body {

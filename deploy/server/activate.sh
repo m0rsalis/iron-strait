@@ -22,19 +22,25 @@ use() { ln -sfn "$1" "$2.new" && mv -T "$2.new" "$2"; }
 answers() { for _ in $(seq 40); do curl -fs -m 2 -o /dev/null --unix-socket "/run/iron-strait/$1.sock" "http://$domain/" && return 0; sleep .25; done; return 1; }
 running() { systemctl list-units --plain --no-legend --state=active,activating,reloading 'iron-strait@*' | awk '{ print $1 }' | sed -E 's/^iron-strait@(.*)\.service$/\1/' | grep -E "$name" | sort -r || true; }
 
+# Plays single-player matches again; goes with the account service. The game does not need it, so trouble here is only told
+referee() {
+  systemctl is-enabled -q iron-strait-referee 2>/dev/null || return 0
+  systemctl restart iron-strait-referee || echo "The referee does not start. See: journalctl -u iron-strait-referee"
+}
+
 # Puts the account service of the new release into use. If it does not answer, the one before comes back
 accounts() {
   [ -d "releases/$new/accounts" ] || return 0
   local was moved=no p
   was=$(basename "$(readlink accounts || true)")
-  for p in accounts server/visitor.mjs; do [ -n "$was" ] && diff -rq "releases/$was/$p" "releases/$new/$p" >/dev/null 2>&1 || moved=yes; done
+  for p in accounts server/visitor.mjs server/watch.mjs server/simver.mjs; do [ -n "$was" ] && diff -rq "releases/$was/$p" "releases/$new/$p" >/dev/null 2>&1 || moved=yes; done
   use "releases/$new" accounts
   [ $moved = yes ] && [ -e /etc/iron-strait/discord ] && systemctl is-enabled -q iron-strait-accounts 2>/dev/null || return 0
   systemctl restart iron-strait-accounts || true
-  for _ in $(seq 40); do curl -fs -m 2 -o /dev/null --unix-socket /run/iron-strait-accounts/web.sock "http://$domain/account/me" && { echo "The account service has been updated."; return 0; }; sleep .25; done
+  for _ in $(seq 40); do curl -fs -m 2 -o /dev/null --unix-socket /run/iron-strait-accounts/web.sock "http://$domain/account/me" && { referee; echo "The account service has been updated."; return 0; }; sleep .25; done
   echo "The new account service does not answer:"
   journalctl -u iron-strait-accounts -n 15 --no-pager || true
-  if [ -n "$was" ]; then use "releases/$was" accounts; systemctl restart iron-strait-accounts || true; fi
+  if [ -n "$was" ]; then use "releases/$was" accounts; systemctl restart iron-strait-accounts || true; referee; fi
   return 1
 }
 

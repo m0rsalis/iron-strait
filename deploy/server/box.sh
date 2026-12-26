@@ -9,10 +9,10 @@ export DEBIAN_FRONTEND=noninteractive
 . /etc/os-release
 [ "$ID ${VERSION_ID:-}" = "debian 13" ] || { echo "This needs Debian 13, not $PRETTY_NAME."; exit 1; }
 [ "$(id -u)" = 0 ] || { echo "This needs root."; exit 1; }
-# this sets up more than a release from before the accounts knows; it has to be replaced first, while everything is still as it was
+# this sets up more than a release from before the referee knows; it has to be replaced first, while everything is still as it was
 now=$(basename "$(readlink /srv/iron-strait/current || true)")
-if [ -n "$now" ] && [ ! -e "/srv/iron-strait/releases/$now/accounts/main.mjs" ]; then
-  echo "The release on this server, $now, does not know accounts yet. Deploy a newer one, then run this again. Nothing has changed."
+if [ -n "$now" ] && [ ! -e "/srv/iron-strait/releases/$now/accounts/referee.mjs" ]; then
+  echo "The release on this server, $now, does not know everything this needs yet. Deploy a newer one, then run this again. Nothing has changed."
   exit 1
 fi
 
@@ -47,6 +47,8 @@ echo "== game"
 id ironstrait >/dev/null 2>&1 || useradd --system --home-dir /srv/iron-strait --no-create-home --shell /usr/sbin/nologin ironstrait
 # the account service has a user of its own: the match servers cannot read its database
 id ironstrait-accounts >/dev/null 2>&1 || useradd --system --gid ironstrait --home-dir /var/lib/iron-strait --no-create-home --shell /usr/sbin/nologin ironstrait-accounts
+# and one for the referee, who looks into what strangers send
+id ironstrait-referee >/dev/null 2>&1 || useradd --system --gid ironstrait --home-dir /nonexistent --no-create-home --shell /usr/sbin/nologin ironstrait-referee
 # GitHub comes in as this user, with a key that deploy/github.sh puts in place. It may add releases of this game and put one into use,
 # nothing more. Every project has a user of its own, so that none can touch another
 u=iron-strait-deploy
@@ -63,13 +65,13 @@ echo "$domain" >/srv/iron-strait/domain
 unit=/etc/systemd/system/iron-strait@.service
 was=$(cat "$unit" 2>/dev/null || true)
 sed "s/@DOMAIN@/$domain/g" "$here/iron-strait@.service" >"$unit"
-for f in iron-strait-accounts.service iron-strait-backup.service iron-strait-backup.timer; do sed "s/@DOMAIN@/$domain/g" "$here/$f" >"/etc/systemd/system/$f"; done
+for f in iron-strait-accounts.service iron-strait-referee.service iron-strait-backup.service iron-strait-backup.timer; do sed "s/@DOMAIN@/$domain/g" "$here/$f" >"/etc/systemd/system/$f"; done
 systemctl daemon-reload
 if [ -n "$now" ]; then ln -sfn "releases/$now" /srv/iron-strait/accounts.new && mv -T /srv/iron-strait/accounts.new /srv/iron-strait/accounts; fi
-systemctl enable -q iron-strait-accounts
+systemctl enable -q iron-strait-accounts iron-strait-referee
 systemctl enable -q --now iron-strait-backup.timer
 # does nothing until deploy/discord.sh has been run
-systemctl restart iron-strait-accounts
+systemctl restart iron-strait-accounts iron-strait-referee
 serving=$(basename "$(readlink /srv/iron-strait/play.sock || true)" .sock)
 if [ -z "$serving" ]; then
   [ -z "$now" ] || /usr/local/sbin/iron-strait-activate "$now"
