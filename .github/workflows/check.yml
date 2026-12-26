@@ -25,6 +25,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # all of the history, for the release notes; the files of older versions stay away
+          fetch-depth: 0
+          filter: 'blob:none'
+      - name: Look for a release note
+        if: github.event_name == 'pull_request'
+        run: |
+          [ -n "$(git diff --name-only --no-renames --diff-filter=A HEAD^1 HEAD -- 'notes/*.md')" ] || echo "::warning::This pull request brings no release note. If players will notice the change, add a file to notes/, see notes/README.md."
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
@@ -36,13 +43,13 @@ jobs:
           docker run --rm -v "$PWD:/game:ro" -w /game debian:13 sh -ec '
             apt-get update -q >/dev/null
             DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends nodejs node-sqlite3 >/dev/null
-            node --test test/accounts.test.mjs test/career.test.mjs test/faces.test.mjs test/friends.test.mjs'
+            node --test test/accounts.test.mjs test/career.test.mjs test/faces.test.mjs test/friends.test.mjs test/online.test.mjs'
       - run: npm run build -- --logLevel warn
       - name: Put the release together
         env:
           VERSION: ${{ inputs.version || 'pull request' }}
         run: |
-          deploy/assemble.sh . "$RUNNER_TEMP/out" "$VERSION" "$GITHUB_SHA"
+          deploy/assemble.sh . "$RUNNER_TEMP/out" "$VERSION" "$GITHUB_SHA" "$RUNNER_TEMP/notes.md"
           # as one tar: the times of the files matter (see deploy/pack.mjs) and an artifact would lose them
           tar -C "$RUNNER_TEMP/out" -cf "$RUNNER_TEMP/release.tar" .
       - if: inputs.version
@@ -51,6 +58,14 @@ jobs:
           name: release
           path: ${{ runner.temp }}/release.tar
           compression-level: 0
+          retention-days: 30
+          if-no-files-found: error
+          overwrite: true
+      - if: inputs.version
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: notes
+          path: ${{ runner.temp }}/notes.md
           retention-days: 30
           if-no-files-found: error
           overwrite: true

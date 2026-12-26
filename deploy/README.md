@@ -43,6 +43,7 @@ You need a server with Debian 13 and a domain name. Everything here runs on your
 
 Merge a pull request to `main`. GitHub then runs the tests, builds the game, puts it on the server, asks the site whether it shows the new version, and marks the commit as a release, `v1.` and a running number. If a test fails, nothing is deployed. If the new release does not start, the one before goes on as if nothing had happened and there is no release.
 
+- What has changed: every pull request that players will notice brings a file in `notes/`, see [notes/README.md](../notes/README.md). The game shows it to whoever clicks the version, and it stands on the page of the release. The check only reminds of it.
 - What is running: the environment `production` on the repository's page, the release marked Latest, or `/version.json` on the site.
 - Back to an older version, which then becomes Latest again:
 

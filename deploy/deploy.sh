@@ -17,5 +17,5 @@ trap 'rm -rf "$work"' EXIT
 mkdir "$work/src"
 git -C "$repo" archive "$sha" | tar -C "$work/src" -xf -
 (cd "$work/src" && npm ci --no-audit --no-fund --loglevel=error && npm run build -- --logLevel warn)
-"$here/assemble.sh" "$work/src" "$work/out" "by hand" "$(git -C "$repo" rev-parse "$sha")"
+HISTORY="$repo" "$here/assemble.sh" "$work/src" "$work/out" "by hand" "$(git -C "$repo" rev-parse "$sha")"
 "$here/upload.sh" "$target" "$work/out" "$sha" ${3:+now}

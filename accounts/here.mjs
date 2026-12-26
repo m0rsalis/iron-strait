@@ -9,3 +9,10 @@ export class Here {
   of(user) { const l = this.m.get(user), t = this.now(); if (!l) return null; let best = -1; for (const [w, x] of l) if (t - x.t > LASTS) l.delete(w); else best = Math.max(best, PLACES.indexOf(x.at)); if (!l.size) this.m.delete(user); return PLACES[best] ?? null; }
   sweep() { for (const u of [...this.m.keys()]) this.of(u); }
 }
+// How many games are open, those of guests too. A random number for each page and the address it came from, only in memory and only for LASTS
+const TABS = 10 /* counted for one address */, MOST = 5000;
+export class Online {
+  constructor(now = Date.now) { this.now = now; this.m = new Map(); this.n = 0; this.at = 0; }
+  say(by, win, on) { let l = this.m.get(by); if (l?.delete(win)) this.n--; if (on) { if (!l) { if (this.m.size >= MOST) return; this.m.set(by, l = new Map()); } l.set(win, this.now()); this.n++; if (l.size > TABS) { l.delete(l.keys().next().value); this.n--; } } else if (l && !l.size) this.m.delete(by); }
+  count() { const t = this.now(); if (t - this.at >= 5000 || t < this.at) { this.at = t; for (const [by, l] of this.m) { for (const [w, x] of l) if (t - x > LASTS) { l.delete(w); this.n--; } if (!l.size) this.m.delete(by); } } return this.n; }
+}
