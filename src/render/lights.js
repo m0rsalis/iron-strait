@@ -6,8 +6,13 @@ import { G, COMMON, CAM_RIGHT, CAM_UP, CAM_DIR } from './globals.js';
 import { DEPTH } from './fx.js';
 const MAX = 220;
 // yard lamps by building: x, z, height, heading of the arm
-const LAMPS = { hq: [[7.3, -3.4, 5.2, -1.6]], power: [[-5.5, 3.5, 4.6, .8]], depot: [[7.3, -5.3, 5, -.8]], factory: [[-9.4, 6.2, 6, .8]], airfield: [[9.2, .4, 6, -1.6], [1.2, 7, 6, 0]], repair: [[-5.5, 5.4, 5, 2.4]], tech: [[-5.6, 5.3, 5, .8]], hospital: [[-5.5, 3.5, 4.6, .8]], fuel: [[-5.5, 2.6, 5, .8]], tower: [[1.0, 1.4, 7.6, .7]], silo: [[5, -5, 4.7, -.8], [-5, 5, 4.7, 2.4]] };
+const LAMPS = { airport: [[-10.5, -12.8, 7, 0], [10.5, -12.8, 7, 0], [0, -12.6, 6.4, 0]], yard: [[-9.2, .4, 6.6, 1.57], [0, 1.2, 7.4, 0], [0, 7.2, 8, 0]], hq: [[7.3, -3.4, 5.2, -1.6]], power: [[-5.5, 3.5, 4.6, .8]], depot: [[7.3, -5.3, 5, -.8]], factory: [[-9.4, 6.2, 6, .8]], airfield: [[9.2, .4, 6, -1.6], [1.2, 7, 6, 0]], repair: [[-5.5, 5.4, 5, 2.4]], tech: [[-5.6, 5.3, 5, .8]], hospital: [[-5.5, 3.5, 4.6, .8]], fuel: [[-5.5, 2.6, 5, .8]], tower: [[1.0, 1.4, 7.6, .7]], silo: [[5, -5, 4.7, -.8], [-5, 5, 4.7, 2.4]] };
 export const shareLight = (n) => 1 / (1 + Math.max(0, n - 3) * .34);
+// The quad a light is drawn on. A lamp that shines all round needs the whole disc. A beam only reaches into its cone, so the quad is laid
+// around the outline of that cone on the screen: up to three quarters of the disc would be worked out for nothing.
+export const QUAD = `attribute vec4 lP, lC, lD; uniform vec3 uCR, uCU; varying vec4 vP, vC, vD;
+  vec3 corner() { vec2 a = vec2(-1.), b = vec2(1.), u = vec2(1., 0.); if (lD.w > -.5) { vec3 d = normalize(lD.xyz); vec2 q = vec2(dot(d, uCR), dot(d, uCU)); float l = length(q); if (l > .05) { u = q / l; float be = acos(min(l, 1.)), th = acos(lD.w), s = sin(min(th, 1.5708)); a = vec2(min(0., cos(min(3.1416, be + th))), -s); b = vec2(cos(max(0., be - th)), s); } }
+    vec2 c = mix(a, b, position.xy * .5 + .5) * lP.w * 1.02 + position.xy * .3; return lP.xyz + uCR * (u.x * c.x - u.y * c.y) + uCU * (u.y * c.x + u.x * c.y); }\n`;
 export class Lights {
   constructor(group, world, ents, night) {
     this.w = world; this.en = ents; this.night = night; this.n = 0; this.flashes = [];
@@ -15,12 +20,12 @@ export class Lights {
     this.inv = { value: new THREE.Matrix4() };
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor /* light adds up in a picture of its own, the last pass multiplies the surfaces with it */,
       uniforms: { ...G, ...DEPTH, uInv: this.inv, uCR: { value: CAM_RIGHT }, uCU: { value: CAM_UP }, uCD: { value: CAM_DIR } },
-      vertexShader: `attribute vec4 lP, lC, lD; uniform vec3 uCR, uCU; varying vec4 vP, vC, vD; void main(){ vP = lP; vC = lC; vD = lD; gl_Position = projectionMatrix * viewMatrix * vec4(lP.xyz + (uCR * position.x + uCU * position.y) * lP.w * 1.06, 1.); }`,
-      fragmentShader: COMMON + /* glsl */`uniform sampler2D tDepth; uniform vec2 uRes; uniform mat4 uInv; varying vec4 vP, vC, vD;
-        vec3 at(vec2 u) { vec4 p = uInv * vec4(vec3(u, texture2D(tDepth, u).r) * 2. - 1., 1.); return p.xyz / p.w; }
-        void main(){ vec2 u = gl_FragCoord.xy / uRes, e = 1. / uRes; vec3 p = at(u); vec3 L = vP.xyz - p; float d2 = dot(L, L), R2 = vP.w * vP.w; if (d2 > R2) discard;
+      vertexShader: QUAD + 'void main(){ vP = lP; vC = lC; vD = lD; gl_Position = projectionMatrix * viewMatrix * vec4(corner(), 1.); }',
+      fragmentShader: COMMON + /* glsl */`uniform highp sampler2D tDepth; uniform vec2 uRes; uniform mat4 uInv; uniform vec3 uCR, uCU, uCD; varying vec4 vP, vC, vD;
+        /* half size: the middle of a small pixel is the corner where four big ones meet, and rounding would pick another of them in every row. So always take the same one, at its own place */ float dp(ivec2 q) { return texelFetch(tDepth, clamp(q * 2, ivec2(0), textureSize(tDepth, 0) - 1), 0).r; }
+        void main(){ ivec2 u = ivec2(gl_FragCoord.xy); ivec2 ts = textureSize(tDepth, 0); float z0 = dp(u); /* no perspective: three steps along fixed directions lead to the place */ vec3 q0 = vec3((vec2(min(u * 2, ts - 1)) + .5) / vec2(ts), z0) * 2. - 1., p = uInv[0].xyz * q0.x + uInv[1].xyz * q0.y + uInv[2].xyz * q0.z + uInv[3].xyz; vec3 L = vP.xyz - p; float d2 = dot(L, L), R2 = vP.w * vP.w; if (d2 > R2) discard;
           // one-sided differences on the nearer neighbour keep normals clean along silhouettes
-          vec3 a = at(u + vec2(e.x, 0.)) - p, b = p - at(u - vec2(e.x, 0.)), c = at(u + vec2(0., e.y)) - p, d = p - at(u - vec2(0., e.y)); vec3 dx = dot(a, a) < dot(b, b) ? a : b, dy = dot(c, c) < dot(d, d) ? c : d; vec3 N = normalize(cross(dx, dy));
+          float a = dp(u + ivec2(1, 0)) - z0, b = z0 - dp(u - ivec2(1, 0)), c = dp(u + ivec2(0, 1)) - z0, d = z0 - dp(u - ivec2(0, 1)); vec3 k0 = vec3(length(uInv[0].xyz) / float(ts.x), length(uInv[1].xyz) / float(ts.y), length(uInv[2].xyz)) * vec3(4., 4., 2.); /* metres for two pixels, and for the whole depth */ vec3 N = normalize(uCD + uCR * ((abs(a) < abs(b) ? a : b) * k0.z / k0.x) + uCU * ((abs(c) < abs(d) ? c : d) * k0.z / k0.y));
           float f = 1. - d2 / R2; f *= f; f *= mix(.32, 1., smoothstep(1., 26., d2)); /* a hull right beside its own fire must not bleach */ vec3 l = normalize(L); float nl = max(dot(N, l), 0.) * .68 + .32; float sp = 1.; if (vD.w > -.5) { float k = dot(-l, normalize(vD.xyz)); sp = smoothstep(vD.w, 1., k); sp *= sp * 1.5; }
           float fog = uFowOn > .5 ? smoothstep(.1, .7, texture2D(uFow, mapUv(p.xz)).r) : 1.; vec3 v = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]); float gl = pow(max(dot(N, normalize(l + v)), 0.), 40.) * uWet * .7;
           gl_FragColor = vec4(vC.rgb * f * (nl + gl) * sp * fog, 1.); }` });
@@ -38,7 +43,7 @@ export class Lights {
     if (k > 0) {
       for (const b of w.blds) { if (b.build < 1 || !b.shown || !en.inView(b.x, b.z, 20)) continue; const l = LAMPS[b.type]; if (!l) continue; const out = b.p >= 0 && !w.powered(w.players[b.p]); if (out && Math.sin(T * 9 + b.id) < .6) continue; for (const [x, z, h, r] of l) this.add(b.x + x + Math.sin(r) * .8, b.y + h - .3, b.z + z + Math.cos(r) * .8, 15, [1, .70, .38], 2.7 * k, 0, -1, 0, .12); }
       // street lamps, and light spilling out of shop windows onto the pavement
-      if (this.street) for (const q of this.street) if (!q.gone && en.inView(q.x, q.z, 12)) this.add(q.x + Math.sin(q.ry) * 1.9, q.y + 7.1, q.z + Math.cos(q.ry) * 1.9, 15, [1, .72, .40], 2.1 * k, 0, -1, 0, .22);
+      if (this.street) for (const q of this.street) if (!q.gone && en.inView(q.x, q.z, 12)) this.add(q.x + Math.sin(q.ry) * 1.9, q.y + 7.1, q.z + Math.cos(q.ry) * 1.9, 17, [1, .64, .30], 2.1 * k, 0, -1, 0, .22);
       if (this.fronts) for (const q of this.fronts) if (q.b.hp > 0 && en.inView(q.x, q.z, 10)) this.add(q.x, q.b.y + 2.3, q.z, 9, q.c, 1.5 * k);
       for (const u of w.units) { if (u.d.cls !== 'veh' || u.inside || !u.shown || !en.inView(u.x, u.z, 14)) continue; const s = en.state(u); if (s.off) continue; const a = u.hd, X = Math.sin(a), Z = Math.cos(a); this.add(s.x + X * 2.6, u.y + 1.5, s.z + Z * 2.6, 19, [1, .80, .52], 1.35 * k, X, -.16, Z, .74); }
     }

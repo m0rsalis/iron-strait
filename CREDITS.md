@@ -80,7 +80,7 @@ The explosion and smoke sheets in `public/fx` were simulated for this game with 
 
 ## Music
 
-Five original pieces written for this game: *Cold Front* (menu), *Fulda Gap*, *Third Shock Army*, *Diesel and Mud* and *Supply Lines*. The scores, the performance engine and the mix are in `tools/music`; no existing recording or tune was used. Instruments and amplifiers:
+Twelve original pieces written for this game: *Cold Front* (menu), *Fulda Gap*, *Third Shock Army*, *Diesel and Mud*, *Supply Lines*, and the short ones *Able Archer*, *Checkpoint*, *Baltic Approach*, *Afterburner*, *Dead Hand*, *Frozen Ground* and *Rubble*. The guitar and drums of the short pieces are cut from the finished recordings of the long ones (`shorts.py`), so the same sources apply. The scores, the performance engine and the mix are in `tools/music`; no existing recording or tune was used. Instruments and amplifiers:
 
 | Used for | Source | Licence |
 |---|---|---|

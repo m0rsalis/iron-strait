@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { G, COMMON, CAM_RIGHT, CAM_UP } from './globals.js';
 import { DEPTH } from './fx.js';
-const AT = 'uniform sampler2D tDepth; uniform vec2 uRes; uniform mat4 uInv; vec3 at(vec2 u) { vec4 p = uInv * vec4(vec3(u, texture2D(tDepth, u).r) * 2. - 1., 1.); return p.xyz / p.w; } float ign() { return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); } float seen(vec2 p) { return uFowOn > .5 ? smoothstep(.1, .7, texture2D(uFow, mapUv(p)).r) : 1.; }\n';
+import { QUAD } from './lights.js';
+const AT = 'uniform highp sampler2D tDepth; uniform vec2 uRes; uniform mat4 uInv; /* see lights.js */ vec3 at(ivec2 q) { ivec2 s = textureSize(tDepth, 0); q = clamp(q * 2, ivec2(0), s - 1); vec3 p = vec3((vec2(q) + .5) / vec2(s), texelFetch(tDepth, q, 0).r) * 2. - 1.; return uInv[0].xyz * p.x + uInv[1].xyz * p.y + uInv[2].xyz * p.z + uInv[3].xyz; } /* four neighbours take four different samples, and the full-size picture blends exactly those four: no grain is left, and nothing flickers */ float ign() { ivec2 b = ivec2(gl_FragCoord.xy) & 1; return (float((b.x ^ b.y) * 2 + b.y) + .5) * .25; } float seen(vec2 p) { return uFowOn > .5 ? smoothstep(.1, .7, texture2D(uFow, mapUv(p)).r) : 1.; }\n';
 const ADD = { transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }; // see-through amounts add up in the half-size picture
 export class Air {
   // shafts, glow: strengths; TOP: height of the damp layer
@@ -14,16 +15,16 @@ export class Air {
       this.U = { ...G, ...DEPTH, uInv: lamps.inv, tSh: { value: null }, uShM: { value: null }, uK: { value: shafts } };
       const m = new THREE.ShaderMaterial({ ...ADD, uniforms: this.U, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }',
         fragmentShader: 'precision highp sampler2D;\n' + COMMON + AT + /* glsl */`uniform sampler2D tSh; uniform mat4 uShM; uniform vec3 uSunCol; uniform float uK;
-          void main(){ vec3 p = at(gl_FragCoord.xy / uRes); vec3 v = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]); float T = clamp((${TOP.toFixed(1)} + max(uFocus.y, 0.) - p.y) / v.y, 0., 34.); if (T < .5) discard; float j = fract(ign() + uTime * 37.17), a = 0.; // a new offset every frame; the resolve pass averages them
+          void main(){ vec3 p = at(ivec2(gl_FragCoord.xy)); vec3 v = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]); float T = clamp((${TOP.toFixed(1)} + max(uFocus.y, 0.) - p.y) / v.y, 0., 34.); if (T < .5) discard; float j = ign(), a = 0.;
             for (int i = 0; i < 5; i++) { vec3 q = p + v * T * (float(i) + j) / 5.; vec4 s = uShM * vec4(q, 1.); float vis = step(s.z / s.w - .0008, texture2D(tSh, s.xy / s.w).r); float h = max(q.y - uFocus.y, 0.) / ${TOP.toFixed(1)}; a += vis * (1. - h) * (.55 + .9 * texture2D(uNoise, q.xz * .017 + q.y * .02 + uWind * uTime * .004).r); }
             a = a / 5. * T / 24. * cloudShadow(p.xz) * seen(p.xz); gl_FragColor = vec4(uSunCol * a * uK, a * uK * .45); }` });
       this.me = new THREE.Mesh(g, m); this.me.frustumCulled = false; this.me.renderOrder = 2; this.me.visible = false; group.add(this.me);
     }
     if (glow > 0) {
       const m = new THREE.ShaderMaterial({ ...ADD, uniforms: { ...G, ...DEPTH, uInv: lamps.inv, uCR: { value: CAM_RIGHT }, uCU: { value: CAM_UP }, uK: { value: glow } },
-        vertexShader: 'attribute vec4 lP, lC, lD; uniform vec3 uCR, uCU; varying vec4 vP, vC, vD; void main(){ vP = lP; vC = lC; vD = lD; gl_Position = projectionMatrix * viewMatrix * vec4(lP.xyz + (uCR * position.x + uCU * position.y) * lP.w * 1.06, 1.); }',
+        vertexShader: QUAD + 'uniform float uK; void main(){ vP = lP; vC = lC; vD = lD; /* a headlight in broad daylight: nobody can see its beam in the air */ if (max(lC.r, max(lC.g, lC.b)) * uK < .0006) { gl_Position = vec4(2., 2., 2., 1.); return; } gl_Position = projectionMatrix * viewMatrix * vec4(corner(), 1.); }',
         fragmentShader: COMMON + AT + /* glsl */`uniform float uK; varying vec4 vP, vC, vD;
-          void main(){ vec3 p = at(gl_FragCoord.xy / uRes), rd = -vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]), eye = p - rd * 200.; const float S = 200.; vec3 oc = eye - vP.xyz; float R2 = vP.w * vP.w, b = dot(oc, rd), h = b * b - dot(oc, oc) + R2; if (h <= 0.) discard; h = sqrt(h); float t0 = max(-b - h, 0.), t1 = min(-b + h, S); if (t1 <= t0) discard; float ds = (t1 - t0) / 8., j = ign(), a = 0.;
+          void main(){ vec3 p = at(ivec2(gl_FragCoord.xy)), rd = -vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]), eye = p - rd * 200.; const float S = 200.; vec3 oc = eye - vP.xyz; float R2 = vP.w * vP.w, b = dot(oc, rd), h = b * b - dot(oc, oc) + R2; if (h <= 0.) discard; h = sqrt(h); float t0 = max(-b - h, 0.), t1 = min(-b + h, S); if (t1 <= t0) discard; float ds = (t1 - t0) / 8., j = ign(), a = 0.;
             for (int i = 0; i < 8; i++) { vec3 l = vP.xyz - eye - rd * (t0 + (float(i) + j) * ds); float d2 = dot(l, l), f = 1. - d2 / R2; f = f * f / (1. + d2 * .22); if (vD.w > -.5) { float k = dot(-l, normalize(vD.xyz)) / sqrt(max(d2, 1e-4)); f *= smoothstep(vD.w, 1., k) * 1.6; } a += f; }
             gl_FragColor = vec4(vC.rgb * a * ds * uK * seen(p.xz), 0.); }` });
       this.glow = new THREE.Mesh(lamps.g, m); this.glow.frustumCulled = false; this.glow.renderOrder = 3; group.add(this.glow); this.lamps = lamps;

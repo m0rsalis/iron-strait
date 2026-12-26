@@ -13,7 +13,7 @@ export const G = {
   uSky: { value: null }, uHeight: { value: null }, uGround: { value: null }, uMask: { value: null }, uSunDir: { value: new THREE.Vector3(.5, .6, -.4).normalize() }, uSunCol: { value: new THREE.Color(1, 1, 1) },
   // 1 while the landscape is drawn into its kept tiles (plate.js), 0 for the live picture, -1 for the menu icons
   uPlate: { value: 0 }, uSh2: { value: null }, uSh2M: { value: new THREE.Matrix4() }, uSh2On: { value: 0 }, uGC: { value: new THREE.Vector2() },
-  uSunDirW: { value: null },
+  uSunDirW: { value: null }, uWake: { value: null }, uSwell: { value: null }, uSwK: { value: 0 },
   uShS: { value: new THREE.Vector4(0, 0, 459, .08) }, uJit: { value: 0 }, uBnc: { value: new THREE.Color(0, 0, 0) }, uRim: { value: new THREE.Color(0, 0, 0) },
 };
 
@@ -68,7 +68,7 @@ vec3 applyWorld(vec3 c, vec3 p){
       #ifdef FLAT_SHADOW
       sl *= 0.; // leaves have no surface to follow
       #endif
-      float ph = fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * uJit, vec2(.06711056, .00583715)))) * 6.2831853, R = clamp(uShS.w * 13., .4, 2.4), sum = 0., n = 0., cs = cos(ph), sn = sin(ph); mat2 T = mat2(cs, sn, -sn, cs) * R; vec2 o; float g;
+      /* from pass to pass the disk turns by the golden angle: whatever their number, the passes cover it evenly */ float ph = fract(fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) + .61803399 * uJit) * 6.2831853, R = clamp(uShS.w * 13., .4, 2.4), sum = 0., n = 0., cs = cos(ph), sn = sin(ph); mat2 T = mat2(cs, sn, -sn, cs) * R; vec2 o; float g;
       ${tap(5, 0, (v) => `o = T * ${v}; g = (c.z + dot(sl, o) - textureLod(map, c.xy + o * uShS.xy, 0.).r) * uShS.z; if (g > .10) { sum += g; n++; }`)}
       // all clear or all covered: the blur is never wider than the search, so only the edges need the second look
       if (n < .5) return 1.; if (n > 4.5) return 1. - inten; float w = clamp(sum / n * uShS.w, .05, R), s = 0.; float e = (.04 + w * .10) / uShS.z;

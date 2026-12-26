@@ -8,10 +8,10 @@ const run = (k, s, f, T, fps = 60) => { const o = []; for (let i = 0; i < T * fp
 const ext = (o, k) => [Math.min(...o.map((q) => q[k])), Math.max(...o.map((q) => q[k]))];
 test('every vehicle has a spring', () => { const v = Object.entries(UNITS).filter(([, d]) => d.cls === 'veh'); assert.ok(v.length >= 8); for (const [n] of v) assert.ok(SPRING[n], n); });
 for (const [n, k] of Object.entries(SPRING)) {
-  const top = UNITS[n].speed, acc = top * 1.6;
+  const top = UNITS[n].speed, acc = UNITS[n].pull, stop = UNITS[n].stop; // the rates the rules of the game really use
   test(`${n}: squats when pulling away, dives when braking`, () => {
-    const s = newSway(), go = ext(run(k, s, (t) => ({ spd: Math.min(top, acc * t) }), 1), 'p'); assert.ok(go[0] < -1.2 && go[0] > -7.4, 'squat ' + go[0]);
-    run(k, s, () => ({ spd: top }), 5); let v = top; const br = ext(run(k, s, () => ({ spd: v = v < .1 ? 0 : v * Math.pow(.8, 1 / 3) }), 1.2), 'p'); assert.ok(br[1] > 1.2 && br[1] < 7.5, 'dive ' + br[1]);
+    const s = newSway(), go = ext(run(k, s, (t) => ({ spd: Math.min(top, acc * t) }), 2.5), 'p'); assert.ok(go[0] < -1.2 && go[0] > -7.4, 'squat ' + go[0]);
+    run(k, s, () => ({ spd: top }), 5); let v = top; const br = ext(run(k, s, () => ({ spd: v = Math.max(0, v - stop / 60) }), 2.5), 'p'); assert.ok(br[1] > 1.2 && br[1] < 7.5, 'dive ' + br[1]);
     const end = ext(run(k, s, () => ({}), 6).slice(-60), 'p'); assert.ok(Math.abs(end[0]) + Math.abs(end[1]) < .05, 'settles ' + end);
   });
   test(`${n}: leans out of a turn`, () => { const s = newSway(), o = run(k, s, () => ({ spd: top, yaw: 1 }), 2); assert.ok(ext(o, 'r')[1] > .5, 'roll ' + ext(o, 'r')); });

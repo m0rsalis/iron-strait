@@ -1,6 +1,7 @@
 // Deterministic map generation. Height samples every 2 m, gameplay cells every 4 m.
 // Everything is point-symmetric so opposing starts are fair.
 // Optional in a map: open (gentle swells instead of terraces and cliffs), fields (a patchwork of crops), rich (one more pair of supply sites), city (see city.js).
+import { hyp } from './dm.js';
 import { CELL } from './data.js';
 import { astar } from './path.js';
 import { generateCity } from './city.js';
@@ -15,7 +16,14 @@ export const MAPS = [
   { id: 'hohenfeld', name: 'Hohenfeld', sub: 'Harvest plain · golden evening', seed: 137, water: 0, hills: 6, ridge: 0, forest: .64, theme: 'harvest', open: 1, fields: 1, rich: 1, desc: 'Wide harvested fields and barely a tree. Armies see each other coming from far off, so armour, long guns and flanking win here. Two extra supply sites.' },
   { id: 'hudson', name: 'Hudson Point', sub: 'City · cold drizzle', seed: 212, water: .3, hills: 0, ridge: 0, forest: 1, theme: 'summer', city: 1, desc: 'High-rise blocks, wet avenues and a park in the middle. Whoever holds the towers sees everything, and tanks without infantry die in the streets.' },
   { id: 'hudson-dusk', name: 'Hudson Point at Dusk', sub: 'City · storm, lights on', seed: 212, water: .3, hills: 0, ridge: 0, forest: 1, theme: 'dusk', city: 1, desc: 'The same city when the lights come on and the storm rolls in from the sea.' },
+  { id: 'skerries', name: 'The Skerries', sub: 'Islands · clear day', seed: 318, water: .4, hills: 8, ridge: 0, forest: .57, theme: 'clear', sea: 'isles', desc: 'Every base has an island of its own and nobody can walk to anybody. Win the sea or the sky first, then bring the tanks over in landing craft.' },
+  { id: 'nordsund', name: 'Nordsund', sub: 'Inland sea · cold drizzle', seed: 402, water: .06, hills: 10, ridge: 0, forest: .56, theme: 'summer', sea: 'sound', desc: 'A cold sea in the middle, two roads around it and a rich island in its heart. Army, fleet and air force all have work to do.' },
 ];
+// Maps with room for a navy. land: islands as [x, z, radius], each of them mirrored; lake: half axes of an inland sea
+const SEAS = {
+  isles: { starts: [[-158, 142], [158, -142], [-150, -148], [150, 148]], land: [[-158, 142, 100], [-150, -148, 100], [0, 0, 66], [6, 206, 50], [-226, -4, 44]], nodes: [[-116, 116, 36000], [-112, -122, 36000], [-196, 176, 24000], [-188, -184, 24000], [6, 206, 32000], [-226, -4, 28000]], oils: [[-26, 24], [-196, 98]], hamlets: [[-172, 196]], routes: (s, h, n) => [[s[0], n[0]], [s[1], n[1]], [s[2], n[2]], [s[3], n[3]], [s[0], n[4]], [s[1], n[5]], [s[2], n[6]], [s[3], n[7]], [s[0], h[0]], [s[1], h[1]]] },
+  sound: { starts: [[-184, 104], [184, -104], [-184, -118], [184, 118]], lake: [122, 172], land: [[0, 0, 60]], nodes: [[-214, 66, 36000], [-216, -150, 36000], [-70, 232, 32000], [-226, -20, 28000], [4, 26, 34000]], oils: [[-28, -20], [-14, 232]], hamlets: [[-150, 222]] },
+};
 
 export function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const hash2 = (x, y, s) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1274126177) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -34,40 +42,44 @@ export function generateMap(def) {
   const ridgeN = sym((x, z) => fbm(x / 60, z / 60, S + 301, 3));
   const forestN = sym((x, z) => fbm(x / 48 + 4, z / 48 + 80, S + 401, 3));
 
-  const a = HALF * .70, b = HALF * .60;
-  const starts = [{ x: -a, z: b }, { x: a, z: -b }, { x: -a * .92, z: -a * .88 }, { x: a * .92, z: a * .88 }];
-  const flats = starts.map((s) => ({ ...s, r: 52, h: 3.2 }));
-  const village = { x: 0, z: 0, r: 40, h: 3.6 };
+  const a = HALF * .70, b = HALF * .60, sea = SEAS[def.sea], xz = ([x, z]) => ({ x, z });
+  const starts = sea ? sea.starts.map(xz) : [{ x: -a, z: b }, { x: a, z: -b }, { x: -a * .92, z: -a * .88 }, { x: a * .92, z: a * .88 }];
+  const flats = starts.map((s) => ({ ...s, r: sea ? 54 : 52, h: 3.2 }));
+  const village = { x: 0, z: 0, r: sea ? 30 : 40, h: 3.6 };
   flats.push(village);
-  const ham = { x: -HALF * .12, z: -HALF * .66 };
+  const ham = sea ? xz(sea.hamlets[0]) : { x: -HALF * .12, z: -HALF * .66 };
   const hamlets = [ham, { x: -ham.x, z: -ham.z }];
-  hamlets.forEach((h) => flats.push({ ...h, r: 26, h: 3 }));
+  hamlets.forEach((h) => flats.push({ ...h, r: sea ? 18 : 26, h: 3 }));
 
   // resource nodes: one per start, plus contested ones
   const nodes = [];
   const pair = (x, z, amt) => { nodes.push({ x, z, amt }, { x: -x, z: -z, amt }); };
+  if (sea) for (const n of sea.nodes) pair(...n); else {
   pair(starts[0].x + 47, starts[0].z - 22, 36000);
   pair(starts[2].x + 40, starts[2].z + 34, 36000);
   pair(-HALF * .34, HALF * .16, 32000);
   pair(-HALF * .02, HALF * .84, 32000);
-  if (def.rich) pair(HALF * .50, HALF * .20, 32000);
+  if (def.rich) pair(HALF * .50, HALF * .20, 32000); }
   nodes.forEach((n) => flats.push({ x: n.x, z: n.z, r: 15, h: 3 }));
-  const oils = [{ x: -HALF * .47, z: -HALF * .22 }, { x: HALF * .3, z: -HALF * .36 }];
+  const oils = sea ? sea.oils.map(xz) : [{ x: -HALF * .47, z: -HALF * .22 }, { x: HALF * .3, z: -HALF * .36 }];
   oils.push(...oils.map((o) => ({ x: -o.x, z: -o.z })));
   oils.forEach((n) => flats.push({ x: n.x, z: n.z, r: 11, h: 3 }));
 
+  // 1 on land, 0 where the sea is deep: islands and lakes with a ragged coast
+  const isles = sea?.land.flatMap(([x, z, r]) => x || z ? [[x, z, r], [-x, -z, r]] : [[x, z, r]]), shoreOf = (x, z) => { const n = (coast(x * 2.1, z * 2.1) - .5) * .34 + (rough(x * .8, z * .8) - .5) * .10; let w = 0; for (const [a, b, r] of isles) w = Math.max(w, smooth(1.06, .62, hyp(x - a, z - b) / r + n)); if (sea.lake) { const d = hyp(x / sea.lake[0], z / sea.lake[1]); w = Math.max(w, smooth(.80, 1.10, d + n * .62)); } return w; };
   const H = new Float32Array(HN * HN);
   for (let j = 0; j < HN; j++) for (let i = 0; i < HN; i++) {
     const x = i * 2 - HALF, z = j * 2 - HALF;
     let h = 2.6 + (hills(x, z) - .47) * def.hills * 2.1 + (rough(x, z) - .5) * 2.2;
     // terraces give RA-style plateaus with cliffs between them
     const step = 5, q = Math.floor(h / step), f = h / step - q; if (def.open) h = h < 3.2 ? 2.5 + Math.max(0, h + 3) * .11 : h; else if (h > step) h = (q + smooth(.32, .68, f)) * step * .86 + h * .14;
+    if (sea && h < 2.4) h = 2.4 - (2.4 - h) * .10; // the only water is the sea itself
     if (def.ridge) { const d = Math.abs(x * .62 + z * .78 + (ridgeN(x, z) - .5) * 70); h += smooth(46, 12, d) * 17 * smooth(.34, .52, ridgeN(x * 1.3, z * 1.3)); }
-    const e = Math.max(Math.abs(x), Math.abs(z)) / HALF, rr = Math.hypot(x, z) / HALF;
-    const edge = def.water > .1 ? smooth(.85, 1.04, e * .74 + rr * .26 + (coast(x, z) - .5) * .26) : 0;
+    const e = Math.max(Math.abs(x), Math.abs(z)) / HALF, rr = hyp(x, z) / HALF;
+    const edge = sea ? 1 - shoreOf(x, z) : def.water > .1 ? smooth(.85, 1.04, e * .74 + rr * .26 + (coast(x, z) - .5) * .26) : 0;
     h = h * (1 - edge) - 9 * edge;
-    if (def.water > .1) h -= smooth(.64 - def.water * .1, .76, coast(x + 200, z + 90)) * 12;
-    let fw = 0; for (const p of flats) { const d = Math.hypot(x - p.x, z - p.z), w = smooth(p.r + 26, p.r * .82, d); if (w > 0) { h = h * (1 - w) + p.h * w; fw = Math.max(fw, w); } }
+    if (def.water > .1 && !sea) h -= smooth(.64 - def.water * .1, .76, coast(x + 200, z + 90)) * 12;
+    let fw = 0; for (const p of flats) { const d = hyp(x - p.x, z - p.z), w = smooth(p.r + 26, p.r * .82, d); if (w > 0) { h = h * (1 - w) + p.h * w; fw = Math.max(fw, w); } }
     H[j * HN + i] = Math.max(h, -8);
   }
 
@@ -75,15 +87,15 @@ export function generateMap(def) {
   const road = new Float32Array(HN * HN), roadCells = new Uint8Array(N * N);
   const cellH = (cx, cz) => H[(cz * 2 + 1) * HN + cx * 2 + 1];
   const c = (v) => Math.min(N - 2, Math.max(1, Math.floor((v + HALF) / CELL)));
-  const routes = [[starts[0], village], [starts[2], village], [starts[0], hamlets[1]], [starts[2], hamlets[0]], [hamlets[0], starts[1]], [hamlets[1], starts[3]], [starts[1], village], [starts[3], village], [starts[0], starts[2]], [starts[1], starts[3]], [nodes[4], village], [nodes[5], village], [nodes[6], starts[0]], [nodes[7], starts[1]], [nodes[2], starts[2]], [nodes[3], starts[3]], [oils[0], village], [oils[1], village], [oils[2], village], [oils[3], village]];
+  const routes = sea?.routes ? sea.routes(starts, hamlets, nodes) : sea ? [[starts[0], starts[2]], [starts[1], starts[3]], [starts[0], hamlets[0]], [hamlets[0], starts[3]], [starts[1], hamlets[1]], [hamlets[1], starts[2]], [starts[0], nodes[0]], [starts[1], nodes[1]], [starts[2], nodes[2]], [starts[3], nodes[3]], [nodes[8], village], [nodes[9], village]] : [[starts[0], village], [starts[2], village], [starts[0], hamlets[1]], [starts[2], hamlets[0]], [hamlets[0], starts[1]], [hamlets[1], starts[3]], [starts[1], village], [starts[3], village], [starts[0], starts[2]], [starts[1], starts[3]], [nodes[4], village], [nodes[5], village], [nodes[6], starts[0]], [nodes[7], starts[1]], [nodes[2], starts[2]], [nodes[3], starts[3]], [oils[0], village], [oils[1], village], [oils[2], village], [oils[3], village]];
   const roadLines = [];
   for (const [p, q] of routes) {
     const path = astar(N, c(p.x), c(p.z), c(q.x), c(q.z), (i, from) => {
       const x = i % N, z = i / N | 0; if (x < 2 || z < 2 || x > N - 3 || z > N - 3) return 0;
-      const h = cellH(x, z), dh = Math.abs(h - cellH(from % N, from / N | 0));
+      const h = cellH(x, z); if (sea && h < 1.2) return 0; const dh = Math.abs(h - cellH(from % N, from / N | 0));
       return (roadCells[i] ? .35 : 1) + dh * 2.6 + (h < .6 ? 7 : 0) + hash2(x >> 2, z >> 2, S) * .8;
     }, N * N, .35);
-    if (!path) continue;
+    if (!path || sea && path.partial) continue;
     let pts = path.map((i) => ({ x: (i % N + .5) * CELL - HALF, z: ((i / N | 0) + .5) * CELL - HALF }));
     for (let k = 0; k < 4; k++) pts = pts.map((v, i) => i && i < pts.length - 1 ? { x: (pts[i - 1].x + v.x * 2 + pts[i + 1].x) / 4, z: (pts[i - 1].z + v.z * 2 + pts[i + 1].z) / 4 } : v);
     let hs = pts.map((v) => Math.max(1.1, heightAt(H, v.x, v.z)));
@@ -95,7 +107,7 @@ export function generateMap(def) {
       const ci = Math.round((v.x + HALF) / 2), cj = Math.round((v.z + HALF) / 2);
       for (let dj = -7; dj <= 7; dj++) for (let di = -7; di <= 7; di++) {
         const i = ci + di, j = cj + dj; if (i < 0 || j < 0 || i >= HN || j >= HN) continue;
-        const d = Math.hypot(i * 2 - HALF - v.x, j * 2 - HALF - v.z), id = j * HN + i, o = best.get(id);
+        const d = hyp(i * 2 - HALF - v.x, j * 2 - HALF - v.z), id = j * HN + i, o = best.get(id);
         if (!o || d < o[0]) best.set(id, [d, hs[k]]);
       }
     });
@@ -104,7 +116,7 @@ export function generateMap(def) {
 
   // cells
   const block = new Uint8Array(N * N), nobuild = new Uint8Array(N * N), forest = new Float32Array(N * N), roadCell = new Uint8Array(N * N);
-  const nearFlat = (x, z, pad) => flats.some((p) => Math.hypot(x - p.x, z - p.z) < p.r * pad);
+  const nearFlat = (x, z, pad) => flats.some((p) => hyp(x - p.x, z - p.z) < p.r * pad);
   for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
     const i = z * N + x, k = z * 2 * HN + x * 2; let lo = 1e9, hi = -1e9;
     for (let a2 = 0; a2 < 3; a2++) for (let b2 = 0; b2 < 3; b2++) { const h = H[k + a2 * HN + b2]; lo = Math.min(lo, h); hi = Math.max(hi, h); }

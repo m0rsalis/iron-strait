@@ -4,27 +4,31 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { G, COMMON, patch, depthPatch, CAM_RIGHT, CAM_UP } from './globals.js';
 import { DEPTH, DGL } from './fx.js';
+import { held, isHeld } from './fit.js';
 import { model } from './models.js';
 import { heightAt, mulberry, N, HALF } from '../sim/map.js';
 import { CELL } from '../sim/data.js';
 
 // ---- chimneys ---- where they stand comes with the model (marks, written by tools/models/bld.mjs)
 // what comes out: brightness, thickness, width at the end, climb in m/s
-const SMOKE = { chim: [.66, .50, 2.7, 1.9], stack: [.40, .72, 5.2, 2.7], vent: [.88, .26, 1.6, 1.0], steam: [.80, .34, 4.6, 2.6] };
+const SMOKE = { chim: [.62, .38, 2.8, 2.0], stack: [.36, .56, 5.2, 2.9], vent: [.88, .26, 1.6, 1.0], steam: [.80, .20, 4.8, 2.4] };
 const LIT = { chim: .72, stack: 1, vent: .3, steam: 1 }; // share of them in use
-const PUFFS = 9, MAXC = 150;
+const PUFFS = 13, MAXC = 150;
 class Smoke {
   constructor(fx) {
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); this.a = ['aA', 'aB'].map((n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAXC * PUFFS * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a; }); this.k = new THREE.InstancedBufferAttribute(new Float32Array(MAXC * PUFFS * 2), 2); this.k.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aK', this.k); g.instanceCount = 0; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); this.g = g;
-    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { ...G, ...DEPTH, uCR: { value: CAM_RIGHT }, uCU: { value: CAM_UP }, uAmb: { value: fx.amb } },
-      vertexShader: /* glsl */`attribute vec4 aA, aB; attribute vec2 aK; uniform float uTime; uniform vec2 uWind; uniform vec3 uCR, uCU; uniform sampler2D uNoise; varying vec2 vU; varying vec4 vC; varying vec3 vW;
-        void main(){ float life = 7.5, n = uTime / life + aK.x, t = fract(n), age = t * life, sd = fract(sin(floor(n) * 12.99 + aK.x * 78.2 + aK.y) * 4375.5); vU = position.xy; float gust = texture2D(uNoise, aA.xz * .012 - uWind * uTime * .06).g;
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor /* it has to cover what is behind it, see Late in engine.js */, uniforms: { ...G, ...DEPTH, uCR: { value: CAM_RIGHT }, uCU: { value: CAM_UP }, uAmb: { value: fx.amb } },
+      vertexShader: /* glsl */`attribute vec4 aA, aB; attribute vec2 aK; uniform float uTime, uSnow; uniform vec2 uWind; uniform vec3 uCR, uCU, uSunDir; uniform sampler2D uNoise; varying vec2 vU; varying vec4 vC; varying vec3 vW;
+        void main(){ float life = 9.5, n = uTime / life + aK.x, t = fract(n), age = t * life, sd = fract(sin(floor(n) * 12.99 + aK.x * 78.2 + aK.y) * 4375.5); vU = position.xy; float gust = texture2D(uNoise, aA.xz * .012 - uWind * uTime * .06).g;
           // it leaves the chimney straight up, then the wind takes it; every puff drifts a little differently
-          vec3 p = aA.xyz + vec3(0., aB.w * age * (1. - t * .35), 0.); p.xz += uWind * age * age * .105 * (.5 + gust) + vec2(sin(age * .9 + aK.y + sd * 2.), cos(age * .8 + aK.y * 1.7)) * age * .07; float s = mix(aA.w, aB.z, pow(t, .75)) * (.8 + sd * .45), a = sd * 6.28 + age * (sd - .5) * .5;
-          vC = vec4(vec3(mix(aB.x, aB.x * .7 + .25, t)), aB.y * smoothstep(0., .20, t + .04) * pow(1. - t, .85)); vec2 q = mat2(cos(a), sin(a), -sin(a), cos(a)) * position.xy; vW = p + (uCR * q.x + uCU * q.y) * s; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.); vSd = sd; }`.replace('varying vec3 vW;', 'varying vec3 vW; varying float vSd;'),
-      fragmentShader: COMMON + DGL + /* glsl */`uniform vec3 uSunCol, uAmb; varying vec2 vU; varying vec4 vC; varying vec3 vW; varying float vSd;
-        void main(){ float gap = room(); if (gap < 0.) discard; float r = length(vU), n = texture2D(uNoise, vU * .16 + vSd * 9.).r * .62 + texture2D(uNoise, vU * .41 + vSd * 5.).g * .38; float a = smoothstep(1., .15, r + (n - .5) * 1.3) * vC.a * smoothstep(0., 1.2, gap); if (uFowOn > .5) a *= smoothstep(.1, .7, texture2D(uFow, mapUv(vW.xz)).r); if (a < .003) discard;
-          vec3 lit = uSunCol * (.20 + .34 * smoothstep(.35, .7, n)) * cloudShadow(vW.xz) + uAmb * (.75 + .3 * vU.y); gl_FragColor = vec4(vC.rgb * lit * a, a); }` });
+          vec3 p = aA.xyz + vec3(0., aB.w * age * (1. - t * .35), 0.); p.xz += uWind * age * age * .105 * (.5 + gust) + vec2(sin(age * .9 + aK.y + sd * 2.), cos(age * .8 + aK.y * 1.7)) * age * .07; float s = mix(aA.w, aB.z, pow(t, .75)) * (.85 + sd * .4), a = sd * 6.28 + age * (sd - .5) * .5;
+          float soot = 1. - .62 * step(.5, uSnow); /* coal smoke: pale before dark woods, dark before snow */ vC = vec4(vec3(mix(aB.x, aB.x * .7 + .25, t)) * soot, aB.y * mix(.72, 1., smoothstep(0., .22, t)) * smoothstep(0., .02, t) * pow(1. - t, .5)); /* a thin thread at the mouth that opens into a plume; thick at the mouth it would look like a ball */ vec3 vel = vec3(uWind.x * age * .21, aB.w * (1. - t * .7), uWind.y * age * .21); vec2 dv = normalize(vec2(dot(vel, uCR), dot(vel, uCU)) + vec2(0., .001)); dv = normalize(dv + vec2(-dv.y, dv.x) * (sd - .5) * .2);
+          // Long enough to reach the next puff, so that nothing hangs loose above the chimney. The pattern belongs to the smoke, not to the puff: it is
+          // counted from the moment that smoke left the chimney, so puffs lying over one another show the same billows and make one plume.
+          float sp = max(length(vel), .4), ln = max(1.35, sp * life / PUFFS * 1.15 / s); vec2 q = dv * position.y * ln + vec2(dv.y, -dv.x) * position.x * .85; vM = vec4((uTime - age - position.y * ln * s / sp) * .62 + aK.y * 3., position.x * .7 + aK.y, t, dot(normalize(vec2(dot(uSunDir, uCR), dot(uSunDir, uCU)) + 1e-4), vec2(dv.y, -dv.x) * position.x + dv * position.y * .3)); vW = p + (uCR * q.x + uCU * q.y) * s; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.); vSd = sd; }`.replace('varying vec3 vW;', 'varying vec3 vW; varying float vSd; varying vec4 vM;').replace('PUFFS', PUFFS.toFixed(1)),
+      fragmentShader: COMMON + DGL + /* glsl */`uniform vec3 uSunCol, uAmb; varying vec2 vU; varying vec4 vC; varying vec3 vW; varying float vSd; varying vec4 vM;
+        void main(){ float gap = room(); if (gap < 0.) discard; float r = length(vU), n0 = texture2D(uNoise, vM.xy * vec2(.16, .22) + vM.z * .05).r, n = n0 * .46 + texture2D(uNoise, vM.xy * vec2(.45, .6) + n0 * .25 + vM.z * .12).g * .32 + texture2D(uNoise, vM.xy * vec2(1.1, 1.4) + n0 * .3 + vSd * .15).b * .22; float w = abs(vU.x), a = smoothstep(.95, .1, w * w + abs(w) * .25 + (n - .5) * mix(1.6, 3.6, vM.z)) * smoothstep(1., .35, r) * vC.a * smoothstep(0., 1.2, gap); if (uFowOn > .5) a *= smoothstep(.1, .7, texture2D(uFow, mapUv(vW.xz)).r); if (a < .003) discard;
+          vec3 lit = uSunCol * (.12 + .62 * smoothstep(-.9, 1., vM.w + (.5 - n) * 4.2)) * cloudShadow(vW.xz) + uAmb * (.75 + .3 * vU.y); gl_FragColor = vec4(vC.rgb * lit * a, a); }` });
     this.me = new THREE.Mesh(g, m); this.me.frustumCulled = false; this.me.renderOrder = 9; fx.soft.add(this.me); this.n = 0;
   }
   begin() { this.n = 0; }
@@ -63,11 +67,11 @@ export class Life {
       if (b.dead || b.build < 1 || !b.shown || !en.inView(b.x, b.z, 18 + (b.d.tall || 0))) continue; const lk = en.st.get(b.id)?.lk; if (!lk || b.d.neutral && lk.sw?.[1] > .3) continue; const m = model(b.type, b.d.neutral ? lk.f : en.facOf(b)), c = Math.cos(lk.r * Math.PI / 2), q = Math.sin(lk.r * Math.PI / 2), up = lk.up || 1, on = b.p < 0 || w.powered(w.players[b.p]), well = b.hp > b.mhp * .5; let top = null;
       for (let i = 0; i < (m.marks?.length || 0); i++) { const [t, x, y, z, s] = m.marks[i], X = b.x + x * c + z * q, Y = b.y + y * up, Z = b.z + z * c - x * q, id = b.id * 7 + i * 3; if (!top || y > top[1]) top = [X, y, Z, Y];
         if (t === 'fan') { if (on) put(F, nf++, [X, Y, Z, s * 1.12], [id % 6.28, 5 + id % 3, 0, 0], [1, 1, 1, 0]); } else if (t === 'turbine') { if (on || b.d.neutral) put(C, nc++, [X, Y, Z, s * 1.22], [id % 6.28, 2.2 + id % 3 * .7, 0, 0], [1, 1, 1, 0]); }
-        if (SMOKE[t] && well && on && (id * .618 % 1) < LIT[t]) S.add(X, Y, Z, Math.min(.8, .22 + s * .5), SMOKE[t], id); }
-      const col = en.color(b), kind = b.p < 0 ? 0 : 1 + (w.players[b.p].faction & 1); for (const [x, y, z] of m.flags || []) put(L, nl++, [b.x + x * c + z * q, b.y + y * up, b.z + z * c - x * q, 1.35], [b.id % 7 + x, kind, 0, 0], b.p < 0 ? [.40, .40, .37, 0] : [col.r, col.g, col.b, 0]);
+        if (SMOKE[t] && well && (on || b.type === 'power' /* overloaded, not out */) && (id * .618 % 1) < LIT[t]) S.add(X, Y, Z, Math.min(.8, .22 + s * .5), SMOKE[t], id); }
+      const col = en.color(b), kind = b.p < 0 ? 0 : 1 + (w.players[b.p].faction & 1); for (const [x, y, z] of isHeld(b) && held(b.type, lk.f)?.flags || m.flags || []) put(L, nl++, [b.x + x * c + z * q, b.y + y * up, b.z + z * c - x * q, 1.75], [b.id % 7 + x, kind, 0, 0], b.p < 0 ? [.40, .40, .37, 0] : [col.r, col.g, col.b, 0]);
       if (top && w.map.city && (b.type === 'high' || b.type === 'office') && b.id % 2) put(L, nl++, [top[0] + 1.2, top[3] + 4.6, top[2] + 1.2, 2.1], [b.id % 7, 3, 1, 0], [1, 1, 1, 0]);
     }
-    this.steam.forEach((s, i) => { if (en.inView(s.x, s.z, 14)) S.add(s.x, heightAt(w.map.H, s.x, s.z) + .1, s.z, .8, [.78, .27, 4.4, 2.3], i + 5); }); S.end(); this.show(F, Math.min(nf, F.userData.at[0].count)); this.show(C, Math.min(nc, C.userData.at[0].count)); this.show(L, Math.min(nl, L.userData.at[0].count));
+    this.steam.forEach((s, i) => { if (en.inView(s.x, s.z, 14)) S.add(s.x, heightAt(w.map.H, s.x, s.z) + .1, s.z, .45, [.78, .24, 3.6, 1.7], i + 5); }); S.end(); this.show(F, Math.min(nf, F.userData.at[0].count)); this.show(C, Math.min(nc, C.userData.at[0].count)); this.show(L, Math.min(nl, L.userData.at[0].count));
   }
   update(dt) { if ((this.list -= dt) <= 0) { this.list = .3; this.chimneys(); } }
   show(me, n) { me.geometry.instanceCount = n; me.visible = n > 0; if (n) for (const a of me.userData.at) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; } }
