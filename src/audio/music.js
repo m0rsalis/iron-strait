@@ -66,7 +66,8 @@ export class Music {
     } } this.level = level;
   }
   tick() {
-    const c = this.c, now = c.currentTime, d = this.deck; if (c.state !== 'running' || !d) return;
+    const c = this.c, now = c.currentTime, d = this.deck; if (!d) return;
+    if (c.state !== 'running') { /* not allowed to sound yet: the clock stands still, and the first chunk waits on it, ready to go */ if (!d.on && !d.busy) this.chunk(d); return; }
     if (!d.busy && d.k < d.last && now > d.t0 + d.T.cuts[d.k] * d.bar - AHEAD) this.chunk(d);
     if (this.mode === 'match') {
       const I = this.intensity || 0; let L = this.level; if (L < 2 && I >= UP[L]) L = I >= UP[1] ? 2 : L + 1; else if (L && I < DOWN[L - 1]) { this.low ||= now; if (now - this.low > HOLD) { L--; this.low = 0; } } else this.low = 0;

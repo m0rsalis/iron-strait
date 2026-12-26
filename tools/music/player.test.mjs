@@ -45,3 +45,8 @@ test('one dropped request per file does not interrupt the music', async () => {
   const seen = new Set(), W = world((u) => u.endsWith('.m4a') && !seen.has(u) && !!seen.add(u)), m = new Music(W.c, W.c.createGain(), {}); m.play('match'); await W.flush(); await W.run(60); const d = m.deck, n = W.src.filter((s) => s.url.includes('/' + d.n + '-'));
   assert.equal(m.decks.size, 1); assert.equal(m.fails, 0); assert.ok(n.length >= 2 * d.T.stems.length); assert.ok(W.src.every((s) => s.url.includes('/' + d.n + '-')), 'still the first track');
 });
+test('before the first click one chunk is made ready and waits; then it sounds at once', async () => {
+  const W = world(); let held = true, base = 0; const c = { __proto__: W.c, get state() { return held ? 'suspended' : 'running'; }, get currentTime() { return held ? 0 : W.now - base; } }, m = new Music(c, c.createGain(), {});
+  await m.play('menu'); await W.flush(); await W.run(20); const got = () => W.urls.filter((u) => /menu-full/.test(u)).length; assert.equal(got(), 1, 'chunks fetched while waiting'); assert.equal(W.src.length, 1); assert.ok(W.src[0].t < .3, 'starts at ' + W.src[0].t);
+  base = W.now; held = false; await W.run(18); assert.equal(got(), 2, 'the next chunk follows'); m.stop();
+});

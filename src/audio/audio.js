@@ -46,10 +46,11 @@ const NV = 8, NH = 3, CAP = 60; // engine voices, helicopter voices, one-shots a
 
 export class Audio {
   constructor(opts) { this.o = opts; this.buf = {}; this.vbuf = {}; this.last = {}; this.live = 0; this.shots = []; this.take = {}; this.queue = []; this.busy = 0; this.fac = 0; this.entT = new Map(); this.loops = {}; this.eng = new Map(); this.fires = []; this.dk = {}; this.heat = 0; this.vx = this.vz = 0; this.vd = 118; this.asp = 1.78; this.still = 0; }
-  // must be called from a click or key press
-  start() {
-    if (this.c) { this.c.resume(); return this.ready; }
-    const c = this.c = new AudioContext({ latencyHint: 'interactive' }), g = (v, to) => { const n = c.createGain(); n.gain.value = v; n.connect(to); return n; }, comp = (th, kn, ra, at, re, to) => { const n = c.createDynamicsCompressor(); n.threshold.value = th; n.knee.value = kn; n.ratio.value = ra; n.attack.value = at; n.release.value = re; n.connect(to); return n; };
+  // Browsers let a page sound only after a click or key press. Everything is set up before that, so that the music is there at once when it may
+  // play; start() is for every click and key press and also fetches the rest of the sounds.
+  start() { this.open(); this.c.resume().catch(() => {}); const q = ORDER.slice(), run = async () => { while (q.length) await this.need(q.shift()); }; this.loaded ||= this.ready.then(() => Promise.all([run(), run(), run()])); return this.ready; }
+  open() {
+    if (this.c) return; const c = this.c = new AudioContext({ latencyHint: 'interactive' }), g = (v, to) => { const n = c.createGain(); n.gain.value = v; n.connect(to); return n; }, comp = (th, kn, ra, at, re, to) => { const n = c.createDynamicsCompressor(); n.threshold.value = th; n.knee.value = kn; n.ratio.value = ra; n.attack.value = at; n.release.value = re; n.connect(to); return n; };
     // master: slow glue, then a fast limiter, then a soft ceiling that only touches what the limiter was too slow for
     const lid = c.createWaveShaper(), N = 4096, cv = new Float32Array(N + 1); for (let i = 0; i <= N; i++) { const x = (i / N * 2 - 1) * 2, a = Math.abs(x); cv[i] = Math.sign(x) * (a < .8 ? a : .8 + .18 * Math.tanh((a - .8) / .18)); } lid.curve = cv; lid.connect(c.destination);
     const lim = comp(-5, 3, 20, .0015, .09, g(.5 * .84, lid)), glue = comp(-17, 14, 2, .03, .32, g(.62, lim)); this.lim = lim; this.glue = glue;
@@ -64,7 +65,7 @@ export class Audio {
     this.music = new Music(c, this.mus, nb); this.apply(); fetch(BASE + 'v/lines.json').then((q) => q.json()).then((q) => { this.lines = q; }).catch((e) => console.warn(e)); // how many lines there are of each kind
     const get = (n) => this.load(BASE + n + '.m4a').then((b) => { this.buf[n] = LOOPS[n] ? this.trim(b, LOOPS[n]) : b; }).catch((e) => console.error('audio', n, e));
     this.need = (n) => { if (!this.buf[n] && !(n in this.buf)) { this.buf[n] = null; return get(n); } };
-    this.ready = Promise.all(['click', 'static'].map(this.need)); const q = ORDER.slice(), run = async () => { while (q.length) await this.need(q.shift()); }; this.loaded = this.ready.then(() => Promise.all([run(), run(), run()])); if (this.theme) this.beds(); return this.ready;
+    this.ready = Promise.all(['click', 'static'].map(this.need)); if (this.theme) this.beds();
   }
   async load(u) { return this.c.decodeAudioData(await grab(u, 'arrayBuffer')); }
   // exact loop length; the last 25 ms blend into the stored lead-in so the wrap is sample-continuous whatever the codec did
