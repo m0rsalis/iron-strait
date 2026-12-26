@@ -1,35 +1,70 @@
 #!/bin/bash
-# The server's side of deploy/upload.sh, installed as /usr/local/sbin/iron-strait-activate by box.sh: runs as root and puts an uploaded release into use, or goes back to the one before if it does not answer.
+# The server's side of deploy/upload.sh, installed as /usr/local/sbin/iron-strait-activate by box.sh: runs as root and puts an uploaded release into use.
+#   iron-strait-activate <release> [now]
+# Every release has a match server of its own, iron-strait@<release>. The new one starts next to the old one and gets all new games; the old one
+# lets its matches end, for three hours at most, and then stops by itself. With "now" older ones are stopped at once, which ends their matches.
+#   current      the release whose pages visitors get
+#   play.sock    the match server for new games. An older one is reached under /play/<release>, its pages under /r/<release>/
 set -euo pipefail
-new=${1:?release}
+new=${1:?release} now=${2:-}
+[ -z "$now" ] || [ "$now" = now ] || { echo "usage: iron-strait-activate <release> [now]"; exit 1; }
 cd /srv/iron-strait
-[[ $new =~ ^[0-9]{8}-[0-9]{6}-[0-9a-f]+$ && -d releases/$new ]] || { echo "There is no release $new."; exit 1; }
+name='^[0-9]{8}-[0-9]{6}-[0-9a-f]+$'
+[[ $new =~ $name && -d releases/$new ]] || { echo "There is no release $new."; exit 1; }
+grep -q -e --socket "releases/$new/tools/serve.mjs" || { echo "Release $new is too old: its match server cannot run next to another one."; exit 1; }
+# one at a time
+exec 9>/run/iron-strait-activate.lock
+flock 9
 domain=$(cat domain)
-old=$(readlink current || true)
-use() { ln -sfn "$1" current.new && mv -T current.new current; }
-answers() { for _ in $(seq 40); do curl -fs -o /dev/null -H "Host: $domain" http://127.0.0.1:5190/ && return 0; sleep .25; done; return 1; }
+old=$(basename "$(readlink play.sock || true)" .sock)
+use() { ln -sfn "$1" "$2.new" && mv -T "$2.new" "$2"; }
+answers() { for _ in $(seq 40); do curl -fs -m 2 -o /dev/null --unix-socket "/run/iron-strait/$1.sock" "http://$domain/" && return 0; sleep .25; done; return 1; }
+running() { systemctl list-units --plain --no-legend --state=active,activating,reloading 'iron-strait@*' | awk '{ print $1 }' | sed -E 's/^iron-strait@(.*)\.service$/\1/' | grep -E "$name" | sort -r || true; }
 
-# Running matches live in the server's memory. When only graphics or sound have changed, it is left alone and they go on.
+# When neither the rules nor the server have changed, the match server that runs is as good as a new one
 same=yes
-for p in server src tools package.json; do [ -n "$old" ] && diff -rq "$old/$p" "releases/$new/$p" >/dev/null 2>&1 || same=no; done
-use "releases/$new"
-if [ $same = yes ] && systemctl is-active -q iron-strait; then
-  echo "The rules and the server are unchanged: running matches go on."
+for p in server src tools package.json; do [ -n "$old" ] && diff -rq "releases/$old/$p" "releases/$new/$p" >/dev/null 2>&1 || same=no; done
+if [ $same = yes ] && systemctl is-active -q "iron-strait@$old" && answers "$old"; then
+  use "releases/$new" current
+  echo "The rules and the server are unchanged: the match server stays."
 else
-  systemctl restart iron-strait
-  echo "The match server was restarted."
+  rm -f "/run/iron-strait/${new:?}.old"
+  systemctl start "iron-strait@$new" || true
+  if ! answers "$new"; then
+    echo "The new release does not answer:"
+    journalctl -u "iron-strait@$new" -n 15 --no-pager || true
+    systemctl stop "iron-strait@$new" || true
+    [ -z "$old" ] || echo "Nothing has changed for the players: $old goes on."
+    exit 1
+  fi
+  use "/run/iron-strait/$new.sock" play.sock
+  use "releases/$new" current
+  systemctl enable -q "iron-strait@$new"
+  echo "New games run on $new."
 fi
-if ! answers; then
-  echo "The new release does not answer:"
-  journalctl -u iron-strait -n 15 --no-pager || true
-  if [ -n "$old" ]; then use "$old"; systemctl restart iron-strait; answers && echo "Went back to $old."; else rm current; systemctl stop iron-strait; fi
-  exit 1
-fi
+serving=$(basename "$(readlink play.sock)" .sock)
+
+# older ones let their matches end; the mark keeps one that crashes from starting again
+n=0
+for r in $(running); do
+  [ "$r" != "$serving" ] || continue
+  systemctl disable -q "iron-strait@$r"
+  touch "/run/iron-strait/$r.old"
+  n=$((n + 1))
+  if [ -n "$now" ] || [ $n -gt 3 ]; then systemctl stop "iron-strait@$r"; echo "$r was stopped."; continue; fi
+  systemctl kill -s USR2 --kill-whom=main "iron-strait@$r" 2>/dev/null || true
+done
+sleep 1
+for r in $(running); do [ "$r" = "$serving" ] || echo "$r goes on until its matches are over."; done
+
 if curl -fs -m 15 -o /dev/null --resolve "$domain:443:127.0.0.1" "https://$domain/"; then
   echo "Live at https://$domain/"
 else
   echo "The game runs, but https://$domain/ does not answer yet. Does the name point to this server? See: journalctl -u caddy"
 fi
-# the last three stay, and always the one in use
-now=$(basename "$(readlink current)")
-find releases -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | grep -E '^[0-9]{8}-[0-9]{6}-[0-9a-f]+$' | sort -r | tail -n +4 | while read -r r; do [ "$r" = "$now" ] || rm -rf "releases/$r"; done
+
+# the last three stay, and always those in use
+keep=$(basename "$(readlink current)"; echo "$serving"; running)
+find releases -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | grep -E "$name" | sort -r | tail -n +4 | while read -r r; do
+  grep -qxF "$r" <<<"$keep" || rm -rf "/srv/iron-strait/releases/${r:?}"
+done

@@ -1,11 +1,17 @@
 # Every merge to main is tested, built, put on the server and then marked as a release. The environment "production" shows what is running.
 # To go back to an older version, run this workflow on its tag:  gh workflow run deploy.yml --ref v1.12
+# Matches that are running go on, on the version they began on. To end them at once, after a serious mistake:  gh workflow run deploy.yml -f now=true
 # The environment, its key and its address come from deploy/github.sh.
 name: Deploy
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      now:
+        description: End the matches that run on older versions at once
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -54,10 +60,11 @@ jobs:
       - name: Upload and switch over
         env:
           HOST: ${{ vars.DEPLOY_HOST }}
+          NOW: ${{ inputs.now && 'now' || '' }}
         run: |
           mkdir "$RUNNER_TEMP/out"
           tar -C "$RUNNER_TEMP/out" -xpf "$RUNNER_TEMP/release.tar"
-          deploy/upload.sh "iron-strait-deploy@$HOST" "$RUNNER_TEMP/out" "$GITHUB_SHA"
+          deploy/upload.sh "iron-strait-deploy@$HOST" "$RUNNER_TEMP/out" "$GITHUB_SHA" ${NOW:+now}
       - name: Ask the site which version it is
         env:
           URL: ${{ steps.address.outputs.url }}

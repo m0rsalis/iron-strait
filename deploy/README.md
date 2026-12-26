@@ -30,7 +30,7 @@ You need a server with Debian 13 and a domain name. Everything here runs on your
 
 ## Every release
 
-Merge a pull request to `main`. GitHub then runs the tests, builds the game, puts it on the server, asks the site whether it shows the new version, and marks the commit as a release, `v1.` and a running number. If a test fails, nothing is deployed. If the new release does not start, the server goes back to the one before and there is no release.
+Merge a pull request to `main`. GitHub then runs the tests, builds the game, puts it on the server, asks the site whether it shows the new version, and marks the commit as a release, `v1.` and a running number. If a test fails, nothing is deployed. If the new release does not start, the one before goes on as if nothing had happened and there is no release.
 
 - What is running: the environment `production` on the repository's page, the release marked Latest, or `/version.json` on the site.
 - Back to an older version, which then becomes Latest again:
@@ -45,24 +45,34 @@ Merge a pull request to `main`. GitHub then runs the tests, builds the game, put
   deploy/deploy.sh root@203.0.113.5
   ```
 
-A release that changes the rules or the server restarts the match server, and running matches end. When only graphics or sound changed, they go on. The last three releases stay in `/srv/iron-strait/releases`.
+### What players notice
 
-After a change to `deploy/server`, run `deploy/setup.sh` again: GitHub cannot change the server itself.
+As a rule, nothing. A release that changes the rules or the server brings a match server of its own, which starts next to the old one. New games run on the new one. Matches that are running go on, on the old one and with the old pages, also for a player who loses the connection or reloads the page. When its last match is over, the old one stops, after three hours at the latest. A room whose match has not begun is closed with a message.
+
+After a serious mistake you may not want to wait. This deploys `main` again and ends the matches on older versions at once:
+
+```bash
+gh workflow run deploy.yml -f now=true
+```
+
+At most three older match servers run at a time. The last three releases stay in `/srv/iron-strait/releases`, and those that are still in use. Releases whose match server cannot run next to another one, v1.3 and before, cannot be put into use any more.
+
+After a change to `deploy/server`, run `deploy/setup.sh` again: GitHub cannot change the server itself. If Caddy's file has changed, every connection is cut for a moment and the game finds its way back by itself.
 
 ## Other projects on the same server
 
 Everything here carries the name of the game and leaves the rest alone. Another project needs its own:
 
 - file in `/etc/caddy/sites`, such as `other.caddy`, with its own domain name
-- port on 127.0.0.1; this game has 5190
+- port on 127.0.0.1, or a file as this game has, `/run/iron-strait/<release>.sock`
 - systemd service and users, one to run it and one to deploy it
 
-The match server may use 1 GB of memory at most (`MemoryMax` in `server/iron-strait.service`).
+A match server may use 1 GB of memory at most (`MemoryMax` in `server/iron-strait@.service`); a full one takes about 300 MB.
 
 ## Looking after it
 
 ```bash
-ssh root@203.0.113.5 journalctl -u iron-strait -n 50
+ssh root@203.0.113.5 "journalctl -u 'iron-strait@*' -n 50"
 ```
 
 ```bash
@@ -74,6 +84,7 @@ ssh root@203.0.113.5 journalctl -u caddy -n 50
 - At most 12 games and 64 connections at a time (`ROOMS` and `CONNS` in `server/play.mjs`), of which one visitor
   gets at most 3 games and 12 connections (`EACH`). Everybody behind the same internet address counts as one visitor.
 - No accounts and no private games: whoever knows the address can join an open game or host one.
-- Matches live in memory and end when the match server restarts.
+- Matches live in memory and end when the server is restarted.
+- These limits hold for each match server; after an update there may be an older one besides.
 - Of a very long match only the last 6 MB of commands are kept (`LOG`). It goes on as usual, but a player who reloads the
   page then cannot come back and the computer takes the seat. A short break in the connection does no harm.

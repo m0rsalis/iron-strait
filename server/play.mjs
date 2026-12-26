@@ -15,7 +15,7 @@ export function visitor(req) {
   const [l, r] = a.toLowerCase().split('::'), L = l ? l.split(':') : [], R = r ? r.split(':') : [], n = r === undefined ? 0 : 8 - L.length - R.length - (a.includes('.') ? 1 : 0); return [...L, ...Array(n).fill('0'), ...R].slice(0, 4).map((x) => parseInt(x, 16).toString(16)).join(':') + '::/64';
 }
 export class Play {
-  // o: { drop, gone, turn, hello: times in ms; log: how many characters of a match are kept for those who come back; lan: { on, urls, set(on) } }
+  // o: { drop, gone, turn, hello: times in ms; log: how many characters of a match are kept for those who come back; lan: { on, urls, set(on) }; id: the name of this server, when several versions run side by side }
   constructor(o = {}) { this.o = { drop: 30000, gone: 180000, load: 90000, hello: 10000, log: LOG, turn: DT * TURN * 1000, ...o }; this.v = simver(); this.conns = new Set(); this.rooms = new Map(); this.nextRoom = 1; this.starts = []; }
   // req has already passed the check of its Host and Origin. Behind a proxy on this computer everybody seems to call from here, so
   // a forwarded request is never taken for the person at this computer
@@ -43,8 +43,14 @@ export class Play {
   takeover(r, s, why) { if (s.ai || !r.w.players[s.pid].alive) return; s.ai = true; r.cmds.push([s.pid, ['ai', 1]]); this.tell(r, { k: 'who', pid: s.pid, s: why }); }
   // a room nobody is in is given up; one whose players have all lost the connection is kept for a while
   empty(r) { clearTimeout(r.gone); if (r.seats.some((s) => s.u)) return; if (r.w && r.seats.some((s) => s.token)) { r.gone = setTimeout(() => this.close(r), this.o.gone); return; } this.close(r); }
-  close(r) { clearTimeout(r.timer); clearTimeout(r.gone); clearTimeout(r.wait); for (const s of r.seats) { clearTimeout(s.drop); if (s.u) { s.u.room = null; s.u.send({ k: 'out' }); } } r.w = null; this.rooms.delete(r.id); this.lobby(); }
-  stop() { for (const r of [...this.rooms.values()]) this.close(r); for (const u of this.conns) u.c.close(1001); }
+  close(r, why) { clearTimeout(r.timer); clearTimeout(r.gone); clearTimeout(r.wait); for (const s of r.seats) { clearTimeout(s.drop); if (s.u) { const u = s.u; s.u = null; u.room = null; u.send({ k: 'out', s: why }); if (this.old) u.c.close(1001); } } r.w = null; this.rooms.delete(r.id); this.lobby(); this.rest(); }
+  stop(why) { for (const r of [...this.rooms.values()]) this.close(r, why); for (const u of [...this.conns]) u.c.close(1001); }
+  // A newer version has taken over. Nothing new begins here; running matches go on until they are over, but no longer than `ms`. Then comes done()
+  retire(ms, done) {
+    if (this.old) return; this.old = done; this.end = setTimeout(() => this.stop('The game has been updated, and this match had to end.'), ms);
+    for (const r of [...this.rooms.values()]) if (!r.w) this.close(r, NEWER); for (const u of [...this.conns]) if (!u.room) u.c.close(1001); this.rest();
+  }
+  rest() { if (!this.old || this.rooms.size) return; const f = this.old; this.old = () => {}; clearTimeout(this.end); for (const u of [...this.conns]) u.c.close(1001); f(); }
   start(r) {
     const act = r.seats.filter((s) => s.kind === 'human' || s.kind === 'ai'), teams = act.map((s) => s.team), st = this.starts[r.map] ||= generateMap(MAPS[r.map]).starts, at = seat(st, teams, Math.random); act.forEach((s, i) => { s.pid = i; s.ai = s.kind === 'ai'; s.loaded = false; });
     let bot = 0; r.cfg = { map: r.map, credits: r.credits, seed: randomInt(1, 1e9), players: act.map((s, i) => ({ faction: s.faction, color: s.color, team: s.team, level: s.kind === 'ai' ? s.level : null, name: s.kind === 'ai' ? `${LEVELS[s.level].name} ${++bot}` : s.name, start: at[i] })) };
@@ -61,16 +67,17 @@ export class Play {
   keep(r, e) { const n = JSON.stringify(e).length + 1; r.log.push([...e, n]); r.size += n; let i = 0; while (r.size > this.o.log && i < r.log.length) { r.size -= r.log[i][2]; r.from = r.log[i++][0] + 1; } if (i) r.log.splice(0, i); }
   turn(r) {
     const w = r.w, c = r.cmds, m = { k: 't', n: r.n }; r.cmds = []; if (c.length) { m.c = c; this.keep(r, [r.n, c]); } if (r.n % SUM === 0) m.s = w.sum(); this.tell(r, m); apply(w, c); for (let i = 0; i < TURN; i++) w.step(); w.events.length = 0; r.n++;
-    if (w.over) { const team = w.over.team; clearTimeout(r.timer); r.w = null; r.log = []; for (const s of r.seats) { clearTimeout(s.drop); s.ready = false; if (s.kind === 'human' && !s.u) this.free(s); s.ai = false; } if (!r.seats[r.host]?.u) r.host = Math.max(0, r.seats.findIndex((s) => s.kind === 'human')); this.tell(r, { k: 'over', team }); this.empty(r); if (this.rooms.has(r.id)) this.sync(r); }
+    if (w.over) { const team = w.over.team; clearTimeout(r.timer); r.w = null; r.log = []; for (const s of r.seats) { clearTimeout(s.drop); s.ready = false; if (s.kind === 'human' && !s.u) this.free(s); s.ai = false; } if (!r.seats[r.host]?.u) r.host = Math.max(0, r.seats.findIndex((s) => s.kind === 'human')); this.tell(r, { k: 'over', team }); if (this.old) return this.close(r, NEWER); this.empty(r); if (this.rooms.has(r.id)) this.sync(r); }
   }
 }
+const NEWER = 'The game has been updated, so this room is closed. New games run on the new version.';
 const free = (r) => r.seats.findIndex((s) => s.kind === 'open');
 // what a player may say, and what comes of it. `this` is the Play
 const ON = {
-  hello(u, m) { u.name = clean(m.name, 16, 'Player'); if (m.v !== this.v) { u.send({ k: 'old', v: this.v }); return u.c.close(1000); } u.hi = true; u.send({ k: 'hi', lan: this.lan(u), l: this.list() }); },
+  hello(u, m) { u.name = clean(m.name, 16, 'Player'); if (m.v !== this.v) { u.send({ k: 'old', v: this.v }); return u.c.close(1000); } u.hi = true; u.send({ k: 'hi', at: this.o.id, lan: this.lan(u), l: this.list() }); },
   name(u, m) { u.name = clean(m.name, 16, 'Player'); const r = u.room; if (r && !r.w) { r.seats[u.seat].name = u.name; this.sync(r); } },
   host(u, m) {
-    if (u.room) return; if (this.rooms.size >= ROOMS) return this.err(u, 'The server is full.'); if (u.by && [...this.rooms.values()].filter((x) => x.by === u.by).length >= EACH.rooms) return this.err(u, `There are already ${EACH.rooms} games from your network. Join one of them or wait until one ends.`); const r = { id: this.nextRoom++, by: u.by, name: u.name, map: int(m.map, 0, MAPS.length - 1) ? m.map : 0, credits: CREDITS.includes(m.credits) ? m.credits : 10000, host: 0, w: null, seats: Array.from({ length: SEATS }, (_, i) => ({ kind: i < 2 ? 'open' : 'closed', name: '', faction: i % 2, color: i, team: i, level: 1, ready: false, on: false, u: null, token: null })) };
+    if (u.room) return; if (this.old) return u.c.close(1001); if (this.rooms.size >= ROOMS) return this.err(u, 'The server is full.'); if (u.by && [...this.rooms.values()].filter((x) => x.by === u.by).length >= EACH.rooms) return this.err(u, `There are already ${EACH.rooms} games from your network. Join one of them or wait until one ends.`); const r = { id: this.nextRoom++, by: u.by, name: u.name, map: int(m.map, 0, MAPS.length - 1) ? m.map : 0, credits: CREDITS.includes(m.credits) ? m.credits : 10000, host: 0, w: null, seats: Array.from({ length: SEATS }, (_, i) => ({ kind: i < 2 ? 'open' : 'closed', name: '', faction: i % 2, color: i, team: i, level: 1, ready: false, on: false, u: null, token: null })) };
     if (int(m.faction, 0, 1)) { r.seats[0].faction = m.faction; r.seats[1].faction = 1 - m.faction; } if (int(m.color, 0, COLORS.length - 1)) { const o = r.seats.find((s) => s.color === m.color); if (o) o.color = 0; r.seats[0].color = m.color; } this.rooms.set(r.id, r); this.sit(r, 0, u); this.sync(r);
   },
   join(u, m) { const r = this.rooms.get(m.id); if (u.room) return; if (!r) return this.err(u, 'That game is gone.'); if (r.w) return this.err(u, 'That game has already started.'); const i = free(r); if (i < 0) return this.err(u, 'That game is full.'); this.sit(r, i, u); this.sync(r); },
