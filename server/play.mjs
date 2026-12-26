@@ -2,7 +2,7 @@
 // that it knows how it stands, can tell a computer that has fallen out of step, and can bring back a player who lost the connection.
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { TURN, SUM, build, apply, seat } from '../src/sim/match.js'; import { check } from '../src/sim/cmd.js'; import { MAPS, generateMap } from '../src/sim/map.js'; import { COLORS, FACTIONS, NATIONS, LEVELS, DT } from '../src/sim/data.js';
-import { accept } from './ws.mjs'; import { simver } from './simver.mjs'; import { FORWARDED, clean, visitor, session } from './visitor.mjs';
+import { accept } from './ws.mjs'; import { Watch } from './watch.mjs'; import { simver } from './simver.mjs'; import { FORWARDED, clean, visitor, session } from './visitor.mjs';
 export { clean, visitor };
 const SEATS = 4, ROOMS = 12, CONNS = 64, EACH = { rooms: 3, conns: 12 }, LOG = 6e6, CREDITS = [5000, 10000, 20000, 50000], int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 // A pass phrase is often passed on by voice: capitals and extra spaces do not count. Nothing else is dropped, so that no phrase can turn out to be empty
@@ -24,11 +24,11 @@ export class Play {
   // Who this is. A player who is signed in plays under the name of the account; everybody else is marked as a guest and cannot use such a name
   who(u, wish, then) {
     u.wish = wish; const { book } = this.o; if (!book) { u.name = wish; return then(); } u.hold = [];
-    book.hello(u.pass, wish).then((a) => { if (!u.c.open) return; if (!a) u.name = wish; else if (a.user) { u.acc = a.user.id; u.name = a.user.name; } else { u.acc = null; u.name = (a.taken ? 'Player' : wish) + ' (guest)'; } u.known = !!a; then(); if (a?.taken) this.err(u, `The name ${wish} belongs to a player with an account. Sign in if it is yours, or choose another one.`); if (a?.down && u.pass) this.err(u, 'The accounts cannot be reached at the moment. You are playing as a guest.'); })
+    book.hello(u.pass, wish).then((a) => { if (!u.c.open) return; if (!a) u.name = wish; else if (a.user) { u.acc = a.user.id; u.pub = a.user.pub; u.name = a.user.name; } else { u.acc = u.pub = null; u.name = (a.taken ? 'Player' : wish) + ' (guest)'; } u.known = !!a; then(); if (a?.taken) this.err(u, `The name ${wish} belongs to a player with an account. Sign in if it is yours, or choose another one.`); if (a?.down && u.pass) this.err(u, 'The accounts cannot be reached at the moment. You are playing as a guest.'); })
       .catch((e) => { console.error('who', e); u.c.close(1011); }).finally(() => { const l = u.hold || []; u.hold = null; for (const s of l) if (u.c.open) this.take(u, s); });
   }
   lan(u) { const l = this.o.lan; return { on: !!l?.on, urls: l?.on ? l.urls : [], can: !!l && u.local }; }
-  list() { return [...this.rooms.values()].map((r) => ({ id: r.id, name: r.name, title: r.title, lock: !!r.pass, map: r.map, run: !!r.w, n: r.seats.filter((s) => s.kind === 'human').length, free: r.seats.some((s) => s.kind === 'open') })); }
+  list() { return [...this.rooms.values()].map((r) => ({ id: r.id, name: r.name, by: r.seats[r.host]?.pub || undefined, title: r.title, lock: !!r.pass, map: r.map, run: !!r.w, n: r.seats.filter((s) => s.kind === 'human').length, free: r.seats.some((s) => s.kind === 'open') })); }
   lobby() { const l = { k: 'rooms', l: this.list() }; for (const u of this.conns) if (u.hi && !u.room) u.send(l); }
   err(u, s) { u.send({ k: 'err', s }); }
   // May this player into the room? Everybody has a few tries, then one more every now and then; a new connection does not bring new ones
@@ -37,11 +37,11 @@ export class Play {
     const now = Date.now(), t = r.tries.get(u.by) || { n: TRIES, at: now }; t.n = Math.min(TRIES, t.n + (now - t.at) / this.o.guess); t.at = now; if (t.n < 1) { this.err(u, 'Too many wrong pass phrases. Wait a little, then try again.'); return false; }
     if (timingSafeEqual(hash(s), hash(r.pass))) return true; t.n--; r.tries.set(u.by, t); this.err(u, 'That is not the pass phrase of this game.'); return false;
   }
-  view(r) { return { id: r.id, name: r.name, title: r.title, pass: r.pass, map: r.map, credits: r.credits, host: r.host, run: !!r.w, seats: r.seats.map(({ kind, name, faction, nat, color, team, level, start, ready, on }) => ({ kind, name, faction, nat, color, team, level, start, ready, on })) }; }
+  view(r) { return { id: r.id, name: r.name, title: r.title, pass: r.pass, map: r.map, credits: r.credits, host: r.host, run: !!r.w, seats: r.seats.map(({ kind, name, pub, faction, nat, color, team, level, start, ready, on }) => ({ kind, name, ...(pub && { id: pub }), /* the number others may see */ faction, nat, color, team, level, start, ready, on })) }; }
   tell(r, o) { const s = JSON.stringify(o); for (const x of r.seats) if (x.u) x.u.c.send(s); }
   sync(r) { const h = r.seats[r.host]; if (h?.kind === 'human') r.name = h.name; const v = this.view(r); for (const x of r.seats) if (x.u) x.u.send({ k: 'room', r: v, me: r.seats.indexOf(x) }); this.lobby(); }
   color(r, not, want) { const used = r.seats.filter((s) => s !== not && (s.kind === 'human' || s.kind === 'ai')).map((s) => s.color); if (int(want, 0, COLORS.length - 1) && !used.includes(want)) return want; return COLORS.findIndex((_, i) => !used.includes(i)); }
-  sit(r, i, u) { const s = r.seats[i]; Object.assign(s, { kind: 'human', name: u.name, acc: u.acc, u, on: true, ready: false, level: 1, token: randomBytes(18).toString('base64url') }); s.color = this.color(r, s, s.color); u.room = r; u.seat = i; u.send({ k: 'seat', token: s.token }); }
+  sit(r, i, u) { const s = r.seats[i]; Object.assign(s, { kind: 'human', name: u.name, acc: u.acc, pub: u.pub ?? null, u, on: true, ready: false, level: 1, token: randomBytes(18).toString('base64url') }); s.color = this.color(r, s, s.color); u.room = r; u.seat = i; u.send({ k: 'seat', token: s.token }); }
   // a player goes: for good (own wish) or because the connection broke
   left(u, wish) {
     const r = u.room, s = r?.seats[u.seat]; u.room = null; if (!r || s?.u !== u) return; s.u = null; s.on = false;
@@ -50,7 +50,7 @@ export class Play {
   }
   // where a side begins: null leaves it to chance. The host may give a place that is taken to somebody else, the two then change places
   place(r, s, k, host) { const o = k === null ? null : r.seats.find((x) => x !== s && x.start === k && (x.kind === 'human' || x.kind === 'ai')); if (o) { if (!host) return; o.start = s.start; } s.start = k; }
-  free(s) { Object.assign(s, { kind: 'open', name: '', start: null, acc: null, u: null, on: false, ready: false, token: null }); clearTimeout(s.drop); }
+  free(s) { Object.assign(s, { kind: 'open', name: '', start: null, acc: null, pub: null, u: null, on: false, ready: false, token: null }); clearTimeout(s.drop); }
   takeover(r, s, why) { if (s.ai || !r.w.players[s.pid].alive) return; s.ai = true; r.cmds.push([s.pid, ['ai', 1]]); this.tell(r, { k: 'who', pid: s.pid, s: why }); }
   // a room nobody is in is given up; one whose players have all lost the connection is kept for a while
   empty(r) { clearTimeout(r.gone); if (r.seats.some((s) => s.u)) return; if (r.w && r.seats.some((s) => s.token)) { r.gone = setTimeout(() => { this.record(r); this.close(r); }, this.o.gone); return; } if (r.w) this.record(r); this.close(r); }
@@ -59,8 +59,8 @@ export class Play {
   out(r, pid, good) { const p = r.w.players[pid], x = r.who?.[pid]; if (!x || !p.alive || x.out === 'good') return; const foes = r.w.players.filter((q) => q.alive && q.team !== p.team); x.won = foes.length > 0 && foes.every((q) => r.who[q.id].kind === 'human' && r.who[q.id].out && (good || r.who[q.id].out === 'good') && !r.who[q.id].won); x.out = good ? 'good' : 'away'; }
   // How the match went, for the accounts in it. team: the winner; without one everybody has left before the end
   record(r, team) {
-    const { book } = this.o, l = r.who, ms = r.n * TURN * DT * 1000; if (!book || !l || !l.some((x) => x.acc) || ms < this.o.least) return; r.who = null; const people = l.map((x) => x.kind === 'human');
-    book.note({ id: r.key, map: r.cfg.map, at: r.at, secs: Math.round(ms / 1000), players: l.map((x, i) => ({ user: x.acc, name: x.name, kind: x.kind, faction: x.faction, team: x.team, vs: l.some((y, k) => people[k] && y.team !== x.team), result: x.out && (x.kind === 'human') ? (x.won ? 'won' : x.out === 'away' && team === undefined ? 'none' : 'lost') : team === undefined ? (r.w.players[i].alive ? 'none' : 'lost') : team < 0 ? 'none' : team === x.team ? 'won' : 'lost' })) });
+    const { book } = this.o, l = r.who, ms = r.n * TURN * DT * 1000; if (!book || !l || !l.some((x) => x.acc) || ms < this.o.least) return; r.who = null; const people = l.map((x) => x.kind === 'human'), play = r.eye.sum(r.w);
+    book.note({ id: r.key, map: r.cfg.map, at: r.at, secs: Math.round(ms / 1000), players: l.map((x, i) => ({ user: x.acc, name: x.name, kind: x.kind, faction: x.faction, nat: x.nat, level: x.level, play: x.acc ? play[i] : null, team: x.team, vs: l.some((y, k) => people[k] && y.team !== x.team), result: x.out && (x.kind === 'human') ? (x.won ? 'won' : x.out === 'away' && team === undefined ? 'none' : 'lost') : team === undefined ? (r.w.players[i].alive ? 'none' : 'lost') : team < 0 ? 'none' : team === x.team ? 'won' : 'lost' })) });
   }
   close(r, why) { clearTimeout(r.timer); clearTimeout(r.gone); clearTimeout(r.wait); for (const s of r.seats) { clearTimeout(s.drop); if (s.u) { const u = s.u; s.u = null; u.room = null; u.send({ k: 'out', s: why }); if (this.old) u.c.close(1001); } } r.w = null; this.rooms.delete(r.id); this.lobby(); this.rest(); }
   stop(why) { for (const r of [...this.rooms.values()]) this.close(r, why); for (const u of [...this.conns]) u.c.close(1001); }
@@ -73,7 +73,7 @@ export class Play {
   start(r) {
     const act = r.seats.filter((s) => s.kind === 'human' || s.kind === 'ai'), teams = act.map((s) => s.team), st = this.starts[r.map] ||= generateMap(MAPS[r.map]).starts, at = seat(st, teams, Math.random, act.map((s) => s.start)); act.forEach((s, i) => { s.pid = i; s.ai = s.kind === 'ai'; s.loaded = false; });
     let bot = 0; r.cfg = { map: r.map, credits: r.credits, seed: randomInt(1, 1e9), players: act.map((s, i) => ({ faction: s.faction, nat: s.nat, color: s.color, team: s.team, level: s.kind === 'ai' ? s.level : null, name: s.kind === 'ai' ? `${LEVELS[s.level].name} ${++bot}` : s.name, start: at[i] })) };
-    r.who = act.map((s, i) => ({ acc: s.acc || null, name: r.cfg.players[i].name, kind: s.kind, faction: s.faction, team: s.team, out: null })); r.key = randomBytes(12).toString('base64url'); r.at = Date.now(); r.w = build(r.cfg); r.n = 0; r.log = []; r.size = 0; r.from = 0; r.cmds = []; r.paused = null; r.live = false; for (const s of act) if (s.u) { s.u.send({ k: 'go', cfg: r.cfg, pid: s.pid }); s.u.n = 0; } r.wait = setTimeout(() => this.begin(r), this.o.load); this.sync(r);
+    r.who = act.map((s, i) => ({ acc: s.acc || null, name: r.cfg.players[i].name, kind: s.kind, faction: s.faction, nat: s.nat, level: s.kind === 'ai' ? s.level : null, team: s.team, out: null })); r.key = randomBytes(12).toString('base64url'); r.at = Date.now(); r.w = build(r.cfg); r.eye = this.o.book ? new Watch(r.w) : null; r.n = 0; r.log = []; r.size = 0; r.from = 0; r.cmds = []; r.paused = null; r.live = false; for (const s of act) if (s.u) { s.u.send({ k: 'go', cfg: r.cfg, pid: s.pid }); s.u.n = 0; } r.wait = setTimeout(() => this.begin(r), this.o.load); this.sync(r);
   }
   begin(r) { if (r.live || !r.w) return; clearTimeout(r.wait); r.live = true; this.tell(r, { k: 'begin' }); r.due = performance.now(); this.next(r); }
   next(r) {
@@ -85,7 +85,7 @@ export class Play {
   // but nobody can begin it from the start any more
   keep(r, e) { const n = JSON.stringify(e).length + 1; r.log.push([...e, n]); r.size += n; let i = 0; while (r.size > this.o.log && i < r.log.length) { r.size -= r.log[i][2]; r.from = r.log[i++][0] + 1; } if (i) r.log.splice(0, i); }
   turn(r) {
-    const w = r.w, c = r.cmds, m = { k: 't', n: r.n }; r.cmds = []; if (c.length) { m.c = c; this.keep(r, [r.n, c]); } if (r.n % SUM === 0) m.s = w.sum(); this.tell(r, m); apply(w, c); for (let i = 0; i < TURN; i++) w.step(); w.events.length = 0; r.n++;
+    const w = r.w, c = r.cmds, m = { k: 't', n: r.n }; r.cmds = []; if (c.length) { m.c = c; this.keep(r, [r.n, c]); } if (r.n % SUM === 0) m.s = w.sum(); this.tell(r, m); if (r.eye) for (const [pid, x] of c) if (x[0] !== 'ai') r.eye.order(w, pid); apply(w, c); for (let i = 0; i < TURN; i++) w.step(); r.eye?.look(w); w.events.length = 0; r.n++;
     if (w.over) { const team = w.over.team; clearTimeout(r.timer); this.record(r, team); r.w = null; r.log = []; for (const s of r.seats) { clearTimeout(s.drop); s.ready = false; if (s.kind === 'human' && !s.u) this.free(s); s.ai = false; } if (!r.seats[r.host]?.u) r.host = Math.max(0, r.seats.findIndex((s) => s.kind === 'human')); this.tell(r, { k: 'over', team }); if (this.old) return this.close(r, NEWER); this.empty(r); if (this.rooms.has(r.id)) this.sync(r); }
   }
 }
