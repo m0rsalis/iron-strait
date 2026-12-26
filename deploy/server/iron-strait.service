@@ -1,0 +1,32 @@
+# Written by deploy/setup.sh. Runs all multiplayer matches; only Caddy on the same machine can reach it.
+[Unit]
+Description=Iron Strait 1985 match server
+After=network.target
+ConditionPathExists=/srv/iron-strait/current/tools/serve.mjs
+
+[Service]
+User=ironstrait
+Environment=NODE_ENV=production PORT=5190
+ExecStart=/usr/bin/node /srv/iron-strait/current/tools/serve.mjs --public --host @DOMAIN@
+Restart=always
+RestartSec=2
+# twelve full matches take about 300 MB; the rest of the server belongs to others
+MemoryMax=1G
+IPAddressDeny=any
+IPAddressAllow=localhost
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target
