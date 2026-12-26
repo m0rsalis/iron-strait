@@ -94,6 +94,8 @@ const V = {
     for (let i = 0; i < 9; i++) { const a = r() * 6.28, d = r() * 3.4, L = 2 + r() * 2.6; k.at(Math.cos(a) * d, .7 + r() * .5, Math.sin(a) * d, r() * 6.28, () => { if (i % 3 === 0) { k.box(.2, .04, L, 0, 0, 0, M.rust, { b: .01 }); k.box(.05, .22, L, 0, .02, 0, M.rust, { b: .01 }); k.box(.2, .04, L, 0, .22, 0, M.rust, { b: .01 }); } else if (i % 3 === 1) k.cyl(.045, .045, L, 0, 0, 0, 'z', M.rust, 6); else k.box(.18, .18, L, 0, 0, 0, M.woodD, { b: .02 }); }, -.25 + q(.9), q(.4)); }
     for (let i = 0; i < 5; i++) { const a = r() * 6.28, d = 1 + r() * 2.6; k.at(Math.cos(a) * d, .8 + r() * .35, Math.sin(a) * d, r() * 6.28, () => k.box(1.6 + r(), .05, 1.1 + r(), 0, 0, 0, i % 2 ? M.corrW : M.corrG, { b: .01, sx: q(.3) }), q(.9), q(.9)); }
     return { parts: [P(k)], h: 3 }; },
+  // one slab of broken pavement, concrete or asphalt
+  slab(f) { const k = new Kit(), m = f ? mat(2, rgb(.155, .155, .16), 1) : mat(2, rgb(.33, .325, .30), 1); k.at(-.62, 0, 0, 0, () => k.box(2.2, .2, 3.4, 0, -.1, 0, m, { b: .04 }), 0, .015); k.at(1.16, -.02, .22, .03, () => k.box(1.2, .2, 2.85, 0, -.1, 0, m, { b: .04 }), .02, -.03); k.at(1.1, -.03, -1.45, .2, () => k.box(.8, .16, .4, 0, -.1, 0, m, { b: .03 }), .1, .06); return { parts: [P(k)], h: 1 }; },
   chute() { const k = new Kit(); k.sphere(2.3, 0, 3.8, 0, mat(6, rgb(.5, .5, .4), 1), 14, 1, .62); for (let i = 0; i < 6; i++) { const a = i * 1.047; k.at(Math.cos(a) * 1.1, 2.9, Math.sin(a) * 1.1, 0, () => k.cyl(.012, .012, 2.6, 0, 0, 0, 'y', M.dark, 3, 0), Math.sin(a) * .45, -Math.cos(a) * .45); } return { parts: [P(k)] }; },
 };
 function soldier(type, f) {
@@ -156,7 +158,7 @@ const simple = (type, fac) => INF.includes(type) ? soldier(type, fac) : (V[type]
 // (the paint of an army is a matter of the material). Neutral houses use the same number for their variant and are left alone.
 const FLAGGED = new Set(['boat', 'lander', 'sub', 'frigate', 'cruiser', 'truck', 'mcv', 'heli', 'lift', 'fighter', 'cas', 'bomber', 'stealth', 'harrier', 'hoplite', 'tank', 'ifv', 'jeep', 'spaa', 'arty', 'mlrs', 'heavy', 'apc', 'td', 'tos', 'dana', 'arv']);
 export const kin = (type, fac) => FLAGGED.has(type) || BUILDINGS[type]?.neutral || !(UNITS[type] || BUILDINGS[type]) ? fac : fac & 1;
-export function model(type, fac) { fac = kin(type, fac); const key = type + fac; if (cache[key]) return cache[key]; const m = detail?.(type, fac, simple) || simple(type, fac & 1); m.isB = !!B[type] || !!BUILDINGS[type] || type === 'ruin'; return (cache[key] = m); }
+export function model(type, fac) { fac = kin(type, fac); const key = type + fac; if (cache[key]) return cache[key]; const m = detail?.(type, fac, simple) || simple(type, fac & 1); m.isB = !!B[type] || !!BUILDINGS[type] || type === 'ruin' || type === 'slab'; return (cache[key] = m); }
 export const lib = { M, rgb, win, wheel, mg, jerry, hatch, antenna, gable, gableWall, bags, drums, cratesP, ac, lampP, flag, fence, stack, slab, door };
 export const EXTRA = ['jet', 'plane', 'missile', 'bombs', 'bigmissile', 'chute'];
 // main colour, blotches, second blotches, dust, for every army: sides 0 and 1, then the next army of each

@@ -43,7 +43,7 @@ uniform float uBias, uSh2On; uniform sampler2D uSh2; uniform mat4 uSh2M; uniform
 // how much of the sky a point can see: little under trees, between walls and in a gully, all of it above the roofs. See Terrain.sky.
 float skyVis(vec3 p) { vec2 s = texture2D(uSky, mapUv(p.xz)).rg; float e = max(abs(p.x), abs(p.z)); return mix(mix(s.r, 1., clamp((p.y - (s.g * 48. - 10.)) / 13., 0., 1.)), 1., smoothstep(${(HALF - 6).toFixed(1)}, ${(HALF + 6).toFixed(1)}, e)); }
 vec3 fowMix(vec3 c, vec3 p){ vec2 f = texture2D(uFow, mapUv(p.xz)).rg; if (min(f.r, f.g) > .996) return c;
-    float mist = texture2D(uNoise, p.xz * .006 + uTime * .004).r; float l = dot(c, vec3(.3, .59, .11));
+    /* the bank of fog lies between us and the ground, so its pattern must not climb up trees and roofs: that would draw their outline into the dark */ float mist = texture2D(uNoise, (p.xz - vec2(${(CAM_DIR.x / CAM_DIR.y).toFixed(5)}, ${(CAM_DIR.z / CAM_DIR.y).toFixed(5)}) * p.y) * .006 + uTime * .004).r; float l = dot(c, vec3(.3, .59, .11));
     /* ground seen before but not watched now: cooler and calmer, never black */ c = mix(mix(vec3(l), c, .58) * vec3(.66, .70, .76), c, smoothstep(.05, .95, f.r)); return mix(vec3(.030, .035, .042) * uFogK * (.6 + mist), c, smoothstep(.08, .8, f.g + (mist - .5) * .25)); }
 vec3 applyWorld(vec3 c, vec3 p){
   const float d = 310.; float fh = exp(-max(p.y, 0.) * .05);
