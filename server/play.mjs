@@ -1,20 +1,28 @@
 // Multiplayer: one server for all games. It keeps the rooms, collects everybody's commands into turns and plays every match along by itself, so
 // that it knows how it stands, can tell a computer that has fallen out of step, and can bring back a player who lost the connection.
-import { randomBytes, randomInt } from 'node:crypto';
+import { randomBytes, randomInt } from 'node:crypto'; import { isIPv4, isIPv6 } from 'node:net';
 import { TURN, SUM, build, apply, seat } from '../src/sim/match.js'; import { check } from '../src/sim/cmd.js'; import { MAPS, generateMap } from '../src/sim/map.js'; import { COLORS, FACTIONS, LEVELS, DT } from '../src/sim/data.js';
 import { accept } from './ws.mjs'; import { simver } from './simver.mjs';
 const FORWARDED = ['forwarded', 'x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto', 'x-real-ip', 'via'];
-const SEATS = 4, ROOMS = 12, CONNS = 64, CREDITS = [5000, 10000, 20000, 50000], int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
+const SEATS = 4, ROOMS = 12, CONNS = 64, EACH = { rooms: 3, conns: 12 }, LOG = 6e6, CREDITS = [5000, 10000, 20000, 50000], int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 export const clean = (s, n, or = '') => (typeof s === 'string' ? s.normalize('NFC').replace(/[^\p{L}\p{M}\p{N} _.,!?'’:;()+*/=%#@\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, n).trim() : '') || or;
+// Whom a connection counts for, so that one visitor cannot take every place: the address the proxy names (the last one, which the proxy itself
+// has added; anything before it is the visitor's own claim) or the one that calls. A household has a whole /64 of IPv6 addresses and counts as one.
+// null: the person at this computer, or a proxy that does not say; they are not limited
+export function visitor(req) {
+  const at = req.socket.remoteAddress || '', far = FORWARDED.some((h) => h in req.headers), near = /^(::ffff:)?127\.|^::1$/.test(at); if (near && !far) return null;
+  const a = (near ? String(req.headers['x-forwarded-for'] || '').split(',').pop().trim() : at).replace(/^::ffff:(?=\d+\.)/i, '').replace(/%.*$/, ''); if (isIPv4(a)) return a; if (!isIPv6(a)) return null;
+  const [l, r] = a.toLowerCase().split('::'), L = l ? l.split(':') : [], R = r ? r.split(':') : [], n = r === undefined ? 0 : 8 - L.length - R.length - (a.includes('.') ? 1 : 0); return [...L, ...Array(n).fill('0'), ...R].slice(0, 4).map((x) => parseInt(x, 16).toString(16)).join(':') + '::/64';
+}
 export class Play {
-  // o: { drop, gone, turn: times in ms; lan: { on, urls, set(on) } }
-  constructor(o = {}) { this.o = { drop: 30000, gone: 180000, load: 90000, turn: DT * TURN * 1000, ...o }; this.v = simver(); this.conns = new Set(); this.rooms = new Map(); this.nextRoom = 1; this.starts = []; }
+  // o: { drop, gone, turn, hello: times in ms; log: how many characters of a match are kept for those who come back; lan: { on, urls, set(on) } }
+  constructor(o = {}) { this.o = { drop: 30000, gone: 180000, load: 90000, hello: 10000, log: LOG, turn: DT * TURN * 1000, ...o }; this.v = simver(); this.conns = new Set(); this.rooms = new Map(); this.nextRoom = 1; this.starts = []; }
   // req has already passed the check of its Host and Origin. Behind a proxy on this computer everybody seems to call from here, so
   // a forwarded request is never taken for the person at this computer
-  upgrade(req, sock, head) { if (this.conns.size >= CONNS) { sock.end('HTTP/1.1 503 Busy\r\nConnection: close\r\n\r\n'); return; } const c = accept(req, sock, head); if (c) this.join(c, /^(::ffff:)?127\.|^::1$/.test(req.socket.remoteAddress || '') && !FORWARDED.some((h) => h in req.headers)); }
-  join(c, local = false) {
-    const u = { c, local, name: 'Player', room: null, seat: -1, hi: false, tok: 160, at: Date.now(), n: 0 }; this.conns.add(u); u.send = (o) => c.send(o); c.onclose = () => { this.conns.delete(u); this.left(u, false); };
-    c.onmessage = (s) => { const now = Date.now(); u.tok = Math.min(160, u.tok + (now - u.at) * .05); u.at = now; if (--u.tok < 0) return c.close(1008, 'too many messages'); let m; try { m = JSON.parse(s); } catch { return c.close(1007); } if (!m || typeof m !== 'object' || typeof m.k !== 'string') return c.close(1008); if (!u.hi && m.k !== 'hello') return c.close(1008); const f = Object.hasOwn(ON, m.k) && ON[m.k]; if (f) f.call(this, u, m); }; return u;
+  upgrade(req, sock, head) { const by = visitor(req), no = this.conns.size >= CONNS ? '503 Busy' : by && [...this.conns].filter((u) => u.by === by).length >= EACH.conns ? '429 Too Many Requests' : ''; if (no) { sock.end(`HTTP/1.1 ${no}\r\nConnection: close\r\n\r\n`); return; } const c = accept(req, sock, head); if (c) this.join(c, /^(::ffff:)?127\.|^::1$/.test(req.socket.remoteAddress || '') && !FORWARDED.some((h) => h in req.headers), by); }
+  join(c, local = false, by = null) {
+    const u = { c, local, by, name: 'Player', room: null, seat: -1, hi: false, tok: 160, at: Date.now(), n: 0 }; this.conns.add(u); u.send = (o) => c.send(o); const mute = setTimeout(() => { if (!u.hi) c.close(1008, 'no hello'); }, this.o.hello); mute.unref?.(); c.onclose = () => { clearTimeout(mute); this.conns.delete(u); this.left(u, false); };
+    c.onmessage = (s) => { const now = Date.now(); u.tok = Math.min(160, u.tok + (now - u.at) * .05); u.at = now; if (--u.tok < 0) return c.close(1008, 'too many messages'); let m; try { m = JSON.parse(s); } catch { return c.close(1007); } if (!m || typeof m !== 'object' || typeof m.k !== 'string') return c.close(1008); if (!u.hi && m.k !== 'hello') return c.close(1008); const f = Object.hasOwn(ON, m.k) && ON[m.k]; if (f) try { f.call(this, u, m); } catch (e) { console.error('message', m.k, e); c.close(1011); } /* whatever one player sends, the others play on */ }; return u;
   }
   lan(u) { const l = this.o.lan; return { on: !!l?.on, urls: l?.on ? l.urls : [], can: !!l && u.local }; }
   list() { return [...this.rooms.values()].map((r) => ({ id: r.id, name: r.name, map: r.map, run: !!r.w, n: r.seats.filter((s) => s.kind === 'human').length, free: r.seats.some((s) => s.kind === 'open') })); }
@@ -40,7 +48,7 @@ export class Play {
   start(r) {
     const act = r.seats.filter((s) => s.kind === 'human' || s.kind === 'ai'), teams = act.map((s) => s.team), st = this.starts[r.map] ||= generateMap(MAPS[r.map]).starts, at = seat(st, teams, Math.random); act.forEach((s, i) => { s.pid = i; s.ai = s.kind === 'ai'; s.loaded = false; });
     let bot = 0; r.cfg = { map: r.map, credits: r.credits, seed: randomInt(1, 1e9), players: act.map((s, i) => ({ faction: s.faction, color: s.color, team: s.team, level: s.kind === 'ai' ? s.level : null, name: s.kind === 'ai' ? `${LEVELS[s.level].name} ${++bot}` : s.name, start: at[i] })) };
-    r.w = build(r.cfg); r.n = 0; r.log = []; r.cmds = []; r.paused = null; r.live = false; for (const s of act) if (s.u) { s.u.send({ k: 'go', cfg: r.cfg, pid: s.pid }); s.u.n = 0; } r.wait = setTimeout(() => this.begin(r), this.o.load); this.sync(r);
+    r.w = build(r.cfg); r.n = 0; r.log = []; r.size = 0; r.from = 0; r.cmds = []; r.paused = null; r.live = false; for (const s of act) if (s.u) { s.u.send({ k: 'go', cfg: r.cfg, pid: s.pid }); s.u.n = 0; } r.wait = setTimeout(() => this.begin(r), this.o.load); this.sync(r);
   }
   begin(r) { if (r.live || !r.w) return; clearTimeout(r.wait); r.live = true; this.tell(r, { k: 'begin' }); r.due = performance.now(); this.next(r); }
   next(r) {
@@ -48,8 +56,11 @@ export class Play {
     const lag = Math.max(0, ...here.map((s) => r.n - s.u.n).filter((l) => l < 300)); if (r.seats.some((s) => s.u)) { try { this.turn(r); } catch (e) { console.error('match', r.id, e); this.close(r); return; } } if (!r.w) return;
     r.due = Math.max(r.due + this.o.turn * (lag > 60 ? 3 : lag > 15 ? 1.4 : 1), performance.now() - 400); r.timer = setTimeout(() => this.next(r), Math.max(0, r.due - performance.now()));
   }
+  // the commands of a match, for those who come back. Of a match that is too long only the end is kept: a short break can still be made up for,
+  // but nobody can begin it from the start any more
+  keep(r, e) { const n = JSON.stringify(e).length + 1; r.log.push([...e, n]); r.size += n; let i = 0; while (r.size > this.o.log && i < r.log.length) { r.size -= r.log[i][2]; r.from = r.log[i++][0] + 1; } if (i) r.log.splice(0, i); }
   turn(r) {
-    const w = r.w, c = r.cmds, m = { k: 't', n: r.n }; r.cmds = []; if (c.length) { m.c = c; r.log.push([r.n, c]); } if (r.n % SUM === 0) m.s = w.sum(); this.tell(r, m); apply(w, c); for (let i = 0; i < TURN; i++) w.step(); w.events.length = 0; r.n++;
+    const w = r.w, c = r.cmds, m = { k: 't', n: r.n }; r.cmds = []; if (c.length) { m.c = c; this.keep(r, [r.n, c]); } if (r.n % SUM === 0) m.s = w.sum(); this.tell(r, m); apply(w, c); for (let i = 0; i < TURN; i++) w.step(); w.events.length = 0; r.n++;
     if (w.over) { const team = w.over.team; clearTimeout(r.timer); r.w = null; r.log = []; for (const s of r.seats) { clearTimeout(s.drop); s.ready = false; if (s.kind === 'human' && !s.u) this.free(s); s.ai = false; } if (!r.seats[r.host]?.u) r.host = Math.max(0, r.seats.findIndex((s) => s.kind === 'human')); this.tell(r, { k: 'over', team }); this.empty(r); if (this.rooms.has(r.id)) this.sync(r); }
   }
 }
@@ -59,7 +70,7 @@ const ON = {
   hello(u, m) { u.name = clean(m.name, 16, 'Player'); if (m.v !== this.v) { u.send({ k: 'old', v: this.v }); return u.c.close(1000); } u.hi = true; u.send({ k: 'hi', lan: this.lan(u), l: this.list() }); },
   name(u, m) { u.name = clean(m.name, 16, 'Player'); const r = u.room; if (r && !r.w) { r.seats[u.seat].name = u.name; this.sync(r); } },
   host(u, m) {
-    if (u.room) return; if (this.rooms.size >= ROOMS) return this.err(u, 'The server is full.'); const r = { id: this.nextRoom++, name: u.name, map: int(m.map, 0, MAPS.length - 1) ? m.map : 0, credits: CREDITS.includes(m.credits) ? m.credits : 10000, host: 0, w: null, seats: Array.from({ length: SEATS }, (_, i) => ({ kind: i < 2 ? 'open' : 'closed', name: '', faction: i % 2, color: i, team: i, level: 1, ready: false, on: false, u: null, token: null })) };
+    if (u.room) return; if (this.rooms.size >= ROOMS) return this.err(u, 'The server is full.'); if (u.by && [...this.rooms.values()].filter((x) => x.by === u.by).length >= EACH.rooms) return this.err(u, `There are already ${EACH.rooms} games from your network. Join one of them or wait until one ends.`); const r = { id: this.nextRoom++, by: u.by, name: u.name, map: int(m.map, 0, MAPS.length - 1) ? m.map : 0, credits: CREDITS.includes(m.credits) ? m.credits : 10000, host: 0, w: null, seats: Array.from({ length: SEATS }, (_, i) => ({ kind: i < 2 ? 'open' : 'closed', name: '', faction: i % 2, color: i, team: i, level: 1, ready: false, on: false, u: null, token: null })) };
     if (int(m.faction, 0, 1)) { r.seats[0].faction = m.faction; r.seats[1].faction = 1 - m.faction; } if (int(m.color, 0, COLORS.length - 1)) { const o = r.seats.find((s) => s.color === m.color); if (o) o.color = 0; r.seats[0].color = m.color; } this.rooms.set(r.id, r); this.sit(r, 0, u); this.sync(r);
   },
   join(u, m) { const r = this.rooms.get(m.id); if (u.room) return; if (!r) return this.err(u, 'That game is gone.'); if (r.w) return this.err(u, 'That game has already started.'); const i = free(r); if (i < 0) return this.err(u, 'That game is full.'); this.sit(r, i, u); this.sync(r); },
@@ -75,15 +86,18 @@ const ON = {
   preset(u, m) { const r = u.room; if (!r || r.w || u.seat !== r.host) return; r.seats.forEach((s, i) => { if (m.p === 'coop') { if (s.kind === 'human') s.team = 0; else { const k = i === r.seats.findIndex((x) => x.kind !== 'human') && r.seats.filter((x) => x.kind === 'human').length < 2 ? 'open' : 'ai'; s.kind = k; s.team = k === 'ai' ? 1 : 0; if (k === 'ai') s.color = this.color(r, s, s.color); } } else { s.team = i; if (s.kind === 'ai') s.kind = i < 2 ? 'open' : 'closed'; } s.ready = false; }); this.sync(r); },
   start(u) { const r = u.room; if (!r || r.w || u.seat !== r.host) return; const a = r.seats.filter((s) => s.kind === 'human' || s.kind === 'ai'); if (a.length < 2) return this.err(u, 'Somebody has to play against you: add a computer or wait for a player.'); if (new Set(a.map((s) => s.team)).size < 2) return this.err(u, 'Everybody is on the same team.'); if (a.some((s) => s.u && s.u !== u && !s.ready)) return this.err(u, 'Not everybody is ready.'); this.start(r); },
   loaded(u) { const r = u.room, s = r?.seats[u.seat]; if (!r?.w) return; s.loaded = true; if (r.live) return; if (r.seats.every((x) => !x.u || x.loaded)) this.begin(r); else this.tell(r, { k: 'wait', l: r.seats.filter((x) => x.u && !x.loaded).map((x) => x.name) }); },
-  c(u, m) { const r = u.room, s = r?.seats[u.seat]; if (!r?.w || !r.live || s.ai) return; const c = Array.isArray(m.c) && check(JSON.parse(JSON.stringify(m.c))); /* exactly what the others will read, down to the sign of a zero */ if (c && r.cmds.length < 400) r.cmds.push([s.pid, c]); },
+  c(u, m) { const r = u.room, s = r?.seats[u.seat]; if (!r?.w || !r.live || s.ai) return; let c = check(m.c); /* first of all: what is not a command may be anything, nested thousands of levels deep too */ if (!c || r.cmds.length >= 400) return;
+    if (c[0] === 'order') { c[1] = c[1].filter((i) => { const e = r.w.ents.get(i); return e?.kind === 'u' && e.p === s.pid; }); if (!c[1].length) return; } /* the match would ignore the rest, but it would be kept and sent to everybody */
+    c = JSON.parse(JSON.stringify(c)); /* exactly what the others will read, down to the sign of a zero */ r.cmds.push([s.pid, c]); },
   at(u, m) { if (u.room?.w && int(m.n, 0, u.room.n)) u.n = m.n; },
   pause(u, m) { const r = u.room; if (!r?.w || !r.live || typeof m.on !== 'boolean' || m.on === (r.paused !== null)) return; clearTimeout(r.timer); r.paused = m.on ? u.name : null; this.tell(r, { k: 'pause', on: m.on, by: u.name }); if (!m.on) { r.due = performance.now(); this.next(r); } },
   chat(u, m) { const s = clean(m.s, 160), r = u.room; if (!s || !r) return; u.tok -= 8; this.tell(r, { k: 'chat', by: u.name, color: r.seats[u.seat].color, s }); },
   // back after a lost connection. n: the first turn the player does not have yet; 0 for the whole match
   back(u, m) {
-    if (typeof m.token !== 'string' || m.token.length < 20) return; let r = null, s = null; if (u.room) { r = u.room; s = r.seats[u.seat]; if (s.token !== m.token) return; } else for (const x of this.rooms.values()) for (const y of x.seats) if (y.token && y.token === m.token) { r = x; s = y; } if (!r) return u.send({ k: 'lost' });
+    u.tok -= 20; /* the whole match may be a long answer */ if (typeof m.token !== 'string' || m.token.length < 20) return; let r = null, s = null; if (u.room) { r = u.room; s = r.seats[u.seat]; if (s.token !== m.token) return; } else for (const x of this.rooms.values()) for (const y of x.seats) if (y.token && y.token === m.token) { r = x; s = y; } if (!r) return u.send({ k: 'lost' });
+    const from = r.w && int(m.n, 0, r.n) ? m.n : 0; if (r.w && from < r.from) { if (u.room) this.left(u, true); return u.send({ k: 'lost' }); }
     if (s.u && s.u !== u) { const o = s.u; o.room = null; o.c.close(1000, 'opened elsewhere'); } if (!r.w) { s.u = u; s.on = true; u.room = r; u.seat = r.seats.indexOf(s); return this.sync(r); }
-    clearTimeout(s.drop); clearTimeout(r.gone); s.u = u; s.on = true; u.room = r; u.seat = r.seats.indexOf(s); s.loaded = m.n > 0; const from = int(m.n, 0, r.n) ? m.n : 0; u.n = from; u.send({ k: 'log', cfg: r.cfg, pid: s.pid, from, to: r.n, l: r.log.filter(([n]) => n >= from), live: r.live, paused: r.paused }); if (s.ai) { s.ai = false; r.cmds.push([s.pid, ['ai', null]]); } this.tell(r, { k: 'who', pid: s.pid, s: 'back' }); this.sync(r);
+    clearTimeout(s.drop); clearTimeout(r.gone); s.u = u; s.on = true; u.room = r; u.seat = r.seats.indexOf(s); s.loaded = m.n > 0; u.n = from; u.send({ k: 'log', cfg: r.cfg, pid: s.pid, from, to: r.n, l: r.log.filter(([n]) => n >= from).map(([n, c]) => [n, c]), live: r.live, paused: r.paused }); if (s.ai) { s.ai = false; r.cmds.push([s.pid, ['ai', null]]); } this.tell(r, { k: 'who', pid: s.pid, s: 'back' }); this.sync(r);
   },
   lan(u, m) { const l = this.o.lan; if (!l || !u.local || typeof m.on !== 'boolean') return; Promise.resolve(l.set(m.on)).then(() => { for (const x of this.conns) if (x.hi) x.send({ k: 'lan', lan: this.lan(x) }); }, (e) => this.err(u, 'Could not open the game to the network: ' + e.message)); },
 };
