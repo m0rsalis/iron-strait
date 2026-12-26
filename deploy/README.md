@@ -71,6 +71,7 @@ ssh root@203.0.113.5 journalctl -u caddy -n 50
 
 ## Limits
 
-- At most 12 games and 64 connections at a time (`ROOMS` and `CONNS` in `server/play.mjs`).
+- At most 12 games and 64 connections at a time (`ROOMS` and `CONNS` in `server/play.mjs`), of which one visitor
+  gets at most 3 games and 12 connections (`EACH`). Everybody behind the same internet address counts as one visitor.
 - No accounts and no private games: whoever knows the address can join an open game or host one.
 - Matches live in memory and end when the match server restarts.

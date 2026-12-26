@@ -1,19 +1,27 @@
 // Multiplayer: one server for all games. It keeps the rooms, collects everybody's commands into turns and plays every match along by itself, so
 // that it knows how it stands, can tell a computer that has fallen out of step, and can bring back a player who lost the connection.
-import { randomBytes, randomInt } from 'node:crypto';
+import { randomBytes, randomInt } from 'node:crypto'; import { isIPv4, isIPv6 } from 'node:net';
 import { TURN, SUM, build, apply, seat } from '../src/sim/match.js'; import { check } from '../src/sim/cmd.js'; import { MAPS, generateMap } from '../src/sim/map.js'; import { COLORS, FACTIONS, LEVELS, DT } from '../src/sim/data.js';
 import { accept } from './ws.mjs'; import { simver } from './simver.mjs';
 const FORWARDED = ['forwarded', 'x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto', 'x-real-ip', 'via'];
-const SEATS = 4, ROOMS = 12, CONNS = 64, CREDITS = [5000, 10000, 20000, 50000], int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
+const SEATS = 4, ROOMS = 12, CONNS = 64, EACH = { rooms: 3, conns: 12 }, CREDITS = [5000, 10000, 20000, 50000], int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 export const clean = (s, n, or = '') => (typeof s === 'string' ? s.normalize('NFC').replace(/[^\p{L}\p{M}\p{N} _.,!?'’:;()+*/=%#@\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, n).trim() : '') || or;
+// Whom a connection counts for, so that one visitor cannot take every place: the address the proxy names (the last one, which the proxy itself
+// has added; anything before it is the visitor's own claim) or the one that calls. A household has a whole /64 of IPv6 addresses and counts as one.
+// null: the person at this computer, or a proxy that does not say; they are not limited
+export function visitor(req) {
+  const at = req.socket.remoteAddress || '', far = FORWARDED.some((h) => h in req.headers), near = /^(::ffff:)?127\.|^::1$/.test(at); if (near && !far) return null;
+  const a = (near ? String(req.headers['x-forwarded-for'] || '').split(',').pop().trim() : at).replace(/^::ffff:(?=\d+\.)/i, '').replace(/%.*$/, ''); if (isIPv4(a)) return a; if (!isIPv6(a)) return null;
+  const [l, r] = a.toLowerCase().split('::'), L = l ? l.split(':') : [], R = r ? r.split(':') : [], n = r === undefined ? 0 : 8 - L.length - R.length - (a.includes('.') ? 1 : 0); return [...L, ...Array(n).fill('0'), ...R].slice(0, 4).map((x) => parseInt(x, 16).toString(16)).join(':') + '::/64';
+}
 export class Play {
   // o: { drop, gone, turn: times in ms; lan: { on, urls, set(on) } }
   constructor(o = {}) { this.o = { drop: 30000, gone: 180000, load: 90000, turn: DT * TURN * 1000, ...o }; this.v = simver(); this.conns = new Set(); this.rooms = new Map(); this.nextRoom = 1; this.starts = []; }
   // req has already passed the check of its Host and Origin. Behind a proxy on this computer everybody seems to call from here, so
   // a forwarded request is never taken for the person at this computer
-  upgrade(req, sock, head) { if (this.conns.size >= CONNS) { sock.end('HTTP/1.1 503 Busy\r\nConnection: close\r\n\r\n'); return; } const c = accept(req, sock, head); if (c) this.join(c, /^(::ffff:)?127\.|^::1$/.test(req.socket.remoteAddress || '') && !FORWARDED.some((h) => h in req.headers)); }
-  join(c, local = false) {
-    const u = { c, local, name: 'Player', room: null, seat: -1, hi: false, tok: 160, at: Date.now(), n: 0 }; this.conns.add(u); u.send = (o) => c.send(o); c.onclose = () => { this.conns.delete(u); this.left(u, false); };
+  upgrade(req, sock, head) { const by = visitor(req), no = this.conns.size >= CONNS ? '503 Busy' : by && [...this.conns].filter((u) => u.by === by).length >= EACH.conns ? '429 Too Many Requests' : ''; if (no) { sock.end(`HTTP/1.1 ${no}\r\nConnection: close\r\n\r\n`); return; } const c = accept(req, sock, head); if (c) this.join(c, /^(::ffff:)?127\.|^::1$/.test(req.socket.remoteAddress || '') && !FORWARDED.some((h) => h in req.headers), by); }
+  join(c, local = false, by = null) {
+    const u = { c, local, by, name: 'Player', room: null, seat: -1, hi: false, tok: 160, at: Date.now(), n: 0 }; this.conns.add(u); u.send = (o) => c.send(o); c.onclose = () => { this.conns.delete(u); this.left(u, false); };
     c.onmessage = (s) => { const now = Date.now(); u.tok = Math.min(160, u.tok + (now - u.at) * .05); u.at = now; if (--u.tok < 0) return c.close(1008, 'too many messages'); let m; try { m = JSON.parse(s); } catch { return c.close(1007); } if (!m || typeof m !== 'object' || typeof m.k !== 'string') return c.close(1008); if (!u.hi && m.k !== 'hello') return c.close(1008); const f = Object.hasOwn(ON, m.k) && ON[m.k]; if (f) f.call(this, u, m); }; return u;
   }
   lan(u) { const l = this.o.lan; return { on: !!l?.on, urls: l?.on ? l.urls : [], can: !!l && u.local }; }
@@ -59,7 +67,7 @@ const ON = {
   hello(u, m) { u.name = clean(m.name, 16, 'Player'); if (m.v !== this.v) { u.send({ k: 'old', v: this.v }); return u.c.close(1000); } u.hi = true; u.send({ k: 'hi', lan: this.lan(u), l: this.list() }); },
   name(u, m) { u.name = clean(m.name, 16, 'Player'); const r = u.room; if (r && !r.w) { r.seats[u.seat].name = u.name; this.sync(r); } },
   host(u, m) {
-    if (u.room) return; if (this.rooms.size >= ROOMS) return this.err(u, 'The server is full.'); const r = { id: this.nextRoom++, name: u.name, map: int(m.map, 0, MAPS.length - 1) ? m.map : 0, credits: CREDITS.includes(m.credits) ? m.credits : 10000, host: 0, w: null, seats: Array.from({ length: SEATS }, (_, i) => ({ kind: i < 2 ? 'open' : 'closed', name: '', faction: i % 2, color: i, team: i, level: 1, ready: false, on: false, u: null, token: null })) };
+    if (u.room) return; if (this.rooms.size >= ROOMS) return this.err(u, 'The server is full.'); if (u.by && [...this.rooms.values()].filter((x) => x.by === u.by).length >= EACH.rooms) return this.err(u, `There are already ${EACH.rooms} games from your network. Join one of them or wait until one ends.`); const r = { id: this.nextRoom++, by: u.by, name: u.name, map: int(m.map, 0, MAPS.length - 1) ? m.map : 0, credits: CREDITS.includes(m.credits) ? m.credits : 10000, host: 0, w: null, seats: Array.from({ length: SEATS }, (_, i) => ({ kind: i < 2 ? 'open' : 'closed', name: '', faction: i % 2, color: i, team: i, level: 1, ready: false, on: false, u: null, token: null })) };
     if (int(m.faction, 0, 1)) { r.seats[0].faction = m.faction; r.seats[1].faction = 1 - m.faction; } if (int(m.color, 0, COLORS.length - 1)) { const o = r.seats.find((s) => s.color === m.color); if (o) o.color = 0; r.seats[0].color = m.color; } this.rooms.set(r.id, r); this.sit(r, 0, u); this.sync(r);
   },
   join(u, m) { const r = this.rooms.get(m.id); if (u.room) return; if (!r) return this.err(u, 'That game is gone.'); if (r.w) return this.err(u, 'That game has already started.'); const i = free(r); if (i < 0) return this.err(u, 'That game is full.'); this.sit(r, i, u); this.sync(r); },
