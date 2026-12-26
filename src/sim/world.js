@@ -20,7 +20,7 @@ export const defOf = (type) => UNITS[type] || BUILDINGS[type];
 export const tabOf = (type) => BUILDINGS[type]?.tab || UNITS[type]?.cls;
 
 export const SEA = .32; // where the water stands
-const DRY = { clear: .17, harvest: .21, summer: .09, dusk: .10, winter: .06, rain: .02, night: .12 }; // how readily a wood burns under each sky
+const DRY = { clear: .17, harvest: .21, desert: .20, summer: .09, dusk: .10, winter: .06, rain: .02, night: .12 }; // how readily a wood burns under each sky
 const RISE = 1.3; // seconds a building takes to stand once it is placed
 const AID = 45; // how far from its post a unit goes to help a friend under fire
 export const DITCH = 6; // value of World.block for a trench: men walk through it, vehicles crawl over it

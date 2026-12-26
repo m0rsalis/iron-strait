@@ -142,7 +142,11 @@ export class AI {
       if (d < 18) for (const n of [k - 1, k + 1, k - N, k + N]) if (n > N && n < N * N - N && !seen.has(n) && w.passable(n, false)) { seen.add(n); Q.push(n); } }
     return this.post = best || from; }
   enemyDir() { const e = this.enemies()[0], s = this.p.start; const t = e ? e.start : { x: 0, z: 0 }; const l = hyp(t.x - s.x, t.z - s.z) || 1; return { x: (t.x - s.x) / l, z: (t.z - s.z) / l }; }
-  enemies() { const s = this.p.start; return this.w.players.filter((q) => q.alive && this.w.enemy(this.p.id, q.id)).sort((a, b) => hyp(a.start.x - s.x, a.start.z - s.z) - hyp(b.start.x - s.x, b.start.z - s.z)); }
+  // The nearest first. Where two are as near as each other, the one on the left hand comes first: in a ring of bases everybody then marches on a different
+  // neighbour, instead of two of them always falling on the same one
+  enemies() {
+    const s = this.p.start, far = (q) => hyp(q.start.x - s.x, q.start.z - s.z), left = (q) => s.x * q.start.z - s.z * q.start.x > 0; const l = this.w.players.filter((q) => q.alive && this.w.enemy(this.p.id, q.id)).sort((a, b) => far(a) - far(b)); if (l.length < 2 || far(l[1]) > far(l[0]) * 1.03 || left(l[0]) || !left(l[1])) return l; return [l[1], l[0], ...l.slice(2)];
+  }
 
   // Earthworks on the side of the enemy: lines of trench across the way in, tank positions beside them. army() fills them.
   digging() {

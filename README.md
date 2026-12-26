@@ -10,7 +10,7 @@ A real-time strategy game that runs in the browser. It is autumn 1985, and NATO 
 
 Iron Strait is made in the spirit of the classic base-building strategy games: build a base, send out the supply trucks, raise an army and break the other side. It keeps their fixed view from above and draws everything in 3D, with weather, mud, smoke and moving water.
 
-You command infantry squads, tanks, helicopters, planes and ships. You can dig trenches, occupy houses and flatten whatever is in the way. There are eleven maps, from pine forests and an arctic cape to a high-rise city, a group of islands where every base needs a navy, and a river valley at night, lit by headlights and burning wrecks. Play against the computer, or against and alongside friends, with computer players in the empty seats. On every map the day turns to night and back during a match, and showers, snow and thunder come and go. You can switch that off in the settings.
+You command infantry squads, tanks, helicopters, planes and ships. You can dig trenches, occupy houses and flatten whatever is in the way. There are twelve maps, from pine forests and an arctic cape to a high-rise city, a group of islands where every base needs a navy, a river valley at night, lit by headlights and burning wrecks, and a desert with high dunes and an oasis where six can play. Play against the computer, or against and alongside friends, with computer players in the empty seats. On every map the day turns to night and back during a match, and showers, snow and thunder come and go. You can switch that off in the settings.
 
 Each side has four armies, with their own flags and paint and one thing that only they can build:
 

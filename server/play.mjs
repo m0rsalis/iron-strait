@@ -1,10 +1,10 @@
 // Multiplayer: one server for all games. It keeps the rooms, collects everybody's commands into turns and plays every match along by itself, so
 // that it knows how it stands, can tell a computer that has fallen out of step, and can bring back a player who lost the connection.
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
-import { TURN, SUM, build, apply, seat } from '../src/sim/match.js'; import { check } from '../src/sim/cmd.js'; import { MAPS, generateMap } from '../src/sim/map.js'; import { COLORS, FACTIONS, NATIONS, LEVELS, DT } from '../src/sim/data.js';
+import { TURN, SUM, build, apply, seat } from '../src/sim/match.js'; import { check } from '../src/sim/cmd.js'; import { MAPS, generateMap, seatsOf } from '../src/sim/map.js'; import { COLORS, FACTIONS, NATIONS, LEVELS, DT } from '../src/sim/data.js';
 import { accept } from './ws.mjs'; import { Watch } from './watch.mjs'; import { simver } from './simver.mjs'; import { FORWARDED, clean, visitor, session } from './visitor.mjs';
 export { clean, visitor };
-const SEATS = 4, ROOMS = 12, CONNS = 64, EACH = { rooms: 3, conns: 12 }, LOG = 6e6, CREDITS = [5000, 10000, 20000, 50000], int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
+const ROOMS = 12, CONNS = 64, EACH = { rooms: 3, conns: 12 }, LOG = 6e6, CREDITS = [5000, 10000, 20000, 50000], int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 // A pass phrase is often passed on by voice: capitals and extra spaces do not count. Nothing else is dropped, so that no phrase can turn out to be empty
 const phrase = (s) => (typeof s === 'string' ? s.normalize('NFKC').replace(/\s+/g, ' ').trim().slice(0, 40).trim() : ''), hash = (s) => createHash('sha256').update(phrase(s).toLowerCase()).digest(), TRIES = 5;
 export class Play {
@@ -90,24 +90,31 @@ export class Play {
   }
 }
 const NEWER = 'The game has been updated, so this room is closed. New games run on the new version.';
+const seatAt = (i) => ({ kind: i < 2 ? 'open' : 'closed', name: '', faction: i % 2, nat: 0, color: i, team: i, level: 1, start: null, ready: false, on: false, u: null, token: null });
 const free = (r) => r.seats.findIndex((s) => s.kind === 'open');
 // what a player may say, and what comes of it. `this` is the Play
 const ON = {
   hello(u, m) { if (u.hi) return; if (m.v !== this.v) { u.send({ k: 'old', v: this.v }); return u.c.close(1000); } this.who(u, clean(m.name, 16, 'Player'), () => { u.hi = true; u.send({ k: 'hi', at: this.o.id, names: true, lan: this.lan(u), l: this.list(), ...(u.known && { acc: { name: u.acc ? u.name : null } }) }); }); },
   name(u, m) { const n = clean(m.name, 16, 'Player'); if (u.acc || n === u.wish) return; this.who(u, n, () => { const r = u.room; if (r && !r.w) { r.seats[u.seat].name = u.name; this.sync(r); } }); },
   host(u, m) {
-    if (u.room) return; if (this.old) return u.c.close(1001); if (this.rooms.size >= ROOMS) return this.err(u, 'The server is full.'); if (u.by && [...this.rooms.values()].filter((x) => x.by === u.by).length >= EACH.rooms) return this.err(u, `There are already ${EACH.rooms} games from your network. Join one of them or wait until one ends.`); const r = { id: this.nextRoom++, by: u.by, name: u.name, title: clean(m.title, 30), pass: phrase(m.pass), tries: new Map(), map: int(m.map, 0, MAPS.length - 1) ? m.map : 0, credits: CREDITS.includes(m.credits) ? m.credits : 10000, host: 0, w: null, seats: Array.from({ length: SEATS }, (_, i) => ({ kind: i < 2 ? 'open' : 'closed', name: '', faction: i % 2, nat: 0, color: i, team: i, level: 1, start: null, ready: false, on: false, u: null, token: null })) };
+    if (u.room) return; if (this.old) return u.c.close(1001); if (this.rooms.size >= ROOMS) return this.err(u, 'The server is full.'); if (u.by && [...this.rooms.values()].filter((x) => x.by === u.by).length >= EACH.rooms) return this.err(u, `There are already ${EACH.rooms} games from your network. Join one of them or wait until one ends.`); const r = { id: this.nextRoom++, by: u.by, name: u.name, title: clean(m.title, 30), pass: phrase(m.pass), tries: new Map(), map: int(m.map, 0, MAPS.length - 1) ? m.map : 0, credits: CREDITS.includes(m.credits) ? m.credits : 10000, host: 0, w: null, seats: [] }; for (let i = 0; i < seatsOf(MAPS[r.map]); i++) r.seats.push(seatAt(i));
     if (int(m.faction, 0, 1)) { r.seats[0].faction = m.faction; r.seats[1].faction = 1 - m.faction; } if (int(m.nat, 0, NATIONS[r.seats[0].faction].length - 1)) r.seats[0].nat = m.nat; if (int(m.color, 0, COLORS.length - 1)) { const o = r.seats.find((s) => s.color === m.color); if (o) o.color = 0; r.seats[0].color = m.color; } this.rooms.set(r.id, r); this.sit(r, 0, u); this.sync(r);
   },
   join(u, m) { const r = this.rooms.get(m.id); if (u.room) return; if (!r) return this.err(u, 'That game is gone.'); if (r.w) return this.err(u, 'That game has already started.'); const i = free(r); if (i < 0) return this.err(u, 'That game is full.'); if (u.acc && r.seats.some((s) => s.acc === u.acc)) return this.err(u, 'You are already in this game, in another window.'); if (!this.pass(r, u, m.pass)) return; this.sit(r, i, u); this.sync(r); },
   leave(u) { if (!u.room) return; this.left(u, true); u.send({ k: 'rooms', l: this.list() }); },
   // a changed seat: everybody their own side, colour, team and readiness; the host also the computers, free seats and all teams
   set(u, m) {
-    const r = u.room; if (!r || r.w || !int(m.i, 0, SEATS - 1) || !m.f || typeof m.f !== 'object') return; const s = r.seats[m.i], me = u.seat === m.i, host = u.seat === r.host, f = m.f; if (!me && !host) return;
+    const r = u.room; if (!r || r.w || !int(m.i, 0, r.seats.length - 1) || !m.f || typeof m.f !== 'object') return; const s = r.seats[m.i], me = u.seat === m.i, host = u.seat === r.host, f = m.f; if (!me && !host) return;
     if (host && !me && ['open', 'closed', 'ai'].includes(f.kind) && f.kind !== s.kind) { if (s.u) { const x = s.u; this.free(s); x.room = null; x.send({ k: 'out', s: 'The host has closed your seat.' }); x.send({ k: 'rooms', l: this.list() }); } this.free(s); s.kind = f.kind; if (f.kind === 'ai') s.color = this.color(r, s, s.color); }
-    const mine = me || host && s.kind !== 'human'; if (mine && int(f.faction, 0, FACTIONS.length - 1)) s.faction = f.faction; if (mine && int(f.nat, 0, NATIONS[s.faction].length - 1)) s.nat = f.nat; if (mine && int(f.color, 0, COLORS.length - 1)) s.color = this.color(r, s, f.color); if (host && s.kind === 'ai' && int(f.level, 0, LEVELS.length - 1)) s.level = f.level; if (int(f.team, 0, SEATS - 1)) s.team = f.team; if (f.start === null || int(f.start, 0, SEATS - 1)) this.place(r, s, f.start, host); if (me && typeof f.ready === 'boolean') s.ready = f.ready; else if (!me || f.ready === undefined) for (const x of r.seats) x.ready = false; this.sync(r);
+    const mine = me || host && s.kind !== 'human'; if (mine && int(f.faction, 0, FACTIONS.length - 1)) s.faction = f.faction; if (mine && int(f.nat, 0, NATIONS[s.faction].length - 1)) s.nat = f.nat; if (mine && int(f.color, 0, COLORS.length - 1)) s.color = this.color(r, s, f.color); if (host && s.kind === 'ai' && int(f.level, 0, LEVELS.length - 1)) s.level = f.level; if (int(f.team, 0, r.seats.length - 1)) s.team = f.team; if (f.start === null || int(f.start, 0, r.seats.length - 1)) this.place(r, s, f.start, host); if (me && typeof f.ready === 'boolean') s.ready = f.ready; else if (!me || f.ready === undefined) for (const x of r.seats) x.ready = false; this.sync(r);
   },
-  opt(u, m) { const r = u.room; if (!r || r.w || u.seat !== r.host) return; if (int(m.map, 0, MAPS.length - 1)) r.map = m.map; if (CREDITS.includes(m.credits)) r.credits = m.credits; for (const x of r.seats) x.ready = false; this.sync(r); },
+  opt(u, m) {
+    const r = u.room; if (!r || r.w || u.seat !== r.host) return; if (int(m.map, 0, MAPS.length - 1)) { // another map may have room for more or for fewer
+      const n = seatsOf(MAPS[m.map]); if (r.seats.slice(n).some((s) => s.kind === 'human')) return this.err(u, `${MAPS[m.map].name} is a map for ${n}. Somebody sits in seat ${n + 1} or above and would have to leave first.`);
+      r.map = m.map; r.seats.length = Math.min(r.seats.length, n); while (r.seats.length < n) r.seats.push(seatAt(r.seats.length)); for (const s of r.seats) { if (s.start >= n) s.start = null; if (s.team >= n) s.team = [...Array(n).keys()].find((t) => !r.seats.some((x) => x.team === t && (x.kind === 'human' || x.kind === 'ai'))) ?? n - 1; }
+    }
+    if (CREDITS.includes(m.credits)) r.credits = m.credits; for (const x of r.seats) x.ready = false; this.sync(r);
+  },
   start(u) { const r = u.room; if (!r || r.w || u.seat !== r.host) return; const a = r.seats.filter((s) => s.kind === 'human' || s.kind === 'ai'); if (a.length < 2) return this.err(u, 'Somebody has to play against you: add a computer or wait for a player.'); if (new Set(a.map((s) => s.team)).size < 2) return this.err(u, 'Everybody is on the same team.'); if (a.some((s) => s.u && s.u !== u && !s.ready)) return this.err(u, 'Not everybody is ready.'); this.start(r); },
   loaded(u) { const r = u.room, s = r?.seats[u.seat]; if (!r?.w) return; s.loaded = true; if (r.live) return; if (r.seats.every((x) => !x.u || x.loaded)) this.begin(r); else this.tell(r, { k: 'wait', l: r.seats.filter((x) => x.u && !x.loaded).map((x) => x.name) }); },
   c(u, m) { const r = u.room, s = r?.seats[u.seat]; if (!r?.w || !r.live || s.ai) return; let c = check(m.c); /* first of all: what is not a command may be anything, nested thousands of levels deep too */ if (!c || r.cmds.length >= 400) return; if (c[0] === 'quit') this.out(r, s.pid, true);

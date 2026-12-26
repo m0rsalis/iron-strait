@@ -5,6 +5,7 @@ import { hyp, sin } from './dm.js';
 import { CELL } from './data.js';
 import { astar } from './path.js';
 import { generateCity } from './city.js';
+import { desert } from './desert.js';
 export const N = 144, SIZE = N * CELL, HN = N * 2 + 1, HALF = SIZE / 2;
 
 export const MAPS = [
@@ -19,7 +20,10 @@ export const MAPS = [
   { id: 'skerries', name: 'The Skerries', sub: 'Islands · clear day', seed: 318, water: .4, hills: 8, ridge: 0, forest: .57, theme: 'clear', sea: 'isles', desc: 'Every base has an island of its own and nobody can walk to anybody. Win the sea or the sky first, then bring the tanks over in landing craft.' },
   { id: 'nordsund', name: 'Nordsund', sub: 'Inland sea · cold drizzle', seed: 402, water: .06, hills: 10, ridge: 0, forest: .56, theme: 'summer', sea: 'sound', desc: 'A cold sea in the middle, two roads around it and a rich island in its heart. Army, fleet and air force all have work to do.' },
   { id: 'altmark', name: 'Altmark', sub: 'River country · clear night', seed: 733, water: .05, hills: 7, ridge: 0, forest: .57, theme: 'night', lay: 'river', desc: 'A river cuts the country in two, and only the town and two causeways carry tanks across. The lamps, headlights and fires are all you see by.' },
+  { id: 'bir-tamar', name: 'Bir Tamar', sub: 'Desert · late sun', seed: 1185, water: .05, hills: 0, ridge: 0, forest: 1, theme: 'desert', lay: 'desert', seats: 6, desc: 'Six armies around one well. Steep dunes hide a column until it is on top of you, the gravel between them belongs to the tanks, and the only shade for a hundred kilometres stands by the lake in the middle.' },
 ];
+// how many sides a map has room for
+export const seatsOf = (m) => m.seats || 4;
 // Other ways to lay out dry land. river: its middle runs along the diagonal and swings to either side of it
 const swing = (u) => 26 * sin(u / 70);
 const LAYS = {
@@ -50,14 +54,14 @@ export function generateMap(def) {
   const ridgeN = sym((x, z) => fbm(x / 60, z / 60, S + 301, 3));
   const forestN = sym((x, z) => fbm(x / 48 + 4, z / 48 + 80, S + 401, 3));
 
-  const sea = SEAS[def.sea], lay = sea || LAYS[def.lay], isle = !sea && def.water > .1, a = HALF * (isle ? .63 : .70), b = HALF * (isle ? .54 : .60), xz = ([x, z]) => ({ x, z });
+  const des = def.lay === 'desert' ? desert(S) : null, sea = SEAS[def.sea], lay = des || sea || LAYS[def.lay], isle = !sea && def.water > .1, a = HALF * (isle ? .63 : .70), b = HALF * (isle ? .54 : .60), xz = ([x, z]) => ({ x, z });
   const starts = lay ? lay.starts.map(xz) : [{ x: -a, z: b }, { x: a, z: -b }, { x: -a * .92, z: -a * .88 }, { x: a * .92, z: a * .88 }];
   const flats = starts.map((s) => ({ ...s, r: sea ? 54 : isle ? 62 : 52, h: 3.2 }));
-  const village = { x: 0, z: 0, r: sea ? 30 : 40, h: 3.6 };
+  const village = des?.village || { x: 0, z: 0, r: sea ? 30 : 40, h: 3.6 };
   flats.push(village);
-  const ham = lay ? xz(lay.hamlets[0]) : { x: -HALF * .12, z: -HALF * .66 };
-  const hamlets = [ham, { x: -ham.x, z: -ham.z }];
-  hamlets.forEach((h) => flats.push({ ...h, r: sea ? 18 : 26, h: 3 }));
+  const ham = lay ? lay.hamlets.map(xz) : [{ x: -HALF * .12, z: -HALF * .66 }];
+  const hamlets = [...ham, ...ham.map((h) => ({ x: -h.x, z: -h.z }))];
+  hamlets.forEach((h) => flats.push({ ...h, r: sea ? 18 : des ? 20 : 26, h: 3 }));
 
   // resource nodes: one per start, plus contested ones
   const nodes = [];
@@ -85,12 +89,14 @@ export function generateMap(def) {
     const step = 5, q = Math.floor(h / step), f = h / step - q; if (def.open) h = h < 3.2 ? 2.5 + Math.max(0, h + 3) * .11 : h; else if (h > step) h = (q + smooth(.32, .68, f)) * step * .86 + h * .14;
     if (sea && h < 2.4) h = 2.4 - (2.4 - h) * .10; // the only water is the sea itself
     if (def.ridge) { const d = Math.abs(x * .62 + z * .78 + (ridgeN(x, z) - .5) * 70); h += smooth(46, 12, d) * 17 * smooth(.34, .52, ridgeN(x * 1.3, z * 1.3)); }
+    if (des) h = des.height(x, z);
     const e = Math.max(Math.abs(x), Math.abs(z)) / HALF, rr = hyp(x, z) / HALF;
     const edge = sea ? 1 - shoreOf(x, z) : def.water > .1 ? smooth(.85, 1.04, e * .74 + rr * .26 + (coast(x, z) - .5) * .26) : 0;
     h = h * (1 - edge) - 9 * edge;
     if (def.water > .1 && !sea) h -= smooth(.64 - def.water * .1, .76, coast(x + 200, z + 90)) * 12;
     if (lay?.bank) { const w = lay.bank(x, z, coast(x * 2, z * 2) - .5); h = Math.max(h, 1.6) * (1 - w) - 5 * w; }
     let fw = 0; for (const p of flats) { const d = hyp(x - p.x, z - p.z), w = smooth(p.r + 26, p.r * .82, d); if (w > 0) { h = h * (1 - w) + p.h * w; fw = Math.max(fw, w); } }
+    if (des) { const w = des.lake(x, z); h = h * (1 - w) - 3.4 * w; }
     if (isle) { const w = smooth(240, 256, Math.max(Math.abs(x), Math.abs(z), (Math.abs(x) + Math.abs(z)) * .60) + (coast(x * 2.3, z * 2.3) - .5) * 34 + (rough(x, z) - .5) * 9); h = h * (1 - w) - 9 * w; }
     H[j * HN + i] = Math.max(h, -8);
   }
@@ -135,15 +141,25 @@ export function generateMap(def) {
     const wx = (x + .5) * CELL - HALF, wz = (z + .5) * CELL - HALF, rd = road[(z * 2 + 1) * HN + x * 2 + 1];
     if (rd > .4) roadCell[i] = 1;
     if (lo < .25 || (hi - lo > 3.1 && !roadCell[i]) || x < 1 || z < 1 || x > N - 2 || z > N - 2) block[i] = 1;
+    else if (des) { if (rd < .02 && des.grove(wx, wz) > .5 && ![...starts.map((q) => ({ ...q, r: 48 })), ...nodes.map((q) => ({ ...q, r: 14 })), ...oils.map((q) => ({ ...q, r: 9 })), ...hamlets.map((q) => ({ ...q, r: 12 }))].some((p) => hyp(wx - p.x, wz - p.z) < p.r)) { block[i] = 2; forest[i] = 1; } }
     else if (forestN(wx, wz) > def.forest && rd < .02 && !nearFlat(wx, wz, 1.02)) { block[i] = 2; forest[i] = smooth(def.forest, def.forest + .06, forestN(wx, wz)); }
     if (block[i] || hi - lo > 1.9) nobuild[i] = 1;
   }
+  // a hollow closed in by rock all around is rock too: whoever were dropped into it would never get out
+  if (des) { const seen = new Uint8Array(N * N), q = [c(starts[0].z) * N + c(starts[0].x)]; seen[q[0]] = 1; while (q.length) { const i = q.pop(); for (const d of [1, -1, N, -N]) if (!seen[i + d] && block[i + d] !== 1) { seen[i + d] = 1; q.push(i + d); } } for (let i = 0; i < N * N; i++) if (!seen[i] && block[i] !== 1) { block[i] = 1; nobuild[i] = 1; forest[i] = 0; } }
   const crop = def.fields ? fields(S, block, roadCell, nearFlat) : null;
   // scenery
   const trees = [], rocks = [], P = (l) => l[Math.floor(rnd() * l.length)];
   const winter = def.theme === 'winter';
   for (let z = 1; z < N - 1; z++) for (let x = 1; x < N - 1; x++) {
     const i = z * N + x, wx = x * CELL - HALF, wz = z * CELL - HALF;
+    if (des) { // palms in the groves, thorn and dry grass on the gravel, more of both near the water; nothing grows on a dune
+      const dist = hyp(wx, wz), bare = 1 - des.sand(wx + 2, wz + 2), put = (v, s, c) => trees.push({ x: wx + rnd() * CELL, z: wz + rnd() * CELL, v, s, m: rnd() < .5 ? 1 : 0, t: rnd(), c });
+      if (block[i] === 2) { for (let k = 0, n = rnd() < .45 ? 3 : 2; k < n; k++) put(5, .8 + rnd() * .4, i); if (rnd() < .5) put(6, .6 + rnd() * .5, i); }
+      else if (!block[i] && !roadCell[i] && !nearFlat(wx, wz, .7)) { if (rnd() < bare * .045 + smooth(80, 45, dist) * .10) put(6, .5 + rnd() * .6, -1); if (rnd() < bare * .004 + smooth(75, 50, dist) * .03) put(dist < 80 ? 5 : 4, .75 + rnd() * .4, -1); }
+      const r = des.rock(wx + 2, wz + 2); if (block[i] !== 2 && !roadCell[i] && rnd() < (r > 1 ? .30 : bare * .022)) rocks.push({ x: wx + rnd() * 4, z: wz + rnd() * 4, s: (r > 1 ? .5 : .2) + rnd() * (r > 1 ? 1.2 : .5), r: rnd() * 6.28, v: Math.floor(rnd() * 6) });
+      continue;
+    }
     if (block[i] === 2) {
       const n = forest[i] > .5 ? 3 : 2; const conif = vnoise(wx / 40, wz / 40, S + 5) > (winter ? .1 : .33);
       for (let k = 0; k < n; k++) { const v = conif ? P([0, 1, 2, 0, 1, 3]) : P([5, 6, 5, 4, 2]); trees.push({ x: wx + rnd() * CELL, z: wz + rnd() * CELL, v, s: (v >= 5 ? 2.0 : v >= 3 ? 1.0 : .72) * (.78 + rnd() * .45), m: rnd() < .5 ? 1 : 0, t: rnd(), c: i }); }
@@ -158,21 +174,23 @@ export function generateMap(def) {
   }
   // neutral buildings (cell coordinates of the top-left corner), mirrored
   const neutral = [], used = new Uint8Array(N * N);
-  const SZ = { house: [2, 2], house2: [3, 2], barn: [3, 2], church: [3, 3], oil: [2, 2] };
+  const SZ = { house: [2, 2], house2: [3, 2], barn: [3, 2], church: [3, 3], oil: [2, 2], mud: [2, 2], mudh: [3, 2], fort: [3, 3] };
   const tryPut = (t, cx, cz, rot) => {
     const [w, h] = SZ[t]; const cells = [];
     for (let z = -1; z <= h; z++) for (let x = -1; x <= w; x++) { const gx = cx + x, gz = cz + z, i = gz * N + gx; if (gx < 2 || gz < 2 || gx > N - 3 || gz > N - 3 || used[i]) return false; const inn = x >= 0 && z >= 0 && x < w && z < h; if (inn && (nobuild[i] || roadCell[i])) return false; if (inn) cells.push(i); }
     cells.forEach((i) => { used[i] = 1; }); neutral.push({ t, cx, cz, rot }); return true;
   };
-  const both = (t, cx, cz) => { const [w, h] = SZ[t], mx = N - cx - w, mz = N - cz - h; const n0 = neutral.length; if (tryPut(t, cx, cz, 0) && !tryPut(t, mx, mz, 1)) { neutral.length = n0; } };
-  oils.slice(0, 2).forEach((o) => both('oil', c(o.x) - 1, c(o.z) - 1));
-  tryPut('church', N / 2 + 3, N / 2 - 7, 0);
-  for (let k = 0; k < 60 && neutral.length < 17; k++) both(P(['house', 'house2', 'house', 'house2', 'barn']), Math.floor(N / 2 - 10 + rnd() * 20), Math.floor(N / 2 - 10 + rnd() * 10));
+  const both = (t, cx, cz) => { const [w, h] = SZ[t], mx = N - cx - w, mz = N - cz - h; const n0 = neutral.length; if (tryPut(t, cx, cz, 0) && !tryPut(t, mx, mz, 1)) { neutral.length = n0; } return neutral.length > n0; };
+  // as near to a place as there is room, in growing squares
+  const close = (t, x, z, far) => { const [w, h] = SZ[t], X = c(x) - (w >> 1), Z = c(z) - (h >> 1); for (let r = 0; r <= far; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (Math.max(Math.abs(i), Math.abs(j)) === r && both(t, X + i, Z + j)) return true; return false; };
+  oils.slice(0, oils.length / 2).forEach((o) => des ? close('oil', o.x, o.z, 4) : both('oil', c(o.x) - 1, c(o.z) - 1));
+  if (des) des.town(both, P, rnd, c, hamlets, close); else tryPut('church', N / 2 + 3, N / 2 - 7, 0);
+  for (let k = 0; k < 60 && neutral.length < 17 && !des; k++) both(P(['house', 'house2', 'house', 'house2', 'barn']), Math.floor(N / 2 - 10 + rnd() * 20), Math.floor(N / 2 - 10 + rnd() * 10));
   const hc = [c(hamlets[0].x), c(hamlets[0].z)];
-  for (let k = 0, n = neutral.length; k < 50 && neutral.length < n + 8; k++) both(P(['house', 'barn', 'house2']), Math.floor(hc[0] - 6 + rnd() * 11), Math.floor(hc[1] - 6 + rnd() * 11));
+  for (let k = 0, n = neutral.length; k < 50 && neutral.length < n + 8 && !des; k++) both(P(['house', 'barn', 'house2']), Math.floor(hc[0] - 6 + rnd() * 11), Math.floor(hc[1] - 6 + rnd() * 11));
   for (const n of nodes) { const x = c(n.x), z = c(n.z); for (let q = -2; q <= 2; q++) for (let p = -2; p <= 2; p++) nobuild[(z + q) * N + x + p] = 1; }
 
-  return { def, crop, N, SIZE, HN, HALF, H, road, roadLines, roadCell, block, nobuild, forest, trees, rocks, neutral, nodes, starts, village, hamlets, flats };
+  return { def, crop, des, N, SIZE, HN, HALF, H, road, roadLines, roadCell, block, nobuild, forest, trees, rocks, neutral, nodes, starts, village, hamlets, flats };
 }
 
 // Splits the land into plots. kind: 1 stubble, 2 ploughed, 3 green crop; rows: which way the furrows run; hedge: bushes along some borders.
