@@ -3,8 +3,8 @@
 // flashes fall on ground, walls and vehicles alike.
 import * as THREE from 'three';
 import { G, COMMON, CAM_RIGHT, CAM_UP, CAM_DIR } from './globals.js';
-import { DEPTH } from './fx.js';
-const MAX = 220;
+import { DEPTH } from './fx.js'; import { model } from './models.js'; import { sweep } from './entities.js';
+const MAX = 220, v = new THREE.Vector3();
 // yard lamps by building: x, z, height, heading of the arm
 const LAMPS = { airport: [[-10.5, -12.8, 7, 0], [10.5, -12.8, 7, 0], [0, -12.6, 6.4, 0]], yard: [[-9.2, .4, 6.6, 1.57], [0, 1.2, 7.4, 0], [0, 7.2, 8, 0]], hq: [[7.3, -3.4, 5.2, -1.6]], power: [[-5.5, 3.5, 4.6, .8]], depot: [[7.3, -5.3, 5, -.8]], factory: [[-9.4, 6.2, 6, .8]], airfield: [[9.2, .4, 6, -1.6], [1.2, 7, 6, 0]], repair: [[-5.5, 5.4, 5, 2.4]], tech: [[-5.6, 5.3, 5, .8]], hospital: [[-5.5, 3.5, 4.6, .8]], fuel: [[-5.5, 2.6, 5, .8]], tower: [[1.0, 1.4, 7.6, .7]], silo: [[5, -5, 4.7, -.8], [-5, 5, 4.7, 2.4]] };
 export const shareLight = (n) => 1 / (1 + Math.max(0, n - 3) * .34);
@@ -32,19 +32,21 @@ export class Lights {
     this.me = new THREE.Mesh(g, m); this.me.frustumCulled = false; this.me.renderOrder = 1; group.add(this.me);
   }
   // position, radius, colour, strength, and for beams a direction with the cosine of the half angle
-  add(x, y, z, r, c, i, dx = 0, dy = -1, dz = 0, cs = -1) { if (this.n >= MAX || i <= .01) return; const j = this.n++ * 4, [P, C, D] = this.at.map((a) => a.array); P[j] = x; P[j + 1] = y; P[j + 2] = z; P[j + 3] = r; C[j] = c[0] * i; C[j + 1] = c[1] * i; C[j + 2] = c[2] * i; D[j] = dx; D[j + 1] = dy; D[j + 2] = dz; D[j + 3] = cs; }
+  add(x, y, z, r, c, i, dx = 0, dy = -1, dz = 0, cs = -1) { if (this.n >= MAX || i <= .01) return; i *= this.gain || 1; const j = this.n++ * 4, [P, C, D] = this.at.map((a) => a.array); P[j] = x; P[j + 1] = y; P[j + 2] = z; P[j + 3] = r; C[j] = c[0] * i; C[j + 1] = c[1] * i; C[j + 2] = c[2] * i; D[j] = dx; D[j + 1] = dy; D[j + 2] = dz; D[j + 3] = cs; }
   // flashes piling up on one spot share a budget, and darker themes (longer exposure) get proportionally less, so nothing whites out
   flash(x, y, z, r, c, i, t) { let n = 0; for (const f of this.flashes) { const d = Math.hypot(f.x - x, f.z - z); if (d < 16) n += f.i / 7 * f.t / f.T * (1 - d / 16); } i *= Math.min(1, 1.9 / (this.exp || 1.9)) / (1 + n * 1.6); if (this.flashes.length < 90) this.flashes.push({ x, y, z, r, c, i, t, T: t }); }
   update(dt, cam, fires) {
-    this.n = 0; const w = this.w, en = this.en, T = G.uTime.value, k = this.night; this.inv.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse);
+    this.n = 0; const w = this.w, en = this.en, T = G.uTime.value, k = this.night, dim = this.gain > 1.6; /* a truly dark night: weaker, warmer lamps, or pale ground under them turns white */ this.inv.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse);
     for (let i = this.flashes.length - 1; i >= 0; i--) { const f = this.flashes[i]; if (en.inView(f.x, f.z, f.r)) this.add(f.x, f.y, f.z, f.r, f.c, f.i * f.t / f.T); f.t -= dt; if (f.t <= 0) this.flashes.splice(i, 1); }
     // fires close together share their light: three burn at full strength, a whole field alight is hardly brighter than that
     const lit = fires.filter((f) => en.inView(f.x, f.z, 20)); for (const f of lit) { let n = 0; for (const o of lit) n += Math.max(0, 1 - Math.hypot(o.x - f.x, o.z - f.z) / 14) * Math.min(1, o.t / 8); const q = shareLight(n) * Math.min(1, f.t / 8) * (.8 + .25 * Math.sin(T * 13 + f.x) + .2 * Math.sin(T * 23.7 + f.z)); this.add(f.x, f.y + 1.7, f.z, 11 + f.s * 6, [1, .38, .11], 2.3 * (f.g ?? 1) * q * (.6 + .5 * Math.min(1, k))); }
     if (k > 0) {
-      for (const b of w.blds) { if (b.build < 1 || !b.shown || !en.inView(b.x, b.z, 20)) continue; const l = LAMPS[b.type]; if (!l) continue; const out = b.p >= 0 && !w.powered(w.players[b.p]); if (out && Math.sin(T * 9 + b.id) < .6) continue; for (const [x, z, h, r] of l) this.add(b.x + x + Math.sin(r) * .8, b.y + h - .3, b.z + z + Math.cos(r) * .8, 15, [1, .70, .38], 2.7 * k, 0, -1, 0, .12); }
+      for (const b of w.blds) { if (b.build < 1 || !b.shown || !en.inView(b.x, b.z, 20)) continue; if (b.type === 'border') { const A = b.tur + sweep(b, T), X = Math.sin(A), Z = Math.cos(A), h = b.y + 9.8; this.add(b.x + X * .6, h, b.z + Z * .6, 50, [.92, .96, 1], 2.1 * k, X, -.40, Z, .935); this.add(b.x + X * .9, h, b.z + Z * .9, 3, [.92, .96, 1], 1.2 * k); continue; } const l = LAMPS[b.type]; if (!l) continue; const out = b.p >= 0 && !w.powered(w.players[b.p]); if (out && Math.sin(T * 9 + b.id) < .6) continue; for (const [x, z, h, r] of l) this.add(b.x + x + Math.sin(r) * .8, b.y + h - .3, b.z + z + Math.cos(r) * .8, 15, dim ? [1, .62, .27] : [1, .70, .38], (dim ? 1.75 : 2.7) * k, 0, -1, 0, .12); }
       // street lamps, and light spilling out of shop windows onto the pavement
-      if (this.street) for (const q of this.street) if (!q.gone && en.inView(q.x, q.z, 12)) this.add(q.x + Math.sin(q.ry) * 1.9, q.y + 7.1, q.z + Math.cos(q.ry) * 1.9, 17, [1, .64, .30], 2.1 * k, 0, -1, 0, .22);
-      if (this.fronts) for (const q of this.fronts) if (q.b.hp > 0 && en.inView(q.x, q.z, 10)) this.add(q.x, q.b.y + 2.3, q.z, 9, q.c, 1.5 * k);
+      if (this.street && k > .7) for (const q of this.street) if (!q.gone && en.inView(q.x, q.z, 12)) this.add(q.x + Math.sin(q.ry) * 1.9, q.y + 7.1, q.z + Math.cos(q.ry) * 1.9, 17, dim ? [1, .56, .22] : [1, .64, .30], (dim ? 1.3 : 2.1) * k, 0, -1, 0, .22);
+      if (this.fronts && k > .7) for (const q of this.fronts) if (q.b.hp > 0 && en.inView(q.x, q.z, 10)) this.add(q.x, q.b.y + 2.3, q.z, 9, q.c, 1.5 * k);
+      // ships: a white light at the masthead, red to port, green to starboard, and a lamp over the after deck
+      for (const u of w.units) { if (u.d.cls !== 'ship' || !u.shown || u.dive > .3 || !en.inView(u.x, u.z, 26)) continue; const s = en.state(u), hu = model(u.type, en.facOf(u)).hull, L = hu[1], W = hu[0]; if (!s.M) continue; const at = (x, y, z, r, c, i) => { v.set(x, y, z).applyMatrix4(s.M); this.add(v.x, v.y, v.z, r, c, i * k); }; at(0, 3.4 + L * .24, L * .06, 9 + L * .35, [1, .80, .52], .55); if (u.type !== 'sub') at(0, 3.6, -L * .32, 8, [1, .62, .30], .65); /* the bow points along z, so port is +x */ at(W * .5 + .3, 2.6, L * .16, 4.2, [1, .10, .05], .70); at(-W * .5 - .3, 2.6, L * .16, 4.2, [.08, 1, .30], .48); }
       for (const u of w.units) { if (u.d.cls !== 'veh' || u.inside || !u.shown || !en.inView(u.x, u.z, 14)) continue; const s = en.state(u); if (s.off) continue; const a = u.hd, X = Math.sin(a), Z = Math.cos(a); this.add(s.x + X * 2.6, u.y + 1.5, s.z + Z * 2.6, 19, [1, .80, .52], 1.35 * k, X, -.16, Z, .74); }
     }
     for (const a of this.at) { a.clearUpdateRanges(); a.addUpdateRange(0, Math.max(1, this.n) * 4); a.needsUpdate = true; } this.g.instanceCount = this.n; this.me.visible = this.n > 0;

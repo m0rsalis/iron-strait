@@ -3,7 +3,7 @@
 // painted in its own colour, the model is looked at from all sides and on every slope, and what never shows is dropped. After that
 // triangles are joined as long as nothing moves by more than a fraction of a pixel. Shadows and the mirror keep their own version.
 import * as THREE from 'three'; import { MeshoptSimplifier as MS } from 'three/examples/jsm/libs/meshopt_simplifier.module.js';
-import { CAM_DIR } from './globals.js'; import { model } from './models.js'; import { UNITS } from '../sim/data.js';
+import { CAM_DIR } from './globals.js'; import { model } from './models.js'; import { UNITS, mayHave } from '../sim/data.js';
 const W = 10, H = 6, S = 256, TILT = .40; // 60 headings, in turn on level ground and leaning 23 degrees to each of four sides
 let rt = null, buf = null, mat = null, sc = null, cam = null;
 export const ready = MS.ready;
@@ -41,6 +41,7 @@ export function trim(r, geo, err, see) {
   const X = new old.constructor(ix.length + L[1][1]); X.set(ix); X.set(old.subarray(L[1][0], L[1][0] + L[1][1]), ix.length); geo.setIndex(new THREE.BufferAttribute(X, 1)); geo.setDrawRange(0, ix.length); geo.userData.draw = [[0, ix.length], [ix.length, L[1][1]]]; geo.userData.trim = [n / 3, ix.length / 3];
 }
 // Every unit, once. Aircraft bank, ships roll over when they sink and turrets fly off burning tanks: those can show any side and are only simplified.
-export function* trimAll(r) {
-  for (const t in UNITS) for (const f of [0, 1]) { const d = UNITS[t], m = model(t, f); for (const p of m.parts) { const L = p.geo.userData.draw; if (!L || L[0][0] || p.geo.userData.trim || p.spin && p.spin !== 'tur') continue; trim(r, p.geo, m.inf ? .03 : .08, d.cls === 'veh' && !d.alt && !p.spin); yield; } } free();
+export function* trimAll(r, w) {
+  const all = new Set([0, 1, ...w.players.map((p) => p.faction + 2 * (p.nat || 0))]); // captured and neutral things use the first army of a side
+  for (const t in UNITS) for (const f of all) { const d = UNITS[t]; if (!mayHave(d, { faction: f & 1, nat: f >> 1 })) continue; const m = model(t, f); for (const p of m.parts) { const L = p.geo.userData.draw; if (!L || L[0][0] || p.geo.userData.trim || p.spin && p.spin !== 'tur') continue; trim(r, p.geo, m.inf ? .03 : .08, d.cls === 'veh' && !d.alt && !p.spin); yield; } } free();
 }

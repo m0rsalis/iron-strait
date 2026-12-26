@@ -23,12 +23,28 @@ export const wings = {
     this.settle(u, b); this.park(u, b); u.px = u.x; u.pz = u.z; u.py = u.y; p.stats.built++; this.ev('unit', { e: u, p: p.id });
   },
   park(u, b) { u.x = b.x + BAYS[u.bay]; u.z = b.z + BAYZ; u.y = b.y; u.alt = 0; u.hd = 0; u.spd = 0; u.moving = false; u.bank = 0; u.pitch = 0; this.hashMove(u); },
+  // Several planes sent on one task take off one after the other, circle over their airport until the last of them is up, and go in together.
+  // The group is shared by its members: ids, the middle of the circle, the pace of the slowest, and go: when it left
+  muster(us) {
+    const l = us.filter((u) => u.d.role && u.order.t !== 'idle' && u.order.t !== 'rearm' && u.hp > u.mhp * .5), home = l.map((u) => this.ents.get(u.base)).filter((b) => b && !b.dead); if (l.length < 2 || !home.length) return;
+    const o = l[0].order, e = o.id && this.ents.get(o.id), tx = e?.x ?? o.x ?? 0, tz = e?.z ?? o.z ?? 0; let b = home[0], bd = 1e9; for (const q of home) { const d = hyp(q.x - tx, q.z - tz); if (d < bd) { bd = d; b = q; } }
+    const k = Math.min(1, 26 / (bd || 1)), x = b.x + (tx - b.x) * k, z = b.z + (tz - b.z) * k, m = l.filter((u) => u.ph !== 'fly' && u.ph !== 'land' || u.ammo > 0 && hyp(u.x - x, u.z - z) < 150); if (m.length < 2 || m.every((u) => u.ph === 'fly')) return; // all of them in the air already: no need to turn back
+    const W = { ids: m.map((u) => u.id), x, z, v: Math.min(...m.map((u) => u.d.speed)) * .92, t: this.time, until: this.time + 30 + m.length * 13, go: 0 }; for (const u of m) { u.wave = W; u.up = 0; }
+  },
+  // true while the plane is held back
+  gather(u, o) {
+    const W = u.wave, i = W.ids.indexOf(u.id), e = o.id && this.ents.get(o.id); if (o.t === 'attack' && !e) { this.nextOrder(u); return true; }
+    if (W.go) { const x = e?.x ?? o.x ?? 0, z = e?.z ?? o.z ?? 0; if (hyp(x - u.x, z - u.z) < 105 || this.time > W.go + 30) u.wave = null; return false; }
+    const R = 46, dx = u.x - W.x, dz = u.z - W.z, d = hyp(dx, dz), at = (this.time - W.t) * W.v / R - i * .40, lag = angDiff(atan2(dx, dz), at); if (d < R * 1.5 && Math.abs(lag) < 1.1) u.up = 1; // in its place on the circle
+    if (this.time > W.until || W.ids.every((id) => { const q = this.ents.get(id); return !q || q.dead || q.wave !== W || q.order.t === 'idle' || q.order.t === 'rearm' || q.up; })) { W.go = this.time; this.ev('strike', { e: u, p: u.p, n: W.ids.length }); return false; }
+    u.fuel += DT; const a = at + .42; this.wing(u, atan2(W.x + sin(a) * R - u.x, W.z + cos(a) * R - u.z), u.d.alt + 4 + (i & 1) * 3, Math.min(u.d.speed, W.v * (1 + Math.max(-.16, Math.min(.5, lag * .5))))); return true;
+  },
   // on the ground: straight towards a point
   roll(u, x, z, v) { const dx = x - u.x, dz = z - u.z, d = hyp(dx, dz), a = atan2(dx, dz); u.hd = turnTo(u.hd, a, 1.9 * DT); if (d < .3) return true; const ok = Math.abs(angDiff(u.hd, a)) < .5; u.spd += Math.max(-9 * DT, Math.min(5 * DT, (ok ? v : 0) - u.spd)); const m = Math.min(d, u.spd * DT); if (ok) { u.x += dx / d * m; u.z += dz / d * m; } u.moving = true; this.hashMove(u); return d - m < .3; },
   // in the air: turns towards a heading and climbs or sinks towards a height. A plane has to roll before it turns, so every turn swells and
   // ebbs. weave: how far it swings from side to side on a long leg, nobody flies a ruler-straight line towards guns
   wing(u, a, alt, v, weave = 0) {
-    if (weave) { a += weave * sin(this.time * .85 + u.id * 1.7); alt += 2.5 * sin(this.time * .6 + u.id); }
+    if (u.wave?.go) v = Math.min(v, u.wave.v * (1 + u.wave.ids.indexOf(u.id) * .05)); if (weave) { a += weave * sin(this.time * .85 + u.id * 1.7); alt += 2.5 * sin(this.time * .6 + u.id); }
     const d = angDiff(u.hd, a), t = u.d.turn; u.trn = (u.trn || 0) + (Math.max(-t, Math.min(t, d * 2.8)) - (u.trn || 0)) * .16; u.hd += u.trn * DT; u.bank += (-u.trn * .98 - u.bank) * .30; u.spd += Math.max(-9 * DT, Math.min(11 * DT, v - u.spd)); u.x += sin(u.hd) * u.spd * DT; u.z += cos(u.hd) * u.spd * DT;
     const L = HALF + 70; u.x = Math.max(-L, Math.min(L, u.x)); u.z = Math.max(-L, Math.min(L, u.z)); const c = Math.max(-15 * DT, Math.min(12 * DT, (alt - u.alt) * .07)); u.vs = (u.vs || 0) + (c - (u.vs || 0)) * .18; u.alt += u.vs; const y = Math.max(.32, this.h(u.x, u.z)) + u.alt; u.y += Math.max(-18 * DT, Math.min(16 * DT, (y - u.y) * .14)); u.pitch += (u.vs / DT / Math.max(12, u.spd) * 1.25 + Math.abs(u.trn) * .09 - u.pitch) * .16; u.moving = true; this.hashMove(u);
   },
@@ -52,6 +68,7 @@ export const wings = {
         u.fuel -= DT; const home = hyp(u.x - b.x, u.z - b.z) / D.speed; if (u.ammo <= 0 && !u.burst || u.fuel < home + 4) { if (!u.rtb) { u.rtb = 1; if (task) this.nextOrder(u); } } else if (u.rtb && task && u.ammo >= D.ammo * .5 && u.fuel > home + 15) u.rtb = 0;
         if (o.t === 'rearm') { u.rtb = 1; this.setOrder(u, { t: 'idle' }); }
         if (u.rtb || !task && !u.burst) { u.rtb = 1; u.burst = null; return this.homeward(u, b); }
+        if (u.wave && this.gather(u, o)) return;
         if (D.role === 'cap') this.patrol(u, o, scan); else if (D.role === 'cas') this.strafe(u, o, scan); else this.bombRun(u, o); return; }
       case 'land': return this.homeward(u, b);
       case 'in': { const X = b.x, Z = b.z; if (u.leg === 0) { b.busy = Math.max(b.busy || 0, this.time + .4); if (this.roll(u, X + END, Z + RWY, 13)) u.leg = 1; } else if (u.leg === 1) { if (this.roll(u, u.x, Z + LANE, 6)) u.leg = 2; } else if (u.leg === 2) { if (this.roll(u, X + BAYS[u.bay], Z + LANE, 9)) u.leg = 3; } else if (u.leg === 3) { // backs into its bay, nose out
@@ -60,6 +77,7 @@ export const wings = {
   },
   // home: to a point beside the west end of the runway, round onto its line, down the glide path and onto the ground. leg 0 there, 1 lining up, 9 going down
   homeward(u, b) {
+    u.wave = null;
     const X = b.x - END, Z = b.z + RWY, V = u.d.speed * .86; if (u.ph !== 'land') { u.ph = 'land'; u.leg = 0; } if (u.order.t !== 'idle' && u.order.t !== 'rearm' && u.leg !== 9 && u.ammo >= u.d.ammo * .5 && u.fuel > 20) { u.ph = 'fly'; u.rtb = 0; return; }
     const dx = X - u.x, dz = Z - u.z, R = V / u.d.turn, mine = !(b.busy > this.time) || b.busyBy === u.id;
     if (u.leg === 9) {

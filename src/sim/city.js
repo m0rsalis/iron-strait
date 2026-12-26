@@ -24,7 +24,7 @@ export function generateCity(def, { N, HN, HALF, CELL, mulberry, smooth, heightA
   // the island: level ground behind a quay wall, corners cut off, five piers on either side
   const H = new Float32Array(HN * HN), road = new Float32Array(HN * HN), paved = new Float32Array(HN * HN);
   const inside = (x, z) => Math.min(QX - Math.abs(x), QZ - Math.abs(z), (462 - Math.abs(x) - Math.abs(z)) * .7071);
-  const pier = (x, z) => Math.abs(x) < QX + 26 && Math.abs(x) > QX - 8 && [-112, -56, 0, 56, 112].some((c) => Math.abs(z - c) <= 7);
+  const pier = (x, z) => Math.abs(x) < QX + 9 && Math.abs(x) > QX - 8 && [-112, -56, 0, 56, 112].some((c) => Math.abs(z - c) <= 7);
   const street = (x, z) => { const a = Math.abs(((x + AVE / 2) % AVE + AVE) % AVE - AVE / 2), s = Math.abs((z % STR + STR) % STR - STR / 2); return Math.min(a, s); };
   const lawn = (x, z) => starts.some((p) => { const a = (p.x - x) * (p.x - x) / 2809, b = (p.z - z) * (p.z - z) / 2500; return a * a * a + b * b * b < 1; }); // the green of a base has the shape of the blocks around it, not of a coin
   const lot = (x, z) => lawn(x, z) || near(nodes, x, z, 15);

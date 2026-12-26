@@ -50,6 +50,13 @@ export const WEAPONS = {
   towF:   W({ p: 'missile', wh: 'heat', dmg: 175, cd: 3.4, range: 66, speed: 70, snd: 'launch', prio: 'veh' }),
   gunF:   W({ p: 'shell', wh: 'ap', dmg: 215, cd: 3.7, range: 64, speed: 170, splash: 4.2, snd: 'cannon', prio: 'veh' }),
   mgF:    W({ p: 'hitscan', wh: 'hmg', dmg: 15, cd: .8, burst: 6, gap: .08, range: 48, snd: 'mg', a: 1, sup: 2 }),
+  // what only one army has (NATIONS)
+  sneb:   W({ p: 'shell', wh: 'rocket', dmg: 26, cd: 2.6, burst: 6, gap: .09, range: 30, speed: 85, splash: 3.2, spread: 2.4, snd: 'rocket' }),
+  how3:   W({ p: 'arc', wh: 'he', dmg: 108, cd: 11.5, burst: 3, gap: .95, range: 84, min: 20, speed: 46, splash: 6.3, spread: 3.6, snd: 'howitzer', prio: 'bldg' }),
+  tos:    W({ p: 'arc', wh: 'fire', dmg: 44, cd: 17, burst: 12, gap: .17, range: 50, min: 15, speed: 40, splash: 6, spread: 6, snd: 'rocket', prio: 'bldg', fire: [4.6, 8, 8] }),
+  lgb:    W({ p: 'bomb', wh: 'demo', dmg: 620, cd: 9, burst: 2, gap: .13, range: 14, splash: 7, snd: 'howitzer', prio: 'bldg' }),
+  mgT:    W({ p: 'hitscan', wh: 'hmg', dmg: 12, cd: .85, burst: 5, gap: .08, range: 42, snd: 'mg', a: 1 }),
+  fort:   W({ p: 'arc', wh: 'he', dmg: 132, cd: 7, burst: 2, gap: .4, range: 104, min: 20, speed: 52, splash: 6.8, spread: 3.2, snd: 'howitzer' }),
   // aircraft
   aam:    W({ p: 'missile', wh: 'sam', dmg: 125, cd: 1.7, range: 66, speed: 120, g: 0, a: 1, snd: 'launch' }),
   gau:    W({ p: 'hitscan', wh: 'gau', dmg: 21, cd: 1.1, burst: 14, gap: .045, range: 48, snd: 'flak', prio: 'veh' }),
@@ -103,6 +110,16 @@ Object.assign(UNITS, {
   sub:    U({ cls: 'ship', loc: 'sea', armor: 'ship', hp: 760, cost: 1500, speed: 8.5, r: 3.5, turn: .95, w: ['torp'], turret: 9, deep: 2, dive: 1, sonar: 40, sight: 74, req: ['radar'], name: ['Sturgeon Sub', 'Kilo Sub'], tip: 'Unseen until it fires. Torpedoes sink any ship. Frigates and other submarines find it.' }),
   frigate: U({ cls: 'ship', loc: 'sea', armor: 'ship', hp: 1350, cost: 1800, speed: 9.5, r: 4.0, turn: .9, w: ['gun76', 'samN', 'asroc'], turret: 1.8, deep: 2, sonar: 56, sight: 88, req: ['radar'], name: ['Perry Frigate', 'Krivak Frigate'], tip: 'Escort. Gun, anti-air missiles and rockets against submarines.' }),
   cruiser: U({ cls: 'ship', loc: 'sea', armor: 'ship', hp: 2900, cost: 3800, speed: 6.8, r: 5.1, turn: .6, w: ['navy', 'samN', 'bofors'], turret: .8, deep: 2, sight: 90, req: ['tech'], name: ['Iowa Battleship', 'Kirov Cruiser'], tip: 'Shells the shore from very far away. Keep submarines off it.' }),
+});
+// What only one army of its side can build: fac and nat name the army (NATIONS).
+// sly: metres from which an enemy sees it at all; a radar or an anti-air battery sees twice as far. mend: metres within which it repairs vehicles
+Object.assign(UNITS, {
+  stealth: U({ cls: 'air', loc: 'air', armor: 'air', hp: 300, cost: 2600, speed: 34, r: 3, turn: 1.1, w: ['lgb'], ammo: 2, alt: 22, role: 'bomb', fuel: 90, sight: 62, sly: 26, fac: 0, nat: 0, req: ['tech'], name: ['F-117 Nighthawk', ''], tip: 'Only the United States. Radar hardly sees it, so guns open fire late or never. Drops two heavy guided bombs on one building.' }),
+  harrier: U({ cls: 'air', loc: 'air', armor: 'air', hp: 400, cost: 1500, speed: 29, r: 2.6, turn: 2.2, w: ['agm', 'gau'], ammo: 8, alt: 14, sight: 78, fac: 0, nat: 1, name: ['Harrier GR.3', ''], tip: 'Only Great Britain. A jet that hovers: needs no runway, only a heliport. Cannon and missiles, and much faster than any helicopter.' }),
+  arv:    U({ cls: 'veh', loc: 'track', armor: 'heavy', hp: 820, cost: 900, speed: 9.4, pull: 3.2, stop: 8, r: 2.2, turn: 1.8, w: ['mg'], turret: 4, mend: 17, fac: 0, nat: 2, req: ['repair'], name: ['Bergepanzer 2', ''], tip: 'Only West Germany. Repairs up to three vehicles that stand around it, in the middle of the field. Keep it behind your tanks.' }),
+  tos:    U({ cls: 'veh', loc: 'track', armor: 'heavy', hp: 760, cost: 1900, speed: 7.8, pull: 2.6, stop: 7.5, r: 2.4, turn: 1.5, w: ['tos'], turret: 1.3, still: 1, sight: 60, fac: 1, nat: 0, req: ['tech'], name: ['', 'TOS-1 Buratino'], tip: 'Only the Soviet Union. Twelve fire rockets burn everything in a wide circle, woods and all. Short range: bring it close, behind tanks.' }),
+  dana:   U({ cls: 'veh', loc: 'wheel', armor: 'light', hp: 430, cost: 1350, speed: 12, pull: 4, stop: 10, r: 2.3, turn: 2, w: ['how3'], turret: 1.3, still: 1, fac: 1, nat: 1, req: ['radar'], name: ['', 'DANA vz. 77'], tip: 'Only Czechoslovakia. A howitzer on eight wheels. The autoloader fires three shells in a row, and it is gone before the answer comes.' }),
+  hoplite: U({ cls: 'air', loc: 'air', armor: 'air', hp: 230, cost: 700, speed: 24, r: 2, turn: 3, w: ['sneb', 'mg'], ammo: 10, alt: 12, sight: 74, fac: 1, nat: 3, name: ['', 'Mi-2 Hoplite'], tip: 'Only Poland. A small, fast gunship with rocket pods. Two for the price of one Hind, good against soldiers and trucks.' }),
 });
 // Faction flavour: [NATO, USSR] multipliers. NATO sees and shoots further, USSR is cheaper and tougher.
 export const FACTION_MOD = {
@@ -166,6 +183,9 @@ export const BUILDINGS = {
   // the last word in defence, one for each side
   vulcan:  B({ w: 2, h: 2, hp: 2300, cost: 2500, pow: -60, tab: 'd', wp: ['vulcan', 'towF'], sight: 78, turret: 3.4, fac: 0, req: ['tech'], name: 'Vulcan Strongpoint', tip: 'Six-barrel cannon and heavy TOW missiles on a concrete keep. Stops infantry, tanks and helicopters. Needs power.' }),
   gunfort: B({ w: 2, h: 2, hp: 2900, cost: 2500, pow: -60, tab: 'd', wp: ['gunF', 'mgF'], sight: 76, turret: 1.5, fac: 1, req: ['tech'], name: 'Heavy Gun Fort', tip: 'A heavy tank turret with a 122 mm gun set in concrete, and a machine gun beside it. Needs power.' }),
+  // what only one army has
+  redoubt: B({ w: 2, h: 2, hp: 3300, cost: 3000, pow: -50, tab: 'd', wp: ['fort'], sight: 66, turret: .9, limit: 3, fac: 0, nat: 3, req: ['tech'], name: 'Fortress Battery', tip: 'Only France. Two 155 mm guns under a steel dome, as on the Maginot Line. Shells what you can see from very far and shrugs off what comes back. Up to three. Needs power.' }),
+  border: B({ w: 1, h: 1, hp: 640, cost: 650, pow: 0, tab: 'd', wp: ['mgT'], sight: 98, detect: 44, turret: 4, fac: 1, nat: 2, req: ['barracks'], name: 'Border Tower', tip: 'Only East Germany. A concrete watchtower with a searchlight and a machine gun. Sees far, spots mines and stops infantry. Needs no power.' }),
   // neutral
   oil:     B({ w: 2, h: 2, hp: 900, cost: 1000, tab: '', neutral: 1, income: 5, sight: 32, name: 'Oil Pump', tip: 'Capture with an engineer for steady income.' }),
   house:   B({ w: 2, h: 2, hp: 700, cost: 400, tab: '', neutral: 1, slots: 8, sight: 42, name: 'Farmhouse', tip: 'Infantry can take cover inside.' }),
@@ -191,6 +211,13 @@ export const FACTIONS = [
   { id: 'nato', name: 'NATO', full: 'NATO Northern Command', color: 0x3f7fd0 },
   { id: 'ussr', name: 'USSR', full: 'Soviet Northern Front', color: 0xc8372d },
 ];
+// The armies of each side. They share the arsenal of their side; each brings its own flag, paint and one thing of its own (own)
+export const NATIONS = [[
+  { id: 'usa', name: 'United States', own: 'stealth' }, { id: 'gbr', name: 'Great Britain', own: 'harrier' }, { id: 'frg', name: 'West Germany', own: 'arv' }, { id: 'fra', name: 'France', own: 'redoubt' },
+], [
+  { id: 'sov', name: 'Soviet Union', own: 'tos' }, { id: 'csr', name: 'Czechoslovakia', own: 'dana' }, { id: 'gdr', name: 'East Germany', own: 'border' }, { id: 'pol', name: 'Poland', own: 'hoplite' },
+]];
+export const mayHave = (d, p) => (d.fac === undefined || d.fac === p.faction) && (d.nat === undefined || d.nat === p.nat);
 export const COLORS = [0x387fdc, 0xd2352a, 0xe6a826, 0x4ab263, 0x965cd4, 0x28b6b6];
 export const LEVELS = [
   { id: 0, name: 'Conscript', tip: 'Slow to react and attacks in small groups. Earns 35% less.', income: .65 },

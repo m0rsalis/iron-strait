@@ -10,11 +10,11 @@ export const G = {
   uTime: { value: 0 }, uBias: { value: 0 }, uFow: { value: null }, uNoise: { value: null }, uFowOn: { value: 1 },
   uHaze: { value: new THREE.Color(0x9fb2c4) }, uHazeAmt: { value: 0.0016 }, uFocus: { value: new THREE.Vector3() },
   uCloud: { value: 0.55 }, uWet: { value: 0 }, uGlow: { value: 1 }, uMist: { value: 0 }, tRefl: { value: null }, uReflM: { value: new THREE.Matrix4() }, uReflOn: { value: 0 }, uReflH: { value: 0 }, uSnow: { value: 0 }, uWind: { value: new THREE.Vector2(1, .35) },
-  uSky: { value: null }, uHeight: { value: null }, uGround: { value: null }, uMask: { value: null }, uSunDir: { value: new THREE.Vector3(.5, .6, -.4).normalize() }, uSunCol: { value: new THREE.Color(1, 1, 1) },
+  uSky: { value: null }, uFogK: { value: 1 } /* the eye opens in the dark: unknown ground must not start to shine */, uHeight: { value: null }, uGround: { value: null }, uMask: { value: null }, uSunDir: { value: new THREE.Vector3(.5, .6, -.4).normalize() }, uSunCol: { value: new THREE.Color(1, 1, 1) },
   // 1 while the landscape is drawn into its kept tiles (plate.js), 0 for the live picture, -1 for the menu icons
   uPlate: { value: 0 }, uSh2: { value: null }, uSh2M: { value: new THREE.Matrix4() }, uSh2On: { value: 0 }, uGC: { value: new THREE.Vector2() },
   uSunDirW: { value: null }, uWake: { value: null }, uSwell: { value: null }, uSwK: { value: 0 },
-  uShS: { value: new THREE.Vector4(0, 0, 459, .08) }, uJit: { value: 0 }, uBnc: { value: new THREE.Color(0, 0, 0) }, uRim: { value: new THREE.Color(0, 0, 0) },
+  uShS: { value: new THREE.Vector4(0, 0, 459, .08) }, uJit: { value: 0 }, uBnc: { value: new THREE.Color(0, 0, 0) }, uRim: { value: new THREE.Color(0, 0, 0) }, uKey: { value: 1 }, uAmbK: { value: 1 }, uSeaS: { value: .12 }, uMoon: { value: 1 }, // light that changes during a match, see sky.js
 };
 
 // Pictures in between hold brightness squeezed into 0..1, darks spread out: edges average the way the eye sees them and nothing sparkles.
@@ -31,22 +31,25 @@ float smoothSh(sampler2D m, vec3 c, float bias) { if (c.x < .002 || c.y < .002 |
   float a = step(z, textureLod(m, c.xy, 0.).r) + step(z, textureLod(m, (p + vec2(1.8, .9)) / S, 0.).r) + step(z, textureLod(m, (p + vec2(-.9, 1.8)) / S, 0.).r) + step(z, textureLod(m, (p + vec2(-1.8, -.9)) / S, 0.).r) + step(z, textureLod(m, (p + vec2(.9, -1.8)) / S, 0.).r); if (a > 4.5) return 1.; if (a < .5) return 0.;
   p -= .5; ivec2 b = ivec2(floor(p)) - 1; vec2 f = fract(p); vec4 wx = vec4(1. - f.x, 1., 1., f.x), wy = vec4(1. - f.y, 1., 1., f.y); float s = 0.; for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) s += wx[x] * wy[y] * step(z, texelFetch(m, b + ivec2(x, y), 0).r); return s / 9.; }
 `;
+// the shade of clouds, also for vertex shaders. Needs uNoise, uWind, uTime and uCloud
+export const CLOUD_GLSL = /* glsl */`vec2 mapUv(vec2 p){ return (p + ${HALF.toFixed(1)}) / ${(HALF * 2).toFixed(1)}; }
+float cloudShadow(vec2 p){ vec2 q = p * .0021 + uWind * uTime * .0028; float n = texture2D(uNoise, q).r * .50 + texture2D(uNoise, q * 2.3 + .37).g * .30 + texture2D(uNoise, q * 5.1 + .71).b * .20; /* pools of sun a few dozen metres wide between darker ground */ return mix(1., smoothstep(.60, .44, n), uCloud); }
+`;
 export const COMMON = ENC + SMOOTH_SH + /* glsl */`
 uniform float uPlate;
-uniform float uTime, uGlow, uMist, uHazeAmt, uCloud, uWet, uSnow, uFowOn; uniform sampler2D uFow, uNoise; uniform vec3 uHaze, uFocus; uniform vec2 uWind;
-vec2 mapUv(vec2 p){ return (p + ${HALF.toFixed(1)}) / ${(HALF * 2).toFixed(1)}; }
-float cloudShadow(vec2 p){ vec2 q = p * .0021 + uWind * uTime * .0028; float n = texture2D(uNoise, q).r * .50 + texture2D(uNoise, q * 2.3 + .37).g * .30 + texture2D(uNoise, q * 5.1 + .71).b * .20; /* pools of sun a few dozen metres wide between darker ground */ return mix(1., smoothstep(.60, .44, n), uCloud); }
+uniform float uTime, uGlow, uMist, uHazeAmt, uCloud, uWet, uSnow, uFowOn; uniform sampler2D uFow, uNoise; uniform vec3 uHaze, uFocus; uniform vec2 uWind; uniform float uFogK;
+${CLOUD_GLSL}
 uniform float uBias, uSh2On; uniform sampler2D uSh2; uniform mat4 uSh2M; uniform vec3 uSunDirW; uniform vec3 uBnc; uniform sampler2D uSky;
 // how much of the sky a point can see: little under trees, between walls and in a gully, all of it above the roofs. See Terrain.sky.
 float skyVis(vec3 p) { vec2 s = texture2D(uSky, mapUv(p.xz)).rg; float e = max(abs(p.x), abs(p.z)); return mix(mix(s.r, 1., clamp((p.y - (s.g * 48. - 10.)) / 13., 0., 1.)), 1., smoothstep(${(HALF - 6).toFixed(1)}, ${(HALF + 6).toFixed(1)}, e)); }
 vec3 fowMix(vec3 c, vec3 p){ vec2 f = texture2D(uFow, mapUv(p.xz)).rg; if (min(f.r, f.g) > .996) return c;
     float mist = texture2D(uNoise, p.xz * .006 + uTime * .004).r; float l = dot(c, vec3(.3, .59, .11));
-    /* ground seen before but not watched now: cooler and calmer, never black */ c = mix(mix(vec3(l), c, .58) * vec3(.66, .70, .76), c, smoothstep(.05, .95, f.r)); return mix(vec3(.030, .035, .042) * (.6 + mist), c, smoothstep(.08, .8, f.g + (mist - .5) * .25)); }
+    /* ground seen before but not watched now: cooler and calmer, never black */ c = mix(mix(vec3(l), c, .58) * vec3(.66, .70, .76), c, smoothstep(.05, .95, f.r)); return mix(vec3(.030, .035, .042) * uFogK * (.6 + mist), c, smoothstep(.08, .8, f.g + (mist - .5) * .25)); }
 vec3 applyWorld(vec3 c, vec3 p){
   const float d = 310.; float fh = exp(-max(p.y, 0.) * .05);
   c = mix(c, uHaze, clamp((1. - exp(-d * uHazeAmt)) * (.55 + .45 * fh), 0., .7));
   // ground mist drifting in slow banks, thicker in the hollows
-  { float a = texture2D(uNoise, p.xz * .0045 + uWind * uTime * .0016).r, b = texture2D(uNoise, p.xz * .013 - uWind.yx * uTime * .0022).g; float m = smoothstep(.42, .72, a * .65 + b * .35) * exp(-max(p.y - 1., 0.) * .11); c = mix(c, uHaze * 1.05, m * uMist); }
+  if (uMist > .002) { float a = texture2D(uNoise, p.xz * .0045 + uWind * uTime * .0016).r, b = texture2D(uNoise, p.xz * .013 - uWind.yx * uTime * .0022).g; float m = smoothstep(.42, .72, a * .65 + b * .35) * exp(-max(p.y - 1., 0.) * .11); c = mix(c, uHaze * 1.05, m * uMist); }
   if (uFowOn > .5) c = fowMix(c, p);
   return c; }
 `;

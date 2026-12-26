@@ -14,7 +14,6 @@ All are licensed [CC Attribution 4.0](https://creativecommons.org/licenses/by/4.
 | BRDM-2 Konkurs | [BRDM (LOW POLY)](https://sketchfab.com/3d-models/dc3ae496e7da458e9a9588843211f720) | LM3D |
 | UH-60 | [Sikorsky UH-60 Black Hawk](https://sketchfab.com/3d-models/ee81eb66006b4d8980d0cf9ff6304b69) | helijah |
 | Mi-8 | [Russian Transport Heli](https://sketchfab.com/3d-models/ab981d28f7124a489cd1b1992b2e467b) | SpatialNeglect |
-| Howitzer pit | [M777 howitzer](https://sketchfab.com/3d-models/2a2c381888ef4e4790ed883cddda0aca) | Milo Schnack |
 | M1 Abrams | [M1A2 Abrams](https://sketchfab.com/3d-models/f4b253b878e4496084701a3b844f2aad) | FoxFX |
 | T-72 | [T-72 (outdated)](https://sketchfab.com/3d-models/fe83405ad7c441ff851b2760b3370b1c) | buh |
 | Marder | [MARDER IFV](https://sketchfab.com/3d-models/d741ad4cac3c4798b1a78f7b835bbb51) | LM3D |
