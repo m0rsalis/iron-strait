@@ -1,4 +1,4 @@
-import { MAPS, generateMap } from '../sim/map.js';
+import { MAPS, generateMap, seatsOf } from '../sim/map.js';
 import { seat } from '../sim/match.js';
 import { FACTIONS, NATIONS, LEVELS, COLORS, UNITS, BUILDINGS } from '../sim/data.js';
 import { QUALITY } from '../render/engine.js';
@@ -12,9 +12,9 @@ export const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 export const armyName = (p) => (NATIONS[p.faction][p.nat] || NATIONS[p.faction][0]).name, ownOf = (p) => { const t = (NATIONS[p.faction][p.nat] || NATIONS[p.faction][0]).own, n = (UNITS[t] || BUILDINGS[t]).name; return Array.isArray(n) ? n[p.faction] : n; };
 export const armySel = (p, f) => { const s = sel(p.faction + 2 * (NATIONS[p.faction][p.nat] ? p.nat : 0), NATIONS.flatMap((l, k) => [{ group: FACTIONS[k].name }, ...l.map((q, i) => [k + 2 * i, q.name, ownOf({ faction: k, nat: i })])])); s.title = 'Army. Its own: ' + ownOf(p); s.onchange = () => f({ faction: s.value & 1, nat: s.value >> 1 }); return s; };
 // a list of the maps with a small picture of each. on: the chosen one; f: what a click does, or nothing for those who may only look
-export const mapList = (on, f) => { const g = el('div', 'maps'); MAPS.forEach((m, i) => { const b = el('button', i === on ? 'on' : '', `<img src="${pic(i, true)}" alt="" loading="lazy"><b>${m.name}</b>`); b.type = 'button'; b.title = m.sub; if (f) b.onclick = () => f(i); else b.disabled = true; g.append(b); }); return g; };
+export const mapList = (on, f) => { const g = el('div', 'maps'); MAPS.forEach((m, i) => { const b = el('button', i === on ? 'on' : '', `<img src="${pic(i, true)}" alt="" loading="lazy"><b>${m.name}</b>${seatsOf(m) > 4 ? `<em>${seatsOf(m)} players</em>` : ''}`); b.type = 'button'; b.title = m.sub; if (f) b.onclick = () => f(i); else b.disabled = true; g.append(b); }); return g; };
 // where somebody starts, as a list. The numbers are those on the map
-export const startSel = (s, may, f) => { const e = sel(s ?? 'any', [['any', 'By lot'], ...[0, 1, 2, 3].map((i) => [i, 'Start ' + (i + 1)])]); e.title = 'Starting position, see the map'; e.disabled = !may; e.onchange = () => f(e.value === 'any' ? null : +e.value); return e; };
+export const startSel = (s, may, n, f) => { const e = sel(s ?? 'any', [['any', 'By lot'], ...Array.from({ length: n }, (_, i) => i).map((i) => [i, 'Start ' + (i + 1)])]); e.title = 'Starting position, see the map'; e.disabled = !may; e.onchange = () => f(e.value === 'any' ? null : +e.value); return e; };
 const CREDITS = [[5000, '5 000'], [10000, '10 000'], [20000, '20 000'], [50000, '50 000']];
 const btn = (cls, html, f) => { const b = el('button', cls, html); b.onclick = f; return b; };
 let last = 'home'; // who comes back from a skirmish finds its settings again, not the front page
@@ -31,7 +31,7 @@ export class Menu {
   begin() { this.audio.click(); last = 'solo'; this.onStart(this.config()); }
   home(q) {
     const nav = el('div', 'nav'), it = (cls, t, d, f) => nav.append(btn(cls, `<b>${t}</b><small>${d}</small>`, f)); q.append(el('h1', '', 'Iron Strait <span>1985</span>'), el('p', 'lead', 'Autumn 1985. Both sides have landed on the same islands. Build a base, hold the supply dumps, break the other command.'));
-    it('main', 'Single player', 'Against the computer, alone or with a computer ally', () => this.go('solo')); it('', 'Multiplayer', 'With other people, up to four in a match', () => { this.audio.click(); this.onNet(); }); it('', 'Settings', 'Graphics, sound, full screen', () => this.go('options')); it('', 'Controls', 'Mouse and keyboard', () => this.go('keys')); q.append(nav);
+    it('main', 'Single player', 'Against the computer, alone or with a computer ally', () => this.go('solo')); it('', 'Multiplayer', 'With other people, up to six in a match', () => { this.audio.click(); this.onNet(); }); it('', 'Settings', 'Graphics, sound, full screen', () => this.go('options')); it('', 'Controls', 'Mouse and keyboard', () => this.go('keys')); q.append(nav);
     this.acc.at = null; this.acc.b.open = false; this.el.append(this.acc.el);
   }
   account(q) { this.head(q, 'Your profile'); const d = el('div', 'lobby acct'); q.append(d); this.acc.at = d; this.acc.draw(); }
@@ -52,13 +52,13 @@ export class Menu {
   // somebody takes a starting position; whoever had it gets the one that is given up for it
   place(p, k) { const o = k === null ? null : [this.st.me, ...this.st.foes].find((x) => x !== p && x.start === k); if (o) o.start = p.start ?? null; p.start = k; this.audio.click(); this.sync(); }
   sync() {
-    const st = this.st, all = [st.me, ...st.foes]; if (!st.foes.some((f) => f.team)) st.foes[0].team = 1; this.o.save(); [...this.maps.children].forEach((b, i) => b.classList.toggle('on', i === st.map)); this.cred.forEach((b) => b.classList.toggle('on', b.v === st.credits)); const used = (p) => all.filter((q) => q !== p).map((q) => q.color), name = (i) => (i ? 'Computer ' + i : 'You');
+    const st = this.st, most = seatsOf(MAPS[st.map]); st.foes.length = Math.min(st.foes.length, most - 1); const all = [st.me, ...st.foes]; for (const p of all) if (p.start >= most) p.start = null; if (!st.foes.some((f) => f.team)) st.foes[0].team = 1; this.o.save(); [...this.maps.children].forEach((b, i) => b.classList.toggle('on', i === st.map)); this.cred.forEach((b) => b.classList.toggle('on', b.v === st.credits)); const used = (p) => all.filter((q) => q !== p).map((q) => q.color), name = (i) => (i ? 'Computer ' + i : 'You');
     const row = (p, i) => {
       const r = el('div', 'row' + (i ? '' : ' me')), foe = i - 1; r.append(swatch(p.color, used(p), (c) => { p.color = c; this.audio.click(); this.sync(); }), el('div', 'who', name(i)), armySel(p, (v) => { Object.assign(p, v); this.sync(); }));
       if (i) { const l = sel(p.level, LEVELS.map((q) => [q.id, q.name, q.tip])), side = sel(p.team ? 1 : 0, [[1, 'Enemy'], [0, 'Ally']]); l.title = 'How well it plays'; side.title = 'With you or against you'; l.onchange = () => { p.level = +l.value; this.sync(); }; side.onchange = () => { p.team = +side.value ? i : 0; this.sync(); }; r.append(l, side); } else r.append(el('div', 'full', 'Only here: ' + ownOf(p)));
-      r.append(startSel(p.start, true, (k) => this.place(p, k))); if (i && st.foes.length > 1) { const x = btn('x', '×', () => { st.foes.splice(foe, 1); st.foes.forEach((q, k) => { if (q.team) q.team = k + 1; }); this.audio.click(); this.sync(); }); x.title = 'Remove'; x.setAttribute('aria-label', 'Remove ' + name(i)); r.append(x); } return r;
+      r.append(startSel(p.start, true, most, (k) => this.place(p, k))); if (i && st.foes.length > 1) { const x = btn('x', '×', () => { st.foes.splice(foe, 1); st.foes.forEach((q, k) => { if (q.team) q.team = k + 1; }); this.audio.click(); this.sync(); }); x.title = 'Remove'; x.setAttribute('aria-label', 'Remove ' + name(i)); r.append(x); } return r;
     };
-    this.rows.replaceChildren(...all.map(row)); if (st.foes.length < 3) this.rows.append(btn('add', '+ Add another side', () => { const u = used(); st.foes.push({ faction: st.foes.length % 2, nat: (st.foes.length + 1) % 4, color: COLORS.findIndex((_, c) => !u.includes(c)), level: 1, team: st.foes.length + 1 }); this.audio.click(); this.sync(); }));
+    this.rows.replaceChildren(...all.map(row)); if (all.length < most) this.rows.append(btn('add', '+ Add another side', () => { const u = used(); st.foes.push({ faction: st.foes.length % 2, nat: (st.foes.length + 1) % 4, color: COLORS.findIndex((_, c) => !u.includes(c)), level: 1, team: st.foes.length + 1 }); this.audio.click(); this.sync(); }));
     this.hint.textContent = [...new Set(st.foes.map((f) => f.level))].map((l) => LEVELS[l].name + ': ' + LEVELS[l].tip).join('  '); this.big.draw(st.map, all.map((p, i) => ({ n: name(i), c: p.color, s: p.start ?? null, may: true })), (i, k) => this.place(all[i], k));
   }
   config() { const st = this.st, P = [{ ...st.me, level: null, team: 0, name: 'You' }, ...st.foes.map((f, i) => ({ ...f, name: `${LEVELS[f.level].name} ${i + 1}` }))], at = seat(generateMap(MAPS[st.map]).starts, P.map((p) => p.team), Math.random, P.map((p) => p.start)); return { map: st.map, credits: st.credits, players: P.map((p, i) => ({ ...p, start: at[i] })) }; }

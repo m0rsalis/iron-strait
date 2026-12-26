@@ -17,7 +17,7 @@ const lerpA = (a, b, t) => { let d = (b - a) % 6.283185; if (d > Math.PI) d -= 6
 const INF_S = 1.32, PLANE = .8,  BARREL = { tank: 1, arty: 1, heavy: 1, dana: 1 }; // guns whose barrel slides back when fired
 export const PASS = { dark: 0 }; // 1 while the mirror is drawn
 
-export const VARIANTS = { house: 4, house2: 4, shop: 5, flats: 5, office: 5, high: 5 }, CITY = new Set(['shop', 'flats', 'office', 'high']), COVER = 1.11; // ground hidden behind a wall, per metre of its height
+export const PLAIN = new Set(['church', 'mud', 'mudh', 'fort']), VARIANTS = { house: 4, house2: 4, mud: 4, mudh: 3, shop: 5, flats: 5, office: 5, high: 5 }, CITY = new Set(['shop', 'flats', 'office', 'high']), COVER = 1.11; // ground hidden behind a wall, per metre of its height
 const NOSW = [0, 0, 0, 0], AX = new THREE.Vector3(1, 0, 0), AZ = new THREE.Vector3(0, 0, 1);
 export class Batch {
   constructor(geo, mat, inf, scene, still) { this.still = still; this.geo = geo; this.mat = mat; this.inf = inf; this.scene = scene; this.n = 0; this.alloc(48); }
@@ -43,7 +43,7 @@ export class Entities {
   // how a building stands and looks: turned by quarters, one of several models, one of several paints. Only the picture, never the game.
   look(b) {
     let s = b.id * 7 + (b.cx * 31 + b.cz * 17); const h = (n) => { s = Math.imul(s ^ s >>> 13, 0x5bd1e995) + 0x9e3779b9 | 0; return ((s ^ s >>> 15) >>> 0) % n; }; h(9); const neu = b.d.neutral && b.type !== 'oil', n = VARIANTS[b.type] || 2, city = CITY.has(b.type) && this.street(b), sq = b.d.w === b.d.h, r = b.face ?? (neu ? sq ? h(4) : h(2) * 2 : 0), f = city ? city.f : neu ? h(n) : 0;
-    return { r: b.type === 'church' ? 0 : r, f, up: city ? .90 + h(5) * .04 : 1, sw: neu ? [b.type === 'church' ? 0 : 1 + (city ? 8 + city.p : h(8)) + 24 * h(6), 0, 0, 0] : [b.d.dig ? .2 : .03 + .4 * (((this.made ||= {})[b.type + b.p] = (this.made[b.type + b.p] || 0) + 1) * .618 % 1), 0, b.d.minor || b.d.w < 2 || b.d.sea || b.d.flat ? 0 : b.d.w * 2, b.type === 'airport' ? -1 : b.d.h * 2] };
+    return { r: b.type === 'church' || b.type === 'fort' ? 0 : r, f, up: city ? .90 + h(5) * .04 : 1, sw: neu ? [PLAIN.has(b.type) ? 0 : 1 + (city ? 8 + city.p : h(8)) + 24 * h(6), 0, 0, 0] : [b.d.dig ? .2 : .03 + .4 * (((this.made ||= {})[b.type + b.p] = (this.made[b.type + b.p] || 0) + 1) * .618 % 1), 0, b.d.minor || b.d.w < 2 || b.d.sea || b.d.flat ? 0 : b.d.w * 2, b.type === 'airport' ? -1 : b.d.h * 2] };
   }
   // Model and paint of every city building, chosen one after another: whatever is rarest among the buildings around it, so that neighbours differ.
   street(b) {

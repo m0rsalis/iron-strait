@@ -49,6 +49,20 @@ test('the room: who may change what', async () => {
     a.n.send({ k: 'lan', on: true }); await sleep(30); assert.equal(a.n.lan.on, false); assert.equal(clean('a'.repeat(99), 16).length, 16); assert.equal(clean({}, 5, 'x'), 'x');
   } finally { a.end(); b.end(); s.end(); }
 });
+test('the room: the map says how many can play, and nobody loses a seat to a smaller one', async () => {
+  const s = await server(), a = player(s.url, 'Ada'), b = player(s.url, 'Ben'), six = MAPS.findIndex((m) => m.seats === 6), R = () => a.n.room; try {
+    await until(() => a.n.state === 'on' && b.n.state === 'on', 'connections'); a.n.send({ k: 'host', map: 0, credits: 10000 }); await until(() => R() && b.n.rooms.length, 'room'); assert.equal(R().seats.length, 4); a.n.send({ k: 'opt', map: six }); await until(() => R().seats.length === 6, 'six seats');
+    for (const i of [1, 2, 3, 4]) a.n.send({ k: 'set', i, f: { kind: 'ai' } }); a.n.send({ k: 'set', i: 4, f: { start: 5, team: 5 } }); a.n.send({ k: 'set', i: 5, f: { kind: 'open' } }); await until(() => R().seats[5].kind === 'open' && R().seats[4].start === 5, 'the sixth seat'); b.n.send({ k: 'join', id: 1 }); await until(() => b.n.room && R().seats[5].name === 'Ben', 'Ben in the sixth seat');
+    a.n.send({ k: 'opt', map: 1 }); await until(() => a.err.length, 'refusal'); assert.match(a.err[0], /map for 4/); assert.equal(R().map, six); assert.equal(R().seats.length, 6);
+    b.n.send({ k: 'set', i: 5, f: { ready: true } }); await until(() => R().seats[5].ready, 'ready'); a.n.send({ k: 'start' }); await until(() => a.w && b.w, 'the match'); assert.equal(a.w.players.length, 6); assert.equal(a.w.players[4].start.x, a.w.map.starts[5].x); assert.equal(new Set(a.w.players.map((p) => `${p.start.x},${p.start.z}`)).size, 6);
+  } finally { a.end(); b.end(); s.end(); }
+});
+test('the room: a smaller map drops the computers that have no place on it', async () => {
+  const s = await server(), a = player(s.url, 'Ada'), six = MAPS.findIndex((m) => m.seats === 6), R = () => a.n.room; try {
+    await until(() => a.n.state === 'on', 'connection'); a.n.send({ k: 'host', map: six, credits: 10000 }); await until(() => R()?.seats.length === 6, 'six seats'); a.n.send({ k: 'set', i: 1, f: { kind: 'ai' } }); a.n.send({ k: 'set', i: 1, f: { start: 4, team: 5 } }); a.n.send({ k: 'set', i: 5, f: { kind: 'ai' } }); await until(() => R().seats[5].kind === 'ai' && R().seats[1].team === 5, 'seats');
+    a.n.send({ k: 'opt', map: 2 }); await until(() => R().map === 2, 'the smaller map'); assert.equal(R().seats.length, 4); assert.equal(R().seats[1].start, null); assert.ok(R().seats[1].team < 4 && R().seats[1].team !== R().seats[0].team);
+  } finally { a.end(); s.end(); }
+});
 test('the room: every seat has an army of its own choice, and the match gets it', async () => {
   const s = await server(), a = player(s.url, 'Ada'), b = player(s.url, 'Ben'); try { await until(() => a.n.state === 'on' && b.n.state === 'on', 'connections'); a.n.send({ k: 'host', map: 0, credits: 10000, faction: 1, nat: 3 }); await until(() => a.n.room && b.n.rooms.length, 'room'); const R = () => a.n.room.seats; assert.deepEqual([R()[0].faction, R()[0].nat, R()[1].faction, R()[1].nat], [1, 3, 0, 0]);
     b.n.send({ k: 'join', id: a.n.room.id }); await until(() => b.n.room, 'seat'); b.n.send({ k: 'set', i: b.n.me, f: { faction: 0, nat: 2 } }); await until(() => R()[1].nat === 2, 'West Germany'); for (const nat of [4, -1, 1.5, '1', null]) b.n.send({ k: 'set', i: b.n.me, f: { nat } }); b.n.send({ k: 'set', i: 0, f: { nat: 1 } }); await sleep(60); assert.deepEqual(R().slice(0, 2).map((q) => q.nat), [3, 2]);

@@ -36,8 +36,8 @@ async function arrays(list, s, tick, normalise0, relief) {
   const mk = (d, srgb) => mkArray(d, s, list.length, srgb);
   return { a: mk(A, true), n: mk(B, false), avg };
 }
-async function trees() {
-  const [a, n, m, z, j] = await Promise.all([img('tex/trees_a.webp'), img('tex/trees_n.webp'), img('tex/trees_m.webp'), img('tex/trees_d.webp'), grab('tex/trees.json', 'json')]); const W = a.width, H = a.height;
+async function trees(k = 'trees') {
+  const [a, n, m, z, j] = await Promise.all([...['a', 'n', 'm', 'd'].map((c) => img(`tex/${k}_${c}.webp`)), grab(`tex/${k}.json`, 'json')]); const W = a.width, H = a.height;
   const get = (b) => { const c = new OffscreenCanvas(W, H), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0); return x.getImageData(0, 0, W, H).data; }; const da = get(a), dn = get(n), dm = get(m), dz = get(z), A = new Uint8Array(da), Nn = new Uint8Array(dn); const Sn = new Uint8Array(W * H * 2); for (let i = 0; i < W * H; i++) { A[i * 4 + 3] = dm[i * 4]; Nn[i * 4 + 3] = dz[i * 4]; /* how far each leaf stands before or behind the trunk */ Sn[i * 2] = dm[i * 4 + 1]; Sn[i * 2 + 1] = dm[i * 4 + 2]; }
   // tight outline of every sprite in 6 rows, so tree quads do not waste fill on empty texels
   const R = 7, hull = []; const tw = W / j.cols, th = H / j.rows; for (let v = 0; v < j.v.length; v++) { const x0 = (v % j.cols) * tw, y0 = Math.floor(v / j.cols) * th, band = []; for (let b = 0; b < R - 1; b++) { let lo = tw, hi = 0; for (let y = Math.floor(th * (1 - (b + 1) / (R - 1))); y < Math.floor(th * (1 - b / (R - 1))); y += 2) for (let x = 0; x < tw; x += 2) if (dm[((y0 + y) * W + x0 + x) * 4] > 60) { if (x < lo) lo = x; if (x > hi) hi = x; } band.push(hi < lo ? [0, 0] : [Math.max(-.5, (lo - 8) / tw - .5), Math.min(.5, (hi + 8) / tw - .5)]); } for (let r = 0; r < R; r++) { const a = band[Math.max(0, r - 1)], c = band[Math.min(R - 2, r)]; hull.push(new THREE.Vector2(Math.min(a[0], c[0]), Math.max(a[1], c[1]))); } }
@@ -46,10 +46,10 @@ async function trees() {
   const sn = mk(Sn, false); sn.format = THREE.RGFormat; return { a: mk(A, true), n: mk(Nn, false), s: sn, meta: j, hull };
 }
 // textures and models are the same for every map, only the sky differs
-let shared = null;
+let shared = null, palms = null;
 export async function unpack(r, as, half) { const b = as.boom; if (!b.sim) { b.sim = await pack(r, b.files, half, () => new Promise((ok) => setTimeout(ok, 0))); b.files = null; } return as; }
 export async function loadAssets(theme, progress) {
-  const s = shared ||= loadShared(progress).catch((e) => { shared = null; throw e; }); const [a, hdr] = await Promise.all([s, loadSky(theme)]); progress(1); return { ...a, rocks: a.rocks.map((r) => ({ ...r, geo: r.geo.clone() })), hdr };
+  const s = shared ||= loadShared(progress).catch((e) => { shared = null; throw e; }); const own = theme === 'desert' ? (palms ||= trees('palms').catch((e) => { palms = null; throw e; })) : null; const [a, hdr, tree] = await Promise.all([s, loadSky(theme), own]); progress(1); return { ...a, tree: tree || a.tree, rocks: a.rocks.map((r) => ({ ...r, geo: r.geo.clone() })), hdr };
 }
 async function loadShared(progress) {
   const bj = await grab('models/bld.json', 'json'), surfs = [...SURF, ...bj.tex]; let done = 0; const total = GROUND.length + surfs.length + 5; const tick = () => progress(++done / total);
@@ -61,7 +61,7 @@ async function loadShared(progress) {
   return { grass: gt, boom, skins: skin, ground, surf, tree, rocks, crate, barrel, barrier };
 }
 export async function loadSky(theme) {
-  const t = await again(() => new HDRLoader().setDataType(THREE.FloatType).loadAsync(`tex/sky_${theme === 'clear' || theme === 'harvest' ? 'summer' : theme === 'night' ? 'dusk' : theme}.hdr`)); t.mapping = THREE.EquirectangularReflectionMapping; if (theme === 'rain') { /* lead-grey, not blue: wet roofs show whatever colour the sky has */ const d = t.image.data; for (let i = 0; i < d.length; i += 4) { const l = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; d[i] += (l * 1.0 - d[i]) * .72; d[i + 1] += (l - d[i + 1]) * .72; d[i + 2] += (l * 1.05 - d[i + 2]) * .72; } }
+  const t = await again(() => new HDRLoader().setDataType(THREE.FloatType).loadAsync(`tex/sky_${theme === 'clear' || theme === 'harvest' || theme === 'desert' ? 'summer' : theme === 'night' ? 'dusk' : theme}.hdr`)); t.mapping = THREE.EquirectangularReflectionMapping; if (theme === 'rain') { /* lead-grey, not blue: wet roofs show whatever colour the sky has */ const d = t.image.data; for (let i = 0; i < d.length; i += 4) { const l = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; d[i] += (l * 1.0 - d[i]) * .72; d[i + 1] += (l - d[i + 1]) * .72; d[i + 2] += (l * 1.05 - d[i + 2]) * .72; } }
   const d = t.image.data; for (let i = 0; i < d.length; i += 4) { const l = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; for (let k = 0; k < 3; k++) d[i + k] = Math.min(12, l + (d[i + k] - l) * .5); } // the sun itself is a real light; half the colour keeps wet mud from turning blue
   return t;
 }

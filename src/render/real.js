@@ -130,6 +130,7 @@ T.oil = both([{ n: 'pumpbase' }], (k) => { flag(k, 3.4, 0, -3.3, 4.4); drums(k, 
 const kinds = (l, fn, h) => l.map((n) => bld([{ n }], fn, h)); // several looks of one kind of building, see Entities.look
 T.house = kinds(['house0', 'house1', 'cot0', 'cot1'], null, 6.5);
 T.house2 = kinds(['farm0', 'farm1', 'row0', 'row1'], null, 8);
+T.mud = kinds(['mud0', 'mud1', 'mud2', 'mud3'], null, 6); T.mudh = kinds(['mudh0', 'mudh1', 'mudh2'], null, 7); T.fort = both([{ n: 'fort' }], null, 10.5);
 const five = (n, h) => Array.from({ length: 5 }, (_, i) => bld([{ n: n + i }], null, h[i] ?? h)); T.shop = five('shop', 11); T.flats = five('flats', [22, 22, 24, 25, 22]); T.office = five('office', [36, 36, 36, 38, 40]); T.high = five('high', [62, 50, 52, 52, 44]);
 // the first kind of barn has a wind pump beside it: the wheel faces the wind and turns
 T.barn = [bld([{ n: 'barn0' }, { n: 'mill', at: [5.3, 0, 3.1] }], null, 6, { extra: () => [mover('millw', (t, m, w) => { const a = w + Math.sin(t * .31) * .16, s = Math.sin(a), c = Math.cos(a), r = t * 1.9 + Math.sin(t * .23) * 2.2, cr = Math.cos(r), sr = Math.sin(r); m.set(c * cr, -c * sr, s, 5.3 + s * .42, sr, cr, 0, 7.75, -s * cr, s * sr, c, 3.1 + c * .42, 0, 0, 0, 1); }), mover('millt', (t, m, w) => m.makeRotationY(w + Math.sin(t * .31) * .16).setPosition(5.3, 7.75, 3.1))] }), bld([{ n: 'barn1' }], null, 6)];

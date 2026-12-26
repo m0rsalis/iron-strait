@@ -193,6 +193,10 @@ export const BUILDINGS = {
   house:   B({ w: 2, h: 2, hp: 700, cost: 400, tab: '', neutral: 1, slots: 8, sight: 42, name: 'Farmhouse', tip: 'Infantry can take cover inside: they shoot further and harder from the windows.' }),
   house2:  B({ w: 3, h: 2, hp: 850, cost: 400, tab: '', neutral: 1, slots: 8, sight: 42, name: 'Village House', tip: 'Infantry can take cover inside: they shoot further and harder from the windows.' }),
   barn:    B({ w: 3, h: 2, hp: 600, cost: 300, tab: '', neutral: 1, slots: 8, sight: 40, name: 'Barn', tip: 'Infantry can take cover inside: they shoot further and harder from the windows.' }),
+  // the desert
+  mud:     B({ w: 2, h: 2, hp: 700, cost: 400, tab: '', neutral: 1, slots: 8, sight: 42, name: 'Mud House', tip: 'Infantry can take cover inside: they shoot further and harder from the windows.' }),
+  mudh:    B({ w: 3, h: 2, hp: 850, cost: 400, tab: '', neutral: 1, slots: 8, sight: 42, name: 'Walled House', tip: 'Infantry can take cover inside: they shoot further and harder from the windows.' }),
+  fort:    B({ w: 3, h: 3, hp: 1700, cost: 700, tab: '', neutral: 1, slots: 12, sight: 66, name: 'Desert Fort', tip: 'Room for twelve soldiers behind thick old walls: they shoot further and harder from the slits. The keep sees far.' }),
   // the city. tall: metres from the street to the roof
   shop:    B({ w: 3, h: 2, hp: 1100, cost: 500, tab: '', neutral: 1, slots: 10, tall: 9, sight: 46, name: 'Shops', tip: 'Infantry can take cover inside: they shoot further and harder from the windows.' }),
   flats:   B({ w: 3, h: 3, hp: 2000, cost: 800, tab: '', neutral: 1, slots: 14, tall: 20, sight: 62, name: 'Tenement', tip: 'Infantry can take cover inside: they shoot further and harder from the windows. Sees over the shops.' }),
