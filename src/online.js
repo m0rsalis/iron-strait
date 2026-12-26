@@ -1,29 +1,40 @@
 // The player's end of a multiplayer match: the connection, the room, and the turns that arrive from the server.
+// After an update the server of the old version goes on until its matches are over, next to the new one. /play leads to the new one, /play/<name>
+// to a certain one: with the seat a player keeps the name of its server, to find the way back after a lost connection or a reloaded page.
 import { TURN, apply } from './sim/match.js';
 const KEY = 'iron-strait-seat', store = (() => { try { return sessionStorage; } catch { return null; } })();
 export class Online {
   constructor(url = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/play`, keep = store) { this.url = url; this.keep = keep; this.on = {}; this.room = null; this.me = -1; this.rooms = []; this.lan = { on: false, urls: [], can: false }; this.state = 'off'; this.reset(); }
-  get token() { return this.keep?.getItem(KEY) || null; } set token(t) { if (t) this.keep?.setItem(KEY, t); else this.keep?.removeItem(KEY); }
+  get token() { return this.keep?.getItem(KEY) || null; } set token(t) { if (t) { this.keep?.setItem(KEY, t); this.keep?.setItem(KEY + '-at', this.srv || ''); } else { this.keep?.removeItem(KEY); this.keep?.removeItem(KEY + '-at'); } }
+  get home() { return this.token && this.keep.getItem(KEY + '-at') || ''; }
   emit(k, ...a) { this.on[k]?.(...a); }
   reset() { this.turns = new Map(); this.have = 0; this.live = false; this.paused = null; this.run = false; this.over = false; this.lagA = 3; this.seen = performance.now(); this.bad = 0; this.stale = false; }
   connect(name) {
-    clearTimeout(this.retry); this.name = name; this.quit = false; this.set(this.state === 'back' ? 'back' : 'wait'); let s; try { s = this.s = new WebSocket(this.url); } catch { return this.set('none'); } const mine = () => this.s === s;
-    s.onopen = () => mine() && s.send(JSON.stringify({ k: 'hello', v: __SIM__, name })); s.onmessage = (e) => { if (mine()) this.take(JSON.parse(e.data)); };
-    s.onclose = () => { if (!mine()) return; this.s = null; if (this.quit || this.state === 'old') return; if (this.run && this.token) { this.set('back'); this.retry = setTimeout(() => this.connect(name), 1500); } else { this.room = null; this.set('none'); } };
+    clearTimeout(this.retry); this.name = name; this.quit = false; this.set(this.state === 'back' ? 'back' : 'wait'); const at = this.home; let s, up = false; try { s = this.s = new WebSocket(at ? this.url + '/' + at : this.url); } catch { return this.set('none'); } const mine = () => this.s === s;
+    s.onopen = () => mine() && s.send(JSON.stringify({ k: 'hello', v: __SIM__, name })); s.onmessage = (e) => { up = true; if (mine()) this.take(JSON.parse(e.data), at); };
+    s.onclose = async (e) => {
+      if (!mine()) return; if (at && !up && await this.gone(at)) { if (!mine()) return; this.ended(); return this.connect(name); } if (!mine()) return; this.s = null; if (this.quit || this.state === 'old') return;
+      if (e.code === 1001 && up && !this.run) { this.room = null; return this.connect(name); } /* the server goes, a newer one is there */ if (this.token && (this.run || at)) { this.set('back'); this.retry = setTimeout(() => this.connect(name), 1500); } else { this.room = null; this.set('none'); }
+    };
   }
+  // the server of the match has stopped: the proxy answers for it. No answer at all only means that the connection is down
+  async gone(at) { try { return (await fetch(`${this.url.replace(/^ws/, 'http')}/${at}`, { cache: 'no-store' })).status === 502; } catch { return false; } }
+  // the match is no more
+  ended() { this.token = null; this.room = null; if (this.run && !this.over) { this.run = false; this.emit('lost'); } else this.run = false; }
   close() { this.quit = true; clearTimeout(this.retry); this.s?.close(); this.s = null; this.room = null; this.set('off'); }
   set(s) { this.state = s; this.emit('state', s); }
   send(o) { if (this.s?.readyState !== 1) return false; this.s.send(JSON.stringify(o)); return true; }
   // order: false when there is no connection to carry it
   act(c) { return this.live && this.paused === null && this.state === 'on' && this.send({ k: 'c', c }); }
   leave() { this.token = null; this.send({ k: 'leave' }); this.room = null; this.me = -1; this.reset(); }
-  take(m) {
+  // to: the name of the server this connection was meant for, '' for the current one
+  take(m, to = '') {
     this.seen = performance.now();
     switch (m.k) {
-      case 'hi': this.lan = m.lan; this.rooms = m.l; this.set('on'); if (this.token) this.send({ k: 'back', token: this.token, n: this.run && !this.stale ? this.have : 0 }); break;
-      case 'old': this.set('old'); break;
+      case 'hi': this.srv = m.at; this.lan = m.lan; this.rooms = m.l; this.set('on'); if (this.token) this.send({ k: 'back', token: this.token, n: this.run && !this.stale ? this.have : 0 }); break;
+      case 'old': this.set('old'); this.emit('page', to, m.v); break;
       case 'rooms': this.rooms = m.l; this.emit('room'); break; case 'lan': this.lan = m.lan; this.emit('room'); break;
-      case 'seat': this.token = m.token; break; case 'lost': this.token = null; if (this.run) { this.run = false; this.emit('lost'); } this.emit('room'); break;
+      case 'seat': this.token = m.token; break; case 'lost': this.ended(); this.emit('room'); if (to) this.connect(this.name); break;
       case 'room': this.room = m.r; this.me = m.me; this.emit('room'); break; case 'out': this.room = null; this.token = null; if (m.s) this.emit('err', m.s); if (this.run && !this.over) { this.run = false; this.emit('lost'); } this.emit('room'); break;
       case 'err': this.emit('err', m.s); break; case 'chat': this.emit('chat', m); break;
       case 'go': this.reset(); this.run = true; this.pid = m.pid; this.emit('go', m.cfg, m.pid); break; case 'wait': this.waitFor = m.l; this.emit('wait', m.l); break; case 'begin': this.live = true; this.waitFor = null; this.emit('begin'); break;

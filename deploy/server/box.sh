@@ -1,7 +1,7 @@
 #!/bin/bash
 # The server's side of deploy/setup.sh: runs as root on Debian 13, may be run again at any time.
 # The server may be shared with other projects: everything here is either named after this game or only added to.
-#   box.sh play.example.com        (Caddyfile, iron-strait.service and activate.sh lie next to it)
+#   box.sh play.example.com        (Caddyfile, iron-strait@.service and activate.sh lie next to it)
 set -euo pipefail
 domain=${1:?domain}
 here=$(cd "$(dirname "$0")" && pwd)
@@ -9,6 +9,12 @@ export DEBIAN_FRONTEND=noninteractive
 . /etc/os-release
 [ "$ID ${VERSION_ID:-}" = "debian 13" ] || { echo "This needs Debian 13, not $PRETTY_NAME."; exit 1; }
 [ "$(id -u)" = 0 ] || { echo "This needs root."; exit 1; }
+# releases run side by side; one from before that has to be replaced first, while everything is still as it was
+now=$(basename "$(readlink /srv/iron-strait/current || true)")
+if [ -n "$now" ] && ! grep -q -e --socket "/srv/iron-strait/releases/$now/tools/serve.mjs"; then
+  echo "The release on this server, $now, cannot run next to another one yet. Deploy a newer one, then run this again. Nothing has changed."
+  exit 1
+fi
 
 echo "== packages"
 apt-get update -q >/dev/null
@@ -51,10 +57,17 @@ echo "$u ALL=(root) NOPASSWD: /usr/local/sbin/iron-strait-activate" >/etc/sudoer
 chmod 440 /etc/sudoers.d/iron-strait
 visudo -cqf /etc/sudoers.d/iron-strait
 echo "$domain" >/srv/iron-strait/domain
-sed "s/@DOMAIN@/$domain/g" "$here/iron-strait.service" >/etc/systemd/system/iron-strait.service
+unit=/etc/systemd/system/iron-strait@.service
+was=$(cat "$unit" 2>/dev/null || true)
+sed "s/@DOMAIN@/$domain/g" "$here/iron-strait@.service" >"$unit"
 systemctl daemon-reload
-systemctl enable iron-strait >/dev/null 2>&1
-[ ! -e /srv/iron-strait/current ] || systemctl restart iron-strait
+serving=$(basename "$(readlink /srv/iron-strait/play.sock || true)" .sock)
+if [ -z "$serving" ]; then
+  [ -z "$now" ] || /usr/local/sbin/iron-strait-activate "$now"
+elif [ "$was" != "$(cat "$unit")" ]; then
+  echo "The settings of the match server have changed: it is restarted."
+  systemctl restart "iron-strait@$serving"
+fi
 # Other projects may live on this server too: each has its own file in /etc/caddy/sites, and this script touches only its own
 install -d -m 755 /etc/caddy/sites
 site=/etc/caddy/sites/iron-strait.caddy main=/etc/caddy/Caddyfile
@@ -67,6 +80,8 @@ if ! grep -qE '^import sites/\*\.caddy$' "$main"; then
   printf '%s\n' '# One file for each project' 'import sites/*.caddy' >>"$main"
 fi
 sed "s/@DOMAIN@/$domain/g" "$here/Caddyfile" >"$site"
+changed=yes
+if [ -e "$keep/site" ] && cmp -s "$site" "$keep/site" && cmp -s "$main" "$keep/main"; then changed=no; fi
 if ! caddy validate --adapter caddyfile --config "$main" >"$keep/log" 2>&1; then
   cat "$keep/log"
   cp "$keep/main" "$main"
@@ -76,5 +91,12 @@ if ! caddy validate --adapter caddyfile --config "$main" >"$keep/log" 2>&1; then
 fi
 rm -r "$keep"
 systemctl enable --now caddy >/dev/null 2>&1
-systemctl reload caddy
+# this cuts every connection for a moment; the game finds its way back by itself
+[ $changed = no ] || systemctl reload caddy
+# the match server from before releases ran side by side
+if systemctl cat iron-strait.service >/dev/null 2>&1; then
+  systemctl disable -q --now iron-strait.service || true
+  mv /etc/systemd/system/iron-strait.service /etc/systemd/system/iron-strait.service.old
+  systemctl daemon-reload
+fi
 echo "The server is ready."
