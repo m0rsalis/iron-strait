@@ -25,7 +25,7 @@ export class Menu {
   }
   remove() { shut(); this.acc.end(); removeEventListener('keydown', this.key); this.el.remove(); }
   // one page at a time: home, solo, options, keys, account
-  show(at) { shut(); this.at = at; last = at === 'solo' ? at : 'home'; const q = el('div', 'in'); this.el.className = at; this.el.replaceChildren(q); this.el.scrollTop = 0; this[at](q); }
+  show(at) { shut(); this.at = at; last = at === 'solo' ? at : 'home'; const q = el('div', 'in'); this.el.className = at === 'account' ? 'own' : at; /* .account is the row for signing in */ this.el.replaceChildren(q); this.el.scrollTop = 0; this[at](q); }
   go(at) { this.audio.click(); this.show(at); }
   head(q, title) { const h = el('div', 'head'), b = btn('back', '', () => this.go('home')); b.title = 'Back (Escape)'; b.setAttribute('aria-label', 'Back'); h.append(b, el('h2', '', title)); q.append(h); }
   begin() { this.audio.click(); last = 'solo'; this.onStart(this.config()); }

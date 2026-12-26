@@ -84,6 +84,8 @@ deploy/players.sh root@203.0.113.5
 
 It lists what has been reported; `picture`, `fine`, `remove`, `block` and `rename` with a name after it do the rest, see the top of the file.
 
+Players can become friends if both agree, and friends see where the other one is: online, in the lobby, in a match. The game of a signed-in player reports that every 45 seconds. It is kept in the memory of the account service only (`accounts/here.mjs`), so after a restart everybody seems to be away for up to 45 seconds.
+
 Its database, `/var/lib/iron-strait/accounts.sqlite`, is the only thing on the server that cannot be made again. The server makes a copy every night and keeps fourteen. Fetch them to your own computer now and then:
 
 ```bash

@@ -33,6 +33,7 @@ class People {
   want(ids, done) { const t = Date.now(); let some = false; for (const id of ids) if (id && !this.due.has(id) && t - (this.m.get(id)?.t ?? -1e9) > 60000) { this.due.add(id); some = true; } if (some) { this.done = done; this.timer ||= setTimeout(() => this.ask(), 50); } }
   async ask() { this.timer = 0; const ids = [...this.due].slice(0, 20), t = Date.now(); try { const r = await fetch('/account/players?ids=' + ids.join(), { cache: 'no-store', signal: AbortSignal.timeout(8000) }); if (!r.ok) throw 0; const { l } = await r.json(); for (const id of ids) this.m.set(id, { t, v: l.find((p) => p.id === id) || null }); } catch { for (const id of ids) this.m.set(id, { t, v: this.get(id) }); } for (const id of ids) this.due.delete(id); if (this.due.size) this.timer = setTimeout(() => this.ask(), 50); this.done?.(); }
   forget(id) { this.m.delete(id); }
+  know(l) { const t = Date.now(); for (const v of l) this.m.set(v.id, { t, v }); }
 }
 export const people = new People();
 // a small sign of a player with the rank, which opens the profile

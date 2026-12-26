@@ -21,7 +21,12 @@ const STEPS = [`
   CREATE UNIQUE INDEX users_pub ON users (pub);
   CREATE TABLE pictures (user INTEGER PRIMARY KEY REFERENCES users ON DELETE CASCADE, id TEXT NOT NULL UNIQUE, at INTEGER NOT NULL, checked INTEGER NOT NULL DEFAULT 0, png BLOB NOT NULL);
   CREATE TABLE reports (id INTEGER PRIMARY KEY, user INTEGER NOT NULL REFERENCES users ON DELETE CASCADE, by INTEGER REFERENCES users ON DELETE SET NULL, at INTEGER NOT NULL, name TEXT NOT NULL, picture TEXT);
-  CREATE INDEX reports_user ON reports (user);`];
+  CREATE INDEX reports_user ON reports (user);`, `
+  ALTER TABLE users ADD COLUMN hide INTEGER NOT NULL DEFAULT 0;
+  CREATE TABLE friends (a INTEGER NOT NULL REFERENCES users ON DELETE CASCADE, b INTEGER NOT NULL REFERENCES users ON DELETE CASCADE, state INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL, PRIMARY KEY (a, b));
+  CREATE INDEX friends_b ON friends (b);`];
+// friends.a has asked b. A "no" is not told to a, who goes on seeing the request as open; it stays on record, so that asking again leads nowhere, even after a has taken the request back
+const ASKED = 0, FRIENDS = 1, REFUSED = 2, DROPPED = 3, PALS = 100, OPENLY = 30 /* requests one player can have waiting */;
 // users.pub: the number of a player that others may see. users.face: whether others see the picture (SHOWN), not until the owner of the game has looked (WAITS), or never again (NONE)
 const SHOWN = 0, WAITS = 1, NONE = 2, MANY = 3 /* accounts that report a player, and the picture waits */
 const DAY = 86400000, LASTS = 90 * DAY, PLACES = 10, OPEN = 12 * 3600000, SOLO = 60 /* single-player matches a day */, QUEUE = 300, FAST = 3.1 /* the game runs at three times the speed at most */, hash = (t) => createHash('sha256').update(t).digest('hex');
@@ -43,7 +48,7 @@ export class Store {
     });
   }
   // whose session this is; one that nobody has used for 90 days has run out. For use inside a tx
-  async whose(token) { if (!token) return null; const { d } = this, t = this.now(), h = hash(token), r = await d.get('SELECT u.id, u.name, u.since, u.named, u.xp, u.pub, u.face, s.used FROM sessions s JOIN users u ON u.id = s.user WHERE s.hash = ? AND s.used >= ?', h, t - LASTS); if (r && t - r.used > DAY) await d.run('UPDATE sessions SET used = ? WHERE hash = ?', t, h); return r || null; }
+  async whose(token) { if (!token) return null; const { d } = this, t = this.now(), h = hash(token), r = await d.get('SELECT u.id, u.name, u.since, u.named, u.xp, u.pub, u.face, u.hide, s.used FROM sessions s JOIN users u ON u.id = s.user WHERE s.hash = ? AND s.used >= ?', h, t - LASTS); if (r && t - r.used > DAY) await d.run('UPDATE sessions SET used = ? WHERE hash = ?', t, h); return r || null; }
   // the player with rank and experience, the last match, and whether one is still being looked at
   who(token) { return this.d.tx(async () => { const { d } = this, u = await this.whose(token); if (!u) return null; const l = await d.get('SELECT m.id, m.solo, p.result, p.xp FROM players p JOIN matches m ON m.id = p.match WHERE p.user = ? ORDER BY m.at DESC, m.rowid DESC LIMIT 1', u.id), s = await d.get("SELECT id, state FROM solo WHERE user = ? AND state <> 'open' ORDER BY sent DESC LIMIT 1", u.id); const f = await d.get('SELECT id FROM pictures WHERE user = ?', u.id); return { ...u, pic: f?.id ?? null, rank: rank(u.xp), last: l ? { ...l } : null, solo: s ? { ...s } : null }; }); }
   // for the match server: who comes in, and whether the name a guest has typed belongs to somebody
@@ -104,6 +109,25 @@ export class Store {
       if (by && await d.get('SELECT 1 FROM reports WHERE user = ? AND by = ? AND name = ? AND picture IS ?', u.id, by.id, u.name, u.pic)) return {}; if ((await d.get('SELECT count(*) AS n FROM reports WHERE user = ? AND (by IS NULL) = ?', u.id, by ? 0 : 1)).n >= 50) return {}; await d.run('INSERT INTO reports (user, by, at, name, picture) VALUES (?, ?, ?, ?, ?)', u.id, by?.id ?? null, this.now(), u.name, u.pic);
       if (u.pic && u.face === SHOWN && !u.checked && (await d.get('SELECT count(DISTINCT by) AS n FROM reports WHERE user = ? AND picture = ?', u.id, u.pic)).n >= MANY) await d.run('UPDATE users SET face = ? WHERE id = ?', WAITS, u.id); return {}; });
   }
+  // Friends, and requests in both directions. Every one with the number of the account, which is not for the browser
+  pals(token) { return this.d.tx(async () => { const u = await this.whose(token); return u && this.circle(u); }); }
+  // for use inside a tx
+  async circle(u) {
+    const get = async (sql, ...a) => (await this.d.all(`SELECT u.id AS user, u.pub AS id, u.name, u.xp, u.hide, f.id AS pic FROM friends r JOIN users u ON u.id = ${sql} LEFT JOIN pictures f ON f.user = u.id AND u.face = ${SHOWN} ORDER BY u.name`, ...a)).map(({ user, id, name, xp, hide, pic }) => ({ user, hide: !!hide, id, name, pic, rank: rank(xp) }));
+    return { user: u.id, hide: !!u.hide, friends: await get(`CASE WHEN r.a = ? THEN r.b ELSE r.a END AND r.state = ${FRIENDS} AND ? IN (r.a, r.b)`, u.id, u.id), asks: await get(`r.a AND r.b = ? AND r.state = ${ASKED}`, u.id), sent: await get(`r.b AND r.a = ? AND r.state IN (${ASKED}, ${REFUSED})`, u.id) };
+  }
+  // asks somebody to be a friend, or agrees if they have asked before. who: { id: the public number } or { name }
+  befriend(token, who) {
+    const { d } = this; return d.tx(async () => { const u = await this.whose(token); if (!u) return { out: true }; const v = who.id ? await d.get('SELECT id FROM users WHERE pub = ?', who.id) : await d.get('SELECT id FROM users WHERE key = ?', key(who.name)); if (!v) return { bad: who.id ? 'This player does not exist any more.' : 'There is no player with this name. Guests cannot be friends.' }; if (v.id === u.id) return { bad: 'This is you.' };
+      const mine = await d.get('SELECT state FROM friends WHERE a = ? AND b = ?', u.id, v.id), theirs = await d.get('SELECT state FROM friends WHERE a = ? AND b = ?', v.id, u.id), many = async (id) => (await d.get('SELECT count(*) AS n FROM friends WHERE state = ? AND ? IN (a, b)', FRIENDS, id)).n >= PALS; if (mine?.state === FRIENDS || theirs?.state === FRIENDS) return this.circle(u);
+      if (theirs) { if (theirs.state === DROPPED) await d.run('DELETE FROM friends WHERE a = ? AND b = ?', v.id, u.id); else { if (await many(u.id) || await many(v.id)) return { bad: `Nobody can have more than ${PALS} friends.` }; await d.run('DELETE FROM friends WHERE a = ? AND b = ?', u.id, v.id); await d.run('UPDATE friends SET state = ?, at = ? WHERE a = ? AND b = ?', FRIENDS, this.now(), v.id, u.id); return this.circle(u); } }
+      if (mine) { if (mine.state === DROPPED) await d.run('UPDATE friends SET state = ? WHERE a = ? AND b = ?', REFUSED, u.id, v.id); return this.circle(u); } if ((await d.get('SELECT count(*) AS n FROM friends WHERE a = ? AND state IN (?, ?)', u.id, ASKED, REFUSED)).n >= OPENLY) return { bad: 'Too many of your requests are still open.' }; if ((await d.get('SELECT count(*) AS n FROM friends WHERE b = ? AND state = ?', v.id, ASKED)).n >= PALS) return { bad: 'This player has too many requests at the moment.' }; await d.run('INSERT INTO friends (a, b, at) VALUES (?, ?, ?)', u.id, v.id, this.now()); return this.circle(u); });
+  }
+  // ends a friendship, refuses a request or takes one back
+  unfriend(token, pub) {
+    const { d } = this; return d.tx(async () => { const u = await this.whose(token); if (!u) return { out: true }; const v = await d.get('SELECT id FROM users WHERE pub = ?', pub); if (v) { await d.run('DELETE FROM friends WHERE state = ? AND (a = ? AND b = ? OR a = ? AND b = ?)', FRIENDS, u.id, v.id, v.id, u.id); await d.run('UPDATE friends SET state = ? WHERE a = ? AND b = ? AND state = ?', REFUSED, v.id, u.id, ASKED); await d.run('DELETE FROM friends WHERE a = ? AND b = ? AND state = ?', u.id, v.id, ASKED); await d.run('UPDATE friends SET state = ? WHERE a = ? AND b = ? AND state = ?', DROPPED, u.id, v.id, REFUSED); } return this.circle(u); });
+  }
+  hide(token, on) { return this.d.tx(async () => { const u = await this.whose(token); if (!u) return { out: true }; await this.d.run('UPDATE users SET hide = ? WHERE id = ?', on ? 1 : 0, u.id); return this.circle({ ...u, hide: on ? 1 : 0 }); }); }
   // For the owner of the game, see owner.mjs. A name stands for the player who has it, or one that looks like it
   reports() { return this.d.tx(async () => (await this.d.all('SELECT u.name, u.face, f.id AS pic, f.checked, count(r.id) AS n, count(DISTINCT r.by) AS accounts, max(r.at) AS at, group_concat(DISTINCT r.name) AS names FROM users u LEFT JOIN reports r ON r.user = u.id LEFT JOIN pictures f ON f.user = u.id GROUP BY u.id HAVING count(r.id) > 0 OR u.face <> 0 ORDER BY accounts DESC, n DESC')).map((r) => ({ ...r }))); }
   owner(what, name) {
