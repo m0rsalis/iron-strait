@@ -75,3 +75,5 @@ ssh root@203.0.113.5 journalctl -u caddy -n 50
   gets at most 3 games and 12 connections (`EACH`). Everybody behind the same internet address counts as one visitor.
 - No accounts and no private games: whoever knows the address can join an open game or host one.
 - Matches live in memory and end when the match server restarts.
+- Of a very long match only the last 6 MB of commands are kept (`LOG`). It goes on as usual, but a player who reloads the
+  page then cannot come back and the computer takes the seat. A short break in the connection does no harm.
