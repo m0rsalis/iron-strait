@@ -58,7 +58,7 @@ async function loadShared(progress) {
   return { grass: gt, boom, skins: skin, ground, surf, tree, rocks, crate, barrel, barrier };
 }
 export async function loadSky(theme) {
-  const t = await again(() => new HDRLoader().setDataType(THREE.FloatType).loadAsync(`tex/sky_${theme === 'clear' || theme === 'harvest' ? 'summer' : theme}.hdr`)); t.mapping = THREE.EquirectangularReflectionMapping;
+  const t = await again(() => new HDRLoader().setDataType(THREE.FloatType).loadAsync(`tex/sky_${theme === 'clear' || theme === 'harvest' ? 'summer' : theme}.hdr`)); t.mapping = THREE.EquirectangularReflectionMapping; if (theme === 'rain') { /* lead-grey, not blue: wet roofs show whatever colour the sky has */ const d = t.image.data; for (let i = 0; i < d.length; i += 4) { const l = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; d[i] += (l * 1.0 - d[i]) * .72; d[i + 1] += (l - d[i + 1]) * .72; d[i + 2] += (l * 1.05 - d[i + 2]) * .72; } }
   const d = t.image.data; for (let i = 0; i < d.length; i += 4) { const l = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; for (let k = 0; k < 3; k++) d[i + k] = Math.min(12, l + (d[i + k] - l) * .5); } // the sun itself is a real light; half the colour keeps wet mud from turning blue
   return t;
 }

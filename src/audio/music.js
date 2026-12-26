@@ -2,7 +2,10 @@
 // and into stems (bed / rhythm / guitar) that start on the same AudioContext time. Only the playing chunk and the next one are decoded.
 import { grab } from '../net.js';
 const DIR = 'audio/music/', LEVEL = 1.6, AHEAD = 12;           // LEVEL: make-up for the low gain of the music bus in audio.js
-const MATCH = ['fulda', 'diesel', 'shock', 'supply'], CALM = 'supply';
+// What a match plays, about 80 to 95 s at a time: short pieces whole, the long ones in two halves that count as pieces of their own.
+export const PLAY = { fulda: { n: 'fulda', to: 56 }, fulda2: { n: 'fulda', from: 56 }, diesel: { n: 'diesel', to: 40 }, diesel2: { n: 'diesel', from: 40 }, shock: { n: 'shock', to: 40 }, shock2: { n: 'shock', from: 40 }, supply: { n: 'supply', to: 36, calm: 1 }, supply2: { n: 'supply', from: 36, calm: 1 },
+  able: {}, burner: {}, checkpoint: {}, dead: {}, rubble: {}, baltic: { calm: 1 }, frost: { calm: 1 }, menu: { menu: 1 } };
+for (const k in PLAY) PLAY[k].n ??= k; const calm = (k) => !!PLAY[k].calm;
 // Stem levels for quiet, skirmish and battle. Quiet is a leaner mix of the same band, not a different piece.
 const MIX = [{ bed: 1, rhythm: .75, guitar: .16 }, { bed: 1, rhythm: 1, guitar: .66 }, { bed: 1, rhythm: 1, guitar: 1 }];
 const UP = [.1, .32], DOWN = [.05, .2], HOLD = 6;              // thresholds on intensity; seconds of calm before a layer leaves
@@ -21,21 +24,22 @@ export class Music {
   halt(fade) { clearInterval(this.iv); for (const d of this.decks) this.kill(d, this.c.currentTime, fade); this.deck = null; }
   pick(first) {
     if (this.mode === 'menu') return 'menu'; if (first) this.bag = [];
-    if (!this.bag.length) this.bag = MATCH.filter((n) => this.index.tracks[n]).map((n) => [Math.random(), n]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
-    // no immediate repeat, and the calm piece neither opens a match nor plays through a fight
-    let i = this.bag.findIndex((n) => n !== this.last && !(n === CALM && (first || this.level > 0))); if (i < 0) i = this.bag.findIndex((n) => n !== this.last);
-    if (i < 0) { this.bag = MATCH.filter((n) => this.index.tracks[n] && n !== this.last && n !== CALM); i = Math.random() * this.bag.length | 0; } return this.bag.splice(i, 1)[0] || this.last;
+    const all = Object.keys(PLAY).filter((k) => !PLAY[k].menu && this.index.tracks[PLAY[k].n]), near = (k) => this.last && PLAY[k].n === PLAY[this.last].n;
+    if (!this.bag.length) this.bag = all.map((k) => [Math.random(), k]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+    // no immediate repeat, nor the other half of the same piece; a calm piece neither opens a match nor plays through a fight
+    let i = this.bag.findIndex((k) => !near(k) && !(calm(k) && (first || this.level > 0)));
+    if (i < 0) { const L = all.filter((k) => !near(k) && !calm(k)); return L[Math.random() * L.length | 0] || this.last; } /* what is left in the bag waits for its turn */ return this.bag.splice(i, 1)[0] || this.last;
   }
   // t0 is when bar `from` sounds; bar 0 lies before it when a track is entered at its riff
   start(name, at, from) {
-    const T = this.index.tracks[name], c = this.c, bar = 240 / T.bpm, d = { name, T, bar, t0: this.q(at) - this.q(from * bar), from, k: Math.max(0, T.cuts.findIndex((b) => b > from) - 1), gain: c.createGain(), stems: {}, src: new Set(), busy: false, dead: false };
-    d.end = d.t0 + T.bars * bar; d.gain.connect(this.out); const m = MIX[this.level];
+    const P = PLAY[name], T = this.index.tracks[P.n]; from = Math.max(from, P.from || 0); const c = this.c, bar = 240 / T.bpm, d = { name, n: P.n, T, bar, t0: this.q(at) - this.q(from * bar), from, k: Math.max(0, T.cuts.findIndex((b) => b > from) - 1), gain: c.createGain(), stems: {}, src: new Set(), busy: false, dead: false };
+    d.till = P.to && P.to < T.bars ? P.to : 0; d.end = d.t0 + (d.till || T.bars) * bar; d.last = d.till ? T.cuts.findIndex((b) => b > d.till) : T.cuts.length - 1; /* one bar more than the half has, to fade in */ d.gain.connect(this.out); const m = MIX[this.level];
     for (const s of T.stems) { const g = c.createGain(), v = m[s] ?? 1; g.gain.value = v; g.connect(d.gain); d.stems[s] = { g, v0: v, v1: v, a: 0, b: 0 }; } this.decks.add(d); this.deck = d; this.last = name; this.onTrack?.(T.title); return d;
   }
   // Decode one chunk of every stem, then start them all on the same instant. Neighbouring chunks overlap by a short linear crossfade.
   async chunk(d) {
     const { c } = this, { T, k } = d, { pre, xf } = this.index; d.busy = true; let B;
-    try { B = await Promise.all(T.stems.map(async (s) => c.decodeAudioData(await grab(`${DIR}${d.name}-${s}-${k}.m4a`, 'arrayBuffer')))); this.fails = 0; }
+    try { B = await Promise.all(T.stems.map(async (s) => c.decodeAudioData(await grab(`${DIR}${d.n}-${s}-${k}.m4a`, 'arrayBuffer')))); this.fails = 0; }
     catch (e) { console.warn('music', d.name, k, e); d.busy = false; if (d.dead) return; this.fails++; this.kill(d, c.currentTime, .5); if (this.deck === d) { this.deck = null; if (this.fails < 4) this.start(this.pick(), c.currentTime + 1, 0); else clearInterval(this.iv); } return; }
     if (d.dead) return; const wait = c.currentTime + .05 - (d.t0 + d.from * d.bar); if (!d.on && wait > 0) { const w = this.q(wait); d.t0 += w; d.end += w; } d.on = true;   // a slow first decode delays the track instead of clipping its start
     const last = k === T.cuts.length - 2, a = d.t0 + this.q(T.cuts[k] * d.bar), z = last ? d.t0 + T.sec : d.t0 + this.q(T.cuts[k + 1] * d.bar), in0 = d.t0 + this.q(d.from * d.bar), lead = k && a > in0 + .001 ? xf : 0;
@@ -62,16 +66,19 @@ export class Music {
     } } this.level = level;
   }
   tick() {
-    const c = this.c, now = c.currentTime, d = this.deck; if (c.state !== 'running' || !d) return;
-    if (!d.busy && d.k < d.T.cuts.length - 1 && now > d.t0 + d.T.cuts[d.k] * d.bar - AHEAD) this.chunk(d);
+    const c = this.c, now = c.currentTime, d = this.deck; if (!d) return;
+    if (c.state !== 'running') { /* not allowed to sound yet: the clock stands still, and the first chunk waits on it, ready to go */ if (!d.on && !d.busy) this.chunk(d); return; }
+    if (!d.busy && d.k < d.last && now > d.t0 + d.T.cuts[d.k] * d.bar - AHEAD) this.chunk(d);
     if (this.mode === 'match') {
       const I = this.intensity || 0; let L = this.level; if (L < 2 && I >= UP[L]) L = I >= UP[1] ? 2 : L + 1; else if (L && I < DOWN[L - 1]) { this.low ||= now; if (now - this.low > HOLD) { L--; this.low = 0; } } else this.low = 0;
       if (L !== this.level) this.mix(L, now);
       // a real battle during the calm piece cuts to a combat track, straight into its riff on a bar line
-      this.hot = d.name === CALM && this.level === 2 ? this.hot || now : 0;
-      if (this.hot && now - this.hot > 3 && d.end - now > 8) { const at = this.nextBar(d, now + 1.5, 2); this.kill(d, at - .35, .35); this.hot = 0; const n = this.pick(); this.start(n, at, this.index.tracks[n].hot || 0); return; }
+      this.hot = calm(d.name) && this.level === 2 ? this.hot || now : 0;
+      if (this.hot && now - this.hot > 3 && d.end - now > 8) { const at = this.nextBar(d, now + 1.5, 2); this.kill(d, at - .35, .35); this.hot = 0; const n = this.pick(); this.start(n, at, PLAY[n].from ? 0 : this.index.tracks[PLAY[n].n].hot || 0); return; }
     }
+    // a half fades out over the bar after its last one
+    if (d.till && !d.out && now > d.end - 1) { d.out = 1; const next = this.start(this.pick(), d.end + Math.max(1.6, d.bar), 0); this.kill(d, d.end, d.bar * .9); this.deck = next; return; }
     // the next track is loaded while the last chord rings and enters one second after the final bar
-    if (now > d.end - AHEAD && d.k >= d.T.cuts.length - 1) this.start(this.pick(), Math.max(d.end + 1, now + .2), 0);
+    if (!d.till && now > d.end - AHEAD && d.k >= d.last) this.start(this.pick(), Math.max(d.end + 1, now + .2), 0);
   }
 }

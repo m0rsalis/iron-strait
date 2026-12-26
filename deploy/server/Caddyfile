@@ -1,0 +1,29 @@
+# Written by deploy/setup.sh as /etc/caddy/sites/iron-strait.caddy. Caddy gets and renews the certificate, sends the files and passes /play on to the game server.
+@DOMAIN@ {
+	root * /srv/iron-strait/current/dist
+
+	handle /play {
+		reverse_proxy 127.0.0.1:5190
+	}
+
+	handle {
+		# Names in /assets change with their content, so they may be kept for good. Everything else keeps its name when it changes:
+		# the browser asks each time and gets a short "not modified" unless it did.
+		@hashed {
+			path /assets/*
+			file
+		}
+		@named not {
+			path /assets/*
+			file
+		}
+		header @named Cache-Control no-cache
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+		header *.m4a Content-Type audio/mp4
+		header *.bin Content-Type application/octet-stream
+		header X-Content-Type-Options nosniff
+		file_server {
+			precompressed br gzip
+		}
+	}
+}

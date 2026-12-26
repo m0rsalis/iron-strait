@@ -1,6 +1,6 @@
 // node --test tools/music/player.test.mjs — drives src/audio/music.js with a fake AudioContext on a virtual clock.
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { Music } from '../../src/audio/music.js';
+import { Music, PLAY } from '../../src/audio/music.js';
 const index = JSON.parse(fs.readFileSync(new URL('../../public/audio/music/index.json', import.meta.url))), near = (a, b, e = 1e-6) => Math.abs(a - b) <= e;
 class Param { constructor(v) { this.value = v; this.ev = []; } cancelScheduledValues(t) { this.ev = this.ev.filter((e) => e.t < t); } setValueAtTime(v, t) { this.ev.push({ t, v }); } linearRampToValueAtTime(v, t) { this.ev.push({ t, v, r: 1 }); }
   at(t) { let v = this.value, p = null; for (const e of this.ev) { if (e.t > t) { if (e.r && p) return p.v + (e.v - p.v) * (t - p.t) / (e.t - p.t); break; } v = e.v; p = e; } return v; } }
@@ -19,24 +19,34 @@ test('stems start together, chunks join without a gap and memory stays at two ch
   await W.run(420, () => { max = Math.max(max, W.live().length); for (const s of W.src) if (!seen.has(s)) { seen.set(s, parse(s)); gains.set(s, gainOf(s)); } });
   const groups = {}; for (const [s, [n, stem, k]] of seen) (groups[n + k + '@' + s.t.toFixed(4)] ??= []).push([s, stem]);
   for (const [k, g] of Object.entries(groups)) { const n = k.match(/^[a-z]+/)[0]; assert.equal(g.length, index.tracks[n].stems.length, 'all stems of ' + k); for (const [s] of g) assert.ok(s.t === g[0][0].t && s.o === g[0][0].o && s.d === g[0][0].d); }
-  let joins = 0; for (const [s, [n, stem, k]] of seen) { const p = [...seen].find(([q, [a, b, c]]) => a === n && b === stem && +c === +k - 1 && near(q.end, s.t + index.xf, 1e-3)); if (+k === 0) continue; assert.ok(p, `no predecessor for ${n}-${stem}-${k}`); joins++; for (const f of [0, .3, .5, .9]) { const t = s.t + f * index.xf; assert.ok(near(gains.get(s).at(t) + gains.get(p[0]).at(t), 1, 1e-6), 'crossfade sums to one'); } }
+  let joins = 0; for (const [s, [n, stem, k]] of seen) { const p = [...seen].find(([q, [a, b, c]]) => a === n && b === stem && +c === +k - 1 && near(q.end, s.t + index.xf, 1e-3)); if (+k === 0 || (!p && Object.values(PLAY).some((P) => P.n === n && P.from >= index.tracks[n].cuts[k] && P.from < index.tracks[n].cuts[+k + 1]))) continue; assert.ok(p, `no predecessor for ${n}-${stem}-${k}`); joins++; for (const f of [0, .3, .5, .9]) { const t = s.t + f * index.xf; assert.ok(near(gains.get(s).at(t) + gains.get(p[0]).at(t), 1, 1e-6), 'crossfade sums to one'); } }
   assert.ok(joins >= 18, 'joins checked: ' + joins); assert.ok(max <= 9, 'decoded buffers alive: ' + max);
 });
 test('no immediate repeat, calm piece never opens a match', async () => {
-  for (let r = 0; r < 5; r++) { const W = world(), m = new Music(W.c, W.c.createGain(), {}); const L = []; m.play('match'); await W.flush(); await W.run(1); L.push(m.last); m.onTrack = () => L.push(m.last); await W.run(1100); assert.notEqual(L[0], 'supply'); assert.ok(L.length >= 6, L.join()); for (let i = 1; i < L.length; i++) assert.notEqual(L[i], L[i - 1], L.join()); }
+  for (let r = 0; r < 5; r++) { const W = world(), m = new Music(W.c, W.c.createGain(), {}); const L = []; m.play('match'); await W.flush(); await W.run(1); L.push(m.last); m.onTrack = () => L.push(m.last); await W.run(1100); assert.ok(!PLAY[L[0]].calm); assert.ok(L.length >= 11, L.join()); for (let i = 1; i < L.length; i++) assert.notEqual(PLAY[L[i]].n, PLAY[L[i - 1]].n, L.join()); }
+});
+test('every piece comes round, none longer than 97 s, and a half ends before the next piece begins', async () => {
+  const W = world(), m = new Music(W.c, W.c.createGain(), {}), L = [], all = Object.keys(PLAY).filter((k) => !PLAY[k].menu); m.play('match'); await W.flush(); await W.run(.3); let old = m.deck; L.push(old.name); let gaps = 0;
+  await W.run(2400, () => { const d = m.deck; if (d === old) return; const o = old; old = d; L.push(d.name); if (PLAY[o.name].to) { gaps++; const t = Math.max(d.t0 + d.from * d.bar, W.now); assert.ok(o.gain.gain.at(t - .05) < .15, o.name + ' still sounds: ' + o.gain.gain.at(t - .05)); assert.ok(o.gain.gain.at(o.end) > .99, 'full until its last bar is over'); assert.ok(t - o.end < 5, 'pause'); } });
+  assert.ok(gaps >= 3, 'halves seen: ' + gaps); assert.deepEqual([...new Set(L)].sort(), all.sort()); for (const k of all) { const T = index.tracks[PLAY[k].n]; assert.ok(((PLAY[k].to || T.bars) - (PLAY[k].from || 0)) * 240 / T.bpm < 97, k); } assert.equal(fs.readdirSync(new URL('../../public/audio/music', import.meta.url)).filter((f) => f.endsWith('.m4a')).length, Object.values(index.tracks).reduce((n, T) => n + T.stems.length * (T.cuts.length - 1), 0));
 });
 test('layers follow the fight and move on bar lines', async () => {
   const W = world(), m = new Music(W.c, W.c.createGain(), {}); m.play('match'); await W.flush(); await W.run(10); const d = m.deck, g = d.stems.guitar.g.gain; assert.ok(near(g.value, .16)); m.intensity = .6; await W.run(.3); const L = d.stems.guitar; assert.equal(L.v1, 1); assert.ok(near((L.b - d.t0) / d.bar, Math.round((L.b - d.t0) / d.bar), 1e-6), 'ramp ends on a downbeat'); assert.ok(L.b - W.now <= d.bar + .1); await W.run(4); assert.ok(near(g.at(W.now), 1));
   m.intensity = 0; await W.run(5); assert.ok(near(g.at(W.now), 1), 'holds through a short lull'); await W.run(20); assert.ok(near(g.at(W.now), .16), 'back to lean: ' + g.at(W.now));
 });
 test('a battle during the calm piece cuts to a combat riff on a bar line', async () => {
-  const W = world(), m = new Music(W.c, W.c.createGain(), {}); m.play('match'); await W.flush(); m.halt(.1); m.start('supply', W.now + .2, 0); m.iv = setInterval(() => m.tick(), 200); await W.run(30); const d = m.deck; assert.equal(d.name, 'supply'); m.intensity = .8; await W.run(9); assert.notEqual(m.deck.name, 'supply'); const e = m.deck, s = W.src.find((q) => parse(q)[0] === e.name && q.t > 20), n = (s.t - d.t0) / d.bar; assert.ok(near(n, Math.round(n), 1e-4), 'enters on a bar of the old track'); assert.ok(near(s.o - index.pre, (index.tracks[e.name].hot - index.tracks[e.name].cuts[+parse(s)[2]]) * e.bar, 1e-4), 'enters at its riff'); assert.ok(near(e.stems.guitar.g.gain.at(W.now), 1));
+  const W = world(), m = new Music(W.c, W.c.createGain(), {}); m.play('match'); await W.flush(); m.halt(.1); m.start('supply', W.now + .2, 0); m.iv = setInterval(() => m.tick(), 200); await W.run(30); const d = m.deck; assert.equal(d.name, 'supply'); m.intensity = .8; await W.run(9); assert.notEqual(m.deck.name, 'supply'); const e = m.deck, s = W.src.find((q) => parse(q)[0] === e.n && q.t > 20), n = (s.t - d.t0) / d.bar; assert.ok(near(n, Math.round(n), 1e-4), 'enters on a bar of the old track'); assert.ok(near(s.o - index.pre, (e.from - e.T.cuts[+parse(s)[2]]) * e.bar, 1e-4), 'enters at its riff'); assert.ok(near(e.stems.guitar.g.gain.at(W.now), 1));
 });
 test('stop is final and a missing file does not loop forever', async () => {
   let W = world(), m = new Music(W.c, W.c.createGain(), {}); m.play('menu'); await W.flush(); await W.run(5); m.play('menu'); assert.equal(m.decks.size, 1); m.stop(); await W.run(4); assert.equal(m.decks.size, 0); assert.equal(W.live().length, 0); assert.equal(W.timers.length, 0); m.play('match'); m.stop(); await W.run(3); assert.equal(m.decks.size, 0);
   const warn = console.warn; console.warn = () => {}; W = world((u) => u.endsWith('.m4a')); m = new Music(W.c, W.c.createGain(), {}); m.play('match'); await W.flush(); await W.run(60); assert.ok(W.urls.length < 40, 'requests: ' + W.urls.length); assert.equal(m.decks.size, 0); console.warn = warn;
 });
 test('one dropped request per file does not interrupt the music', async () => {
-  const seen = new Set(), W = world((u) => u.endsWith('.m4a') && !seen.has(u) && !!seen.add(u)), m = new Music(W.c, W.c.createGain(), {}); m.play('match'); await W.flush(); await W.run(60); const d = m.deck, n = W.src.filter((s) => s.url.includes('/' + d.name + '-'));
-  assert.equal(m.decks.size, 1); assert.equal(m.fails, 0); assert.ok(n.length >= 2 * d.T.stems.length); assert.ok(W.src.every((s) => s.url.includes('/' + d.name + '-')), 'still the first track');
+  const seen = new Set(), W = world((u) => u.endsWith('.m4a') && !seen.has(u) && !!seen.add(u)), m = new Music(W.c, W.c.createGain(), {}); m.play('match'); await W.flush(); await W.run(60); const d = m.deck, n = W.src.filter((s) => s.url.includes('/' + d.n + '-'));
+  assert.equal(m.decks.size, 1); assert.equal(m.fails, 0); assert.ok(n.length >= 2 * d.T.stems.length); assert.ok(W.src.every((s) => s.url.includes('/' + d.n + '-')), 'still the first track');
+});
+test('before the first click one chunk is made ready and waits; then it sounds at once', async () => {
+  const W = world(); let held = true, base = 0; const c = { __proto__: W.c, get state() { return held ? 'suspended' : 'running'; }, get currentTime() { return held ? 0 : W.now - base; } }, m = new Music(c, c.createGain(), {});
+  await m.play('menu'); await W.flush(); await W.run(20); const got = () => W.urls.filter((u) => /menu-full/.test(u)).length; assert.equal(got(), 1, 'chunks fetched while waiting'); assert.equal(W.src.length, 1); assert.ok(W.src[0].t < .3, 'starts at ' + W.src[0].t);
+  base = W.now; held = false; await W.run(18); assert.equal(got(), 2, 'the next chunk follows'); m.stop();
 });

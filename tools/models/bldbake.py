@@ -39,6 +39,8 @@ def run(name):
             v = memo[key] = h / len(hem)
         ao[l] = v
     # the broad faces share one sheet
+    if sm.all(): # nothing but small faces (PLAIN in dug.mjs): no sheet
+        V = np.concatenate([P[L], no, U[L], np.full((len(L), 2), -1, np.float32), ao[:, None], X[L][:, :2], np.repeat(sz, 3)[:, None]], 1).astype(np.float32); V.tofile(f'{DIR}/{name}.v'); print('BLD', name, f'seen {len(F)} of {n}, inside out {int(tn.sum())} ({bad:.1f} m2), no sheet, {time.time() - t0:.0f}s', flush=True); return
     W = np.flatnonzero(~sm); q_, inv = np.unique(np.round(P[F[W]].reshape(-1, 3), 3), axis=0, return_inverse=True); FW = inv.reshape(-1, 3); ok = (FW[:, 0] != FW[:, 1]) & (FW[:, 1] != FW[:, 2]) & (FW[:, 0] != FW[:, 2]); W, FW = W[ok], FW[ok]; lo = mk('low', q_, FW); me = lo.data; assert len(me.polygons) == len(W); me.uv_layers.new(name='uv'); only(lo)
     # full scene for the measurement: everything that is left, plus the ground
     hi = mk('all', PG, np.concatenate([F, [[G, G + 2, G + 1], [G, G + 3, G + 2]]])); only(lo)

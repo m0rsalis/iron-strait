@@ -1,0 +1,16 @@
+// Infantry is trained, moved, promoted and lost as squads.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { World } from '../src/sim/world.js'; import { MAPS } from '../src/sim/map.js'; import { UNITS, DT } from '../src/sim/data.js'; import { exec } from '../src/sim/cmd.js';
+const mk = (o = {}) => { const w = new World({ map: MAPS[5], seed: 4, credits: 20000, players: [0, 1].map((i) => ({ faction: i, color: i, level: null, name: 'p' })), ...o }); for (const p of w.players) p.seen.fill(1); return w; }, run = (w, s, f) => { for (let i = 0; i < s / DT; i++) { w.step(); f?.(w.events); w.events.length = 0; } }, men = (w, t, p = 0) => w.units.filter((u) => u.type === t && u.p === p);
+const base = (w) => { const h = w.blds.find((b) => b.p === 0); for (const [t, d] of [['power', 7], ['power', 11], ['barracks', -7], ['factory', -13], ['radar', 15], ['tech', -19]]) w.addBuilding(t, 0, h.cx + d, h.cz, true); w.step(); };
+for (const [t, d] of Object.entries(UNITS)) if (d.cls === 'inf') test(`the barracks trains ${d.squad} × ${t} in one go, for the price of all of them`, () => {
+  const w = mk(), p = w.players[0]; base(w); const had = men(w, t).length, c = p.credits; let told = 0; assert.ok(exec(w, 0, ['make', t, 1])); const t0 = w.time; while (p.q.inf.length && w.time - t0 < 200) run(w, .05, (E) => { told += E.filter((e) => e.t === 'unit').length; });
+  const l = men(w, t).slice(had); assert.equal(l.length, d.squad); assert.equal(told, 1); assert.ok(Math.abs(c - p.credits - w.cost(p, t)) < 2, 'paid ' + (c - p.credits)); assert.equal(new Set(l.map((u) => u.sq)).size, 1); assert.deepEqual(w.mates(l[0]), l);
+});
+test('a squad arrives together and nobody stands on anybody', () => {
+  const w = mk(), s = w.players[0].start, l = w.addSquad('rifle', 0, s.x, s.z + 30), c = w.freeNear(s.x + Math.sign(-s.x) * 70, s.z + Math.sign(-s.z) * 40, 'tank', 30); let ways = 0; const f = w.solvePath; w.solvePath = function (u) { if (l.includes(u)) ways++; return f.call(this, u); }; exec(w, 0, ['order', l.map((u) => u.id), { t: 'move', x: c.x, z: c.z }]); run(w, 3); assert.ok(ways < 5, ways + ' separate ways'); run(w, 32);
+  for (const u of l) assert.ok(Math.hypot(u.x - c.x, u.z - c.z) < 12, 'left behind'); for (const a of l) for (const b of l) if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > .9, 'on top of each other');
+});
+test('experience is shared, and a squad is forgotten with its last man', () => {
+  const w = mk(), s = w.players[0].start, l = w.addSquad('rifle', 0, s.x, s.z + 30), foe = w.addUnit('truck', 1, s.x + 9, s.z + 50); let n = 0; w.events.length = 0; const worth = foe.d.cost, need = l[0].d.cost * l.length * 3; for (let k = 0; k * worth <= need; k++) { const e = k ? w.addUnit('truck', 1, s.x + 9, s.z + 50) : foe; w.kill(e, l[2]); } n = w.events.filter((e) => e.t === 'promote').length; assert.equal(n, 1); assert.ok(l.every((u) => u.rank === 1), 'all of them');
+  const id = l[0].sq; for (const u of l) { assert.ok(w.sqs.has(id)); w.kill(u, null); } assert.ok(!w.sqs.has(id));
+});

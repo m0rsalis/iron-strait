@@ -1,0 +1,45 @@
+// The player's end of a multiplayer match: the connection, the room, and the turns that arrive from the server.
+import { TURN, apply } from './sim/match.js';
+const KEY = 'iron-strait-seat', store = (() => { try { return sessionStorage; } catch { return null; } })();
+export class Online {
+  constructor(url = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/play`, keep = store) { this.url = url; this.keep = keep; this.on = {}; this.room = null; this.me = -1; this.rooms = []; this.lan = { on: false, urls: [], can: false }; this.state = 'off'; this.reset(); }
+  get token() { return this.keep?.getItem(KEY) || null; } set token(t) { if (t) this.keep?.setItem(KEY, t); else this.keep?.removeItem(KEY); }
+  emit(k, ...a) { this.on[k]?.(...a); }
+  reset() { this.turns = new Map(); this.have = 0; this.live = false; this.paused = null; this.run = false; this.over = false; this.lagA = 3; this.seen = performance.now(); this.bad = 0; this.stale = false; }
+  connect(name) {
+    clearTimeout(this.retry); this.name = name; this.quit = false; this.set(this.state === 'back' ? 'back' : 'wait'); let s; try { s = this.s = new WebSocket(this.url); } catch { return this.set('none'); } const mine = () => this.s === s;
+    s.onopen = () => mine() && s.send(JSON.stringify({ k: 'hello', v: __SIM__, name })); s.onmessage = (e) => { if (mine()) this.take(JSON.parse(e.data)); };
+    s.onclose = () => { if (!mine()) return; this.s = null; if (this.quit || this.state === 'old') return; if (this.run && this.token) { this.set('back'); this.retry = setTimeout(() => this.connect(name), 1500); } else { this.room = null; this.set('none'); } };
+  }
+  close() { this.quit = true; clearTimeout(this.retry); this.s?.close(); this.s = null; this.room = null; this.set('off'); }
+  set(s) { this.state = s; this.emit('state', s); }
+  send(o) { if (this.s?.readyState !== 1) return false; this.s.send(JSON.stringify(o)); return true; }
+  // order: false when there is no connection to carry it
+  act(c) { return this.live && this.paused === null && this.state === 'on' && this.send({ k: 'c', c }); }
+  leave() { this.token = null; this.send({ k: 'leave' }); this.room = null; this.me = -1; this.reset(); }
+  take(m) {
+    this.seen = performance.now();
+    switch (m.k) {
+      case 'hi': this.lan = m.lan; this.rooms = m.l; this.set('on'); if (this.token) this.send({ k: 'back', token: this.token, n: this.run && !this.stale ? this.have : 0 }); break;
+      case 'old': this.set('old'); break;
+      case 'rooms': this.rooms = m.l; this.emit('room'); break; case 'lan': this.lan = m.lan; this.emit('room'); break;
+      case 'seat': this.token = m.token; break; case 'lost': this.token = null; if (this.run) { this.run = false; this.emit('lost'); } this.emit('room'); break;
+      case 'room': this.room = m.r; this.me = m.me; this.emit('room'); break; case 'out': this.room = null; this.token = null; if (m.s) this.emit('err', m.s); if (this.run && !this.over) { this.run = false; this.emit('lost'); } this.emit('room'); break;
+      case 'err': this.emit('err', m.s); break; case 'chat': this.emit('chat', m); break;
+      case 'go': this.reset(); this.run = true; this.pid = m.pid; this.emit('go', m.cfg, m.pid); break; case 'wait': this.waitFor = m.l; this.emit('wait', m.l); break; case 'begin': this.live = true; this.waitFor = null; this.emit('begin'); break;
+      // everything since turn `from`: after a short break only what is missing, otherwise the whole match
+      case 'log': { const fresh = !this.run || this.stale || m.from !== this.have; if (fresh) { const b = this.bad; this.reset(); this.bad = b; this.run = true; } for (const [n, c] of m.l) this.turns.set(n, { c }); this.have = m.to; this.pid = m.pid; this.live = m.live; this.paused = m.paused; if (fresh) this.emit('again', m.cfg, m.pid); else this.emit('begin'); break; }
+      case 't': if (!this.run || m.n !== this.have) break; if (m.c || m.s !== undefined) this.turns.set(m.n, m); this.have++; if (this.have % 10 === 0) this.send({ k: 'at', n: this.at || 0 }); break;
+      case 'pause': this.paused = m.on ? m.by : null; this.emit('pause', m); break; case 'who': this.emit('who', m); break; case 'over': this.over = true; this.live = false; break;
+    }
+  }
+  // May the world take its next step? At the start of a turn that needs the turn, and carries out its commands.
+  gate(w) {
+    if (w.tick % TURN) return true; const n = w.tick / TURN; if (n >= this.have) return false; const t = this.turns.get(n); this.at = n; if (!t) return true;
+    if (t.s !== undefined && t.s !== w.sum()) { if (!this.stale) { this.stale = true; this.bad++; console.warn('out of step at turn', n); this.emit('desync', this.bad); } return false; } this.turns.delete(n); apply(w, t.c); return true;
+  }
+  resync() { return this.send({ k: 'back', token: this.token, n: 0 }); }
+  behind(w) { return this.have * TURN - w.tick; }
+  // How fast to play: about three ticks behind the server, so that a late message does not stop the picture; faster to catch up
+  rate(w, dt) { const l = this.behind(w); this.lagA += (l - this.lagA) * Math.min(1, dt * 2); return l > 400 ? 24 : l > 60 ? 6 : l > 14 ? 1.8 : Math.max(.9, Math.min(1.2, 1 + (this.lagA - 3.5) * .05)); }
+}
