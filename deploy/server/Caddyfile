@@ -1,29 +1,60 @@
-# Written by deploy/setup.sh as /etc/caddy/sites/iron-strait.caddy. Caddy gets and renews the certificate, sends the files and passes /play on to the game server.
+# Written by deploy/setup.sh as /etc/caddy/sites/iron-strait.caddy. Caddy gets and renews the certificate, sends the files and passes /play on to the match server.
+(iron-strait-files) {
+	# Names in /assets change with their content, so they may be kept for good. Everything else keeps its name when it changes:
+	# the browser asks each time and gets a short "not modified" unless it did.
+	@hashed {
+		path /assets/*
+		file
+	}
+	@named not {
+		path /assets/*
+		file
+	}
+	header @named Cache-Control no-cache
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+	header *.m4a Content-Type audio/mp4
+	header *.bin Content-Type application/octet-stream
+	header X-Content-Type-Options nosniff
+	file_server {
+		precompressed br gzip
+	}
+}
+
 @DOMAIN@ {
 	root * /srv/iron-strait/current/dist
 
+	# After an update an older match server may still have matches to finish. Its players find it under its own name, and the pages that
+	# go with it too. When it has stopped, the answer is 502, which tells the game that the match is no more.
+	@match path_regexp match ^/play/([0-9]{8}-[0-9]{6}-[0-9a-f]+)$
+	handle @match {
+		reverse_proxy unix//run/iron-strait/{re.match.1}.sock
+	}
+	@release path_regexp release ^/r/([0-9]{8}-[0-9]{6}-[0-9a-f]+)/
+	handle @release {
+		route {
+			root * /srv/iron-strait/releases/{re.release.1}/dist
+			uri strip_prefix /r/{re.release.1}
+			# a release that is no longer there: on to the current one
+			@nothing not file /index.html
+			redir @nothing /
+			import iron-strait-files
+		}
+	}
+
+	# Signing in, names and match history. Where the account service does not run the answer is 502, and everybody plays as a guest
+	handle /account/* {
+		request_body {
+			max_size 8KB
+		}
+		reverse_proxy unix//run/iron-strait-accounts/web.sock
+	}
+
+	# new games
 	handle /play {
-		reverse_proxy 127.0.0.1:5190
+		reverse_proxy unix//srv/iron-strait/play.sock
 	}
 
 	handle {
-		# Names in /assets change with their content, so they may be kept for good. Everything else keeps its name when it changes:
-		# the browser asks each time and gets a short "not modified" unless it did.
-		@hashed {
-			path /assets/*
-			file
-		}
-		@named not {
-			path /assets/*
-			file
-		}
-		header @named Cache-Control no-cache
-		header @hashed Cache-Control "public, max-age=31536000, immutable"
-		header *.m4a Content-Type audio/mp4
-		header *.bin Content-Type application/octet-stream
-		header X-Content-Type-Options nosniff
-		file_server {
-			precompressed br gzip
-		}
+		import iron-strait-files
 	}
 }

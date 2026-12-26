@@ -1,0 +1,11 @@
+# Written by deploy/setup.sh.
+[Unit]
+Description=Iron Strait 1985 backup of the accounts, every day
+
+[Timer]
+OnCalendar=*-*-* 03:40
+RandomizedDelaySec=10min
+Persistent=yes
+
+[Install]
+WantedBy=timers.target

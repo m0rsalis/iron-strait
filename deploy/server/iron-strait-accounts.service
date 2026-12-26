@@ -1,0 +1,40 @@
+# Written by deploy/setup.sh. The account service: one for all versions of the game, from the release that /srv/iron-strait/accounts leads to. It runs
+# once deploy/discord.sh has left the number and the secret of the application at Discord here; without it everybody plays as a guest.
+[Unit]
+Description=Iron Strait 1985 accounts
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=/etc/iron-strait/discord
+ConditionPathExists=/srv/iron-strait/accounts/accounts/main.mjs
+
+[Service]
+User=ironstrait-accounts
+# the match servers run in this group: it may open game.sock, nobody else
+Group=ironstrait
+Environment=NODE_ENV=production
+LoadCredential=discord:/etc/iron-strait/discord
+StateDirectory=iron-strait
+StateDirectoryMode=0700
+RuntimeDirectory=iron-strait-accounts
+RuntimeDirectoryMode=0755
+ExecStart=/usr/bin/node /srv/iron-strait/accounts/accounts/main.mjs https://@DOMAIN@ /run/iron-strait-accounts /var/lib/iron-strait/accounts.sqlite
+Restart=always
+RestartSec=2
+TimeoutStopSec=5
+MemoryMax=256M
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

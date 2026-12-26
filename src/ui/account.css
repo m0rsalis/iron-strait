@@ -1,0 +1,4 @@
+.account { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; } .account .as { font-size: 18px; color: #b9bbab; align-self: center; } .account .as b { color: var(--ink); font-size: 20px; } .account .key { height: 38px; } .account .discord { background: #4752c4; color: #fff; } .account .discord:hover { background: #5865f2; }
+.account .why { flex: 1 1 240px; align-self: center; font-size: 15px; line-height: 1.25; color: #a5a795; } .account .why a { color: var(--amber); }
+.row.past { grid-template-columns: 92px 1.2fr 2fr 104px; font-size: 16px; } .row.past .res { font-weight: 700; font-size: 18px; } .row.past .won { color: #d3e79c; } .row.past .lost { color: #ff9079; } .row.past .none { color: var(--dim); }
+.account .rdy { flex: 1 1 100%; }

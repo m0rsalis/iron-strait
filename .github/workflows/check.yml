@@ -31,6 +31,12 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm test
+      - name: Test the accounts with the Node and the SQLite of the server
+        run: |
+          docker run --rm -v "$PWD:/game:ro" -w /game debian:13 sh -ec '
+            apt-get update -q >/dev/null
+            DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends nodejs node-sqlite3 >/dev/null
+            node --test test/accounts.test.mjs'
       - run: npm run build -- --logLevel warn
       - name: Put the release together
         env:

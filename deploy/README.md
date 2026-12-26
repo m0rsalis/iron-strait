@@ -28,9 +28,20 @@ You need a server with Debian 13 and a domain name. Everything here runs on your
 
    It makes a key that only GitHub has and creates the environment `production` with it. The key opens a user on the server that can add releases of this game and put them into use, nothing else. Run it again to replace the key.
 
+5. For accounts. Without this step everybody plays as a guest.
+
+   - At [discord.com/developers/applications](https://discord.com/developers/applications) make an application with the name players should see. On its page OAuth2 add the redirect `https://play.example.com/account/back` and note the Client ID and the Client Secret.
+   - Put both on the server. The script asks for them; the secret goes nowhere else.
+
+     ```bash
+     deploy/discord.sh root@203.0.113.5
+     ```
+
+   - Read `public/privacy.html` and make it fit: who runs the game, where the server stands.
+
 ## Every release
 
-Merge a pull request to `main`. GitHub then runs the tests, builds the game, puts it on the server, asks the site whether it shows the new version, and marks the commit as a release, `v1.` and a running number. If a test fails, nothing is deployed. If the new release does not start, the server goes back to the one before and there is no release.
+Merge a pull request to `main`. GitHub then runs the tests, builds the game, puts it on the server, asks the site whether it shows the new version, and marks the commit as a release, `v1.` and a running number. If a test fails, nothing is deployed. If the new release does not start, the one before goes on as if nothing had happened and there is no release.
 
 - What is running: the environment `production` on the repository's page, the release marked Latest, or `/version.json` on the site.
 - Back to an older version, which then becomes Latest again:
@@ -45,32 +56,68 @@ Merge a pull request to `main`. GitHub then runs the tests, builds the game, put
   deploy/deploy.sh root@203.0.113.5
   ```
 
-A release that changes the rules or the server restarts the match server, and running matches end. When only graphics or sound changed, they go on. The last three releases stay in `/srv/iron-strait/releases`.
+### What players notice
 
-After a change to `deploy/server`, run `deploy/setup.sh` again: GitHub cannot change the server itself.
+As a rule, nothing. A release that changes the rules or the server brings a match server of its own, which starts next to the old one. New games run on the new one. Matches that are running go on, on the old one and with the old pages, also for a player who loses the connection or reloads the page. When its last match is over, the old one stops, after three hours at the latest. A room whose match has not begun is closed with a message.
+
+After a serious mistake you may not want to wait. This deploys `main` again and ends the matches on older versions at once:
+
+```bash
+gh workflow run deploy.yml -f now=true
+```
+
+At most three older match servers run at a time. The last three releases stay in `/srv/iron-strait/releases`, and those that are still in use. Releases whose match server cannot run next to another one, v1.3 and before, cannot be put into use any more.
+
+After a change to `deploy/server`, run `deploy/setup.sh` again: GitHub cannot change the server itself. If Caddy's file has changed, every connection is cut for a moment and the game finds its way back by itself.
+
+## Accounts
+
+Signing in is optional and works with Discord. The game stores the number of the Discord account, the name in the game and the matches, no e-mail address and no password. `accounts/` holds the service: one for all versions, it restarts only when it has changed itself, which takes a second and disturbs no match. When it is down, everybody plays as a guest.
+
+Its database, `/var/lib/iron-strait/accounts.sqlite`, is the only thing on the server that cannot be made again. The server makes a copy every night and keeps fourteen. Fetch them to your own computer now and then:
+
+```bash
+deploy/backup.sh root@203.0.113.5
+```
+
+To go back to a copy, here one that is still on the server. This replaces everything since then:
+
+```bash
+ssh root@203.0.113.5 "systemctl stop iron-strait-accounts && cd /var/lib/iron-strait && rm -f accounts.sqlite-wal accounts.sqlite-shm && install -m 600 -o ironstrait-accounts -g ironstrait backup/accounts-2027-01-31.sqlite accounts.sqlite && systemctl start iron-strait-accounts"
+```
+
+A change to the tables may only add to them (`STEPS` in `accounts/store.mjs`), so that an older version still works with the file after going back.
 
 ## Other projects on the same server
 
 Everything here carries the name of the game and leaves the rest alone. Another project needs its own:
 
 - file in `/etc/caddy/sites`, such as `other.caddy`, with its own domain name
-- port on 127.0.0.1; this game has 5190
+- port on 127.0.0.1, or a file as this game has, `/run/iron-strait/<release>.sock`
 - systemd service and users, one to run it and one to deploy it
 
-The match server may use 1 GB of memory at most (`MemoryMax` in `server/iron-strait.service`).
+A match server may use 1 GB of memory at most (`MemoryMax` in `server/iron-strait@.service`); a full one takes about 300 MB.
 
 ## Looking after it
 
 ```bash
-ssh root@203.0.113.5 journalctl -u iron-strait -n 50
+ssh root@203.0.113.5 "journalctl -u 'iron-strait@*' -n 50"
 ```
 
 ```bash
 ssh root@203.0.113.5 journalctl -u caddy -n 50
 ```
 
+```bash
+ssh root@203.0.113.5 journalctl -u iron-strait-accounts -u iron-strait-backup -n 50
+```
+
 ## Limits
 
-- At most 12 games and 64 connections at a time (`ROOMS` and `CONNS` in `server/play.mjs`).
-- No accounts and no private games: whoever knows the address can join an open game or host one.
-- Matches live in memory and end when the match server restarts.
+- At most 12 games and 64 connections at a time (`ROOMS` and `CONNS` in `server/play.mjs`), of which one visitor
+  gets at most 3 games and 12 connections (`EACH`). Everybody behind the same internet address counts as one visitor.
+- No private games: whoever knows the address can join an open game or host one, with or without an account.
+- Matches live in memory and end when the server is restarted.
+- These limits hold for each match server; after an update there may be an older one besides.
+- Of a very long match only the last 6 MB of commands are kept (`LOG`). It goes on as usual, but a player who reloads the
+  page then cannot come back and the computer takes the seat. A short break in the connection does no harm.
