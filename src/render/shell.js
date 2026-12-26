@@ -1,0 +1,60 @@
+// Simulated explosions, played back. tools/blast throws millions of grains of earth through moving air and stores what the camera sees: how the
+// low and the high sun and the sky light every part, how thick it is, where it is hot, what is dust off the ground, and which way it moves.
+// Here those pictures are put together again under the sun and the ground colour of the map.
+import * as THREE from 'three';
+import { G, COMMON, CAM_RIGHT, CAM_UP, CAM_DIR } from './globals.js';
+import { GRADE, GRADE_GL, OVER } from './post.js';
+import { DEPTH, DGL } from './fx.js';
+import { KINDS, SIDE, SUNS, LAYERS } from './sheet.js';
+const MAX = 48, F = (x) => Number(x).toFixed(5), ID = Object.keys(KINDS), NK = ID.length, FALL = ID.indexOf('fall'), FIRE = { how: 1, bomb: .72, fuelA: .30, fuelB: .30 }; // FIRE: how bright the heat in the pictures burns
+// The grey pictures become two stacks of sheets: light and thickness, and at half the size heat, dust and movement. One picture after the
+// other is unpacked, so that never more than one lies open in memory. files: two for every kind; half: sheets of half the size
+export async function pack(r, files, half, step = () => {}) {
+  const H = half ? 1 : 0, rts = [0, 1].map((i) => new THREE.WebGLArrayRenderTarget(SIDE >> i + H, SIDE >> i + H, LAYERS, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter })), auto = r.autoClear, old = r.getRenderTarget(), cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha();
+  const m = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: { t: { value: null }, s: { value: new THREE.Vector2() }, o: { value: 0 } }, vertexShader: 'void main(){ gl_Position = vec4(position.xy * 2., 0., 1.); }', fragmentShader: `uniform sampler2D t; uniform vec2 s; uniform float o; void main(){ ivec2 p = ivec2(gl_FragCoord.xy - vec2(0., o)) * ${1 + H}, S = ivec2(s); vec4 c = vec4(0.); for (int y = 0; y < ${1 + H}; y++) for (int x = 0; x < ${1 + H}; x++) { ivec2 q = p + ivec2(x, y); c += vec4(texelFetch(t, q, 0).r, texelFetch(t, q + ivec2(S.x, 0), 0).r, texelFetch(t, q + ivec2(0, S.y), 0).r, texelFetch(t, q + S, 0).r); } gl_FragColor = c / ${F((1 + H) ** 2)}; }` }), q = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m), cam = new THREE.Camera(); q.frustumCulled = false;
+  const into = (f) => { const o = r.getRenderTarget(); r.autoClear = false; f(); r.autoClear = auto; r.setRenderTarget(o); }; into(() => { r.setClearColor(0, 0); for (const rt of rts) for (let l = 0; l < LAYERS; l++) { r.setRenderTarget(rt, l); r.clear(); } r.setClearColor(cc, ca); });
+  for (const [k, K] of Object.entries(KINDS)) for (const i of [0, 1]) { const b = await createImageBitmap(files[k][i], { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), t = new THREE.Texture(b); t.flipY = false; t.format = THREE.RedFormat; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.NearestFilter; t.unpackAlignment = 1; t.needsUpdate = true; m.uniforms.t.value = t; const w = b.width >> 1, h = b.height >> 1, y = K.at[1] * K.px >> i + H; m.uniforms.s.value.set(w, h); m.uniforms.o.value = y;
+    into(() => { rts[i].viewport.set(0, y, w >> H, h >> H); r.setRenderTarget(rts[i], K.at[0]); r.render(q, cam); }); t.dispose(); b.close(); await step(); }
+  m.dispose(); q.geometry.dispose(); r.setRenderTarget(old); return rts.map((t) => t.texture);
+}
+// which two pictures to show, how far between them, and how wide the view is in each
+const TIME = /* glsl */`attribute vec4 sP, sS, sC, sO, sD; uniform float uTime; uniform vec4 uA[${NK}], uB[${NK}], uE[${NK}]; flat varying vec4 vF, vB, vG, vE; flat varying vec3 vC, vO, vD; flat varying float vK, vT, vH, vN; vec4 kb, ke; float ext(float t) { return kb.z + kb.w * (1. - exp(-t / ke.x)); } float at(float i) { return .012 + kb.x * pow(i / (vG.w - 1.), kb.y); }
+  bool clock() { int n = int(sS.w + .5); vG = uA[n]; kb = uB[n]; ke = uE[n]; vE = vec4(sO.w, ke.yzw); float t = (uTime - sP.w) / sS.y; vK = sS.x; vB = vec4(sP.xyz, sS.z); vC = sC.rgb; vO = sO.rgb; vD = sD.rgb; vH = sD.w; vN = sC.w; vT = t / kb.x; if (t < 0. || vT > 1.) { gl_Position = vec4(2., 2., 2., 1.); return false; } float f = clamp(pow(max(0., t - .012) / kb.x, 1. / kb.y) * (vG.w - 1.), 0., vG.w - 1.001), a = floor(f); vF = vec4(a, clamp((t - at(a)) / (at(a + 1.) - at(a)), 0., 1.), ext(at(a)), ext(at(a + 1.))); return true; }`;
+// vG: cells in a row, the first row of cells, how far up the ground lies, number of pictures; vE: -, longest way, sheet, fire
+const READ = /* glsl */`precision highp sampler2DArray; uniform sampler2DArray tL, tM; flat varying vec4 vF, vB, vG, vE; flat varying vec3 vC, vO, vD; flat varying float vK, vT, vH, vN;
+  vec3 cell(float i, vec2 q) { q = clamp(q, vec2(.004), vec2(.996)); float n = abs(vG.x); return vec3((vec2(mod(i, n), floor(i / n) + vG.y) + vec2(q.x, 1. - q.y)) * vCell, vE.z); } vec2 spot(vec2 p, float e) { return p / (2. * e) + vec2(.5, vG.z); }
+  float grow() { return vN > 0. ? smoothstep(.05, .20, vT) : 1.; } // vN: a building comes down here, this far to all sides. Its dust shows once the walls give way, and lies over the rubble
+  float rim(vec2 q) { vec2 b = min(q, 1. - q); return smoothstep(0., .07, min(b.x, b.y)); } vec2 way(vec4 m) { return (m.ba - .5) * vE.y * 2.; }`.replaceAll('vCell', 'vE.x');
+export class Shells {
+  constructor(over, soft, amb, boom) {
+    this.on = []; this.n = 0; const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); this.g = g; this.at = ['sP', 'sS', 'sC', 'sO', 'sD'].map((n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a; }); this.at[0].array.fill(-1e6); g.instanceCount = 1; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
+    const V = (f) => ({ value: ID.map((k) => new THREE.Vector4(...f(KINDS[k], k))) }), U = { uA: V((k) => [k.cols, k.at[1], k.base, k.n]), uB: V((k) => [k.life, k.pow, k.e0, k.e1]), uE: V((k, n) => [k.eT, k.disp, k.at[0], FIRE[n] || 0]), tL: { value: boom.sim[0] }, tM: { value: boom.sim[1] }, uAmb: { value: amb }, uCR: { value: CAM_RIGHT }, uCU: { value: CAM_UP }, uCD: { value: CAM_DIR } }, B = { transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
+    const m = new THREE.ShaderMaterial({ ...B, uniforms: { ...G, ...DEPTH, ...GRADE, ...OVER, ...U },
+      vertexShader: TIME + `uniform vec3 uCR, uCU; varying vec2 vP; varying vec3 vW; void main(){ if (!clock()) return; float e = max(vF.z, vF.w); vP = vec2(position.x, position.y * 2. - vG.z * 2.) * e; vW = sP.xyz + (uCR * vP.x + uCU * vP.y) * vK; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.); }`,
+      fragmentShader: GRADE_GL + COMMON + DGL + READ + /* glsl */`uniform vec3 uSunCol, uSunDir, uAmb, uCD, uCU; varying vec2 vP; varying vec3 vW;
+        void main(){ vec2 qa = spot(vP, vF.z), qb = spot(vP, vF.w); vec4 ma = texture(tM, cell(vF.x, qa)), mb = texture(tM, cell(vF.x + 1., qb)); qa -= way(ma) * vF.y; qb += way(mb) * (1. - vF.y);
+          vec4 L = mix(texture(tL, cell(vF.x, qa)) * rim(qa), texture(tL, cell(vF.x + 1., qb)) * rim(qb), vF.y), m = mix(ma, mb, vF.y); float a = L.a * grow(); if (a < .012) discard;
+          // smoke that thins out is torn open first where it is thinnest
+          float old = smoothstep(.45, 1., vT), n = texture2D(uNoise, vP * .021 + vB.w).r * .6 + texture2D(uNoise, vP * .057 + vB.w * 3.).g * .4, k = smoothstep(old * 1.25 - .28, old * 1.25 + .12, n * .55 + a * .45) * (1. - old * old);
+          // where the cloud is, seen along this line: on the ground in front of the crater, on its bulging side above it
+          float near = vP.y < 0. ? -vP.y * uCU.y / uCD.y : min(vP.y, vF.z * .30); k *= smoothstep(-1.2, 1.0, room() + (near + vN) * vK + .4); if (uFowOn > .5) k *= smoothstep(.1, .7, texture2D(uFow, mapUv(vB.xz)).r); if (a * k < .006) discard;
+          float el = clamp((asin(clamp(uSunDir.y, 0., 1.)) * 57.29578 - ${F(SUNS[0])}) / ${F(SUNS[1] - SUNS[0])}, 0., 1.); vec3 c = L.rgb / a; float sun = mix(c.r, c.g, el), dust = clamp(m.g, 0., 1.), h = m.r; vec3 lit = uSunCol * sun * 1.02 * cloudShadow(vB.xz) + uAmb * c.b * .92;
+          vec3 base = mix(mix(vC, vO, smoothstep(.04, .45, vT)), vD, dust), fire = vec3(1., .30, .045) * pow(max(0., h - .06), 1.4) * 26. + vec3(1., .72, .36) * pow(max(0., h - .36), 2.) * 34.;
+          a *= k; gl_FragColor = vec4(srgb(grade(base * lit * 1.9 + fire * vE.w)) * a, a); }` });
+    const me = this.me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 8; me.visible = false; over.add(me);
+    // the shadow it throws: from every spot behind it the way to the sun leads through the cloud, or past it
+    const s = new THREE.ShaderMaterial({ ...B, side: THREE.DoubleSide, uniforms: { ...G, ...DEPTH, ...U },
+      vertexShader: TIME + `uniform vec3 uSunDir; varying vec3 vW; void main(){ if (!clock()) return; float e = max(vF.z, vF.w), h = length(uSunDir.xz); vec2 d = -uSunDir.xz / h; float far = min(46., e * 2.2 * h / uSunDir.y); vW = sP.xyz + vec3(d.x, 0., d.y) * (position.y * far - 2.) * vK + vec3(-d.y, 0., d.x) * position.x * e * vK; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.); }`,
+      fragmentShader: COMMON + DGL + READ + /* glsl */`uniform vec3 uSunCol, uSunDir, uAmb, uCD; varying vec3 vW; void main(){ if (uLate < .5) discard; vec3 P = vW - uCD * (vz(texture2D(tDepth, gl_FragCoord.xy / uRes).r) - vz(gl_FragCoord.z)), r = (P - vB.xyz) / vK; float h = length(uSunDir.xz); vec2 d = -uSunDir.xz / h; float l = dot(r.xz, d), y = r.y + l * uSunDir.y / h; if (y < 0. || l < -3.) discard; vec2 q = spot(vec2(dot(r.xz, vec2(-d.y, d.x)), y * .743), mix(vF.z, vF.w, vF.y));
+        float a = texture(tL, cell(vF.x + step(.5, vF.y), q), 1.5).a * rim(q) * vH * grow() * smoothstep(46., 20., l) * (1. - smoothstep(.35, .9, vT)); vec3 sc = uSunCol / (uSunCol + uAmb * 1.6 + .001); a *= sc.g; if (uFowOn > .5) a *= smoothstep(.1, .7, texture2D(uFow, mapUv(vB.xz)).r); if (a < .004) discard; gl_FragColor = vec4(0., 0., 0., a); }` });
+    const sh = this.sh = new THREE.Mesh(g, s); sh.frustumCulled = false; sh.renderOrder = 7; sh.visible = false; soft.add(sh);
+  }
+  // the ground under it, how large and how slow compared with the simulated one; c: its colour when young, when old, that of the dust; sh: its shadow
+  add(kind, x, y, z, k, slow, c, sh = .74) { const t = G.uTime.value; this.on = this.on.filter((s) => t < s.t + s.slow * s.life); if (this.on.length >= MAX) this.on.shift(); this.on.push({ x, y, z, t, k, slow, c, sh, n: ID.indexOf(kind), life: KINDS[kind].life, cell: KINDS[kind].px / SIDE, r: Math.random() }); this.order(); }
+  order() { // the farthest first, so that a near one covers those behind it
+    const [P, S, C, O, D] = this.at.map((a) => a.array); [...this.on].sort((a, b) => a.x * CAM_DIR.x + a.z * CAM_DIR.z - b.x * CAM_DIR.x - b.z * CAM_DIR.z).forEach((s, i) => { P.set([s.x, s.y, s.z, s.t], i * 4); S.set([s.k, s.slow, s.r, s.n], i * 4); C.set([...s.c[0], s.n === FALL ? 8 : 0], i * 4); O.set([...s.c[1], s.cell], i * 4); D.set([...s.c[2], s.sh], i * 4); }); for (const a of this.at) a.needsUpdate = true; this.g.instanceCount = Math.max(1, this.on.length); }
+  update(f) {
+    const t = G.uTime.value; if (this.n < 6) { this.on = []; if (this.n < 5) for (const k of ID) for (const q of [.12, .5]) { this.add(k, f.x, f.y, f.z, 1, 1, [[0, 0, 0], [0, 0, 0], [0, 0, 0]]); this.on.at(-1).t = t - KINDS[k].life * q; } this.order(); } // while the match loads every kind goes off once, behind the loading screen: programs and pictures are then ready for the first real one
+    this.me.visible = this.sh.visible = this.on.some((s) => t < s.t + s.slow * s.life); this.n++;
+  }
+}

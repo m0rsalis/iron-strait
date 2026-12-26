@@ -47,6 +47,11 @@ test('one dropped request per file does not interrupt the music', async () => {
 });
 test('before the first click one chunk is made ready and waits; then it sounds at once', async () => {
   const W = world(); let held = true, base = 0; const c = { __proto__: W.c, get state() { return held ? 'suspended' : 'running'; }, get currentTime() { return held ? 0 : W.now - base; } }, m = new Music(c, c.createGain(), {});
-  await m.play('menu'); await W.flush(); await W.run(20); const got = () => W.urls.filter((u) => /menu-full/.test(u)).length; assert.equal(got(), 1, 'chunks fetched while waiting'); assert.equal(W.src.length, 1); assert.ok(W.src[0].t < .3, 'starts at ' + W.src[0].t);
+  await m.play('menu'); await W.flush(); await W.run(20); const got = () => W.urls.filter((u) => /menu-full/.test(u)).length; assert.equal(got(), 1, 'chunks fetched while waiting'); assert.equal(W.src.length, 1); assert.ok(W.src[0].t < .3, 'starts at ' + W.src[0].t); assert.match(W.src[0].url, /menu-full-3/, 'straight into the riff');
   base = W.now; held = false; await W.run(18); assert.equal(got(), 2, 'the next chunk follows'); m.stop();
+});
+test('the menu opens with its theme and goes on to other tracks, in the full mix and never calm', async () => {
+  const W = world(), m = new Music(W.c, W.c.createGain(), {}), L = []; let still = 0, worst = 0, thin = 0; m.play('menu'); await W.flush(); await W.run(1); L.push(m.last); m.onTrack = () => L.push(m.last);
+  await W.run(1500, () => { still = W.live().some((s) => s.t <= W.now) ? 0 : still + .05; worst = Math.max(worst, still); for (const l of Object.values(m.deck?.stems || {})) if (W.now > m.deck.t0 + 12 && l.g.gain.at(W.now) < .9) thin++; });
+  assert.equal(L[0], 'menu'); assert.ok(new Set(L.map((k) => PLAY[k].n)).size >= 5, L.join()); assert.ok(L.every((k) => !PLAY[k].calm), L.join()); for (let i = 1; i < L.length; i++) assert.notEqual(PLAY[L[i]].n, PLAY[L[i - 1]].n, L.join()); assert.ok(worst < 6, 'silence of ' + worst.toFixed(1) + ' s'); assert.equal(thin, 0, 'moments in a thin mix');
 });

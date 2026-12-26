@@ -9,10 +9,12 @@ const val = (u) => u.d.cost * (.3 + .7 * u.hp / u.mhp);
 export const admiral = {
   landOf(q) { const w = this.w; for (let r = 0; r < 6; r++) for (const [i, j] of [[0, r], [r, 0], [0, -r], [-r, 0]]) { const l = w.lands[(cellOf(q.z) + j) * N + cellOf(q.x) + i]; if (l) return l; } return 0; },
   // no enemy can be reached on foot
-  get isle() { return this.isle_ ??= !!this.w.navy && this.enemies().every((e) => this.landOf(e.start) !== this.landOf(this.p.start)); },
+  get isle() { return this.isle_ ??= !!this.w.wide && this.enemies().every((e) => this.landOf(e.start) !== this.landOf(this.p.start)); },
+  // water that touches this base and an enemy's: in a bay of its own a fleet would only cost money
+  get fronts() { if (this.fronts_ !== undefined) return this.fronts_; const w = this.w, near = (s, R) => { const o = new Set(), X = cellOf(s.x), Z = cellOf(s.z); for (let z = Math.max(1, Z - R); z <= Math.min(N - 2, Z + R); z++) for (let x = Math.max(1, X - R); x <= Math.min(N - 2, X + R); x++) { const r = w.seas[z * N + x]; if (r && w.open[r]) o.add(r); } return o; }, mine = near(this.p.start, 30); return this.fronts_ = this.enemies().some((e) => [...near(e.start, 34)].some((r) => mine.has(r))); },
   // the next building that a fleet or an air force needs
   wantSea(c, T, safe) {
-    const lv = this.lv, isle = this.isle, w = this.w; if (w.navy && !c.yard && T > (isle ? [330, 210, 150, 120] : [800, 460, 340, 270])[lv]) return 'yard';
+    const lv = this.lv, isle = this.isle, w = this.w; if (w.navy && this.fronts && !c.yard && T > (isle ? [330, 210, 150, 120] : [800, 460, 340, 270])[lv]) return 'yard';
     if (safe && lv >= 1 && c.radar && !c.airport && T > (this.jets ? [0, 430, 330, 280] : [0, 660, 540, 460])[lv] && this.p.credits > (this.jets ? 900 : 2200)) return 'airport'; return null;
   },
   buildSea(mine) {

@@ -72,7 +72,7 @@ export class AI {
     const trucks = mine.filter((u) => u.d.harv).length + q.veh.filter((x) => x.type === 'truck').length;
     const saving = s && !s.done && s.wait; const reserve = saving ? 1200 : 150;
     if (c.factory && c.depot && trucks < Math.min(this.c.trucks, 1 + (c.depot || 0) * 4) && w.nodes.some((n) => n.amt > 0) && !q.veh.some((x) => x.type === 'truck')) { if (w.startProd(p.id, 'truck') && q.veh.length > 1) { const it = q.veh.pop(); q.veh.splice(q.veh[0].t > .3 ? 1 : 0, 0, it); } }
-    const oilLeft = w.blds.some((b) => b.type === 'oil' && (!w.navy || this.landOf(b) === this.landOf(p.start)) && b.p !== p.id && p.seen[cellOf(b.z) * N + cellOf(b.x)] && !(b.p >= 0 && w.players[b.p].team === p.team));
+    const oilLeft = w.blds.some((b) => b.type === 'oil' && (!w.wide || this.landOf(b) === this.landOf(p.start)) && b.p !== p.id && p.seen[cellOf(b.z) * N + cellOf(b.x)] && !(b.p >= 0 && w.players[b.p].team === p.team));
     if (this.lv >= 1 && oilLeft && T > 110 && !mine.some((u) => u.d.eng) && !q.inf.some((x) => x.type === 'eng') && p.credits > 1000 && w.rnd() < .3) w.startProd(p.id, 'eng');
     // bankrupt with no trucks: sell something non-essential to restart the economy
     if (this.lv >= 1 && !trucks && p.credits < 900 && c.factory) { const o = ['silo', 'hospital', 'tech', 'airport', 'airfield', 'yard', 'repair', 'radar', 'barracks'].map((t) => this.blds.find((b) => b.type === t && b.build >= 1)).find(Boolean); if (o) { w.sell(p.id, o); return; } }
@@ -248,7 +248,7 @@ export class AI {
     for (const id of this.scouts) { const u = this.w.ents.get(id); if (u && (u.order.t === 'idle')) { while (pts.length && this.p.seen[cellOf(pts[0].z) * N + cellOf(pts[0].x)]) pts.shift(); if (pts.length) { const t = pts.shift(); this.cmd([u], { t: 'move', x: t.x, z: t.z }); } else this.scouts.length = 0; } }
   }
   engineers(mine) {
-    for (const u of mine) if (u.d.eng && u.order.t === 'idle') { const my = this.w.navy && this.landOf(u), t = this.w.blds.filter((b) => b.type === 'oil' && (!my || this.landOf(b) === my) && b.p !== this.p.id && !(b.p >= 0 && !this.w.enemy(this.p.id, b.p)) && this.p.seen[cellOf(b.z) * N + cellOf(b.x)]).sort((a, b) => hyp(a.x - u.x, a.z - u.z) - hyp(b.x - u.x, b.z - u.z))[0]; if (t) this.cmd([u], { t: 'enter', id: t.id }); }
+    for (const u of mine) if (u.d.eng && u.order.t === 'idle') { const my = this.w.wide && this.landOf(u), t = this.w.blds.filter((b) => b.type === 'oil' && (!my || this.landOf(b) === my) && b.p !== this.p.id && !(b.p >= 0 && !this.w.enemy(this.p.id, b.p)) && this.p.seen[cellOf(b.z) * N + cellOf(b.x)]).sort((a, b) => hyp(a.x - u.x, a.z - u.z) - hyp(b.x - u.x, b.z - u.z))[0]; if (t) this.cmd([u], { t: 'enter', id: t.id }); }
   }
   powers() {
     const w = this.w, p = this.p; const rdy = (k) => p.powers[k].ok && p.powers[k].t <= 0; const k = this.known().filter((b) => !BUILDINGS[b.type].slots); if (this.lv === 0 && w.rnd() < .7) return;

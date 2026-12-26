@@ -4,7 +4,7 @@ import { grab } from '../net.js';
 const DIR = 'audio/music/', LEVEL = 1.6, AHEAD = 12;           // LEVEL: make-up for the low gain of the music bus in audio.js
 // What a match plays, about 80 to 95 s at a time: short pieces whole, the long ones in two halves that count as pieces of their own.
 export const PLAY = { fulda: { n: 'fulda', to: 56 }, fulda2: { n: 'fulda', from: 56 }, diesel: { n: 'diesel', to: 40 }, diesel2: { n: 'diesel', from: 40 }, shock: { n: 'shock', to: 40 }, shock2: { n: 'shock', from: 40 }, supply: { n: 'supply', to: 36, calm: 1 }, supply2: { n: 'supply', from: 36, calm: 1 },
-  able: {}, burner: {}, checkpoint: {}, dead: {}, rubble: {}, baltic: { calm: 1 }, frost: { calm: 1 }, menu: { menu: 1 } };
+  able: {}, burner: {}, checkpoint: {}, dead: {}, rubble: {}, baltic: { calm: 1 }, frost: { calm: 1 }, menu: { menu: 1, from: 16 } }; // the menu: straight in where the heavy riff drops, and when it comes round again, from the build-up to it
 for (const k in PLAY) PLAY[k].n ??= k; const calm = (k) => !!PLAY[k].calm;
 // Stem levels for quiet, skirmish and battle. Quiet is a leaner mix of the same band, not a different piece.
 const MIX = [{ bed: 1, rhythm: .75, guitar: .16 }, { bed: 1, rhythm: 1, guitar: .66 }, { bed: 1, rhythm: 1, guitar: 1 }];
@@ -16,15 +16,15 @@ export class Music {
   }
   get title() { return this.deck ? this.deck.T.title : ''; }
   async play(mode) {
-    if (mode === this.mode) return; this.halt(mode === 'match' ? .6 : 1.2); this.mode = mode; const g = ++this.gen; this.level = 0; this.low = this.hot = 0; this.bag = []; this.fails = 0;
+    if (mode === this.mode) return; this.halt(mode === 'match' ? .6 : 1.2); this.mode = mode; const g = ++this.gen; this.level = mode === 'menu' ? 2 : 0; /* nothing to talk over in the menu: all layers */ this.low = this.hot = 0; this.bag = []; this.fails = 0;
     try { this.index ??= await grab(DIR + 'index.json', 'json'); } catch (e) { console.warn('music index', e); if (g === this.gen) this.mode = null; return; }
-    if (g !== this.gen) return; this.start(this.pick(true), this.c.currentTime + .15, 0); this.iv = setInterval(() => this.tick(), 200); this.tick();
+    if (g !== this.gen) return; const n = this.pick(true); this.start(n, this.c.currentTime + .15, mode === 'menu' ? this.index.tracks[n].hot || 0 : 0); this.iv = setInterval(() => this.tick(), 200); this.tick();
   }
   stop() { this.gen++; this.halt(.9); this.mode = null; }
   halt(fade) { clearInterval(this.iv); for (const d of this.decks) this.kill(d, this.c.currentTime, fade); this.deck = null; }
   pick(first) {
-    if (this.mode === 'menu') return 'menu'; if (first) this.bag = [];
-    const all = Object.keys(PLAY).filter((k) => !PLAY[k].menu && this.index.tracks[PLAY[k].n]), near = (k) => this.last && PLAY[k].n === PLAY[this.last].n;
+    const menu = this.mode === 'menu'; if (first) this.bag = []; if (menu && first) return 'menu'; /* the menu opens with its own theme and goes on with everything that has drive */
+    const all = Object.keys(PLAY).filter((k) => (menu || !PLAY[k].menu) && this.index.tracks[PLAY[k].n]), near = (k) => this.last && PLAY[k].n === PLAY[this.last].n;
     if (!this.bag.length) this.bag = all.map((k) => [Math.random(), k]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
     // no immediate repeat, nor the other half of the same piece; a calm piece neither opens a match nor plays through a fight
     let i = this.bag.findIndex((k) => !near(k) && !(calm(k) && (first || this.level > 0)));
