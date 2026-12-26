@@ -11,12 +11,12 @@ export function insignia(n) {
   else { const k = n - 13, r = k > 2 ? 5.4 : 7; s = [[[20, 20]], [[12, 20], [28, 20]], [[20, 12], [11, 27], [29, 27]], [[12, 12], [28, 12], [12, 28], [28, 28]]][k - 1].map(([x, y]) => star(x, y, r, SILVER)).join(''); }
   const e = el('span', 'insig', `<svg viewBox="0 0 40 40" aria-hidden="true">${s}</svg>`); return e;
 }
-// the sign of a player: the initials on a colour that goes with the name
-export function sign(name) { const w = name.trim().split(/[\s._-]+/).filter(Boolean), s = (w.length > 1 ? [...w[0]][0] + [...w.at(-1)][0] : [...(w[0] || '?')].slice(0, 2).join('')).toUpperCase(); let h = 0; for (const c of name) h = (h * 31 + c.codePointAt(0)) % 360; const e = text('span', 'sign', s); e.style.background = `linear-gradient(160deg,hsl(${h} 32% 38%),hsl(${h} 38% 22%))`; e.setAttribute('aria-hidden', 'true'); return e; }
-// name, rank and the way to the next one. right: the picture stands on the right
-export function card(name, r, xp, right) {
+// the sign of a player: the picture, or without one the initials on a colour that goes with the name
+export function sign(name, pic) { const w = name.trim().split(/[\s._-]+/).filter(Boolean), s = (w.length > 1 ? [...w[0]][0] + [...w.at(-1)][0] : [...(w[0] || '?')].slice(0, 2).join('')).toUpperCase(); let h = 0; for (const c of name) h = (h * 31 + c.codePointAt(0)) % 360; const e = text('span', 'sign', s); e.style.background = `linear-gradient(160deg,hsl(${h} 32% 38%),hsl(${h} 38% 22%))`; e.setAttribute('aria-hidden', 'true'); if (pic) { const i = el('img'); i.alt = ''; i.width = i.height = 128; i.draggable = false; i.onerror = () => i.remove(); i.src = `/account/picture/${pic}.png`; e.append(i); } return e; }
+// name, rank and the way to the next one. who: { name, rank, xp, pic }, right: the picture stands on the right
+export function card({ name, rank: r, xp, pic: face }, right) {
   const d = el('div', 'card' + (right ? ' right' : '')), t = el('div', 'txt'), pic = el('div', 'pic'), b = el('div', 'way'), i = el('i'), k = r.to ? (xp - r.from) / (r.to - r.from) : 1; i.style.width = Math.max(0, Math.min(1, k)) * 100 + '%'; b.append(i); b.setAttribute('role', 'progressbar'); b.setAttribute('aria-valuenow', Math.round(k * 100)); b.setAttribute('aria-label', 'Way to the next rank');
-  pic.append(sign(name), insignia(r.n)); t.append(text('b', '', name), text('span', 'rank', r.name), b, text('small', '', r.to ? `${(r.to - xp).toLocaleString('en')} experience to ${r.next}` : `${xp.toLocaleString('en')} experience`)); d.append(pic, t); return d;
+  pic.append(sign(name, face), insignia(r.n)); t.append(text('b', '', name), text('span', 'rank', r.name), b, text('small', '', r.to ? `${(r.to - xp).toLocaleString('en')} experience to ${r.next}` : `${xp.toLocaleString('en')} experience`)); d.append(pic, t); return d;
 }
 const SIDES = [['attack', 'Attack', 'Worth of what you destroy away from your base'], ['tempo', 'Tempo', 'Orders a minute'], ['variety', 'Variety', 'How many kinds of units your army is made of'], ['defence', 'Defence', 'Worth of what you destroy near your base'], ['economy', 'Economy', 'Supplies earned a minute'], ['efficiency', 'Efficiency', 'What you destroy against what you lose']];
 export function radar(s) {

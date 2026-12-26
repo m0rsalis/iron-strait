@@ -76,6 +76,14 @@ Signing in is optional and works with Discord. The game stores the number of the
 
 Players earn experience and ranks (`accounts/ranks.mjs`). The match server reports matches between players. A single-player match runs in the browser, so its orders are sent in and `iron-strait-referee.service` plays it again: one match at a time, without network and only with processor time nobody else needs. A match can be played again as long as the release it was played with is still on the server. What the referee did not accept, and why: `journalctl -u iron-strait-referee`.
 
+Players can choose a picture, and everybody can see the pictures, names, ranks and totals of the others. The browser sends 128 by 128 bare dots and the server makes the file itself (`accounts/face.mjs`), so no file from a player is ever opened or passed on. Players can report a name or a picture. When three accounts have reported a picture, others do not see it until you have looked at it. Nobody sends you a message, so have a look now and then:
+
+```bash
+deploy/players.sh root@203.0.113.5
+```
+
+It lists what has been reported; `picture`, `fine`, `remove`, `block` and `rename` with a name after it do the rest, see the top of the file.
+
 Its database, `/var/lib/iron-strait/accounts.sqlite`, is the only thing on the server that cannot be made again. The server makes a copy every night and keeps fourteen. Fetch them to your own computer now and then:
 
 ```bash

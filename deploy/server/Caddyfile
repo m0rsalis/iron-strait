@@ -49,6 +49,14 @@
 		reverse_proxy unix//run/iron-strait-accounts/web.sock
 	}
 
+	# a new picture of a player, always 49152 bytes
+	handle /account/picture {
+		request_body {
+			max_size 64KB
+		}
+		reverse_proxy unix//run/iron-strait-accounts/web.sock
+	}
+
 	# Signing in, names and match history. Where the account service does not run the answer is 502, and everybody plays as a guest
 	handle /account/* {
 		request_body {

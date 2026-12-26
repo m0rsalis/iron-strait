@@ -36,7 +36,7 @@ jobs:
           docker run --rm -v "$PWD:/game:ro" -w /game debian:13 sh -ec '
             apt-get update -q >/dev/null
             DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends nodejs node-sqlite3 >/dev/null
-            node --test test/accounts.test.mjs test/career.test.mjs'
+            node --test test/accounts.test.mjs test/career.test.mjs test/faces.test.mjs'
       - run: npm run build -- --logLevel warn
       - name: Put the release together
         env:
