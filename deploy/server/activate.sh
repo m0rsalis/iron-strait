@@ -4,6 +4,7 @@
 # Every release has a match server of its own, iron-strait@<release>. The new one starts next to the old one and gets all new games; the old one
 # lets its matches end, for three hours at most, and then stops by itself. With "now" older ones are stopped at once, which ends their matches.
 #   current      the release whose pages visitors get
+#   accounts     the release whose account service runs; there is one for all versions, and it restarts only when it has changed itself
 #   play.sock    the match server for new games. An older one is reached under /play/<release>, its pages under /r/<release>/
 set -euo pipefail
 new=${1:?release} now=${2:-}
@@ -21,10 +22,27 @@ use() { ln -sfn "$1" "$2.new" && mv -T "$2.new" "$2"; }
 answers() { for _ in $(seq 40); do curl -fs -m 2 -o /dev/null --unix-socket "/run/iron-strait/$1.sock" "http://$domain/" && return 0; sleep .25; done; return 1; }
 running() { systemctl list-units --plain --no-legend --state=active,activating,reloading 'iron-strait@*' | awk '{ print $1 }' | sed -E 's/^iron-strait@(.*)\.service$/\1/' | grep -E "$name" | sort -r || true; }
 
+# Puts the account service of the new release into use. If it does not answer, the one before comes back
+accounts() {
+  [ -d "releases/$new/accounts" ] || return 0
+  local was moved=no p
+  was=$(basename "$(readlink accounts || true)")
+  for p in accounts server/visitor.mjs; do [ -n "$was" ] && diff -rq "releases/$was/$p" "releases/$new/$p" >/dev/null 2>&1 || moved=yes; done
+  use "releases/$new" accounts
+  [ $moved = yes ] && [ -e /etc/iron-strait/discord ] && systemctl is-enabled -q iron-strait-accounts 2>/dev/null || return 0
+  systemctl restart iron-strait-accounts || true
+  for _ in $(seq 40); do curl -fs -m 2 -o /dev/null --unix-socket /run/iron-strait-accounts/web.sock "http://$domain/account/me" && { echo "The account service has been updated."; return 0; }; sleep .25; done
+  echo "The new account service does not answer:"
+  journalctl -u iron-strait-accounts -n 15 --no-pager || true
+  if [ -n "$was" ]; then use "releases/$was" accounts; systemctl restart iron-strait-accounts || true; fi
+  return 1
+}
+
 # When neither the rules nor the server have changed, the match server that runs is as good as a new one
 same=yes
 for p in server src tools package.json; do [ -n "$old" ] && diff -rq "releases/$old/$p" "releases/$new/$p" >/dev/null 2>&1 || same=no; done
 if [ $same = yes ] && systemctl is-active -q "iron-strait@$old" && answers "$old"; then
+  accounts || { echo "Nothing has changed for the players."; exit 1; }
   use "releases/$new" current
   echo "The rules and the server are unchanged: the match server stays."
 else
@@ -37,6 +55,7 @@ else
     [ -z "$old" ] || echo "Nothing has changed for the players: $old goes on."
     exit 1
   fi
+  accounts || { systemctl stop "iron-strait@$new" || true; echo "Nothing has changed for the players."; exit 1; }
   use "/run/iron-strait/$new.sock" play.sock
   use "releases/$new" current
   systemctl enable -q "iron-strait@$new"
@@ -64,7 +83,7 @@ else
 fi
 
 # the last three stay, and always those in use
-keep=$(basename "$(readlink current)"; echo "$serving"; running)
+keep=$(basename "$(readlink current)"; basename "$(readlink accounts || true)"; echo "$serving"; running)
 find releases -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | grep -E "$name" | sort -r | tail -n +4 | while read -r r; do
   grep -qxF "$r" <<<"$keep" || rm -rf "/srv/iron-strait/releases/${r:?}"
 done

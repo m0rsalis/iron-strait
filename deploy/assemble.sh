@@ -8,7 +8,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 [ -f "$src/dist/index.html" ] || { echo "The game is not built in $src."; exit 1; }
 [ ! -e "$out" ] || { echo "$out exists already."; exit 1; }
 mkdir -p "$out/src" "$out/tools"
-cp -R "$src/dist" "$src/server" "$src/package.json" "$out/"
+cp -R "$src/dist" "$src/server" "$src/accounts" "$src/package.json" "$out/"
 cp -R "$src/src/sim" "$out/src/"
 cp "$src/tools/serve.mjs" "$out/tools/"
 # the game and the server must have the same rules, or nobody can join
