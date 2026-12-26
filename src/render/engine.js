@@ -18,11 +18,11 @@ import { HALF, heightAt } from '../sim/map.js';
 
 export const QUALITY = {
   // px: most pixels drawn, in millions. passes: how many pictures of landscape tiles are drawn per frame until everything on view is finished
-  // live: shadow map of whatever moves; shadow: shadow map of the landscape; edge: samples per pixel along the edges of moving things
-  low: { px: 2.2, passes: 1, shadow: [3072, 2048], live: [2048, 1024], edge: 0, grass: 0, refl: 0, ground: 2048, name: 'Low' },
-  medium: { px: 3.6, passes: 1, shadow: [4096, 3072], live: [2048, 1024], edge: 2, grass: .7, refl: .25, ground: 4096, name: 'Medium' },
-  high: { px: 6.2, passes: 2, shadow: [4096, 4096], live: [4096, 2048], edge: 2, grass: 1.6, refl: .35, ground: 4096, air: true, name: 'High' },
-  ultra: { px: 8.6, passes: 2, shadow: [6144, 6144], live: [4096, 2048], edge: 2, grass: 2.4, refl: .5, ground: 8192, air: true, name: 'Ultra' },
+  // live: shadow map of whatever moves; shadow: shadow map of the landscape
+  low: { px: 2.2, passes: 1, shadow: [3072, 2048], live: [2048, 1024], grass: 0, refl: 0, ground: 2048, name: 'Low' },
+  medium: { px: 3.6, passes: 1, shadow: [4096, 3072], live: [2048, 1024], grass: .7, refl: .25, ground: 4096, name: 'Medium' },
+  high: { px: 6.2, passes: 2, shadow: [4096, 4096], live: [4096, 2048], grass: 1.6, refl: .35, ground: 4096, air: true, name: 'High' },
+  ultra: { px: 8.6, passes: 2, shadow: [6144, 6144], live: [4096, 2048], grass: 2.4, refl: .5, ground: 8192, air: true, name: 'Ultra' },
 };
 // Between towers a low sun never reaches the street: it stands higher here, and pale walls all round throw more light back down.
 const cityLook = (L) => ({ ...L, sun: [L.sun[0] * .82, L.sun[1] + .24, L.sun[2]], ...(L.night >= 1 ? { /* the light has nearly gone: windows and street lamps carry the scene */ int: L.int * .50, env: L.env * .74, exp: L.exp * .92, night: 2.3, rain: .6, amb: [.17, .20, .245], shad: [.95, .99, 1.07], glow: L.glow * 1.25, halo: L.halo * 1.3 } : { int: L.int * .86, env: L.env * 1.42, night: .7 }), wet: Math.max(L.wet, .76) });
@@ -49,6 +49,7 @@ export const otherLook = (theme, L, city) => {
 };
 // Local lights, smoke, fire and haze go to pictures of half the size: they have no fine detail to lose, and thick smoke costs a quarter.
 // Then one pass lays them over the sharp picture, taking care that they do not bleed across the outline of a hull or a roof.
+const EDGE = 12; // how many pixels an outline is followed each way
 class Late {
   constructor(fx) {
     this.lit = new THREE.Scene(); this.lit.add(fx.late); this.soft = new THREE.Scene(); this.soft.add(fx.soft); const RT = () => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); this.a = RT(); this.b = RT(); this.out = new THREE.WebGLRenderTarget(4, 4, { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); /* four bytes a pixel in place of eight: this one is written and read at full size */
@@ -56,7 +57,18 @@ class Late {
     fx.soft.traverse((o) => { if (o.material) { o.material.blendSrcAlpha = THREE.OneFactor; o.material.blendDstAlpha = THREE.OneMinusSrcAlphaFactor; } });
     this.mix = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { tC: { value: null }, tL: { value: this.a.texture }, tS: { value: this.b.texture }, tDepth: DEPTH.tDepth, uOn: { value: 0 } }, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }',
       fragmentShader: ENC + /* glsl */`uniform sampler2D tC, tL, tS; uniform highp sampler2D tDepth; uniform float uOn;
-        void main(){ ivec2 i = ivec2(gl_FragCoord.xy); vec3 c = dec(texelFetch(tC, i, 0).rgb); if (uOn > .5) { ivec2 m = textureSize(tS, 0), n = textureSize(tDepth, 0); vec2 p = gl_FragCoord.xy * .5 - .5, b = floor(p), f = p - b; float z = texelFetch(tDepth, i, 0).r, W = 0.; vec4 s = vec4(0.); vec3 l = vec3(0.);
+        // Smooth outlines for what moves. The landscape is smooth already and says so in alpha, so only a few pixels in a hundred have work to do here. From an
+        // edge pixel the outline is followed both ways to its next steps; where it lies between them tells how much of the pixel belongs to the other side.
+        vec2 S(ivec2 i) { return vec2(texelFetch(tC, i, 0).a, texelFetch(tDepth, i, 0).r * ${(FAR - NEAR).toFixed(1)}); }
+        bool E(vec2 a, vec2 b) { return abs(a.x - b.x) > .5 || a.x > .5 && abs(a.y - b.y) > .25; }
+        vec3 smoothed(ivec2 i) { vec4 c = texelFetch(tC, i, 0); vec2 px = 1. / vec2(textureSize(tC, 0)), uv = gl_FragCoord.xy * px; if (texture2D(tC, uv + px * .5).a + texture2D(tC, uv - px * .5).a < .01) return c.rgb;
+          vec2 s = S(i); float w = 0.; ivec2 to = i; for (int j = 0; j < 4; j++) { ivec2 n = j == 0 ? ivec2(0, 1) : j == 1 ? ivec2(0, -1) : j == 2 ? ivec2(1, 0) : ivec2(-1, 0), q = i + n, t = n.yx; if (!E(s, S(q))) continue;
+            vec2 d = vec2(${EDGE.toFixed(1)}); bvec2 cut = bvec2(false); for (int e = 0; e < 2; e++) { vec2 at = s; for (int k = 1; k < ${EDGE}; k++) { ivec2 o = t * (e == 0 ? k : -k); vec2 a = S(i + o), b = S(q + o); bool gone = E(at, a); if (gone || !E(a, b)) { d[e] = float(k); cut[e] = gone; break; } at = a; } }
+            bool near = d.x < d.y; if (near ? cut.x : d.x > d.y ? cut.y : cut.x || cut.y) { float v = .5 - (min(d.x, d.y) - .5) / (d.x + d.y - 1.); if (v > w) { w = v; to = q; } } }
+          if (w > 0.) c.rgb = mix(c.rgb, texelFetch(tC, to, 0).rgb, w);
+          else if (c.a > .5) { /* a lone dark or bright speck between small parts */ vec3 m = vec3(0.); float lo = dot(c.rgb, vec3(.3, .6, .1)), hi = lo, l = lo, av = 0.; for (int j = 0; j < 4; j++) { vec3 b = texelFetch(tC, i + (j == 0 ? ivec2(0, 1) : j == 1 ? ivec2(0, -1) : j == 2 ? ivec2(1, 0) : ivec2(-1, 0)), 0).rgb; float y = dot(b, vec3(.3, .6, .1)); m += b * .25; av += y * .25; lo = min(lo, y); hi = max(hi, y); } if (hi - lo > .04) c.rgb = mix(c.rgb, m, min(abs(av - l) / (hi - lo), 1.) * .3); }
+          return c.rgb; }
+        void main(){ ivec2 i = ivec2(gl_FragCoord.xy); vec3 c = dec(smoothed(i)); if (uOn > .5) { ivec2 m = textureSize(tS, 0), n = textureSize(tDepth, 0); vec2 p = gl_FragCoord.xy * .5 - .5, b = floor(p), f = p - b; float z = texelFetch(tDepth, i, 0).r, W = 0.; vec4 s = vec4(0.); vec3 l = vec3(0.);
           for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) { ivec2 q = clamp(ivec2(b) + ivec2(x, y), ivec2(0), m - 1); vec2 k = mix(1. - f, f, vec2(x, y)); float w = k.x * k.y / (.15 + abs(texelFetch(tDepth, min(q * 2 + 1, n - 1), 0).r - z) * ${(FAR - NEAR).toFixed(1)}) + 1e-5; s += texelFetch(tS, q, 0) * w; l += texelFetch(tL, q, 0).rgb * w; W += w; }
           c = c * (1. + l / W) * (1. - min(s.a / W, 1.)) + s.rgb / W; } gl_FragColor = vec4(c, 1.); }` });
     this.q = tri(); this.q.material = this.mix; this.sc = new THREE.Scene(); this.sc.add(this.q); this.oc = new THREE.Camera();
@@ -101,7 +113,7 @@ export class Engine {
   }
   resize() {
     if (!this.q || !this.out) return; const w = innerWidth, h = innerHeight, room = Math.sqrt(this.q.px * 1e6 / (w * h)), own = devicePixelRatio || 1, /* a screen with large pixels: two by two are drawn for each and averaged by the browser, as long as they are no more than this quality may draw and the game keeps its pace (Game.adapt) */ two = this.two = !this.plain && own < 1.5 && room >= own * 2 && (this.scaleK || 1) === 1, pr = Math.min(two ? own * 2 : own, Math.max(.75, room)) * (this.scaleK || 1), r = this.r; { const s = r.getSize(new THREE.Vector2()); if (r.getPixelRatio() !== pr || s.x !== w || s.y !== h) { r.setPixelRatio(pr); r.setSize(w, h, false); } } const W = r.domElement.width, H = r.domElement.height; this.w = w; this.h = h; if (W === this.pw && H === this.ph && this.sized === this.out) return;
-    this.sized = this.out; this.pw = W; this.ph = H; this.K = H / TALL; this.live?.dispose(); this.live = new THREE.WebGLRenderTarget(W, H, { type: 'UNSIGNED_INT_2_10_10_10_REV', internalFormat: 'RGB10_A2', /* brightness is packed (see ENC), so ten bits do, at half the memory traffic */ samples: this.q.edge, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: new THREE.DepthTexture(W, H, THREE.UnsignedIntType) }); this.live.texture.generateMipmaps = false; OVER.tDepth.value = this.live.depthTexture; this.late.size(W, H); this.out.size(W, H); this.plate.size(W, H, this.K); this.sB = null; this.frame = Math.min(this.frame, 1);
+    this.sized = this.out; this.pw = W; this.ph = H; this.K = H / TALL; this.live?.dispose(); this.live = new THREE.WebGLRenderTarget(W, H, { type: 'UNSIGNED_INT_2_10_10_10_REV', internalFormat: 'RGB10_A2', /* brightness is packed (see ENC), so ten bits do, at half the memory traffic */ minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthTexture: new THREE.DepthTexture(W, H, THREE.UnsignedIntType) }); this.live.texture.generateMipmaps = false; OVER.tDepth.value = this.live.depthTexture; this.late.size(W, H); this.out.size(W, H); this.plate.size(W, H, this.K); this.sB = null; this.frame = Math.min(this.frame, 1);
   }
   makeWeather(theme, amount, all) {
     /* the box of drops must be as wide as an ultrawide view */ const n = amount ? 11000 * amount | 0 : all ? 7000 : 4200, B = 150; const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const o = new Float32Array(n * 4); for (let i = 0; i < o.length; i++) o[i] = Math.random(); g.setAttribute('aO', new THREE.InstancedBufferAttribute(o, 4)); g.instanceCount = n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); const rain = !!amount;

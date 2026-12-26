@@ -17,3 +17,8 @@ test('everybody who leaves a house is selected', () => {
   const w = mk(), { b, l } = held(w), I = Object.create(Input.prototype); let got = null; I.g = { world: w, me: w.players[0], act: (c) => exec(w, 0, c) }; I.set = (q) => { got = q; }; I.evacuate(b); for (let k = 0; k < 60 && !got; k++) { w.step(); I.follow(DT); } assert.ok(got, 'nobody selected'); assert.deepEqual(got.map((u) => u.id).sort(), l.map((u) => u.id).sort()); assert.ok(got.every((u) => !u.inside));
 });
 test('everything that can be built and fights or drives carries a sign that exists', () => { for (const t of [...Object.values(TYPES.d), ...TYPES.inf, ...TYPES.veh, ...TYPES.air, ...TYPES.ship]) { assert.ok(ROLES[ROLE[t]], t); assert.match(badge(t), /<path|<circle/); assert.ok(UNITS[t] || BUILDINGS[t]); } });
+test('trucks do not stand at a crowded depot', () => {
+  const w = mk(), p = w.players[0], h = base(w), b = w.addBuilding('depot', 0, h.cx + 7, h.cz + 10, true), z = b.z + b.d.h * 2, l = []; w.step();
+  for (let k = 0; k < 6; k++) { const c = w.freeNear(b.x + (k % 3 - 1) * 5, z + 14 + (k / 3 | 0) * 6, 'truck'), u = w.addUnit('truck', 0, c.x, c.z); u.load = u.d.harv; w.setOrder(u, { t: 'harvest', home: true }); l.push(u); } for (const x of [-4, 0, 4]) { const t = w.addUnit('tank', 0, b.x + x, z + 3.4); t.hold = true; w.setOrder(t, { t: 'guard' }); }
+  const left = new Set(l), t = run(w, 60, () => { for (const u of left) if (!u.load) left.delete(u); return !left.size; }); assert.equal(left.size, 0, `${left.size} still loaded after a minute`); assert.ok(t < 30, t + ' s');
+});

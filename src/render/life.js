@@ -45,9 +45,9 @@ function many(g, max, vert, vpars, color, extra = {}) {
 // ---- turning things on roofs, flags ----
 const SPIN = 'float sa = iB.x + uTime * iB.y * aS, sc = cos(sa), ss = sin(sa); transformed = iA.xyz + vec3(position.x * sc + position.z * ss, position.y, position.z * sc - position.x * ss) * iA.w;', SPINN = 'float sb = iB.x + uTime * iB.y * aS; objectNormal = vec3(normal.x * cos(sb) + normal.z * sin(sb), normal.y, normal.z * cos(sb) - normal.x * sin(sb));';
 // A flag is heavy cloth: it hangs from its rope, sags towards its free end when the wind drops, and folds run through it that grow on their way out. fp: a point of the cloth, q = (along, down) in metres
-const FL_L = 1.9, FL_H = 1.16, FLAGF = `vec3 fp(vec2 q, float ph, vec2 fd) {
-  float u = q.x / ${FL_L}, g = .5 + .30 * sin(uTime * .43 + ph) + .20 * sin(uTime * 1.07 + ph * 2.3), dr = (.78 - .66 * g) * (.35 + .65 * u), a = u * (.35 + .65 * u);
-  float w1 = q.x * 4.6 - uTime * (2.6 + 1.5 * g) + ph + q.y * 1.5, w2 = q.x * 8.3 - uTime * (4.6 + 2. * g) + ph * 1.7 - q.y * 2.1, s = (sin(w1) * .20 + sin(w2) * .065) * a + sin(q.y * 5. + ph + uTime * .8) * .05 * (1. - g) * u;
+export const FL_L = 1.9, FL_H = 1.16, FLAGF = `vec3 fp(vec2 q, float ph, vec2 fd) { // gt: the wind g added up over time. Time times g would make the folds run faster the longer the match lasts
+  float u = q.x / ${FL_L}, g = .5 + .30 * sin(uTime * .43 + ph) + .20 * sin(uTime * 1.07 + ph * 2.3), dr = (.78 - .66 * g) * (.35 + .65 * u), a = u * (.35 + .65 * u), gt = .5 * uTime - .698 * cos(uTime * .43 + ph) - .187 * cos(uTime * 1.07 + ph * 2.3);
+  float w1 = q.x * 4.6 - (uTime * 1.9 + 1.3 * gt) + ph + q.y * 1.5, w2 = q.x * 8.3 - (uTime * 3.2 + 1.7 * gt) + ph * 1.7 - q.y * 2.1, s = (sin(w1) * .20 + sin(w2) * .065) * a + sin(q.y * 5. + ph + uTime * .8) * .05 * (1. - g) * u;
   float x = q.x * cos(dr) * (.97 - .05 * a) + q.y * sin(dr) * .30 * u, y = -q.y - q.x * sin(dr) * .80 - .05 * u * sin(3.1416 * q.y / ${FL_H}); return vec3(fd.x * x - fd.y * s, y, fd.y * x + fd.x * s); }
 `;
 const FLAG = `if (aS > .5) transformed = iA.xyz + vec3(position.x * iB.z, (position.y * 5.2 - 5.2) * iB.z + .1, position.z * iB.z); else transformed = iA.xyz + fp(vec2(position.x, -position.y), iB.x, normalize(uWind)) * iA.w;`;

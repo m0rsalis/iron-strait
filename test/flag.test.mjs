@@ -1,0 +1,5 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { FLAGF, FL_L, FL_H } from '../src/render/life.js';
+// the cloth of a flag as the shader works it out, run here
+const js = FLAGF.replace(/\/\/.*/g, '').replace(/^[^{]*\{/, '').replace(/\}\s*$/, '').replace(/\bfloat\b/g, 'let').replace(/\b(sin|cos)\(/g, 'Math.$1(').replace(/vec3\(/, '[').replace(/\);\s*$/, '];'), fp = new Function('q', 'ph', 'fd', 'uTime', js);
+const worst = (from, to) => { let m = 0; for (const ph of [0, 3.1, 6.4]) for (let t = from; t < to; t += .05) for (const x of [FL_L * .5, FL_L]) { const f = (k) => fp({ x, y: FL_H * .5 }, ph, { x: .94, y: .33 }, k), a = f(t), b = f(t + .01); m = Math.max(m, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / .01); } return m; };
+test('flags wave as calmly after an hour as at the start', () => { const a = worst(5, 65), b = worst(3600, 3660); assert.ok(a > .15, `hangs still: ${a}`); assert.ok(a < 1.6, `${a} m/s at the start`); assert.ok(b < a * 1.25, `${b.toFixed(1)} m/s after an hour, ${a.toFixed(1)} at the start`); });
