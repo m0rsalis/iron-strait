@@ -18,7 +18,7 @@ You build a base, send out the supply trucks, raise an army and break the other 
 
 You command infantry squads, tanks, helicopters, planes and ships. You can dig trenches, put up walls and barbed wire, occupy houses and flatten whatever is in the way.
 
-There are twelve maps. They include:
+There are fourteen maps. They include:
 
 - Varnholm, a farming island at the mouth of the Strait, once in drizzle and once in the sun
 - Severny Mys, an arctic cape with a radar that finds every convoy
@@ -26,6 +26,7 @@ There are twelve maps. They include:
 - The Skerries, a group of islands where every base needs a navy
 - Altmark, a river valley at night, lit by headlights and burning wrecks
 - Bir Tamar, a desert with high dunes and one oasis, where six can play
+- Wildenjoch and Val Brenada, a pass and a river valley in the Alps between walls of rock
 
 Play against the computer, or against and alongside friends, with computer players in the empty seats. On every map the day turns to night and back during a match, and showers, snow and thunder come and go. You can switch that off in the settings.
 
