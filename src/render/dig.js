@@ -10,7 +10,7 @@ const S = 6, D = 2 / S, W = (HN - 1) * S + 1, V = (S + 1) * (S + 1), Q = S * S *
 const wob = (x, z) => .5 * Math.sin(x * 2.3 + z * 1.1 + .6) + .3 * Math.sin(z * 3.7 - x * 1.9) + .2 * Math.sin(x * 6.1 + z * 5.3);
 export const FLOOR = -1.3, PIT = -.85; // how deep men and tanks stand
 export class Dig {
-  constructor(t) { this.t = t; this.w = t.w; this.off = new Int16Array(W * W); this.fin = new Int16Array(W * W); this.veh = new Int16Array(W * W); this.soil = new Uint8Array(W * W); this.works = new Map(); this.n = 0; this.seg = t.seg; this.C = (HN - 1) / t.seg; }
+  constructor(t) { this.t = t; this.w = t.w; this.off = new Int16Array(W * W); this.fin = new Int16Array(W * W); this.veh = new Int16Array(W * W); this.soil = new Uint8Array(W * W); this.works = new Map(); this.todo = new Map(); this.n = 0; this.seg = t.seg; this.C = (HN - 1) / t.seg; }
   // how much lower or higher than the map the ground is; loose: without the trenches, which a vehicle bridges
   at(x, z, loose) { const u = (x + HALF) / D, v = (z + HALF) / D, i = u | 0, j = v | 0; if (i < 0 || j < 0 || i >= W - 1 || j >= W - 1) return 0; const A = loose ? this.veh : this.fin, k = j * W + i, a = u - i, b = v - j; if (!(A[k] | A[k + 1] | A[k + W] | A[k + W + 1])) return 0; return ((A[k] * (1 - a) + A[k + 1] * a) * (1 - b) + (A[k + W] * (1 - a) + A[k + W + 1] * a) * b) / 1000; }
   // ---- what changes the ground
@@ -42,13 +42,16 @@ export class Dig {
   commit(I0, J0, I1, J1, x, z, R) {
     this.resolve(I0, J0, I1, J1); const K = [], ch = new Set(), m = this.t.mask, F = this.fin, G = this.soil2, i0 = Math.max(0, Math.floor((I0 - 1) / S)), i1 = Math.min(HN - 2, Math.floor((I1 + 1) / S)), j0 = Math.max(0, Math.floor((J0 - 1) / S)), j1 = Math.min(HN - 2, Math.floor((J1 + 1) / S)); let paint = 0;
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { let on = false; for (let b = 0; b <= S && !on; b++) for (let a = 0; a <= S; a++) { const k = (j * S + b) * W + i * S + a; if (F[k] > 4 || F[k] < -4 || G[k] > 10) { on = true; break; } } if (on || this.cell(i, j)) K.push([i, j]); const g = G[j * S * W + i * S], q = (j * HN + i) * 4 + 2; if (g > 90 && m[q] < 255) { m[q] = 255; paint = 1; } }
-    if (!K.length) return; const go = () => { for (const [i, j] of K) this.write(i, j, ch); for (const c of ch) this.index(c); if (paint) this.t.maskTex.needsUpdate = true; }, p = this.plate; if (!p) return go(); const y = heightAt(this.w.H, x, z); p.change(rectOf(x, z, R, R, y - 1.5, y + 1.2, 1), go, null, 1);
+    if (!K.length) return; const go = () => { for (const [i, j] of K) { const k = j * HN + i; if (!p || this.todo.has(k)) { this.todo.delete(k); this.write(i, j, ch); } else ch.add(this.chunk(i, j)); } for (const c of ch) this.index(c); if (paint) this.t.maskTex.needsUpdate = true; }, p = this.plate; if (!p) return go(); for (const [i, j] of K) this.todo.set(j * HN + i, 1); const y = heightAt(this.w.H, x, z); p.change(rectOf(x, z, R, R, y - 1.5, y + 1.2, 1), go, null, 1);
   }
+  // Every square costs some work, and a salvo digs hundreds of them, many several times over. They are prepared a few per frame, each once,
+  // while the change waits for its turn in the picture of the landscape; they show when that is redrawn
+  work(most = Math.max(10, this.todo.size >> 4)) { const ch = new Set(); for (const k of this.todo.keys()) { if (most-- <= 0) return; this.todo.delete(k); this.write(k % HN, k / HN | 0, ch); } }
   // ---- the mesh
   chunk(i, j) { return this.t.chunks[Math.floor(j / this.seg) * this.C + Math.floor(i / this.seg)]; }
   cell(i, j) { return this.chunk(i, j).fine?.at.get(j % this.seg * this.seg + i % this.seg); }
   grow(c) {
-    const o = c.fine, n = o ? o.cap * 2 : 24, g = new THREE.BufferGeometry(), at = (name, k) => { const a = new Float32Array(n * V * k); if (o) a.set(o.g.attributes[name].array); g.setAttribute(name, new THREE.BufferAttribute(a, k)); }; at('position', 3); at('normal', 3); at('aDig', 3); const ix = new Uint32Array(n * Q); if (o) ix.set(o.g.index.array); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.boundingSphere = c.mesh.geometry.boundingSphere.clone(); g.boundingSphere.radius += 5;
+    const o = c.fine, n = o ? o.cap * 2 : 24, g = new THREE.BufferGeometry(), at = (name, k) => { const a = new Float32Array(n * V * k); if (o) a.set(o.g.attributes[name].array); g.setAttribute(name, new THREE.BufferAttribute(a, k)); }; at('position', 3); at('normal', 3); at('aDig', 3); const ix = new Uint32Array(n * Q); if (o) ix.set(o.g.index.array); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.setDrawRange(0, o ? o.g.drawRange.count : 0); g.boundingSphere = c.mesh.geometry.boundingSphere.clone(); g.boundingSphere.radius += 5;
     if (o) { o.g.dispose(); o.g = o.mesh.geometry = g; o.cap = n; return; } const me = new THREE.Mesh(g, this.t.groundMat); me.receiveShadow = me.castShadow = true; me.renderOrder = .5; me.matrixAutoUpdate = false; me.layers.set(1); this.t.group.add(me); c.fine = { g, mesh: me, cap: n, at: new Map() };
   }
   write(i, j, ch) {

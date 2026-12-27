@@ -1,0 +1,4 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import * as THREE from 'three'; import { reveal } from '../src/render/first.js';
+test('hidden things are shown once and hidden again', () => {
+  const s = new THREE.Scene(), a = new THREE.Mesh(new THREE.InstancedBufferGeometry(), new THREE.MeshBasicMaterial()), g = new THREE.Group(), b = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial(), 4), c = new THREE.Mesh(new THREE.BoxGeometry()); a.visible = g.visible = false; a.geometry.instanceCount = 0; b.count = 0; g.add(b); s.add(a, g, c);
+  const hide = reveal([s]); assert.ok(a.visible && g.visible && a.geometry.instanceCount === 1 && b.count === 1); hide(); assert.ok(!a.visible && !g.visible && c.visible && a.geometry.instanceCount === 0 && b.count === 0); });

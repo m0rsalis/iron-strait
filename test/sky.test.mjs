@@ -1,7 +1,7 @@
 // The light that changes during a match: no jumps, no sudden brightness on the way into the night, and the light of the map itself is left alone.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Sky, phase, TIMES, LEAD, DARK, FALL, shower } from '../src/render/sky.js';
+import { Sky, phase, TIMES, LEAD, DARK, FALL, shower, storm, CALM } from '../src/render/sky.js';
 import { GRADE } from '../src/render/post.js';
 import { LOOK, otherLook } from '../src/render/engine.js';
 
@@ -18,6 +18,11 @@ test('the windows change once in the evening and once in the morning', () => { f
 test('showers come and go: every map has its own limits, a match begins in the weather of its map, and all players see the same', () => {
   for (const n of Object.keys(LOOK)) { assert.ok(FALL[n], n); const [a, b] = FALL[n]; for (const k of [0, 1, 7, 42]) { let lo = 9, hi = -9, last = shower(n, 0, k, a); assert.equal(last, a); for (let t = 1; t < 2400; t++) { const v = shower(n, t, k, a); assert.ok(v >= a - 1e-9 && v <= b + 1e-9, `${n} ${v}`); assert.ok(Math.abs(v - last) < .05, `${n}: a jump at ${t}`); last = v; lo = Math.min(lo, v); hi = Math.max(hi, v); } assert.ok(hi - lo > (b - a) * .7, `${n} ${k}: the weather changes (${lo.toFixed(2)} ${hi.toFixed(2)})`); } }
   assert.equal(shower('summer', 500, 3, .35), shower('summer', 500, 3, .35)); assert.notEqual(shower('summer', 500, 3, .35), shower('summer', 500, 4, .35));
+});
+test('sandstorms: only in the desert, never at the start, rare, without a jump, and the same for everybody', () => {
+  for (const n of Object.keys(LOOK)) if (n !== 'desert') for (let t = 0; t < 3000; t += 50) assert.equal(storm(n, t, 4), 0, n); let full = 0, any = 0, all = 0;
+  for (let k = 0; k < 97; k++) { let last = storm('desert', 0, k); assert.equal(last, CALM); for (let t = 1; t < 2400; t++) { const v = storm('desert', t, k); assert.ok(v >= CALM && v <= 1 && Math.abs(v - last) < .06, `jump at ${t} in ${k}`); last = v; all++; if (v > .4) any++; if (v > .85) full++; } assert.equal(storm('desert', 777, k), storm('desert', 777, k)); }
+  assert.ok(any / all > .08 && any / all < .35, `${any / all}`); assert.ok(full / all > .01 && full / all < .15, `${full / all}`);
 });
 test('heavier clouds take the sun, not the colour of the map', () => { for (const [n, S] of all) { S.force = 0; S.wet = FALL[n][0]; S.update(0); const a = S.now.int, c = S.now.col.getHex(); S.wet = FALL[n][1]; S.update(0); assert.ok(S.now.int < a && S.now.int > a * .3, n); assert.equal(S.now.col.getHex(), c); assert.ok(S.sunK.x > 0); delete S.force; delete S.wet; } });
 test('the very first moment of a match already has its light: no black screen', () => { for (const n of Object.keys(LOOK)) { const L = LOOK[n], S = new Sky(L, otherLook(n, L, false), n, 5); GRADE.exp_.value = 0; GRADE.sat.value = 0; S.update(0); assert.ok(Math.abs(GRADE.exp_.value - L.exp) < 1e-9, `${n} ${GRADE.exp_.value}`); assert.ok(Math.abs(GRADE.sat.value - L.sat) < 1e-9, n); } });

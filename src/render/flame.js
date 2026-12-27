@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { G, COMMON, CAM_RIGHT, CAM_UP, CAM_DIR } from './globals.js';
 import { GRADE, GRADE_GL, OVER } from './post.js';
 import { DEPTH, DGL } from './fx.js'; import { noise3 } from './noise3.js';
-const MAX = 128;
+const MAX = 240;
 export class Flames {
   constructor(over) {
     const g = this.g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); this.at = ['fP', 'fS'].map((n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a; }); g.instanceCount = 0; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
@@ -24,12 +24,12 @@ export class Flames {
   }
   update(fires, on) {
     const [P, S] = this.at.map((a) => a.array); let n = 0; const w = G.uWind.value, lean = (w.x * CAM_RIGHT.x + w.y * CAM_RIGHT.z) * .5;
-    for (const f of fires) { if (n >= MAX) break; if (!on(f)) continue; f.sd ??= Math.random(); f.age = Math.min(1, (f.age || 0) + .03); const k = Math.min(1, f.t / 9) * f.age, s = Math.min(2.6, f.s) * (f.burn ? .8 : 1) * (.65 + .35 * k), i = n++ * 4; P[i] = f.x; P[i + 1] = f.y; P[i + 2] = f.z; P[i + 3] = k; S[i] = .75 + s * 1.25; S[i + 1] = 1.6 + s * 3.5; S[i + 2] = f.sd; S[i + 3] = lean * (1 + s); }
+    for (const f of fires) { if (n >= MAX) break; if (!on(f)) continue; f.sd ??= Math.random(); f.age = Math.min(1, (f.age || 0) + .03); const k = Math.min(1, f.t / 9) * f.age, s = Math.min(2.6, f.s) * (f.burn ? .8 : 1) * (.65 + .35 * k), i = n++ * 4; P[i] = f.x; P[i + 1] = f.y; P[i + 2] = f.z; P[i + 3] = k; S[i] = .75 + s * 1.25 + (f.low || 0) * .5; S[i + 1] = 1.6 + s * 3.5 - (f.low || 0) * .7; S[i + 2] = f.sd; S[i + 3] = lean * (1 + s); }
     this.g.instanceCount = n; this.me.visible = n > 0 || (this.first = (this.first || 0) + 1) < 4; /* drawn empty at first, so that the first fire does not stall the picture */ if (n) for (const a of this.at) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; }
   }
 }
 // The blast at a muzzle: a torn tongue in the direction of the shot and, on guns with a brake, two jets to the sides. It lasts a few frames.
-const NM = 96;
+const NM = 256;
 export class Muzzles {
   constructor(over) {
     this.h = 0; this.end = 0; const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -.22, 0, 1, -.22, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); this.at = ['mP', 'mD', 'mS'].map((n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(NM * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a; }); this.at[0].array.fill(-1e6); g.instanceCount = NM; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
