@@ -7,9 +7,11 @@ import { Batch } from './entities.js';
 import { keepAlpha } from './post.js';
 import { rectOf, sx, sy } from './plate.js';
 import { fuse } from './real.js';
+import { bridgeModel } from './bridge.js';
 import { G, patch } from './globals.js';
 import { heightAt, N, HN, HALF } from '../sim/map.js';
 import { CELL, BUILDINGS } from '../sim/data.js';
+import { onBridge } from '../sim/lay.js';
 
 const M = lib.M, rgb = lib.rgb, iron = mat(1, rgb(.17, .095, .06), 1.5, 0, 6), old = mat(9, rgb(1.0, .92, .80), 1.05), straw = mat(6, rgb(.50, .37, .155), 1.6, 0, 6), strawM = mat(6, rgb(.36, .265, .12), 1.6, 0, 6), strawD = mat(6, rgb(.27, .20, .10), 1.6, 0, 6), stone = mat(2, rgb(.50, .50, .46), 1), sign = mat(0, rgb(.62, .46, .06), .7), mudM = mat(2, rgb(.62, .42, .27), 1), jar = mat(0, rgb(.30, .145, .075), .9), jarD = mat(0, rgb(.21, .115, .07), .9), hair = mat(6, rgb(.050, .040, .032), 1.4, 0, 6), hairB = mat(6, rgb(.088, .066, .048), 1.4, 0, 6), rugR = mat(0, rgb(.25, .045, .03), 1), rugY = mat(0, rgb(.36, .24, .10), 1), blue = mat(0, rgb(.05, .10, .20), .7);
 const q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), v = new THREE.Vector3(), one = new THREE.Vector3(), ax = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), m4 = new THREE.Matrix4();
@@ -65,12 +67,13 @@ export class Dressing {
   constructor(world, ents, fx, scene, theme) {
     this.w = world; this.en = ents; this.fx = fx; this.theme = theme; this.group = new THREE.Group(); scene.add(this.group); this.items = []; this.grid = new Map(); this.hulks = []; this.spans = []; this.anim = new Set(); this.bat = {};
     let s = world.map.def.seed * 7919 + 17; this.r = () => (s = (s * 16807) % 2147483647) / 2147483647; this.occ = new Uint8Array(N * N); for (const b of world.map.neutral) { const { w, h } = BUILDINGS[b.t]; for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) this.occ[(b.cz + z) * N + b.cx + x] = 1; }
-    this.steam = []; if (world.map.city) { this.streets(); this.wires(); } else { this.poles(); if (fx.lamps?.night >= 1 || fx.lamps?.turns) this.village(); if (world.map.des) this.oasis(); else { this.yards(); this.fields(); } this.roadside(); this.wires(); this.ruts(); }
+    this.steam = []; for (const b of world.map.bridges || []) { const n = `bridge ${b.kind} ${b.len} ${b.w} ${b.h}`; MODELS[n] ||= [(k) => bridgeModel[b.kind](k, b), b.len / 2, 0]; this.put(n, b.x, b.z, Math.atan2(b.ux, b.uz), 1, { y: 0 }); }
+    if (world.map.city) { this.streets(); this.wires(); } else { this.poles(); if (fx.lamps?.night >= 1 || fx.lamps?.turns) this.village(); if (world.map.des) this.oasis(); else { this.yards(); this.fields(); } this.roadside(); this.wires(); this.ruts(); }
   }
   cell(x, z) { const i = Math.floor((x + HALF) / CELL), j = Math.floor((z + HALF) / CELL); return i < 2 || j < 2 || i > N - 3 || j > N - 3 ? -1 : j * N + i; }
   road(x, z) { const i = Math.round((x + HALF) / 2), j = Math.round((z + HALF) / 2); return this.w.map.road[Math.max(0, Math.min(HN - 1, j)) * HN + Math.max(0, Math.min(HN - 1, i))]; }
   inBase(x, z, k = 1) { return this.w.map.starts.some((p) => Math.hypot(x - p.x, z - p.z) < 44 * k) || this.w.map.nodes.some((p) => Math.hypot(x - p.x, z - p.z) < 11); }
-  free(x, z, rd = .12) { const c = this.cell(x, z), m = this.w.map; return c >= 0 && !m.block[c] && !this.occ[c] && this.road(x, z) < rd && heightAt(m.H, x, z) > 1.0; }
+  free(x, z, rd = .12) { const c = this.cell(x, z), m = this.w.map; return c >= 0 && !m.block[c] && !this.occ[c] && this.road(x, z) < rd && heightAt(m.H, x, z) > 1.0 && !(m.bridges || []).some((b) => { const [a, s] = onBridge(b, x, z); return Math.abs(a) < b.len / 2 + 1 && Math.abs(s) < b.w / 2 + 3; }); }
   put(n, x, z, ry, s = 1, o = {}) { const [, r, f] = MODELS[n], H = this.w.map.H, it = { n, x, z, y: heightAt(H, x, z), ry, s, r: r * s, f, d: this.r() * .3, t: 0, ...o }; if (n[0] === 'f' || n === 'picket') { const dx = Math.cos(ry) * 2, dz = -Math.sin(ry) * 2; it.tl = Math.atan2(heightAt(H, x + dx, z + dz) - heightAt(H, x - dx, z - dz), 4); } this.items.push(it); const k = ((x + HALF) >> 3) * 1000 + ((z + HALF) >> 3); if (!this.grid.has(k)) this.grid.set(k, []); this.grid.get(k).push(it); return it; }
   // telegraph poles follow the roads at a steady distance, linked by wires
   poles() {
