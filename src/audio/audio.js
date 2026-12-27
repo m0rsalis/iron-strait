@@ -36,12 +36,12 @@ const S = {
 export const ENG = {
   tank: { set: 'tank', q: 1, v: 1, run: 'trk_heavy', rq: 1 }, turb: { set: 'turb', q: 1, v: .95, run: 'trk_heavy', rq: 1 }, turbH: { set: 'turb', q: .94, v: 1, run: 'trk_heavy', rq: .94 }, ifv: { set: 'ifv', q: 1, v: .82, run: 'trk_light', rq: 1 }, spaa: { set: 'ifv', q: .92, v: .82, run: 'trk_light', rq: .92 }, arty: { set: 'ifv', q: .80, v: 1, run: 'trk_heavy', rq: 1.1 },
   heavy: { set: 'tank', q: .92, v: 1.06, run: 'trk_heavy', rq: .94 }, apc: { set: 'ifv', q: 1.1, v: .76, run: 'trk_light', rq: 1.06 }, td: { set: 'ifv', q: 1.05, v: .76, run: 'trk_light', rq: 1.03 },
-  arv: { set: 'tank', q: 1.04, v: .95, run: 'trk_heavy', rq: 1.02 }, tos: { set: 'tank', q: .90, v: 1.05, run: 'trk_heavy', rq: .92 }, dana: { set: 'truck', q: .72, v: 1.1, run: 'wheels', rq: .75 },
+  arv: { set: 'tank', q: 1.04, v: .95, run: 'trk_heavy', rq: 1.02 }, tos: { set: 'tank', q: .90, v: 1.05, run: 'trk_heavy', rq: .92 }, dana: { set: 'truck', q: .72, v: 1.1, run: 'wheels', rq: .75 }, scud: { set: 'ifv', q: .9, v: .9, run: 'trk_light', rq: 1 }, maz: { set: 'truck', q: .62, v: 1.15, run: 'wheels', rq: .62 },
   mlrs: { set: 'ifv', q: .87, v: .95, run: 'trk_heavy', rq: 1.16 }, wheels: { set: 'truck', q: 1.12, v: .72, run: 'wheels', rq: 1.05 }, grad: { set: 'truck', q: .86, v: .95, run: 'wheels', rq: .85 }, truck: { set: 'truck', q: 1, v: .80, run: 'wheels', rq: .95 }, jeep: { set: 'truck', q: 1.34, v: .55, run: 'wheels', rq: 1.2 }, mcv: { set: 'truck', q: .76, v: 1.1, run: 'wheels', rq: .7 },
   // ships: slow diesels and turbines, and the wash of the water in place of tracks
   boat: { set: 'turb', q: .78, v: .8, run: 'waves', rq: 1.5 }, lander: { set: 'truck', q: .56, v: .95, run: 'waves', rq: 1.2 }, sub: { set: 'tank', q: .52, v: .4, run: 'waves', rq: .9 }, frigate: { set: 'turb', q: .56, v: .85, run: 'waves', rq: 1.1 }, cruiser: { set: 'tank', q: .44, v: 1.15, run: 'waves', rq: .85 },
 };
-const GUNS = new Set(['arty', 'mlrs', 'mortar', 'dana', 'tos']);
+const GUNS = new Set(['arty', 'mlrs', 'mortar', 'dana', 'tos', 'scud']);
 const BOTH = { truck: 1, turb: 1 }; // recordings both sides share
 const NV = 8, NH = 3, CAP = 60; // engine voices, helicopter voices, one-shots at once
 
@@ -169,7 +169,7 @@ export class Audio {
         this.heat = Math.min(1, this.heat + .05); const sea = this.map && heightAt(this.map.H, o.x, o.z) < .1; if (o.w === 'missile') { F('mega', { vary: 0 }); this.burn(o.x, o.z, 60, 1); return; }
         if (o.direct) { F('exps', { vol: 1 }); F('hitmetal', { vol: 1.1, rate: .8 }); } else if (sea) F('splash', { rate: o.r > 5 ? .85 : 1.1 }); else if (o.w === 'gun' || o.w === 'gunS' || o.w === 'gunH') { F('exps', { vol: .95, rate: .88 }); F('hitdirt', { vol: 1.6, rate: .7 }); }
         else if (o.w === 'flame') { F('exps', { rate: .8 }); F('ignite', { vol: 1.4, vary: .15 }); } else if (o.w === 'mine') { F('expm', { rate: 1.12, vary: .1 }); F('hitmetal', { rate: .7, vol: 1.2, delay: .02 }); F('debris', { delay: .3, vol: .7 }); } else if (o.w === 'fuel') { F('expl', { rate: .78, vol: 1.2 }); F('ignite', { rate: .7, vol: 1.6, delay: .1 }); }
-        else if (o.w === 'mlrs' || o.w === 'mortar') F('expm', { vary: .2, rate: o.w === 'mortar' ? 1.1 : 1 }); else F('expl', { rate: o.w === 'bomb' ? 1.06 : o.w === 'c4' ? 1.1 : 1, vary: .12 }); break; }
+        else if (o.w === 'mlrs' || o.w === 'mortar') F('expm', { vary: .2, rate: o.w === 'mortar' ? 1.1 : 1 }); else F('expl', { vol: o.w === 'srbm' ? 1.5 : 1, rate: o.w === 'srbm' ? .74 : o.w === 'bomb' ? 1.06 : o.w === 'c4' ? 1.1 : 1, vary: .12 }); break; }
       case 'hit': if (o.w === 'torp') { F('expl', { rate: .8, vol: .9 }); F('splash', { rate: .75, vol: 1.3 }); break; } F('exps', { vol: 1.1, rate: .92 }); F('hitmetal', { vol: 1, delay: .01 }); break;
       case 'die': {
         const e = o.e; if (!vis(e)) return; const G = (k, x) => this.fx(k, e.x, e.z, x); if (e.d.minor) { G('expm', { rate: 1.15, vol: .7 }); G('debris', { delay: .2 }); return; }
@@ -179,7 +179,9 @@ export class Audio {
       case 'board': case 'unboard': if (vis(o.e)) this.fx('rebound', o.e.x, o.e.z, { vol: .16, rate: 1.7, vary: .2 }); break;
       case 'placed': if (!o.instant && vis(o.e)) { this.fx('debris', o.e.x, o.e.z, { vol: 1, rate: .85 }); this.fx('rebound', o.e.x, o.e.z, { vol: .5, rate: .7, delay: .15 }); } break;
       case 'sold': if (vis(o.e)) this.fx('collapse', o.e.x, o.e.z, { vol: .5, rate: 1.25 }); break;
-      case 'launch': this.play('siren', { vol: .42, gap: 8, vary: 0 }); this.fx('blastoff', o.e.x, o.e.z, { vary: 0 }); break;
+      case 'flares': if (vis(o.e)) for (let i = 0; i < 4; i++) this.fx('launch', o.e.x, o.e.z, { vol: .16, rate: 1.8 - i * .1, delay: i * .11 }); break;
+      case 'downed': F('expm', { vol: 1, rate: .8 }); F('debris', { vol: .5, delay: .25 }); break;
+      case 'launch': if (o.m.big) this.play('siren', { vol: .42, gap: 8, vary: 0 }); this.fx('blastoff', o.e.x, o.e.z, { vary: 0 }); break;
       // the loudest moment of the fly-by falls on the bombs (4 s), the camera pass (2.2 s) and the drop (3 s)
       case 'takeoff': if (vis(o.e)) this.fx('jet', o.e.x, o.e.z, { jet: 'jet' + (1 + (o.e.id & 1)), vol: .42, off: .9, fadeIn: .4, rate: .9 }); break;
       case 'power': if (o.k === 'strike') F('jet', { jet: 'jet1', off: 1.75, fadeIn: .5, vary: 0 }); else if (o.k === 'recon') F('jet', { jet: 'jet2', vol: .7, vary: 0 }); else if (o.k === 'para') F('jet', { jet: 'jet2', vol: .8, rate: .72, vary: 0 }); break;
@@ -196,7 +198,7 @@ export class Audio {
   beds() { const t = THEME[this.theme] || THEME.summer; for (const k of ['rain', 'wind', 'howl', 'birds']) if (t[k]) this.need(k); else if (this.loops[k] || this.buf[k]) { if (this.loops[k]) { this.loops[k].s.stop(); this.loops[k].g.disconnect(); delete this.loops[k]; } delete this.buf[k]; } if (this.theme === 'dusk' || this.theme === 'rain') all('thunder').forEach(this.need); }
   // ---- engines ----
   acquire(u) {
-    const c = this.c, heli = !!u.d.alt, red = this.side(u), E = heli ? null : u.type === 'mlrs' && red ? ENG.grad : u.type === 'td' && red ? ENG.wheels : u.type === 'tank' && !red ? ENG.turb /* M1 Abrams */ : u.type === 'heavy' && red ? ENG.turbH /* T-80U */ : ENG[u.type] || (u.d.loc === 'wheel' ? ENG.truck : ENG.ifv), pre = red ? 's_' : 'n_'; const names = heli ? ['heli_rotor', 'heli_turb'] : [(BOTH[E.set] ? '' : pre) + E.set + '_idle', (BOTH[E.set] ? '' : pre) + E.set + '_load', E.run, ...(u.d.loc === 'track' && E.run !== 'wheels' ? ['squeal'] : [])]; if (names.some((n) => !this.buf[n])) return null;
+    const c = this.c, heli = !!u.d.alt, red = this.side(u), E = heli ? null : u.type === 'mlrs' && red ? ENG.grad : u.type === 'scud' && red ? ENG.maz : u.type === 'td' && red ? ENG.wheels : u.type === 'tank' && !red ? ENG.turb /* M1 Abrams */ : u.type === 'heavy' && red ? ENG.turbH /* T-80U */ : ENG[u.type] || (u.d.loc === 'wheel' ? ENG.truck : ENG.ifv), pre = red ? 's_' : 'n_'; const names = heli ? ['heli_rotor', 'heli_turb'] : [(BOTH[E.set] ? '' : pre) + E.set + '_idle', (BOTH[E.set] ? '' : pre) + E.set + '_load', E.run, ...(u.d.loc === 'track' && E.run !== 'wheels' ? ['squeal'] : [])]; if (names.some((n) => !this.buf[n])) return null;
     const f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner(); f.type = 'lowpass'; f.Q.value = .4; f.frequency.value = 1500; g.gain.value = 0; f.connect(g); g.connect(p); p.connect(this.engB);
     const L = names.map((n, i) => { const s = c.createBufferSource(), a = c.createGain(); s.buffer = this.buf[n]; s.loop = true; a.gain.value = 0; s.connect(a); a.connect(!heli && i < 2 ? f : g); if (heli && !i) { a.disconnect(); a.connect(f); } s.start(0, Math.random() * s.buffer.duration); return { s, a }; });
     const v = { u, E, heli, red, L, f, g, p, det: 1 + ((u.id * 37 % 17) / 17 - .5) * .07, rpm: u.moving ? .7 : 0, vs: clamp(u.spd / u.d.speed, 0, 1), mv: u.moving, t0: -9, thr: 0, gear: 0 }; v.q = (E ? E.q : 1) * v.det * (red ? .95 : 1.02); this.eng.set(u.id, v); return v;

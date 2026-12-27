@@ -4,7 +4,7 @@
 # usage: Blender -b --factory-startup -noaudio -P special.py -- <hiDir> [name...]    writes what hero.py reads; low.mjs may be skipped
 import bpy, sys, math, os, json
 import numpy as np
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from mkit import *
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from mkit import *; import more; from more import *
 A = sys.argv[sys.argv.index('--') + 1:]; OUT = A[0]
 KIND = dict(paint=0, track=1, rubber=2, glass=3, steel=4, canvas=5); import random; rnd = random.Random(7)
 
@@ -258,4 +258,4 @@ def write(name, k, tris):  # one raw file per part and material, corners kept ap
         P, N, C = np.concatenate(P), np.concatenate(N), np.concatenate(C); f = f'g{n}'; P.tofile(f'{d}/{f}.p'); N.tofile(f'{d}/{f}.n'); np.zeros((len(P), 2), np.float32).tofile(f'{d}/{f}.u'); np.arange(len(P), dtype=np.uint32).tofile(f'{d}/{f}.i'); C.tofile(f'{d}/{f}.c')
         J['groups'].append(dict(f=f, part=part, kind=KIND.get(mt, 6), base=None, nor=None, mr=None, fac=[1, 1, 1, 1], ro=.8, sat=1, gain=1, hasN=True, vc=True, n=len(P) // 3, mat=mt))
     json.dump(J, open(f'{d}/hi.json', 'w')); print('SPECIAL', name, {f"{g['part']}/{g['mat']}": g['n'] for g in J['groups']}, sum(g['n'] for g in J['groups']), flush=True)
-for name in A[1:] or ('dana', 'tos', 'arv', 'pit0', 'pit1', 'auto0', 'auto1', 'auto2', 'auto3'): bpy.ops.wm.read_factory_settings(use_empty=True); k = Kit(); globals()[name](k); write(name, k, 60000)
+for name in A[1:] or ('dana', 'tos', 'arv', 'pit0', 'pit1', 'auto0', 'auto1', 'auto2', 'auto3', *more.ALL): bpy.ops.wm.read_factory_settings(use_empty=True); k = Kit(); globals()[name](k); write(name, k, 60000)

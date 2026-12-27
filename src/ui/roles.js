@@ -14,6 +14,8 @@ export const ROLES = {
   art:   ['Artillery', '#e4a5f0', line('M3 20C5 9 11 4.6 18 8.4', 2.4) + fill('M20.6 14.6l-6-1.2 3.4-6.4z') + fill('M13 18h9v3h-9z')],
   rkt:   ['Rocket artillery', '#e4a5f0', line('M3 13L11 5M7 17l8-8M11 21l8-8', 2.6) + fill('M13.4 2.6l-.8 4.4-3.6-3.6zM17.4 6.6l-.8 4.4-3.6-3.6zM21.4 10.6l-.8 4.4-3.6-3.6z')],
   fire:  ['Incendiary', '#ff9a3c', fill('M12.6 1.6c.6 4.4 6.4 6.6 6.4 13a7 7 0 01-14 0c0-3 1.6-4.8 3-6.4.2 2 .8 3 1.8 3.6-.4-4 .8-7.6 2.8-10.2z')],
+  msl:   ['Ballistic missile', '#e4a5f0', fill('M12 1.4c2.2 2.4 3.2 5 3.2 8.2v5.8l3 3.4v2.4l-4-1.6h-4.4l-4 1.6v-2.4l3-3.4V9.6c0-3.2 1-5.8 3.2-8.2z')],
+  abm:   ['Against ballistic missiles', '#86c5f4', MARKS + fill('M12 4.4c1.5 1.6 2.1 3.4 2.1 5.6v4l2.3 2.6v1.8l-3-1.2h-2.8l-3 1.2v-1.8L9.9 14v-4c0-2.2.6-4 2.1-5.6z')],
   bomb:  ['Bomber', '#e4a5f0', fill('M8 1.8h8l-1.8 4.4c2.6 1.6 3.6 4 3.6 7 0 4-2.4 7-5.8 9-3.4-2-5.8-5-5.8-9 0-3 1-5.4 3.6-7z')],
   spy:   ['Scout', '#d8e2b0', '<path d="M12 5c5 0 8.6 4 10.4 7-1.8 3-5.4 7-10.4 7S3.4 15 1.6 12C3.4 9 7 5 12 5zm0 3a4 4 0 100 8 4 4 0 000-8z" fill-rule="evenodd"/><circle cx="12" cy="12" r="2"/>'],
   snipe: ['Special forces', '#ffb24a', '<circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/>' + line('M12 2v6M12 16v6M2 12h6M16 12h6', 2.2)],
@@ -27,9 +29,9 @@ export const ROLES = {
 };
 export const ROLE = {
   rifle: 'inf', mgun: 'ai', at: 'at', aa: 'aa', eng: 'fix', mortar: 'art', flame: 'fire', spec: 'snipe',
-  truck: 'haul', jeep: 'spy', apc: 'move', ifv: 'mix', tank: 'tank', td: 'at', spaa: 'aa', arty: 'art', mlrs: 'rkt', heavy: 'heavy', arv: 'fix', tos: 'fire', dana: 'art', mcv: 'hq',
+  truck: 'haul', jeep: 'spy', apc: 'move', ifv: 'mix', tank: 'tank', td: 'at', spaa: 'aa', arty: 'art', mlrs: 'rkt', heavy: 'heavy', arv: 'fix', tos: 'fire', dana: 'art', scud: 'msl', mcv: 'hq',
   heli: 'at', harrier: 'mix', hoplite: 'ai', lift: 'move', fighter: 'aa', cas: 'at', bomber: 'bomb', stealth: 'bomb',
   boat: 'as', lander: 'move', frigate: 'esc', sub: 'as', cruiser: 'art',
-  bunker: 'ai', tower: 'spy', atgun: 'at', sam: 'aa', howpit: 'art', vulcan: 'mix', gunfort: 'at', redoubt: 'art', border: 'ai', trench: 'wall', tankpit: 'wall', teeth: 'wall', mines: 'mine',
+  bunker: 'ai', tower: 'spy', atgun: 'at', sam: 'aa', abm: 'abm', howpit: 'art', vulcan: 'mix', gunfort: 'at', redoubt: 'art', border: 'ai', trench: 'wall', tankpit: 'wall', teeth: 'wall', mines: 'mine',
 };
 export const badge = (type) => { const r = ROLES[ROLE[type]]; return r ? `<svg class="role" viewBox="-3 -3 30 30" style="color:${r[1]}" fill="currentColor" aria-label="${r[0]}">${r[2]}</svg>` : ''; };
