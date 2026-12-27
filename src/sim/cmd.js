@@ -4,7 +4,7 @@ import { UNITS, BUILDINGS, POWERS } from './data.js';
 import { N, HALF } from './map.js';
 import { tabOf } from './world.js';
 const own = (o, k) => typeof k === 'string' && Object.hasOwn(o, k), int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, id = (v) => int(v, 1, 1e9), at = (v) => typeof v === 'number' && v >= -HALF && v <= HALF, cell = (v) => int(v, 0, N - 1), flag = (v) => v === undefined || typeof v === 'boolean' || v === 0 || v === 1;
-const ORDERS = { move: 1, amove: 1, attack: 0, enter: 0, man: 0, harvest: 2, stop: 2, guard: 2, scatter: 2, deploy: 2, unload: 3, rearm: 2, shell: 1, lay: 1, sweep: 0, aid: 0 }; // 1: needs a place, 0: needs a target, 3: may have a place
+const ORDERS = { move: 1, amove: 1, attack: 0, enter: 0, man: 0, harvest: 2, stop: 2, guard: 2, scatter: 2, deploy: 2, unload: 3, rearm: 2, shell: 1, fire: 1, lay: 1, sweep: 0, aid: 0 }; // 1: needs a place, 0: needs a target, 3: may have a place
 const order = (o) => { if (!o || typeof o !== 'object' || !own(ORDERS, o.t) || !flag(o.queue)) return null; const k = ORDERS[o.t], r = { t: o.t }; if (k === 1 || k === 3 && o.x !== undefined) { if (!at(o.x) || !at(o.z)) return null; r.x = o.x; r.z = o.z; } if (k === 0) { if (!id(o.id)) return null; r.id = o.id; } if (o.node !== undefined) { if (!int(o.node, 0, 1e9)) return null; r.node = o.node; } if (o.queue) r.queue = true; return r; };
 // the arguments each command takes; every check returns the cleaned value or undefined
 const C = {
