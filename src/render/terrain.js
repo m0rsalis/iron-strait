@@ -56,7 +56,7 @@ export class Terrain {
   }
   // spots around a change wait here and are worked off a portion per frame (update); the landscape is not redrawn before they are done (ready)
   sky(x0, z0, x1, z1) { this.open.ask(x0, z0, x1, z1); }
-  ready(late) { if (late > 20) { this.dig.work(Infinity); if (this.open.work()) this.skyT.needsUpdate = true; } return !this.dig.todo.size && !this.open.list.length; }
+  ready(late) { if (late > 20) { this.dig.ahead(Infinity); if (this.open.work()) this.skyT.needsUpdate = true; } return !this.dig.todo.size && !this.open.list.length; }
   shade(b, on, now = true) { if (b.d.dig) return; const x0 = b.cx * 2, z0 = b.cz * 2, x1 = (b.cx + b.d.w) * 2, z1 = (b.cz + b.d.h) * 2, h = b.d.tall ?? Math.min(9, 2.5 + Math.min(b.d.w, b.d.h) * 2.2); for (let j = z0 + 1; j < z1; j++) for (let i = x0 + 1; i < x1; i++) if (i < HN && j < HN) this.occ[j * HN + i] = on ? h : 0; if (now) this.sky(x0 - 20, z0 - 20, x1 + 20, z1 + 20); }
   // R stubble, G ploughed, B green crop, A direction of the rows
   cropTex() {
@@ -321,7 +321,7 @@ export class Terrain {
   // everything here belongs to the kept landscape, except water and falling trees
   still() { const L = new Set([this.water, ...(this.live || [])]); this.group.traverse((o) => { if (o.isMesh && !L.has(o)) o.layers.set(1); }); }
   update() {
-    this.dig.work(); if (this.open.work(Math.max(2500, this.open.list.length >> 3))) this.skyT.needsUpdate = true;
+    this.dig.ahead(); if (this.open.work(Math.max(2500, this.open.list.length >> 3))) this.skyT.needsUpdate = true;
     if (!this.fall?.length) { if (this.falling) this.falling.visible = false; return; } const A = this.falling.geometry.attributes, T = this.trees.geometry.attributes; let n = 0; for (const f of this.fall) if (f.on) f.t0 ??= G.uTime.value; /* not when the picture is ready: the clock is stopped while the landscape is drawn */ for (const f of this.fall) if (f.on) for (const i of f.l) { if (n >= this.fallMax) break; A.aT.array.set(f.at.get(i), n * 4); A.aE.array.set(T.aE.array.subarray(i * 4, i * 4 + 4), n * 4); A.aV.array.set(T.aV.array.subarray(i * 4, i * 4 + 4), n * 4); A.aV.array[n * 4 + 3] = f.t0 + (i % 5) * .08; n++; }
     for (const k of ['aT', 'aE', 'aV']) A[k].needsUpdate = true; this.falling.geometry.instanceCount = n; this.falling.visible = n > 0;
     for (const f of this.fall) if (f.on && !f.end && G.uTime.value > f.t0 + 1.75) { f.end = 1; f.plate.change(f.rect, () => { for (const i of f.l) { T.aT.array.set(f.at.get(i), i * 4); T.aV.array[i * 4 + 3] = .01; T.aT.data.addUpdateRange(i * 4, 4); T.aV.data.addUpdateRange(i * 4, 4); } T.aT.needsUpdate = T.aV.needsUpdate = true; }, () => { this.fall.splice(this.fall.indexOf(f), 1); }); }

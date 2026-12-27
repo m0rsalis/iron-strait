@@ -48,7 +48,7 @@ export class Dig {
   }
   // Every square costs some work, and a salvo digs hundreds of them, many several times over. They are prepared a few per frame, each once,
   // while the change waits for its turn in the picture of the landscape; they show when that is redrawn
-  work(most = Math.max(10, this.todo.size >> 4)) { const ch = new Set(); for (const k of this.todo.keys()) { if (most-- <= 0) return; this.todo.delete(k); this.write(k % HN, k / HN | 0, ch); } }
+  ahead(most = Math.max(10, this.todo.size >> 4)) { const ch = new Set(); for (const k of this.todo.keys()) { if (most-- <= 0) return; this.todo.delete(k); this.write(k % HN, k / HN | 0, ch); } }
   // ---- the mesh
   chunk(i, j) { return this.t.chunks[Math.floor(j / this.seg) * this.C + Math.floor(i / this.seg)]; }
   cell(i, j) { return this.chunk(i, j).fine?.at.get(j % this.seg * this.seg + i % this.seg); }
