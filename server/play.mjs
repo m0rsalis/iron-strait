@@ -51,7 +51,7 @@ export class Play {
   // where a side begins: null leaves it to chance. The host may give a place that is taken to somebody else, the two then change places
   place(r, s, k, host) { const o = k === null ? null : r.seats.find((x) => x !== s && x.start === k && (x.kind === 'human' || x.kind === 'ai')); if (o) { if (!host) return; o.start = s.start; } s.start = k; }
   free(s) { Object.assign(s, { kind: 'open', name: '', start: null, acc: null, pub: null, u: null, on: false, ready: false, token: null }); clearTimeout(s.drop); }
-  takeover(r, s, why) { if (s.ai || !r.w.players[s.pid].alive) return; s.ai = true; r.cmds.push([s.pid, ['ai', 1]]); this.tell(r, { k: 'who', pid: s.pid, s: why }); }
+  takeover(r, s, why) { if (r.w.alone || s.ai || !r.w.players[s.pid].alive) return; s.ai = true; r.cmds.push([s.pid, ['ai', 1]]); this.tell(r, { k: 'who', pid: s.pid, s: why }); }
   // a room nobody is in is given up; one whose players have all lost the connection is kept for a while
   empty(r) { clearTimeout(r.gone); if (r.seats.some((s) => s.u)) return; if (r.w && r.seats.some((s) => s.token)) { r.gone = setTimeout(() => { this.record(r); this.close(r); }, this.o.gone); return; } if (r.w) this.record(r); this.close(r); }
   // A player gives up, or has been away for so long that the computer plays on (that one may still come back). If only people were left on the other
@@ -59,7 +59,7 @@ export class Play {
   out(r, pid, good) { const p = r.w.players[pid], x = r.who?.[pid]; if (!x || !p.alive || x.out === 'good') return; const foes = r.w.players.filter((q) => q.alive && q.team !== p.team); x.won = foes.length > 0 && foes.every((q) => r.who[q.id].kind === 'human' && r.who[q.id].out && (good || r.who[q.id].out === 'good') && !r.who[q.id].won); x.out = good ? 'good' : 'away'; }
   // How the match went, for the accounts in it. team: the winner; without one everybody has left before the end
   record(r, team) {
-    const { book } = this.o, l = r.who, ms = r.n * TURN * DT * 1000; if (!book || !l || !l.some((x) => x.acc) || ms < this.o.least) return; r.who = null; const people = l.map((x) => x.kind === 'human'), play = r.eye.sum(r.w);
+    const { book } = this.o, l = r.who, ms = r.n * TURN * DT * 1000; if (!book || !l || l.length < 2 /* somebody alone, trying things out */ || !l.some((x) => x.acc) || ms < this.o.least) return; r.who = null; const people = l.map((x) => x.kind === 'human'), play = r.eye.sum(r.w);
     book.note({ id: r.key, map: r.cfg.map, at: r.at, secs: Math.round(ms / 1000), players: l.map((x, i) => ({ user: x.acc, name: x.name, kind: x.kind, faction: x.faction, nat: x.nat, level: x.level, play: x.acc ? play[i] : null, team: x.team, vs: l.some((y, k) => people[k] && y.team !== x.team), result: x.out && (x.kind === 'human') ? (x.won ? 'won' : x.out === 'away' && team === undefined ? 'none' : 'lost') : team === undefined ? (r.w.players[i].alive ? 'none' : 'lost') : team < 0 ? 'none' : team === x.team ? 'won' : 'lost' })) });
   }
   close(r, why) { clearTimeout(r.timer); clearTimeout(r.gone); clearTimeout(r.wait); for (const s of r.seats) { clearTimeout(s.drop); if (s.u) { const u = s.u; s.u = null; u.room = null; u.send({ k: 'out', s: why }); if (this.old) u.c.close(1001); } } r.w = null; this.rooms.delete(r.id); this.lobby(); this.rest(); }
@@ -115,7 +115,7 @@ const ON = {
     }
     if (CREDITS.includes(m.credits)) r.credits = m.credits; for (const x of r.seats) x.ready = false; this.sync(r);
   },
-  start(u) { const r = u.room; if (!r || r.w || u.seat !== r.host) return; const a = r.seats.filter((s) => s.kind === 'human' || s.kind === 'ai'); if (a.length < 2) return this.err(u, 'Somebody has to play against you: add a computer or wait for a player.'); if (new Set(a.map((s) => s.team)).size < 2) return this.err(u, 'Everybody is on the same team.'); if (a.some((s) => s.u && s.u !== u && !s.ready)) return this.err(u, 'Not everybody is ready.'); this.start(r); },
+  start(u) { const r = u.room; if (!r || r.w || u.seat !== r.host) return; const a = r.seats.filter((s) => s.kind === 'human' || s.kind === 'ai'); if (a.length > 1 && new Set(a.map((s) => s.team)).size < 2) return this.err(u, 'Everybody is on the same team.'); if (a.some((s) => s.u && s.u !== u && !s.ready)) return this.err(u, 'Not everybody is ready.'); this.start(r); },
   loaded(u) { const r = u.room, s = r?.seats[u.seat]; if (!r?.w) return; s.loaded = true; if (r.live) return; if (r.seats.every((x) => !x.u || x.loaded)) this.begin(r); else this.tell(r, { k: 'wait', l: r.seats.filter((x) => x.u && !x.loaded).map((x) => x.name) }); },
   c(u, m) { const r = u.room, s = r?.seats[u.seat]; if (!r?.w || !r.live || s.ai) return; let c = check(m.c); /* first of all: what is not a command may be anything, nested thousands of levels deep too */ if (!c || r.cmds.length >= 400) return; if (c[0] === 'quit') this.out(r, s.pid, true);
     if (c[0] === 'order') { c[1] = c[1].filter((i) => { const e = r.w.ents.get(i); return e?.kind === 'u' && e.p === s.pid; }); if (!c[1].length) return; } /* the match would ignore the rest, but it would be kept and sent to everybody */
