@@ -83,6 +83,8 @@ Players can choose a picture, and everybody can see the pictures, names, ranks a
 deploy/players.sh root@203.0.113.5
 ```
 
+The game also counts how much it is played: matches, hours, maps and armies, as sums without names. `deploy/players.sh root@203.0.113.5 numbers` prints them. After `deploy/players.sh root@203.0.113.5 owner <name>` that player finds them in the menu under "Numbers", next to the profile; the same command once more takes them away.
+
 It lists what has been reported; `picture`, `fine`, `remove`, `block` and `rename` with a name after it do the rest, see the top of the file.
 
 Players can become friends if both agree, and friends see where the other one is: online, in the lobby, in a match. The game of a signed-in player reports that every 45 seconds. It is kept in the memory of the account service only (`accounts/here.mjs`), so after a restart everybody seems to be away for up to 45 seconds.

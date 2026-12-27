@@ -27,16 +27,18 @@ export class Online {
   // order: false when there is no connection to carry it
   act(c) { return this.live && this.paused === null && this.state === 'on' && this.send({ k: 'c', c }); }
   leave() { this.token = null; this.send({ k: 'leave' }); this.room = null; this.me = -1; this.reset(); }
+  // into a certain game, as soon as there is a connection
+  go(id) { this.want = id; if (this.state !== 'on') return; this.want = null; if (this.room?.id === id) return; if (this.room) this.leave(); this.send({ k: 'join', id }); }
   // to: the name of the server this connection was meant for, '' for the current one
   take(m, to = '') {
     this.seen = performance.now();
     switch (m.k) {
-      case 'hi': this.srv = m.at; this.acc = m.acc || null; /* { name }: this server knows accounts; the name of the one signed in, or null */ this.names = !!m.names; /* games can have a name and a pass phrase */ this.lan = m.lan; this.rooms = m.l; this.set('on'); if (this.token) this.send({ k: 'back', token: this.token, n: this.run && !this.stale ? this.have : 0 }); break;
+      case 'hi': this.srv = m.at; this.acc = m.acc || null; /* { name }: this server knows accounts; the name of the one signed in, or null */ this.names = !!m.names; /* games can have a name and a pass phrase */ this.lan = m.lan; this.rooms = m.l; this.set('on'); if (this.token) this.send({ k: 'back', token: this.token, n: this.run && !this.stale ? this.have : 0 }); else if (this.want) this.go(this.want); break;
       case 'old': this.set('old'); this.emit('page', to, m.v); break;
       case 'rooms': this.rooms = m.l; this.emit('room'); break; case 'lan': this.lan = m.lan; this.emit('room'); break;
       case 'seat': this.token = m.token; break; case 'lost': this.ended(); this.emit('room'); if (to) this.connect(this.name); break;
       case 'room': this.room = m.r; this.me = m.me; this.emit('room'); break; case 'out': this.room = null; this.token = null; if (m.s) this.emit('err', m.s); if (this.run && !this.over) { this.run = false; this.emit('lost'); } this.emit('room'); break;
-      case 'err': this.emit('err', m.s); break; case 'chat': this.emit('chat', m); break;
+      case 'err': this.emit('err', m.s); break; case 'chat': this.emit('chat', m); break; case 'asked': this.emit('asked', m.id); break;
       case 'go': this.reset(); this.run = true; this.pid = m.pid; this.emit('go', m.cfg, m.pid); break; case 'wait': this.waitFor = m.l; this.emit('wait', m.l); break; case 'begin': this.live = true; this.waitFor = null; this.emit('begin'); break;
       // everything since turn `from`: after a short break only what is missing, otherwise the whole match
       case 'log': { const fresh = !this.run || this.stale || m.from !== this.have; if (fresh) { const b = this.bad; this.reset(); this.bad = b; this.run = true; } for (const [n, c] of m.l) this.turns.set(n, { c }); this.have = m.to; this.pid = m.pid; this.live = m.live; this.paused = m.paused; if (fresh) this.emit('again', m.cfg, m.pid); else this.emit('begin'); break; }

@@ -33,7 +33,7 @@ export class Play {
   err(u, s) { u.send({ k: 'err', s }); }
   // May this player into the room? Everybody has a few tries, then one more every now and then; a new connection does not bring new ones
   pass(r, u, s) {
-    if (!r.pass) return true; if (typeof s !== 'string') { this.err(u, 'This game needs a pass phrase. Reload the page to be asked for it.'); return false; }
+    if (!r.pass || u.pub && r.asked?.get(u.pub) > Date.now()) return true; /* somebody in there has asked this player in */ if (typeof s !== 'string') { this.err(u, 'This game needs a pass phrase. Reload the page to be asked for it.'); return false; }
     const now = Date.now(), t = r.tries.get(u.by) || { n: TRIES, at: now }; t.n = Math.min(TRIES, t.n + (now - t.at) / this.o.guess); t.at = now; if (t.n < 1) { this.err(u, 'Too many wrong pass phrases. Wait a little, then try again.'); return false; }
     if (timingSafeEqual(hash(s), hash(r.pass))) return true; t.n--; r.tries.set(u.by, t); this.err(u, 'That is not the pass phrase of this game.'); return false;
   }
@@ -59,7 +59,7 @@ export class Play {
   out(r, pid, good) { const p = r.w.players[pid], x = r.who?.[pid]; if (!x || !p.alive || x.out === 'good') return; const foes = r.w.players.filter((q) => q.alive && q.team !== p.team); x.won = foes.length > 0 && foes.every((q) => r.who[q.id].kind === 'human' && r.who[q.id].out && (good || r.who[q.id].out === 'good') && !r.who[q.id].won); x.out = good ? 'good' : 'away'; }
   // How the match went, for the accounts in it. team: the winner; without one everybody has left before the end
   record(r, team) {
-    const { book } = this.o, l = r.who, ms = r.n * TURN * DT * 1000; if (!book || !l || l.length < 2 /* somebody alone, trying things out */ || !l.some((x) => x.acc) || ms < this.o.least) return; r.who = null; const people = l.map((x) => x.kind === 'human'), play = r.eye.sum(r.w);
+    const { book } = this.o, l = r.who, ms = r.n * TURN * DT * 1000; if (!book || !l || l.length < 2 /* somebody alone, trying things out */ || ms < this.o.least) return; r.who = null; const people = l.map((x) => x.kind === 'human'), play = r.eye.sum(r.w);
     book.note({ id: r.key, map: r.cfg.map, at: r.at, secs: Math.round(ms / 1000), players: l.map((x, i) => ({ user: x.acc, name: x.name, kind: x.kind, faction: x.faction, nat: x.nat, level: x.level, play: x.acc ? play[i] : null, team: x.team, vs: l.some((y, k) => people[k] && y.team !== x.team), result: x.out && (x.kind === 'human') ? (x.won ? 'won' : x.out === 'away' && team === undefined ? 'none' : 'lost') : team === undefined ? (r.w.players[i].alive ? 'none' : 'lost') : team < 0 ? 'none' : team === x.team ? 'won' : 'lost' })) });
   }
   close(r, why) { clearTimeout(r.timer); clearTimeout(r.gone); clearTimeout(r.wait); for (const s of r.seats) { clearTimeout(s.drop); if (s.u) { const u = s.u; s.u = null; u.room = null; u.send({ k: 'out', s: why }); if (this.old) u.c.close(1001); } } r.w = null; this.rooms.delete(r.id); this.lobby(); this.rest(); }
@@ -101,6 +101,11 @@ const ON = {
     if (int(m.faction, 0, 1)) { r.seats[0].faction = m.faction; r.seats[1].faction = 1 - m.faction; } if (int(m.nat, 0, NATIONS[r.seats[0].faction].length - 1)) r.seats[0].nat = m.nat; if (int(m.color, 0, COLORS.length - 1)) { const o = r.seats.find((s) => s.color === m.color); if (o) o.color = 0; r.seats[0].color = m.color; } this.rooms.set(r.id, r); this.sit(r, 0, u); this.sync(r);
   },
   join(u, m) { const r = this.rooms.get(m.id); if (u.room) return; if (!r) return this.err(u, 'That game is gone.'); if (r.w) return this.err(u, 'That game has already started.'); const i = free(r); if (i < 0) return this.err(u, 'That game is full.'); if (u.acc && r.seats.some((s) => s.acc === u.acc)) return this.err(u, 'You are already in this game, in another window.'); if (!this.pass(r, u, m.pass)) return; this.sit(r, i, u); this.sync(r); },
+  // A friend is asked in. The account service knows whether they are friends and tells the friend; here the door is opened, for this one player and for a while
+  invite(u, m) {
+    const r = u.room, { book } = this.o; if (!r || r.w || !book?.invite || typeof m.id !== 'string' || !/^[0-9a-f]{18}$/.test(m.id)) return; if (!u.acc) return this.err(u, 'Sign in to ask your friends in.'); u.tok -= 8; if (free(r) < 0) return this.err(u, 'There is no open seat. Open one first.');
+    book.invite({ from: u.acc, to: m.id, room: r.id, title: r.title || u.name + '’s game', map: r.map }).then((ok) => { if (ok && u.room === r) { (r.asked ||= new Map()).set(m.id, Date.now() + 600000); u.send({ k: 'asked', id: m.id }); } else if (!ok) this.err(u, ok === null ? 'The accounts cannot be reached at the moment.' : 'Only friends can be asked in.'); }).catch((e) => console.error('invite', e));
+  },
   leave(u) { if (!u.room) return; this.left(u, true); u.send({ k: 'rooms', l: this.list() }); },
   // a changed seat: everybody their own side, colour, team and readiness; the host also the computers, free seats and all teams
   set(u, m) {

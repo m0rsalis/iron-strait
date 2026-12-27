@@ -7,6 +7,7 @@ import { KEYS, RES } from '../game.js';
 import { sel, swatch, shut } from './pick.js';
 import { BigMap, pic } from './bigmap.js';
 import { Corner } from './account.js';
+import { saves } from '../saves.js';
 export const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 // the choice of an army: the four of each side under the name of the side. value: side plus twice the army
 export const armyName = (p) => (NATIONS[p.faction][p.nat] || NATIONS[p.faction][0]).name, ownOf = (p) => { const t = (NATIONS[p.faction][p.nat] || NATIONS[p.faction][0]).own, n = (UNITS[t] || BUILDINGS[t]).name; return Array.isArray(n) ? n[p.faction] : n; };
@@ -31,8 +32,8 @@ export class Menu {
   begin() { this.audio.click(); last = 'solo'; this.onStart(this.config()); }
   home(q) {
     const nav = el('div', 'nav'), it = (cls, t, d, f) => nav.append(btn(cls, `<b>${t}</b><small>${d}</small>`, f)); q.append(el('h1', '', 'Iron Strait <span>1985</span>'), el('p', 'lead', 'Autumn 1985. Both sides have landed on the same islands. Build a base, hold the supply dumps, break the other command.'));
-    it('main', 'Single player', 'Against the computer, alone or with a computer ally', () => this.go('solo')); it('', 'Multiplayer', 'With other people, up to six in a match', () => { this.audio.click(); this.onNet(); }); it('', 'Settings', 'Graphics, sound, full screen', () => this.go('options')); it('', 'Controls', 'Mouse and keyboard', () => this.go('keys')); q.append(nav);
-    this.acc.at = null; this.acc.b.open = false; this.el.append(this.acc.el);
+    it('main', 'Single player', 'Against the computer, alone or with a computer ally', () => this.go('solo')); it('', 'Multiplayer', 'With other people, up to six in a match', () => { this.audio.click(); this.onNet(); }); it('', 'Settings', 'Graphics, sound, full screen', () => this.go('options')); it('', 'Controls', 'Mouse and keyboard', () => this.go('keys')); q.append(nav); this.acc.ready = () => { if (nav.isConnected && !nav.querySelector('.best')) nav.append(btn('best', '<b>Leaderboard</b><small>The best players and their ranks</small>', () => { this.acc.b.sheet('leaders'); this.show('account'); })); }; if (this.acc.known) this.acc.ready();
+    this.acc.at = null; this.acc.b.open = false; this.acc.b.top = this.acc.b.other = null; this.el.append(this.acc.el);
   }
   account(q) { this.head(q, 'Your profile'); const d = el('div', 'lobby acct'); q.append(d); this.acc.at = d; this.acc.draw(); }
   options(q) {
@@ -44,10 +45,17 @@ export class Menu {
   keys(q) { this.head(q, 'Controls'); const k = el('div', 'keys'); k.innerHTML = KEYS.map(([a, b]) => `<kbd>${a}</kbd><span>${b}</span>`).join(''); q.append(k); }
   solo(q) {
     const st = this.st, part = (t) => { const d = el('section', '', t ? `<h3>${t}</h3>` : ''); q.append(d); return d; }; this.head(q, 'Single player');
-    part('Map').append(this.maps = mapList(st.map, (i) => { st.map = i; this.audio.click(); this.sync(); this.onMap(i); }));
+    const old = part(''); this.stored(old); saves.load().then(() => { if (old.isConnected) this.stored(old); }); part('Map').append(this.maps = mapList(st.map, (i) => { st.map = i; this.audio.click(); this.sync(); this.onMap(i); }));
     part('Sides').append(this.rows = el('div', 'rows'), this.hint = el('p', 'hint'));
     const c = el('div', 'seg'); this.cred = CREDITS.map(([v, n]) => { const b = btn('', n, () => { st.credits = v; this.audio.click(); this.sync(); }); b.v = v; c.append(b); return b; }); part('Starting supplies').append(c);
     const go = el('div', 'go'); go.append(btn('big', 'Start the match', () => this.begin())); q.append(go); this.big = new BigMap(); const side = el('div', 'aside'); side.append(this.big.el); this.el.append(side); this.sync();
+  }
+  // the matches somebody has put away, to be carried on
+  stored(d) {
+    if (!saves.l?.length) return d.replaceChildren(); const rows = el('div', 'rows'); for (const s of saves.l) {
+      const r = el('div', 'row kept'), i = el('img'), m = MAPS[s.map]; i.alt = ''; if (m) i.src = pic(s.map, true); const [me, ...foes] = s.armies.split(',').map((a) => armyName({ faction: +a[0], nat: +a[2] })), go = btn('key on', 'Carry on', async () => { this.audio.click(); go.disabled = true; go.textContent = 'Loading…'; try { const saved = await saves.get(s.slot); if (d.isConnected) { last = 'solo'; this.onStart({ saved }); } } catch (e) { note.textContent = e.message; go.textContent = 'Carry on'; go.disabled = false; } }), out = btn('key', this.gone === s.slot ? 'Really delete?' : 'Delete', async () => { this.audio.click(); if (this.gone !== s.slot) { this.gone = s.slot; return this.stored(d); } this.gone = 0; try { await saves.drop(s.slot); } catch (e) { note.textContent = e.message; } this.stored(d); });
+      const min = Math.floor(s.secs / 60); r.append(i, el('div', 'who', `${m?.name ?? 'Another map'}, ${min ? min + ' min' : 'just begun'}`), el('div', '', `${me} against ${foes.join(', ')}`), el('div', 'dim', new Date(s.at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })), go, out); rows.append(r);
+    } const note = el('p', 'hint bad'); d.replaceChildren(el('h3', '', 'Saved matches'), rows, note);
   }
   // somebody takes a starting position; whoever had it gets the one that is given up for it
   place(p, k) { const o = k === null ? null : [this.st.me, ...this.st.foes].find((x) => x !== p && x.start === k); if (o) o.start = p.start ?? null; p.start = k; this.audio.click(); this.sync(); }

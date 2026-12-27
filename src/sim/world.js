@@ -31,6 +31,14 @@ const REACH = 3.7; // from the cell diagonal to a building's corner it is 2.83 m
 // what the ranks are worth: recruit, veteran, elite. An elite crew also fires every single shot twice, sees to its own repairs and shoots further
 const FORCE = [1, 1.25, 1.6], RATE = [1, .85, .7], HIDE = [1, .85, .55];
 const HULL = [[1.5, .7], [1.5, -.7], [-1.5, .7], [-1.5, -.7]]; // the four corners of a vehicle, in units of its radius
+const LATE = {
+  eye(pid, x, z, r) { this.players[pid].reveals.push({ x, z, r, until: this.time + 20 }); },
+  bomb(pid, x, z) { this.blast(x + (this.rnd() - .5) * 4, z + (this.rnd() - .5) * 4, 7.5, 210, 'demo', pid, 'bomb'); },
+  // one man of a drop. g: which squad he belongs to, sq: their numbers
+  man(pid, x, z, g, sq) { const c = this.freeNear(x, z + (this.rnd() - .5) * 15, 'rifle'), u = this.addUnit(g === 1 ? 'at' : 'rifle', pid, c.x + this.rnd() - .5, c.z + this.rnd() - .5, { drop: 26 }); this.join(u, sq[g] ||= u.id); u.hx = c.x; u.hz = c.z; this.ev('para', { e: u }); },
+  missile(pid, x, z) { this.blast(x, z, 26, 1500, 'demo', pid, 'missile'); },
+  charge(pid, b, u) { if (!b.dead) { this.ev('blast', { x: b.x, z: b.z, y: b.y, r: 9, w: 'c4' }); this.damage(b, u.d.demo, u, null); } },
+};
 export class World {
   // cfg: { map, seed, players: [{faction, color, level|null(human), team, name}], credits }
   constructor(cfg) {
@@ -246,14 +254,16 @@ export class World {
   }
   setRally(pid, b, x, z) { if (b.p === pid && b.d.prod) b.rally = { x, z }; }
   canPower(pid, k, x, z) { const p = this.players[pid], o = p.powers[k]; return !!o?.ok && o.t <= 0 && (k !== 'para' || !!p.seen[cellOf(z) * N + cellOf(x)]); }
+  // something that happens in t seconds, as plain data, so that a match can be saved in between
+  later(t, k, ...a) { this.delayed.push({ t: this.time + t, k, a }); }
   usePower(pid, k, x, z) {
     if (!this.canPower(pid, k, x, z)) return false; const p = this.players[pid], o = p.powers[k], d = POWERS[k]; o.t = d.cd;
     const from = atan2(x - p.start.x, z - p.start.z);
     this.ev('power', { k, p: pid, x, z, from });
-    if (k === 'recon') this.delayed.push({ t: this.time + 2.2, f: () => { p.reveals.push({ x, z, r: d.r, until: this.time + 20 }); } });
-    if (k === 'strike') { const dx = sin(from), dz = cos(from); for (let i = 0; i < 9; i++) this.delayed.push({ t: this.time + 4 + i * .11, f: () => { const s = (i - 4) * 5.2; this.blast(x + dx * s + (this.rnd() - .5) * 4, z + dz * s + (this.rnd() - .5) * 4, 7.5, 210, 'demo', pid, 'bomb'); } }); }
-    if (k === 'para') { const sq = [0, 0, 0]; for (let i = 0; i < 19; i++) { const g = i < 8 ? 0 : i < 11 ? 1 : 2, ox = (this.rnd() - .5) * 10 + (g - 1) * 9; this.delayed.push({ t: this.time + 3 + i * .11, f: () => { const c = this.freeNear(x + ox, z + (this.rnd() - .5) * 15, 'rifle'), u = this.addUnit(g === 1 ? 'at' : 'rifle', pid, c.x + this.rnd() - .5, c.z + this.rnd() - .5, { drop: 26 }); this.join(u, sq[g] ||= u.id); u.hx = c.x; u.hz = c.z; this.ev('para', { e: u }); } }); } }
-    if (k === 'missile') { const s = this.blds.find((b) => b.p === pid && b.type === 'silo'); if (s) this.ev('launch', { e: s, x, z }); this.delayed.push({ t: this.time + 11, f: () => { this.blast(x, z, 26, 1500, 'demo', pid, 'missile'); } }); }
+    if (k === 'recon') this.later(2.2, 'eye', pid, x, z, d.r);
+    if (k === 'strike') { const dx = sin(from), dz = cos(from); for (let i = 0; i < 9; i++) this.later(4 + i * .11, 'bomb', pid, x + dx * ((i - 4) * 5.2), z + dz * ((i - 4) * 5.2)); }
+    if (k === 'para') { const sq = [0, 0, 0]; for (let i = 0; i < 19; i++) { const g = i < 8 ? 0 : i < 11 ? 1 : 2, ox = (this.rnd() - .5) * 10 + (g - 1) * 9; this.later(3 + i * .11, 'man', pid, x + ox, z, g, sq); } }
+    if (k === 'missile') { const s = this.blds.find((b) => b.p === pid && b.type === 'silo'); if (s) this.ev('launch', { e: s, x, z }); this.later(11, 'missile', pid, x, z); }
     return true;
   }
 
@@ -419,7 +429,7 @@ export class World {
     if (u.d.garrison && b.d.slots && (b.p < 0 || own) && b.inside.length < b.d.slots && b.hp > b.mhp * .3) {
       this.hashDel(u); u.inside = b.id; u.x = b.x; u.z = b.z; b.inside.push(u.id); this.setOrder(u, { t: 'idle' }); if (b.p !== u.p) { b.p = u.p; this.ev('owner', { e: b }); } return true;
     }
-    if (u.d.demo && b.p >= 0 && this.enemy(u.p, b.p)) { this.ev('c4', { e: b }); this.delayed.push({ t: this.time + 3, f: () => { if (!b.dead) { this.ev('blast', { x: b.x, z: b.z, y: b.y, r: 9, w: 'c4' }); this.damage(b, u.d.demo, u, null); } } }); const c = this.freeNear(u.x + (u.x - b.x), u.z + (u.z - b.z), u.type); this.setOrder(u, { t: 'move', x: c.x, z: c.z }); return true; }
+    if (u.d.demo && b.p >= 0 && this.enemy(u.p, b.p)) { this.ev('c4', { e: b }); this.later(3, 'charge', u.p, b, u); const c = this.freeNear(u.x + (u.x - b.x), u.z + (u.z - b.z), u.type); this.setOrder(u, { t: 'move', x: c.x, z: c.z }); return true; }
     return false;
   }
 
@@ -626,7 +636,7 @@ export class World {
   step() {
     if (this.over && this.time > this.over.t + 4) return; this.time += DT; this.tick++;
     for (const u of this.units) { u.px = u.x; u.pz = u.z; u.py = u.y; u.phd = u.hd; u.ptur = u.tur; } for (const b of this.blds) b.ptur = b.tur;
-    for (let i = this.delayed.length - 1; i >= 0; i--) if (this.delayed[i].t <= this.time) { const f = this.delayed[i].f; this.delayed.splice(i, 1); f(); }
+    for (let i = this.delayed.length - 1; i >= 0; i--) if (this.delayed[i].t <= this.time) { const [o] = this.delayed.splice(i, 1); LATE[o.k].call(this, ...o.a); }
     for (let n = 0, k = 0; k < 5 && n < this.pathQ.length; n++) { if (!this.along(this.pathQ[n])) { this.solvePath(this.pathQ[n]); k++; } if (k === 5 || n === this.pathQ.length - 1) this.pathQ.splice(0, n + 1); }
     for (const p of this.players) if (p.alive) { this.tickProd(p); for (const k in p.powers) { const o = p.powers[k]; if (o.ok && o.t > 0 && this.powered(p)) { o.t -= DT; if (o.t <= 0) { o.t = 0; this.ev('powerReady', { p: p.id, k }); } } } }
     for (const b of this.blds.slice()) if (!b.dead) this.tickBuilding(b); for (const u of this.units.slice()) if (!u.dead) this.tickUnit(u); this.tickProjs(); this.tickFires(); this.tickBlaze(); if (this.tick % 10 === 3) { this.spotMines(); this.spotSly(); this.listen(); }

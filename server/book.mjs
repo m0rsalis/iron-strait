@@ -8,6 +8,8 @@ export class Book {
   }
   // who comes in: { user: { id, name } or null, taken: whether a guest has typed the name of an account }. null: this server knows no accounts
   async hello(session, name) { try { const r = await this.ask('/hello', { session, name }); this.seen = true; return { user: r.user || null, taken: !!r.taken }; } catch (e) { if (this.seen) console.error('accounts:', e.message); return this.seen ? { user: null, taken: false, down: true } : null; } }
+  // may this player ask that friend in? to: the public number of the friend
+  async invite(m) { try { return !!(await this.ask('/invite', m)).ok; } catch (e) { console.error('accounts:', e.message); return null; } }
   note(m) { if (this.due.length < 500) this.due.push(m); this.send(); }
   async send() {
     if (this.busy) return; this.busy = true; clearTimeout(this.timer); while (this.due.length) try { await this.ask('/match', this.due[0]); this.due.shift(); } catch (e) { if (e.code === 400) { console.error('accounts: a match was not accepted'); this.due.shift(); continue; } this.timer = setTimeout(() => this.send(), this.o.again); this.timer.unref?.(); break; } this.busy = false;

@@ -25,6 +25,6 @@ export function radar(s) {
 }
 // the numbers beside it. r: as /account/matches answers
 export function facts(r) {
-  const d = el('dl', 'facts'), h = r.secs / 3600, add = (k, v) => d.append(text('dt', '', k), text('dd', '', v)), won = ([w, l]) => `${w} won, ${l} lost`; add('Matches', `${r.n}, ${h < 1 ? Math.round(r.secs / 60) + ' min' : h.toFixed(h < 10 ? 1 : 0) + ' hours'} in all`); add('Against players', won(r.sum.people)); add('Against the computer', won(r.sum.computer)); add('Experience', r.xp.toLocaleString('en'));
+  const d = el('dl', 'facts'), h = r.secs / 3600, add = (k, v) => d.append(text('dt', '', k), text('dd', '', v)), won = ([w, l]) => `${w} won, ${l} lost`; add('Matches', r.n.toLocaleString('en')); add('Time played', h < 1 ? Math.round(r.secs / 60) + ' min' : `${Math.floor(h).toLocaleString('en')} h ${Math.floor(r.secs / 60) % 60} min`); add('Against players', won(r.sum.people)); add('Against the computer', won(r.sum.computer)); add('Experience', r.xp.toLocaleString('en'));
   if (MAPS[r.map]) add('Favourite map', MAPS[r.map].name); if (r.side && NATIONS[r.side.faction]) add('Favourite army', (NATIONS[r.side.faction][r.side.nat] || NATIONS[r.side.faction][0]).name); return d;
 }

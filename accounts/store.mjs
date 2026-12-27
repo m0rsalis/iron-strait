@@ -24,7 +24,12 @@ const STEPS = [`
   CREATE INDEX reports_user ON reports (user);`, `
   ALTER TABLE users ADD COLUMN hide INTEGER NOT NULL DEFAULT 0;
   CREATE TABLE friends (a INTEGER NOT NULL REFERENCES users ON DELETE CASCADE, b INTEGER NOT NULL REFERENCES users ON DELETE CASCADE, state INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL, PRIMARY KEY (a, b));
-  CREATE INDEX friends_b ON friends (b);`];
+  CREATE INDEX friends_b ON friends (b);`, `
+  ALTER TABLE users ADD COLUMN owner INTEGER NOT NULL DEFAULT 0;
+  CREATE TABLE saves (user INTEGER NOT NULL REFERENCES users ON DELETE CASCADE, slot INTEGER NOT NULL, at INTEGER NOT NULL, map INTEGER NOT NULL, secs INTEGER NOT NULL, sim TEXT NOT NULL, armies TEXT NOT NULL, solo TEXT, data BLOB NOT NULL, PRIMARY KEY (user, slot));
+  CREATE TABLE tally (day INTEGER NOT NULL, what TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, what));`];
+export const SLOTS = 5;
+const KEPT = 'id NOT IN (SELECT solo FROM saves WHERE solo IS NOT NULL)'; // a match that has been saved may be finished much later
 // friends.a has asked b. A "no" is not told to a, who goes on seeing the request as open; it stays on record, so that asking again leads nowhere, even after a has taken the request back
 const ASKED = 0, FRIENDS = 1, REFUSED = 2, DROPPED = 3, PALS = 100, OPENLY = 30 /* requests one player can have waiting */;
 // users.pub: the number of a player that others may see. users.face: whether others see the picture (SHOWN), not until the owner of the game has looked (WAITS), or never again (NONE)
@@ -48,7 +53,7 @@ export class Store {
     });
   }
   // whose session this is; one that nobody has used for 90 days has run out. For use inside a tx
-  async whose(token) { if (!token) return null; const { d } = this, t = this.now(), h = hash(token), r = await d.get('SELECT u.id, u.name, u.since, u.named, u.xp, u.pub, u.face, u.hide, s.used FROM sessions s JOIN users u ON u.id = s.user WHERE s.hash = ? AND s.used >= ?', h, t - LASTS); if (r && t - r.used > DAY) await d.run('UPDATE sessions SET used = ? WHERE hash = ?', t, h); return r || null; }
+  async whose(token) { if (!token) return null; const { d } = this, t = this.now(), h = hash(token), r = await d.get('SELECT u.id, u.name, u.since, u.named, u.xp, u.pub, u.face, u.hide, u.owner, s.used FROM sessions s JOIN users u ON u.id = s.user WHERE s.hash = ? AND s.used >= ?', h, t - LASTS); if (r && t - r.used > DAY) await d.run('UPDATE sessions SET used = ? WHERE hash = ?', t, h); return r || null; }
   // the player with rank and experience, the last match, and whether one is still being looked at
   who(token) { return this.d.tx(async () => { const { d } = this, u = await this.whose(token); if (!u) return null; const l = await d.get('SELECT m.id, m.solo, p.result, p.xp FROM players p JOIN matches m ON m.id = p.match WHERE p.user = ? ORDER BY m.at DESC, m.rowid DESC LIMIT 1', u.id), s = await d.get("SELECT id, state FROM solo WHERE user = ? AND state <> 'open' ORDER BY sent DESC LIMIT 1", u.id); const f = await d.get('SELECT id FROM pictures WHERE user = ?', u.id); return { ...u, pic: f?.id ?? null, rank: rank(u.xp), last: l ? { ...l } : null, solo: s ? { ...s } : null }; }); }
   // for the match server: who comes in, and whether the name a guest has typed belongs to somebody
@@ -72,11 +77,11 @@ export class Store {
   }
   // A single-player match begins: the server hands out the number everything in it follows from. So nobody can send in a match that was played before
   begin(token) {
-    const { d } = this, t = this.now(), id = randomBytes(12).toString('base64url'), seed = randomInt(1, 1e9); return d.tx(async () => { const u = await this.whose(token); if (!u) return { out: true }; await d.run("DELETE FROM solo WHERE at < ? AND state NOT IN ('sent', 'taken')", t - 2 * DAY); if ((await d.get("SELECT count(*) AS n FROM solo WHERE user = ? AND at > ? AND state <> 'open'", u.id, t - DAY)).n >= SOLO) return { bad: 'That was enough for today.' };
-      await d.run("DELETE FROM solo WHERE user = ? AND state = 'open' AND id NOT IN (SELECT id FROM solo WHERE user = ? AND state = 'open' ORDER BY at DESC, rowid DESC LIMIT 4)", u.id, u.id); await d.run('INSERT INTO solo (id, user, seed, at) VALUES (?, ?, ?, ?)', id, u.id, seed, t); return { id, seed }; });
+    const { d } = this, t = this.now(), id = randomBytes(12).toString('base64url'), seed = randomInt(1, 1e9); return d.tx(async () => { const u = await this.whose(token); if (!u) return { out: true }; await d.run(`DELETE FROM solo WHERE at < ? AND state NOT IN ('sent', 'taken') AND ${KEPT}`, t - 2 * DAY); if ((await d.get("SELECT count(*) AS n FROM solo WHERE user = ? AND at > ? AND state <> 'open'", u.id, t - DAY)).n >= SOLO) return { bad: 'That was enough for today.' };
+      await d.run(`DELETE FROM solo WHERE user = ? AND state = 'open' AND ${KEPT} AND id NOT IN (SELECT id FROM solo WHERE user = ? AND state = 'open' ORDER BY at DESC, rowid DESC LIMIT 4)`, u.id, u.id); await d.run('INSERT INTO solo (id, user, seed, at) VALUES (?, ?, ?, ?)', id, u.id, seed, t); return { id, seed }; });
   }
   // may this player send this match in now? Asked before anything of it is read
-  due(token, id) { const { d } = this; return d.tx(async () => { const u = await this.whose(token); if (!u) return { out: true }; if (!await d.get("SELECT 1 FROM solo WHERE id = ? AND user = ? AND state = 'open' AND at > ?", id, u.id, this.now() - OPEN)) return { bad: 'This match is not known, or has been sent before.' }; if ((await d.get("SELECT count(*) AS n FROM solo WHERE state IN ('sent', 'taken')")).n >= QUEUE) return { busy: true }; return {}; }); }
+  due(token, id) { const { d } = this; return d.tx(async () => { const u = await this.whose(token); if (!u) return { out: true }; if (!await d.get(`SELECT 1 FROM solo WHERE id = ? AND user = ? AND state = 'open' AND (at > ? OR NOT ${KEPT})`, id, u.id, this.now() - OPEN)) return { bad: 'This match is not known, or has been sent before.' }; if ((await d.get("SELECT count(*) AS n FROM solo WHERE state IN ('sent', 'taken')")).n >= QUEUE) return { busy: true }; return {}; }); }
   // a match that has been played, packed as the browser sent it; only the referee looks into it
   sent(token, id, sim, data) { const { d } = this; return d.tx(async () => { const u = await this.whose(token); return !!u && !!(await d.run("UPDATE solo SET state = 'sent', sent = ?, sim = ?, data = ? WHERE id = ? AND user = ? AND state = 'open'", this.now(), sim, data, id, u.id)).n; }); }
   // The next match for the referee. There is one referee and it takes one match at a time, so a match that is out when it asks got lost, in a restart for example. It is handed out again, but not for ever
@@ -109,6 +114,27 @@ export class Store {
       if (by && await d.get('SELECT 1 FROM reports WHERE user = ? AND by = ? AND name = ? AND picture IS ?', u.id, by.id, u.name, u.pic)) return {}; if ((await d.get('SELECT count(*) AS n FROM reports WHERE user = ? AND (by IS NULL) = ?', u.id, by ? 0 : 1)).n >= 50) return {}; await d.run('INSERT INTO reports (user, by, at, name, picture) VALUES (?, ?, ?, ?, ?)', u.id, by?.id ?? null, this.now(), u.name, u.pic);
       if (u.pic && u.face === SHOWN && !u.checked && (await d.get('SELECT count(DISTINCT by) AS n FROM reports WHERE user = ? AND picture = ?', u.id, u.pic)).n >= MANY) await d.run('UPDATE users SET face = ? WHERE id = ?', WAITS, u.id); return {}; });
   }
+  // Matches against the computer that somebody has put away: a few for each player, and nobody but the player ever gets them. What is in one only the game knows
+  saves(token) { const { d } = this; return d.tx(async () => { const u = await this.whose(token); return u && { l: (await d.all('SELECT slot, at, map, secs, sim, armies FROM saves WHERE user = ? ORDER BY slot', u.id)).map((s) => ({ ...s })) }; }); }
+  save(token, s) { const { d } = this; return d.tx(async () => { const u = await this.whose(token); if (!u) return { out: true }; await d.run('INSERT OR REPLACE INTO saves (user, slot, at, map, secs, sim, armies, solo, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', u.id, s.slot, this.now(), s.map, s.secs, s.sim, s.armies, s.solo, s.data); return {}; }); }
+  saved(token, slot) { const { d } = this; return d.tx(async () => { const u = await this.whose(token); if (!u) return { out: true }; const s = await d.get('SELECT data FROM saves WHERE user = ? AND slot = ?', u.id, slot); return { data: s ? Buffer.from(s.data) : null }; }); }
+  unsave(token, slot) { const { d } = this; return d.tx(async () => { const u = await this.whose(token); if (!u) return { out: true }; await d.run('DELETE FROM saves WHERE user = ? AND slot = ?', u.id, slot); return {}; }); }
+  // The best players, and where the one who asks stands. Who has not earned anything yet is not in it
+  leaders(token) {
+    const { d } = this; return d.tx(async () => { const u = await this.whose(token), row = async (q) => { const r = { won: 0, lost: 0 }; for (const x of await d.all("SELECT result, count(*) AS n FROM players WHERE user = ? AND result IN ('won', 'lost') GROUP BY result", q.id)) r[x.result] = x.n; return { ...(await this.some([q.pub]))[0], xp: q.xp, ...r }; };
+      const l = []; for (const q of await d.all('SELECT id, pub, xp FROM users WHERE xp > 0 ORDER BY xp DESC, id LIMIT 50')) l.push(await row(q)); return { l, me: u?.xp ? { place: (await d.get('SELECT count(*) AS n FROM users WHERE xp > ? OR xp = ? AND id < ?', u.xp, u.xp, u.id)).n + 1, ...await row(u) } : null }; });
+  }
+  // Sums for the owner of the game. Matches of guests are only counted, day by day: nothing says whose they were
+  count(what, n = 1) { return this.d.tx(() => this.d.run('INSERT INTO tally (day, what, n) VALUES (?, ?, ?) ON CONFLICT (day, what) DO UPDATE SET n = n + excluded.n', Math.floor(this.now() / DAY), what, n)); }
+  mine(name) { const { d } = this; return d.tx(async () => { const u = await d.get('SELECT id, name, owner FROM users WHERE key = ?', key(name)); if (!u) return null; await d.run('UPDATE users SET owner = ? WHERE id = ?', u.owner ? 0 : 1, u.id); return { name: u.name, on: !u.owner }; }); }
+  numbers(token) {
+    const { d } = this, t = this.now(); return d.tx(async () => {
+      if (token !== true) { const u = await this.whose(token); if (!u) return { out: true }; if (!u.owner) return { bad: true }; } const one = async (q, ...a) => Object.values(await d.get(q, ...a))[0] ?? 0, span = async (from) => ({ players: await one('SELECT count(DISTINCT p.user) FROM players p JOIN matches m ON m.id = p.match WHERE p.user IS NOT NULL AND m.at >= ?', from), fresh: await one('SELECT count(*) FROM users WHERE since >= ?', from), people: await one('SELECT count(*) FROM matches WHERE solo = 0 AND at >= ?', from), solo: await one('SELECT count(*) FROM matches WHERE solo = 1 AND at >= ?', from), secs: await one('SELECT sum(secs) FROM matches WHERE at >= ?', from), guests: await one("SELECT sum(n) FROM tally WHERE what = 'guests' AND day >= ?", Math.floor(from / DAY)), alone: await one("SELECT sum(n) FROM tally WHERE what = 'solo' AND day >= ?", Math.floor(from / DAY)), guestSecs: await one("SELECT sum(n) FROM tally WHERE what = 'secs' AND day >= ?", Math.floor(from / DAY)) });
+      const today = Math.floor(t / DAY), days = Array.from({ length: 30 }, (_, i) => ({ day: (today - 29 + i) * DAY, n: 0, guests: 0 })), put = (k, l) => { for (const r of l) { const x = days[r.day - today + 29]; if (x) x[k] += r.n; } }; put('n', await d.all(`SELECT at / ${DAY} AS day, count(*) AS n FROM matches WHERE at >= ? GROUP BY 1`, (today - 29) * DAY)); put('guests', await d.all("SELECT day, n FROM tally WHERE what IN ('guests', 'solo') AND day > ?", today - 30));
+      return { accounts: await one('SELECT count(*) FROM users'), all: await span(0), month: await span(t - 30 * DAY), week: await span(t - 7 * DAY), day: await span(t - DAY), days, maps: (await d.all('SELECT map, count(*) AS n, sum(secs) AS secs FROM matches GROUP BY map ORDER BY n DESC')).map((r) => ({ ...r })), armies: (await d.all("SELECT faction, nat, count(*) AS n, sum(result = 'won') AS won, sum(result = 'lost') AS lost FROM players WHERE kind = 'human' GROUP BY faction, nat ORDER BY n DESC")).map((r) => ({ ...r })) }; });
+  }
+  // may these two play together by invitation? from: the number of an account, to: the public number of another
+  pair(from, to) { const { d } = this; return d.tx(async () => { const a = await d.get('SELECT id, pub, name FROM users WHERE id = ?', from), b = await d.get('SELECT id FROM users WHERE pub = ?', to); if (!a || !b || !await d.get('SELECT 1 FROM friends WHERE state = ? AND (a = ? AND b = ? OR a = ? AND b = ?)', FRIENDS, a.id, b.id, b.id, a.id)) return null; return { to: b.id, by: { id: a.pub, name: a.name } }; }); }
   // Friends, and requests in both directions. Every one with the number of the account, which is not for the browser
   pals(token) { return this.d.tx(async () => { const u = await this.whose(token); return u && this.circle(u); }); }
   // for use inside a tx
