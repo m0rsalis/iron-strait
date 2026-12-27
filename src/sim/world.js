@@ -37,7 +37,7 @@ export class World {
     this.cfg = cfg; this.map = cfg.mapData || generateMap(cfg.map); this.rnd = mulberry((cfg.seed || 1) * 2654435761 | 0);
     this.time = 0; this.tick = 0; this.nextId = 1; this.events = []; this.ents = new Map(); this.units = []; this.blds = []; this.projs = []; this.fires = []; this.blaze = []; this.delayed = [];
     this.H = this.map.H; this.block = this.map.block.slice(); this.nobuild = this.map.nobuild.slice(); this.owner = new Int32Array(N * N); this.cov = new Uint8Array(N * N); /* 1 a shell hole, 2 rubble: cover for soldiers */ this.holes = []; this.tops = this.map.city ? new Float32Array(N * N) : null; /* roof heights, kept only where towers stop shells and helicopters */
-    this.soundings(); this.hash = Array.from({ length: HNc * HNc }, () => []); this.sqs = new Map(); /* squads: the id of the first man and everybody still alive */ this.pathQ = []; this.over = null;
+    this.soundings(); this.hash = Array.from({ length: HNc * HNc }, () => []); this.sqs = new Map(); /* squads: the id of the first man and everybody still alive */ this.pathQ = []; this.over = null; this.alone = cfg.players.length === 1; /* nobody else is here: somebody tries things out in peace, and only giving up ends it */
     this.nodes = this.map.nodes.map((n, i) => ({ id: i, x: n.x, z: n.z, amt: n.amt, max: n.amt, y: this.h(n.x, n.z) }));
     this.players = cfg.players.map((p, i) => ({
       id: i, faction: p.faction, nat: NATIONS[p.faction]?.[p.nat] ? p.nat : 0, color: p.color, level: p.level ?? null, team: p.team ?? i, name: p.name, start: this.map.starts[p.start ?? i],
@@ -636,12 +636,12 @@ export class World {
     if (this.tick % 20 === 0) this.checkEnd();
   }
   checkEnd() {
-    if (this.over) return;
+    if (this.over || this.alone) return;
     for (const p of this.players) if (p.alive && !this.blds.some((b) => b.p === p.id && !b.d.neutral && !b.d.minor) && !this.units.some((u) => u.p === p.id && u.d.deploy)) { p.alive = false; this.ev('defeat', { p: p.id }); for (const u of this.units.slice()) if (u.p === p.id) this.kill(u, null); }
     const teams = new Set(this.players.filter((p) => p.alive).map((p) => p.team)); if (teams.size <= 1) { this.over = { team: [...teams][0] ?? -1, t: this.time }; this.ev('over', { team: this.over.team }); }
   }
   // one number for the whole state: two computers that play the same match must get the same one
   sum() { const F = this.sumF ||= new Float64Array(1), I = this.sumI ||= new Int32Array(F.buffer); let h = this.tick | 0; const add = (v) => { F[0] = v; h = Math.imul(h ^ I[0], 0x9e3779b1); h = Math.imul(h ^ I[1] ^ h >>> 15, 0x85ebca6b); }; for (const u of this.units) { add(u.id); add(u.x); add(u.z); add(u.hp); add(u.hd); } for (const b of this.blds) { add(b.id); add(b.hp); add(b.p); add(b.build); } for (const p of this.players) add(p.credits); for (const n of this.nodes) add(n.amt); add(this.projs.length); return h >>> 0; }
-  surrender(pid) { for (const b of this.blds.slice()) if (b.p === pid) { if (b.d.neutral) { this.eject(b); b.p = -1; } else this.kill(b, null); } for (const u of this.units.slice()) if (u.p === pid) this.kill(u, null); this.checkEnd(); }
+  surrender(pid) { for (const b of this.blds.slice()) if (b.p === pid) { if (b.d.neutral) { this.eject(b); b.p = -1; } else this.kill(b, null); } for (const u of this.units.slice()) if (u.p === pid) this.kill(u, null); if (this.alone && !this.over) { this.players[pid].alive = false; this.over = { team: -1, t: this.time }; this.ev('over', { team: -1 }); } this.checkEnd(); }
 }
 Object.assign(World.prototype, wings, fleet);
