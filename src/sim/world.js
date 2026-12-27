@@ -6,6 +6,7 @@ import { astar } from './path.js';
 import { wings } from './wing.js';
 import { fleet } from './fleet.js';
 import { sapping } from './mines.js';
+import { helping } from './aid.js';
 import { sky } from './ballistic.js';
 
 const HC = 8, HNc = Math.ceil(N * CELL / HC);          // spatial hash
@@ -243,7 +244,7 @@ export class World {
     } else if (o.t === 'man') { const b = this.ents.get(o.id); if (b?.d.dig) this.man(pid, us, b, give); }
     else for (const u of us) {
       const e = o.id && this.ents.get(o.id);
-      if (o.t === 'lay') { if (u.d.lays) give(u, { t: 'lay', x: o.x, z: o.z }); } else if (o.t === 'sweep') { if (u.d.lays && e?.type === u.d.lays) give(u, { t: 'sweep', id: o.id }); }
+      if (o.t === 'aid') { if (u.d.aid && this.needs(u, e)) give(u, { t: 'aid', id: o.id }); } else if (o.t === 'lay') { if (u.d.lays) give(u, { t: 'lay', x: o.x, z: o.z }); } else if (o.t === 'sweep') { if (u.d.lays && e?.type === u.d.lays) give(u, { t: 'sweep', id: o.id }); }
       else if (u.d.setup && (o.t === 'attack' && e || o.t === 'shell')) give(u, { t: 'shell', x: e ? e.x : o.x, z: e ? e.z : o.z });
       else if (o.t === 'attack') { if (e && this.canHit(u, e)) give(u, { t: 'attack', id: o.id }); else if (e && !u.d.harv) give(u, { t: 'move', x: e.x, z: e.z + (e.kind === 'b' ? e.d.h * 2 + 3 : 0) }); }
       else if (o.t === 'enter') { if (u !== e) give(u, { t: 'enter', id: o.id }); if (e?.d.bay) this.pickUp(e, u); }
@@ -552,7 +553,7 @@ export class World {
     if (u.pit && this.tickDug(u) === null) return;
     if (u.d.flares && !u.d.role && u.flares < u.d.flares && o.t !== 'rearm' && (this.tick + u.id) % 20 === 0 && this.blds.some((b) => b.p === u.p && b.type === 'airfield' && b.build >= 1 && hyp(b.x - u.x, b.z - u.z) < 18)) { u.flareW = (u.flareW || 0) + 1; this.refill(u); }
     if (u.d.lays) this.tickLayer(u);
-    if (u.d.setup && this.tickTel(u)) { this.moveUnit2(u, 0, 0, 0); return; }
+    if (u.d.setup && this.tickTel(u) || u.d.aid && this.tickAid(u)) { this.moveUnit2(u, 0, 0, 0); return; }
     switch (u.order.t) {
       case 'idle':
         if (armed) { if (scan && !u.burst) u.tgt = this.acquire(u, Math.max(maxR, Math.min(u.d.sight, maxR + 12))) || this.foe(u, maxR)?.id || 0; t = this.ents.get(u.tgt);
@@ -664,4 +665,4 @@ export class World {
   sum() { const F = this.sumF ||= new Float64Array(1), I = this.sumI ||= new Int32Array(F.buffer); let h = this.tick | 0; const add = (v) => { F[0] = v; h = Math.imul(h ^ I[0], 0x9e3779b1); h = Math.imul(h ^ I[1] ^ h >>> 15, 0x85ebca6b); }; for (const u of this.units) { add(u.id); add(u.x); add(u.z); add(u.hp); add(u.hd); } for (const b of this.blds) { add(b.id); add(b.hp); add(b.p); add(b.build); } for (const p of this.players) add(p.credits); for (const n of this.nodes) add(n.amt); add(this.projs.length); add(this.bms.length); return h >>> 0; }
   surrender(pid) { for (const b of this.blds.slice()) if (b.p === pid) { if (b.d.neutral) { this.eject(b); b.p = -1; } else this.kill(b, null); } for (const u of this.units.slice()) if (u.p === pid) this.kill(u, null); if (this.alone && !this.over) { this.players[pid].alive = false; this.over = { team: -1, t: this.time }; this.ev('over', { team: -1 }); } this.checkEnd(); }
 }
-Object.assign(World.prototype, wings, fleet, sky, sapping);
+Object.assign(World.prototype, wings, fleet, sky, sapping, helping);

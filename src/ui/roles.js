@@ -19,6 +19,7 @@ export const ROLES = {
   bomb:  ['Bomber', '#e4a5f0', fill('M8 1.8h8l-1.8 4.4c2.6 1.6 3.6 4 3.6 7 0 4-2.4 7-5.8 9-3.4-2-5.8-5-5.8-9 0-3 1-5.4 3.6-7z')],
   spy:   ['Scout', '#d8e2b0', '<path d="M12 5c5 0 8.6 4 10.4 7-1.8 3-5.4 7-10.4 7S3.4 15 1.6 12C3.4 9 7 5 12 5zm0 3a4 4 0 100 8 4 4 0 000-8z" fill-rule="evenodd"/><circle cx="12" cy="12" r="2"/>'],
   snipe: ['Special forces', '#ffb24a', '<circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/>' + line('M12 2v6M12 16v6M2 12h6M16 12h6', 2.2)],
+  med:   ['Treats the wounded', '#f1f0e6', fill('M8.6 2h6.8v6.6H22v6.8h-6.6V22H8.6v-6.6H2V8.6h6.6z')],
   fix:   ['Builds and repairs', '#b6e07a', fill('M21.4 6.4l-3.6 3.6-3.2-.6-.6-3.2 3.6-3.6a6 6 0 00-7.4 7.8L2.6 18a2.4 2.4 0 003.4 3.4l7.6-7.6a6 6 0 007.8-7.4z')],
   move:  ['Transport', '#b6e07a', fill('M2 12h20v8H2z') + line('M12 2v6', 2.6) + fill('M7.6 6h8.8L12 10.6z')],
   haul:  ['Supplies', '#b6e07a', '<path d="M3 5h18v15H3zM5.4 9.6v8h13.2v-8z" fill-rule="evenodd"/>' + fill('M9 11.4h6v2.4H9z')],
@@ -29,7 +30,7 @@ export const ROLES = {
 };
 export const ROLE = {
   rifle: 'inf', mgun: 'ai', at: 'at', aa: 'aa', eng: 'fix', mortar: 'art', flame: 'fire', spec: 'snipe',
-  truck: 'haul', jeep: 'spy', apc: 'move', ifv: 'mix', tank: 'tank', td: 'at', spaa: 'aa', arty: 'art', mlrs: 'rkt', heavy: 'heavy', arv: 'fix', tos: 'fire', dana: 'art', scud: 'msl', mlay: 'mine', mcv: 'hq',
+  truck: 'haul', jeep: 'spy', apc: 'move', ifv: 'mix', tank: 'tank', td: 'at', spaa: 'aa', arty: 'art', mlrs: 'rkt', heavy: 'heavy', arv: 'fix', tos: 'fire', dana: 'art', scud: 'msl', mlay: 'mine', fixer: 'fix', ambu: 'med', mcv: 'hq',
   heli: 'at', harrier: 'mix', hoplite: 'ai', lift: 'move', fighter: 'aa', cas: 'at', bomber: 'bomb', stealth: 'bomb',
   boat: 'as', lander: 'move', frigate: 'esc', sub: 'as', sweep: 'mine', cruiser: 'art',
   bunker: 'ai', tower: 'spy', atgun: 'at', sam: 'aa', abm: 'abm', howpit: 'art', vulcan: 'mix', gunfort: 'at', redoubt: 'art', border: 'ai', trench: 'wall', tankpit: 'wall', teeth: 'wall', mines: 'mine', seamines: 'mine',
