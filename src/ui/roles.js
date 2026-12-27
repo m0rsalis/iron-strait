@@ -29,9 +29,9 @@ export const ROLES = {
 };
 export const ROLE = {
   rifle: 'inf', mgun: 'ai', at: 'at', aa: 'aa', eng: 'fix', mortar: 'art', flame: 'fire', spec: 'snipe',
-  truck: 'haul', jeep: 'spy', apc: 'move', ifv: 'mix', tank: 'tank', td: 'at', spaa: 'aa', arty: 'art', mlrs: 'rkt', heavy: 'heavy', arv: 'fix', tos: 'fire', dana: 'art', scud: 'msl', mcv: 'hq',
+  truck: 'haul', jeep: 'spy', apc: 'move', ifv: 'mix', tank: 'tank', td: 'at', spaa: 'aa', arty: 'art', mlrs: 'rkt', heavy: 'heavy', arv: 'fix', tos: 'fire', dana: 'art', scud: 'msl', mlay: 'mine', mcv: 'hq',
   heli: 'at', harrier: 'mix', hoplite: 'ai', lift: 'move', fighter: 'aa', cas: 'at', bomber: 'bomb', stealth: 'bomb',
-  boat: 'as', lander: 'move', frigate: 'esc', sub: 'as', cruiser: 'art',
-  bunker: 'ai', tower: 'spy', atgun: 'at', sam: 'aa', abm: 'abm', howpit: 'art', vulcan: 'mix', gunfort: 'at', redoubt: 'art', border: 'ai', trench: 'wall', tankpit: 'wall', teeth: 'wall', mines: 'mine',
+  boat: 'as', lander: 'move', frigate: 'esc', sub: 'as', sweep: 'mine', cruiser: 'art',
+  bunker: 'ai', tower: 'spy', atgun: 'at', sam: 'aa', abm: 'abm', howpit: 'art', vulcan: 'mix', gunfort: 'at', redoubt: 'art', border: 'ai', trench: 'wall', tankpit: 'wall', teeth: 'wall', mines: 'mine', seamines: 'mine',
 };
 export const badge = (type) => { const r = ROLES[ROLE[type]]; return r ? `<svg class="role" viewBox="-3 -3 30 30" style="color:${r[1]}" fill="currentColor" aria-label="${r[0]}">${r[2]}</svg>` : ''; };

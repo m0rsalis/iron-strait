@@ -10,7 +10,7 @@ test('every unit and building of all eight armies has a detailed model that can 
   assert.deepEqual(bad, []);
 });
 test('everything that can be built is in exactly one menu', () => {
-  const menu = Object.values(TYPES).flat(); assert.deepEqual([...menu].sort(), all.filter((t) => t !== 'hq').sort()); for (const [tab, l] of Object.entries(TYPES)) for (const t of l) assert.equal(BUILDINGS[t] ? BUILDINGS[t].tab : UNITS[t].alt ? 'air' : UNITS[t].cls, tab, t);
+  const menu = Object.values(TYPES).flat(); assert.deepEqual([...menu].sort(), all.filter((t) => t !== 'hq' && BUILDINGS[t]?.shop !== 0).sort()); for (const [tab, l] of Object.entries(TYPES)) for (const t of l) assert.equal(BUILDINGS[t] ? BUILDINGS[t].tab : UNITS[t].alt ? 'air' : UNITS[t].cls, tab, t);
 });
 test('every vehicle has springs and an engine', () => { for (const [t, d] of Object.entries(UNITS)) if (d.cls === 'veh' && !d.alt) { assert.ok(SPRING[t], t + ' springs'); assert.ok(ENG[t], t + ' engine'); } });
 test('a field on fire is hardly brighter than three fires', () => { assert.equal(shareLight(1), 1); assert.equal(shareLight(3), 1); for (const n of [4, 10, 40, 200]) assert.ok(n * shareLight(n) < 3.1, n + ' fires'); });

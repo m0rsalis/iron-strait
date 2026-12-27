@@ -42,7 +42,7 @@ const bin = (k, g, s, z, l, h, t, y0, y1) => { const r = new Relief(g, 0, s, .06
 const sides = (k, g, n, pick, y, h) => { let c = 0; for (const s of [-1, 1]) { const r = new Relief(g, 0, s, .06, .3, 1.7), L = r.u1 - r.u0 - .5, w = L / n; let out = 0; for (let u = -1.6; u < 1.6; u += .2) out = Math.max(out, r.top(u, y - h / 2, .2, h)); for (const i of pick) { const u = r.u1 - .25 - (i + .5) * w; if (r.top(u, y - h / 2, w, h) < out - .5) continue; c++; k.box(.055, h, w - .05, s * (out + .02), y - h, u, T, { b: 0 }); for (const e of [-.32, .32]) k.box(.03, .08, .08, s * (out + .05), y - .16, u + e * w, M.dark, { b: 0 }); } } return c; };
 
 // what each type wears. hull and turret are the two parts of the model; numbers are metres in the model's own axes, z forward
-const heavy = new Set(['tank', 'heavy', 'ifv', 'spaa', 'arty', 'dana', 'tos', 'arv', 'apc', 'td', 'mlrs', 'scud']);
+const heavy = new Set(['tank', 'heavy', 'ifv', 'spaa', 'arty', 'dana', 'tos', 'arv', 'apc', 'td', 'mlrs', 'scud', 'mlay']);
 export const placed = {}; // what found its place on which vehicle, for the test
 export function livery(type, army, m) {
   const hull = m.parts.find((p) => !p.spin && !p.load), tur = m.parts.find((p) => p.spin === 'tur' && p.geo.index); if (!hull?.geo.index) return; const kh = new Kit(), kt = new Kit(), h = new Spots(hull.geo), t = tur && new Spots(tur.geo), pv = tur?.pivot || [0, 0, 0], L0 = h.r.v0, L1 = h.r.v1, len = L1 - L0, P = placed[type + army] = { lid: 0, plate: 0, bin: 0, side: 0, badge: 0 };
