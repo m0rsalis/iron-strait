@@ -5,7 +5,7 @@ const DIR = new URL('../public/audio/', import.meta.url), has = (f) => fs.exists
 const audio = src('audio/audio.js'), code = ['game.js', 'ui/hud.js', 'ui/input.js', 'audio/audio.js'].map(src).join('\n'), lines = JSON.parse(fs.readFileSync(new URL('v/lines.json', DIR)));
 
 test('every announcement is spoken on both sides', () => {
-  const keys = new Set(); for (const m of code.matchAll(/\.say\(([^;]*?)\)(?=[;,)\s}])/g)) for (const q of m[1].matchAll(/'([a-z]+)'/g)) keys.add(q[1]); for (const c of ['inf', 'veh', 'air', 'b', 'd']) keys.delete(c); for (const k in POWERS) keys.add(k);
+  const keys = new Set(); for (const m of code.matchAll(/\.say\(([^;]*?)\)(?=[;,)\s}])/g)) for (const q of m[1].matchAll(/'([a-z]+)'/g)) keys.add(q[1]); for (const c of ['inf', 'veh', 'air', 'b', 'd']) keys.delete(c); for (const k in POWERS) keys.add(POWERS[k].say || k);
   assert.ok(keys.size > 24, 'only found ' + [...keys]); for (const k of keys) for (const f of [0, 1]) assert.ok(has(`v/${k}_${f}`), `${k} for side ${f}`);
 });
 test('units have as many lines as lines.json promises', () => {

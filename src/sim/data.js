@@ -129,36 +129,51 @@ Object.assign(UNITS, {
   dana:   U({ cls: 'veh', loc: 'wheel', armor: 'light', hp: 430, cost: 1350, speed: 12, pull: 4, stop: 10, r: 2.3, turn: 2, w: ['how3'], turret: 1.3, still: 1, fac: 1, nat: 1, req: ['radar'], name: ['', 'DANA vz. 77'], tip: 'Only Czechoslovakia. A howitzer on eight wheels. The autoloader fires three shells in a row, and it is gone before the answer comes.' }),
   hoplite: U({ cls: 'air', flares: 3, loc: 'air', armor: 'air', hp: 230, cost: 700, speed: 24, r: 2, turn: 3, w: ['sneb', 'mg'], ammo: 10, alt: 12, sight: 74, fac: 1, nat: 3, name: ['', 'Mi-2 Hoplite'], tip: 'Only Poland. A small, fast gunship with rocket pods. Two for the price of one Hind, good against soldiers and trucks.' }),
 });
-// Faction flavour: [NATO, USSR] multipliers. NATO sees and shoots further, USSR is cheaper and tougher.
+// What the same unit is on each side: [NATO, USSR]. NATO: fewer and better, and it sees and shoots further. USSR: many, cheap and quick to arrive.
+// cost, hp, range, dmg, speed, spread (how far shells stray) multiply; squad, carry, harv, haul (how fast it loads), req and tip replace what stands in UNITS. cost is that of the whole squad
 export const FACTION_MOD = {
-  tank: [{ range: 1.08, cost: 1.02, dmg: 1.04 }, { cost: .95, hp: 1.03 }],
-  ifv: [{ hp: 1.08 }, { cost: .94, speed: 1.08 }],
-  rifle: [{ range: 1.08, dmg: 1.08 }, { cost: .9 }],
-  mlrs: [{ dmg: 1.12 }, { cost: .85 }],
-  heli: [{ range: 1.08 }, { hp: 1.15 }],
-  arty: [{ range: 1.05 }, { hp: 1.1 }],
-  mgun: [{ range: 1.05 }, { cost: .9 }],
-  mortar: [{ range: 1.05 }, { cost: .94 }],
-  flame: [{ range: 1.06 }, { dmg: 1.12 }],
-  apc: [{ hp: 1.06 }, { cost: .94, speed: 1.05 }],
-  td: [{ range: 1.06, cost: 1.02 }, { cost: .94, speed: 1.12 }],
-  heavy: [{ range: 1.07, cost: 1.02, dmg: 1.04 }, { cost: .95 }],
+  rifle: [{ squad: 6, cost: 1.02, hp: 1.3, range: 1.12, dmg: 1.36, tip: 'Six professional riflemen. Each is worth more than one conscript, and they learn fast. They hold houses and trenches.' }, { cost: .8, tip: 'Eight conscripts. The cheapest men on the field: send many. They hold houses and trenches.' }],
+  at: [{ range: 1.1, cost: 1.05 }, { cost: .85 }],
+  mgun: [{ range: 1.05 }, { cost: .88 }],
+  mortar: [{ range: 1.05, spread: .7 }, { cost: .9 }],
+  flame: [{ range: 1.06 }, { dmg: 1.12, cost: .92 }],
+  truck: [{ harv: 750, haul: 1.5, cost: 1.2, hp: 1.15, tip: 'Hauls supplies to a depot. A big load: a few trucks do the work of many, but each one lost hurts.' }, { harv: 450, haul: 1, cost: .72, tip: 'Hauls supplies to a depot. A small load, but cheap and quick to replace.' }],
+  apc: [{ hp: 1.1 }, { cost: .88, speed: 1.08 }],
+  ifv: [{ hp: 1.12, range: 1.08, cost: 1.06 }, { cost: .88, speed: 1.08, carry: 8, tip: 'Autocannon and missiles, and it brings its own infantry: room for eight soldiers. Right-click it to board, B to unload.' }],
+  tank: [{ range: 1.1, cost: 1.14, dmg: 1.1, hp: 1.06, tip: 'Main battle tank. Costs more than a T-72, but sees it first and hits it first. Crushes infantry.' }, { cost: .84, tip: 'Main battle tank. Cheap and simple: bring twice as many. Crushes infantry.' }],
+  heavy: [{ range: 1.1, cost: 1.1, dmg: 1.08, hp: 1.05 }, { cost: .88 }],
+  td: [{ range: 1.08, cost: 1.04 }, { cost: .86, speed: 1.15 }],
+  spaa: [{ range: 1.06 }, { cost: .88 }],
+  arty: [{ range: 1.06, spread: .55, cost: 1.08, tip: 'Long-range howitzer that hits what it aims at. Must stop to fire. Keep it guarded.' }, { hp: 1.1, cost: .85, tip: 'Long-range howitzer. Not very accurate, so use several. Must stop to fire. Keep them guarded.' }],
+  mlrs: [{ dmg: 1.25, range: 1.12, spread: .5, cost: 1.2, tip: 'A few heavy rockets, all on one spot, from very far away. Expensive: keep it far behind.' }, { cost: .6, dmg: .8, spread: 1.25, speed: 1.2, req: ['radar'], tip: 'Rockets on a truck. Cheap, early and wild: they come down all over the place. Bring several and saturate a whole area.' }],
+  heli: [{ range: 1.12, dmg: 1.06, tip: 'Tank hunter. Fires from beyond the reach of most guns. Rearms at a heliport.' }, { hp: 1.2, carry: 8, land: 1.6, tip: 'A flying armoured carrier: missiles against tanks, and room for eight soldiers. B sets them down. Rearms at a heliport.' }],
   lift: [{ speed: 1.08 }, { hp: 1.15 }],
-  fighter: [{ range: 1.08, cost: 1.05 }, { cost: .94, speed: 1.05 }],
-  cas: [{ dmg: 1.08 }, { cost: .94, speed: 1.08 }],
-  bomber: [{ range: 1, hp: 1.05 }, { cost: .94 }],
-  boat: [{ speed: 1.12, cost: 1.05 }, { dmg: 1.08, cost: .95 }],
-  sub: [{ speed: 1.12 }, { cost: .92 }],
-  frigate: [{ range: 1.05 }, { hp: 1.06, cost: .95 }],
-  cruiser: [{ range: 1.05 }, { hp: 1.06, cost: .95 }],
+  fighter: [{ range: 1.08, cost: 1.05 }, { cost: .9, speed: 1.05 }],
+  cas: [{ dmg: 1.08 }, { cost: .9, speed: 1.08 }],
+  bomber: [{ range: 1, hp: 1.05 }, { cost: .92 }],
+  boat: [{ speed: 1.12, cost: 1.05 }, { dmg: 1.08, cost: .92 }],
+  sub: [{ speed: 1.12 }, { cost: .9 }],
+  frigate: [{ range: 1.05 }, { hp: 1.06, cost: .94 }],
+  cruiser: [{ range: 1.05 }, { hp: 1.06, cost: .94 }],
 };
 export function unitDef(type, fac) {
   const d = UNITS[type], m = FACTION_MOD[type]?.[fac];
   if (!m) return d;
   const key = '_' + fac;
-  if (!d[key]) Object.defineProperty(d, key, { value: { ...d, cost: Math.round(d.cost * (d.squad || 1) * (m.cost || 1) / 10) * 10 / (d.squad || 1), hp: Math.round(d.hp * (m.hp || 1)), speed: d.speed * (m.speed || 1), rangeMul: m.range || 1, dmgMul: m.dmg || 1 } });
+  if (!d[key]) { const { cost, hp, speed, range, dmg, spread, ...own } = m, n = own.squad || d.squad || 1; Object.defineProperty(d, key, { value: { ...d, ...own, cost: Math.round(d.cost * (d.squad || 1) * (cost || 1) / 10) * 10 / n, hp: Math.round(d.hp * (hp || 1)), speed: d.speed * (speed || 1), rangeMul: range || 1, dmgMul: dmg || 1, spreadMul: spread || 1 } }); }
   return d[key];
 }
+
+// How each side makes war, apart from its units. The computer's plan for it is in ai.js.
+export const DOCTRINE = [
+  { // NATO: professionals. learn: share of the usual experience a crew needs for a rank; school: with this building, new crews arrive as veterans; mend: share of the usual price of repairs;
+    // trace: with a working radar, a gun that shells something in sight is itself seen for so many seconds
+    learn: .5, school: 'tech', mend: .5, trace: 7,
+    lead: 'Few, expensive and very good. Keep them alive.', plan: ['Crews gain ranks twice as fast. With a Division HQ, new ones arrive as veterans.', 'Trucks carry half as much again, and repairs cost half.', 'A radar shows you every gun that shells you.', 'Recon flights find a target, a guided bomb takes it out.'] },
+  { // USSR: mass. line: every further one of the same kind in a row is built so much faster, up to `most` times; quota: supplies a second for each depot, whether trucks come or not, for so many depots
+    learn: 1, mend: 1, line: .1, most: 5, quota: 5, depots: 3, trucks: 2,
+    lead: 'Cheap, simple and many. Never stop coming.', plan: ['Build the same thing again and again: each one in a row comes faster.', 'Every depot brings two trucks and a steady quota from the state.', 'Carriers and gunships bring their own infantry. Rocket trucks come early.', 'Artillery from behind the front levels an area, and reserves arrive for free.'] },
+];
 
 // Soldiers in a house: how much further they shoot, how much harder they hit, and how much of a hit the sandbagged house lets through (not of flames)
 export const HOUSE = { range: 11, dmg: 1.5, take: .65 };
@@ -172,10 +187,10 @@ export const BM = { up: 4, down: 3.2, luck: { sam: .32, samN: .32, manpad: .08, 
 export const BUILDINGS = {
   hq:      B({ w: 4, h: 4, hp: 2600, cost: 3000, pow: 0, sight: 72, name: 'Command HQ', tip: 'Heart of your base. Lose it and you cannot build.' }),
   power:   B({ w: 3, h: 2, hp: 800, cost: 700, pow: 150, req: ['hq'], name: 'Generator', tip: 'Supplies electrical power.' }),
-  depot:   B({ w: 4, h: 3, hp: 1300, cost: 1900, pow: -40, req: ['power'], name: 'Supply Depot', tip: 'Trucks unload here. Comes with one truck.' }),
+  depot:   B({ w: 4, h: 3, hp: 1300, cost: 1900, pow: -40, req: ['power'], name: 'Supply Depot', tip: ['Trucks unload here. Comes with one truck.', 'Trucks unload here. Comes with two trucks, and the state adds a steady quota for up to three depots.'] }),
   barracks:B({ w: 3, h: 2, hp: 900, cost: 500, pow: -15, req: ['power'], prod: 'inf', name: 'Barracks', tip: 'Trains infantry. Every further one trains them half as fast again.' }),
   factory: B({ w: 5, h: 4, hp: 1600, cost: 2000, pow: -40, req: ['depot', 'barracks'], prod: 'veh', name: 'Vehicle Works', tip: 'Builds vehicles. Every further one adds half the speed of the first.' }),
-  radar:   B({ w: 2, h: 2, hp: 850, cost: 1000, pow: -45, req: ['depot'], sight: 96, name: 'Radar Station', tip: 'Turns on the tactical map. Unlocks recon flights.' }),
+  radar:   B({ w: 2, h: 2, hp: 850, cost: 1000, pow: -45, req: ['depot'], sight: 96, name: 'Radar Station', tip: ['Turns on the tactical map, and shows you guns that shell you. Unlocks recon flights and guided bombs.', 'Turns on the tactical map. Unlocks rocket trucks and artillery barrages.'] }),
   airfield:B({ w: 5, h: 4, hp: 1000, cost: 1100, pow: -30, req: ['radar', 'factory'], prod: 'air', name: 'Heliport', tip: 'Builds, rearms and repairs helicopters.' }),
   airport: B({ w: 3, h: 3, hp: 1200, cost: 900, pow: -40, req: ['radar', 'factory'], prod: 'air', bed: 1, reach: 9, tall: 13, sight: 60, name: 'Control Tower', tip: 'The heart of an airfield. Add a runway and as many hangars as you like. Unlocks air strikes.' }),
   runway:  B({ w: 2, h: 12, hp: 2200, cost: 700, pow: 0, req: ['airport'], strip: 1, block: 8, bed: 1, fell: 1, reach: 14, tall: 1, sight: 20, name: 'Runway', tip: 'Planes take off and land on it. It follows the slope of the ground, and vehicles can drive over it. Drag to turn it. With a second one, two planes can start at once.' }),
@@ -184,7 +199,7 @@ export const BUILDINGS = {
   repair:  B({ w: 3, h: 3, hp: 1000, cost: 800, pow: -20, req: ['factory'], name: 'Field Workshop', tip: 'Repairs vehicles parked nearby.' }),
   hospital:B({ w: 3, h: 2, hp: 800, cost: 700, pow: -15, req: ['barracks'], name: 'Field Hospital', tip: 'Heals soldiers standing nearby.' }),
   fuel:    B({ w: 3, h: 3, hp: 750, cost: 2200, pow: -20, req: ['depot', 'barracks'], limit: 3, income: 8, name: 'Fuel Depot', tip: 'Steady income without trucks. Up to three. Explodes when destroyed: keep it away from the rest.' }),
-  tech:    B({ w: 3, h: 3, hp: 1000, cost: 2000, pow: -80, req: ['radar', 'factory'], name: 'Division HQ', tip: 'Unlocks top-tier units and paratroopers.' }),
+  tech:    B({ w: 3, h: 3, hp: 1000, cost: 2000, pow: -80, req: ['radar', 'factory'], name: 'Division HQ', tip: ['Unlocks top-tier units and paratroopers. While it stands, new crews arrive as veterans.', 'Unlocks top-tier units, paratroopers and the second echelon.'] }),
   silo:    B({ w: 3, h: 3, hp: 1400, cost: 5000, pow: -120, req: ['tech'], limit: 1, name: 'Missile Site', tip: 'Theatre ballistic missile. Everyone on the map gets a warning.' }),
   bunker:  B({ w: 1, h: 1, hp: 650, cost: 500, pow: 0, tab: 'd', wp: ['bunker'], sight: 60, turret: 6, req: ['barracks'], name: 'MG Bunker', tip: 'Stops infantry long before it can shoot back. Needs no power.' }),
   atgun:   B({ w: 1, h: 1, hp: 700, cost: 900, pow: -20, tab: 'd', wp: ['atEmp'], sight: 70, turret: 3, req: ['barracks'], name: 'ATGM Post', tip: 'Anti-tank missiles that reach further than any tank. Needs power.' }),
@@ -234,12 +249,17 @@ export const mayTurn = (type) => { const d = BUILDINGS[type]; return !!d && !d.n
 export const TURNED = {}; for (const k in BUILDINGS) if (mayTurn(k) && BUILDINGS[k].w !== BUILDINGS[k].h) TURNED[k] = { ...BUILDINGS[k], w: BUILDINGS[k].h, h: BUILDINGS[k].w };
 export const laid = (type, face) => face & 1 && TURNED[type] || BUILDINGS[type];
 
+// fac: only this side has it. say: who reports that it is ready, where that is not the announcer. alarm: what the enemy hears about it
 export const POWERS = {
-  recon:   { req: 'radar', cd: 110, r: 60, name: 'Recon Flight', tip: 'Reveals an area for 20 seconds.' },
-  strike:  { req: 'airport', cd: 200, r: 14, name: 'Air Strike', tip: 'Ground-attack jets hit a strip.' },
-  para:    { req: 'tech', cd: 260, r: 10, name: 'Paratroopers', tip: 'Drops eight soldiers anywhere you have scouted.' },
+  recon:   { fac: 0, req: 'radar', cd: 110, r: 60, name: 'Recon Flight', tip: 'Reveals an area for 20 seconds.' },
+  guided:  { fac: 0, say: 'a_s2', req: 'radar', cd: 210, r: 7, dmg: 1500, alarm: 'Enemy aircraft inbound', name: 'Guided Bomb', tip: 'One jet, one bomb, one target. Needs a building or vehicle you can see right now: fly recon first.' },
+  barrage: { fac: 1, say: 'g_s1', req: 'radar', cd: 200, r: 27, n: 44, dmg: 105, alarm: 'Artillery barrage incoming', name: 'Artillery Barrage', tip: 'The guns behind the front level a wide area for ten seconds. You need not see it, and they do not aim.' },
+  echelon: { fac: 1, say: 'i_s7', req: 'tech', cd: 240, r: 8, men: 4, armour: ['tank', 'tank', 'ifv'], name: 'Second Echelon', tip: 'Reserves for free: four squads, two tanks and an infantry vehicle leave your base for the place you choose.' },
+  strike:  { req: 'airport', cd: 200, r: 14, alarm: 'Enemy aircraft inbound', name: 'Air Strike', tip: 'Ground-attack jets hit a strip.' },
+  para:    { req: 'tech', cd: 260, r: 10, name: 'Paratroopers', tip: 'Drops nineteen soldiers anywhere you have scouted.' },
   missile: { req: 'silo', cd: 330, r: 26, name: 'Ballistic Missile', tip: 'Flattens a wide area.' },
 };
+export const powersOf = (fac) => Object.keys(POWERS).filter((k) => POWERS[k].fac === undefined || POWERS[k].fac === fac);
 export const FACTIONS = [
   { id: 'nato', name: 'NATO', full: 'NATO Northern Command', color: 0x3f7fd0 },
   { id: 'ussr', name: 'USSR', full: 'Soviet Northern Front', color: 0xc8372d },

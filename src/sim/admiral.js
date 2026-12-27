@@ -44,7 +44,7 @@ export const admiral = {
       if (F.lack.ship > 0 || p.credits > 5000 && F.ship < F.all * .55) { const t = next({ boat: n('boat') < 2 ? 4 : 2.6, frigate: lv ? 2.4 + subs * .8 : 1, sub: lv ? 1.6 + big * .5 : 0, cruiser: lv && p.credits > 1500 ? 1.3 : 0, sweep: lv && n('sweep') < 1 && F.ship > 5000 ? 1 : 0 }); if (t && p.credits > (F.lack.ship > .4 ? 450 : 1300)) w.startProd(p.id, t); }
     }
     if (c.airport && c.runway && c.hangar && q.air.length < 1) {
-      const air = this.enemyAir(), over = F.lack.air > .4 ? 500 : 1000, room = w.bays(p) - q.air.filter((i) => UNITS[i.type]?.role).length; if (air && make('fighter', 2 + Math.min(3, Math.floor((this.airV || 0) / 3000)), 600) || room < 1) return; if (this.own === 'stealth' && c.tech && make('stealth', [0, 1, 1, 2][lv], n('stealth') ? 1600 : 700)) return;
+      const air = this.enemyAir(), over = F.lack.air > .4 ? 500 : 1000, room = w.bays(p) - q.air.filter((i) => UNITS[i.type]?.role).length; if (this.own === 'stealth' && c.tech && room > 0 && !n('stealth') && make('stealth', [0, 1, 1, 1][lv], 700)) return; /* what only this army has comes before the interceptors, or they take every bay */ if (air && make('fighter', 2 + Math.min(3, Math.floor((this.airV || 0) / 3000)), 600) || room < 1) return; if (this.own === 'stealth' && c.tech && make('stealth', [0, 1, 1, 2][lv], 1600)) return;
       if (F.lack.air > 0 || p.credits > 4000) { const t = next({ cas: 2, bomber: lv ? 1.5 : 0, fighter: .8 }); if (t && p.credits > over) w.startProd(p.id, t); }
     }
   },

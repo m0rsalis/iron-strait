@@ -122,7 +122,7 @@ export class Audio {
   // ---- voices ----
   async say(k, unit) {
     if (!this.c || this.o.voice <= 0) return; const now = this.c.currentTime; const [pr, gap] = unit ? [1, .0] : ANN[k] || [4, 1]; if (now - (this.last['v' + k] || -99) < gap) return; if (unit && (this.busy > now || this.queue.length)) return; if (this.queue.length > 3 && pr < 5) return;
-    this.last['v' + k] = now; const key = k + '_' + this.fac; try { this.vbuf[key] ||= this.load(BASE + 'v/' + key + '.m4a'); const b = await this.vbuf[key]; this.queue.push({ b, pr, t: now, unit }); this.queue.sort((a, q) => q.pr - a.pr); this.pump(); } catch (e) { delete this.vbuf[key]; console.warn(e); }
+    this.last['v' + k] = now; const key = k + '_' + this.fac; try { this.vbuf[key] ||= this.load(BASE + 'v/' + key + '.m4a'); const b = await this.vbuf[key]; this.queue.push({ b, pr, t: now, unit: unit || k[1] === '_' /* the troops speak over the radio, asked or not */ }); this.queue.sort((a, q) => q.pr - a.pr); this.pump(); } catch (e) { delete this.vbuf[key]; console.warn(e); }
   }
   pump() {
     const c = this.c, now = c.currentTime; if (this.busy > now || !this.queue.length) return; const q = this.queue.shift(); if (now - q.t > 7) return this.pump(); const s = c.createBufferSource(); s.buffer = q.b; s.connect(q.unit ? this.radio : this.desk); s.start(now + .04); const d = q.b.duration; this.busy = now + d + .12;
@@ -187,7 +187,8 @@ export class Audio {
       case 'launch': if (o.m.big) this.play('siren', { vol: .42, gap: 8, vary: 0 }); this.fx('blastoff', o.e.x, o.e.z, { vary: 0 }); break;
       // the loudest moment of the fly-by falls on the bombs (4 s), the camera pass (2.2 s) and the drop (3 s)
       case 'takeoff': if (vis(o.e)) this.fx('jet', o.e.x, o.e.z, { jet: 'jet' + (1 + (o.e.id & 1)), vol: .42, off: .9, fadeIn: .4, rate: .9 }); break;
-      case 'power': if (o.k === 'strike') F('jet', { jet: 'jet1', off: 1.75, fadeIn: .5, vary: 0 }); else if (o.k === 'recon') F('jet', { jet: 'jet2', vol: .7, vary: 0 }); else if (o.k === 'para') F('jet', { jet: 'jet2', vol: .8, rate: .72, vary: 0 }); break;
+      case 'power': if (o.k === 'strike') F('jet', { jet: 'jet1', off: 1.75, fadeIn: .5, vary: 0 }); else if (o.k === 'recon') F('jet', { jet: 'jet2', vol: .7, vary: 0 }); else if (o.k === 'para') F('jet', { jet: 'jet2', vol: .8, rate: .72, vary: 0 }); else if (o.k === 'guided') F('jet', { jet: 'jet1', off: 1.75, fadeIn: .5, vol: .85, vary: 0 }); break;
+      case 'incoming': if (Math.random() < .4) F('whistle', { off: 1.4, vary: .08 }); break;
       case 'fell': F('debris', { vol: .45, rate: .7 }); break;
     }
   }

@@ -1,6 +1,6 @@
 import { MAPS, generateMap, seatsOf } from '../sim/map.js';
 import { seat } from '../sim/match.js';
-import { FACTIONS, NATIONS, LEVELS, COLORS, UNITS, BUILDINGS } from '../sim/data.js';
+import { FACTIONS, NATIONS, DOCTRINE, LEVELS, COLORS, UNITS, BUILDINGS } from '../sim/data.js';
 import { QUALITY } from '../render/engine.js';
 import { el, esc } from './hud.js';
 import { KEYS, RES } from '../game.js';
@@ -11,6 +11,8 @@ import { saves } from '../saves.js';
 export const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 // the choice of an army: the four of each side under the name of the side. value: side plus twice the army
 export const armyName = (p) => (NATIONS[p.faction][p.nat] || NATIONS[p.faction][0]).name, ownOf = (p) => { const t = (NATIONS[p.faction][p.nat] || NATIONS[p.faction][0]).own, n = (UNITS[t] || BUILDINGS[t]).name; return Array.isArray(n) ? n[p.faction] : n; };
+// how a side makes war, for whoever is about to choose one
+export const wayOf = (p) => { const D = DOCTRINE[p.faction], d = el('div', 'creed'), u = el('ul'); d.append(el('b', '', D.lead)); for (const s of D.plan) u.append(el('li', '', s)); d.append(u); d.title = D.plan.join('\n'); return d; };
 export const armySel = (p, f) => { const s = sel(p.faction + 2 * (NATIONS[p.faction][p.nat] ? p.nat : 0), NATIONS.flatMap((l, k) => [{ group: FACTIONS[k].name }, ...l.map((q, i) => [k + 2 * i, q.name, ownOf({ faction: k, nat: i })])])); s.title = 'Army. Its own: ' + ownOf(p); s.onchange = () => f({ faction: s.value & 1, nat: s.value >> 1 }); return s; };
 // a list of the maps with a small picture of each. on: the chosen one; f: what a click does, or nothing for those who may only look
 export const mapList = (on, f) => { const g = el('div', 'maps'); MAPS.forEach((m, i) => { const b = el('button', i === on ? 'on' : '', `<img src="${pic(i, true)}" alt="" loading="lazy"><b>${m.name}</b>${seatsOf(m) > 4 ? `<em>${seatsOf(m)} players</em>` : ''}`); b.type = 'button'; b.title = m.sub; if (f) b.onclick = () => f(i); else b.disabled = true; g.append(b); }); return g; };
@@ -46,7 +48,7 @@ export class Menu {
   solo(q) {
     const st = this.st, part = (t) => { const d = el('section', '', t ? `<h3>${t}</h3>` : ''); q.append(d); return d; }; this.head(q, 'Single player');
     const old = part(''); this.stored(old); saves.load().then(() => { if (old.isConnected) this.stored(old); }); part('Map').append(this.maps = mapList(st.map, (i) => { st.map = i; this.audio.click(); this.sync(); this.onMap(i); }));
-    part('Sides').append(this.rows = el('div', 'rows'), this.hint = el('p', 'hint'));
+    part('Sides').append(this.rows = el('div', 'rows'), this.way = el('div'), this.hint = el('p', 'hint'));
     const c = el('div', 'seg'); this.cred = CREDITS.map(([v, n]) => { const b = btn('', n, () => { st.credits = v; this.audio.click(); this.sync(); }); b.v = v; c.append(b); return b; }); part('Starting supplies').append(c);
     const go = el('div', 'go'); go.append(btn('big', 'Start the match', () => this.begin())); q.append(go); this.big = new BigMap(); const side = el('div', 'aside'); side.append(this.big.el); this.el.append(side); this.sync();
   }
@@ -67,7 +69,7 @@ export class Menu {
       r.append(startSel(p.start, true, most, (k) => this.place(p, k))); if (i && st.foes.length > 1) { const x = btn('x', '×', () => { st.foes.splice(foe, 1); st.foes.forEach((q, k) => { if (q.team) q.team = k + 1; }); this.audio.click(); this.sync(); }); x.title = 'Remove'; x.setAttribute('aria-label', 'Remove ' + name(i)); r.append(x); } return r;
     };
     this.rows.replaceChildren(...all.map(row)); if (all.length < most) this.rows.append(btn('add', '+ Add another side', () => { const u = used(); st.foes.push({ faction: st.foes.length % 2, nat: (st.foes.length + 1) % 4, color: COLORS.findIndex((_, c) => !u.includes(c)), level: 1, team: st.foes.length + 1 }); this.audio.click(); this.sync(); }));
-    this.hint.textContent = [...new Set(st.foes.map((f) => f.level))].map((l) => LEVELS[l].name + ': ' + LEVELS[l].tip).join('  '); this.big.draw(st.map, all.map((p, i) => ({ n: name(i), c: p.color, s: p.start ?? null, may: true })), (i, k) => this.place(all[i], k));
+    this.way.replaceChildren(wayOf(st.me)); this.hint.textContent = [...new Set(st.foes.map((f) => f.level))].map((l) => LEVELS[l].name + ': ' + LEVELS[l].tip).join('  '); this.big.draw(st.map, all.map((p, i) => ({ n: name(i), c: p.color, s: p.start ?? null, may: true })), (i, k) => this.place(all[i], k));
   }
   config() { const st = this.st, P = [{ ...st.me, level: null, team: 0, name: 'You' }, ...st.foes.map((f, i) => ({ ...f, name: `${LEVELS[f.level].name} ${i + 1}` }))], at = seat(generateMap(MAPS[st.map]).starts, P.map((p) => p.team), Math.random, P.map((p) => p.start)); return { map: st.map, credits: st.credits, players: P.map((p, i) => ({ ...p, start: at[i] })) }; }
 }
