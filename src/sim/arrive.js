@@ -49,8 +49,8 @@ export const arriving = {
   // ---------- by parachute ----------
   byAir(p, c) {
     const s = p.start, a = atan2(-s.x, -s.z), T = this.places(p), q = this.freeNear(s.x + sin(a + 1.2) * 17, s.z + cos(a + 1.2) * 17, 'mcv'), n = unitDef('rifle', p.faction).squad || 1; this.ev('airlift', { p: p.id, x: s.x, z: s.z + 8, from: a });
-    this.later(3.1, 'chute', p.id, 'mcv', q.x, q.z, a, 30); this.later(3.6, 'chute', p.id, 'tank', T[0].x, T[0].z, a, 36, T[0]); this.later(4.1, 'chute', p.id, 'ifv', T[1].x, T[1].z, a, 34, T[1]);
-    for (const g of [0, 1]) { const sq = [0]; for (let i = 0; i < n; i++) { const [e, f] = this.inFile(i), to = { x: T[2 + g].x + e, z: T[2 + g].z + f }, o = this.freeNear(to.x + (i % 4 - 1.5) * 5, to.z + (i >> 2) * 6 - 2, 'rifle'); this.later(3.3 + i * .22 + g * .1, 'chute', p.id, 'rifle', o.x, o.z, a, 32 + i % 3 * 2, to, sq); } }
+    this.later(3.5, 'chute', p.id, 'mcv', q.x, q.z, a, 30); this.later(3.8, 'chute', p.id, 'tank', T[0].x, T[0].z, a, 36, T[0]); this.later(4.1, 'chute', p.id, 'ifv', T[1].x, T[1].z, a, 34, T[1]);
+    for (const g of [0, 1]) { const sq = [0]; for (let i = 0; i < n; i++) { const [e, f] = this.inFile(i), to = { x: T[2 + g].x + e, z: T[2 + g].z + f }, o = this.freeNear(to.x + (i % 4 - 1.5) * 5, to.z + (i >> 2) * 6 - 2, 'rifle'); this.later(3.4 + i * .13 + g * .06, 'chute', p.id, 'rifle', o.x, o.z, a, 32 + i % 3 * 2, to, sq); } }
   },
 
   // ---------- until everybody is there ----------

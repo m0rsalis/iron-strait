@@ -4,7 +4,10 @@ import { el } from './hud.js';
 import { MAPS } from '../sim/map.js';
 import { armyName } from './menu.js';
 import { BRIEF } from './brief.js';
+import { CAM_RIGHT } from '../render/globals.js';
 const ease = (k) => (k = Math.max(0, Math.min(1, k)), k * k * (3 - 2 * k));
+// the place on the ground that lies behind something at height h above x, z, as the camera sees it
+const g_up = (g, x, z, h) => { const e = g.eng, p = e.flat(...Object.values(e.project(x, h, z)).slice(0, 2), 0); const k = h * .32; return { x: p.x - CAM_RIGHT.x * k, z: p.z - CAM_RIGHT.z * k }; }; // a little to the right of the middle: the text stands on the left
 export class Arrival {
   constructor(g) {
     this.g = g; this.t = 0; const s = this.home = g.me.start, m = MAPS[g.cfg.map], solo = !g.net; g.root.classList.add('arriving'); g.eng.open = true;
@@ -15,7 +18,7 @@ export class Arrival {
   // what is worth looking at: the command vehicle or whatever carries it, more and more the place where it is going to stand
   goal() {
     const w = this.g.world, s = this.home, c = w.camp?.[this.g.me.id]; if (!c) return s; let v = w.ents.get(c.mcv); if (v?.inside) v = w.ents.get(v.inside); const k = ease((w.time - 4) / 9);
-    if (!v || c.way === 'air') { const q = 1 - ease(w.time / 9), l = Math.hypot(s.x, s.z) || 1; return { x: s.x - s.x / l * 34 * q, z: s.z - s.z / l * 34 * q }; } // from the middle of the map towards the camp, as the aeroplane comes
+    if (!v || c.way === 'air') { const q = 1 - ease(w.time / 9), l = Math.hypot(s.x, s.z) || 1; return g_up(this.g, s.x - s.x / l * 26 * q, s.z - s.z / l * 26 * q, 40 * (1 - ease((w.time - 4) / 5.5))); } // from the middle of the map towards the camp, as the aeroplanes come, and with the parachutes down to the ground
     return { x: v.x + (s.x - v.x) * (.12 + .55 * k), z: v.z + (s.z - v.z) * (.12 + .55 * k) };
   }
   update(dt) { if (!this.g.world.camp) return this.end(); this.t += dt; const c = this.goal(), k = 1 - Math.exp(-dt * 1.5); this.x += (c.x - this.x) * k; this.z += (c.z - this.z) * k; this.g.eng.look2(this.x, this.z); }
