@@ -33,7 +33,7 @@ export class Menu {
   head(q, title) { const h = el('div', 'head'), b = btn('back', '', () => this.go('home')); b.title = 'Back (Escape)'; b.setAttribute('aria-label', 'Back'); h.append(b, el('h2', '', title)); q.append(h); }
   begin() { this.audio.click(); last = 'solo'; this.onStart(this.config()); }
   home(q) {
-    const nav = el('div', 'nav'), it = (cls, t, d, f) => nav.append(btn(cls, `<b>${t}</b><small>${d}</small>`, f)); q.append(el('h1', '', 'Iron Strait <span>1985</span>'), el('p', 'lead', 'Autumn 1985. Both sides have landed on the same islands. Build a base, hold the supply dumps, break the other command.'));
+    const nav = el('div', 'nav'), it = (cls, t, d, f) => nav.append(btn(cls, `<b>${t}</b><small>${d}</small>`, f)); q.append(el('h1', '', 'Iron Strait <span>1985</span>'), el('p', 'lead', '24 October 1985, day 47. It began with a late ferry, and now the front runs from Norway to Egypt. Build a base, hold the supply dumps and break the other command.'));
     it('main', 'Single player', 'Against the computer, alone or with a computer ally', () => this.go('solo')); it('', 'Multiplayer', 'With other people, up to six in a match', () => { this.audio.click(); this.onNet(); }); it('', 'Settings', 'Graphics, sound, full screen', () => this.go('options')); it('', 'Controls', 'Mouse and keyboard', () => this.go('keys')); q.append(nav); this.acc.ready = () => { if (nav.isConnected && !nav.querySelector('.best')) nav.append(btn('best', '<b>Leaderboard</b><small>The best players and their ranks</small>', () => { this.acc.b.sheet('leaders'); this.show('account'); })); }; if (this.acc.known) this.acc.ready();
     this.acc.at = null; this.acc.b.open = false; this.acc.b.top = this.acc.b.other = null; this.el.append(this.acc.el);
   }
@@ -47,10 +47,10 @@ export class Menu {
   keys(q) { this.head(q, 'Controls'); const k = el('div', 'keys'); k.innerHTML = KEYS.map(([a, b]) => `<kbd>${a}</kbd><span>${b}</span>`).join(''); q.append(k); }
   solo(q) {
     const st = this.st, part = (t) => { const d = el('section', '', t ? `<h3>${t}</h3>` : ''); q.append(d); return d; }; this.head(q, 'Single player');
-    const old = part(''); this.stored(old); saves.load().then(() => { if (old.isConnected) this.stored(old); }); part('Map').append(this.maps = mapList(st.map, (i) => { st.map = i; this.audio.click(); this.sync(); this.onMap(i); }));
+    const old = part(''); this.stored(old); saves.load().then(() => { if (old.isConnected) this.stored(old); }); const pick = (i) => { st.map = i; this.audio.click(); this.sync(); this.onMap(i); }; part('Map').append(this.maps = mapList(st.map, pick));
     part('Sides').append(this.rows = el('div', 'rows'), this.way = el('div'), this.hint = el('p', 'hint'));
     const c = el('div', 'seg'); this.cred = CREDITS.map(([v, n]) => { const b = btn('', n, () => { st.credits = v; this.audio.click(); this.sync(); }); b.v = v; c.append(b); return b; }); part('Starting supplies').append(c);
-    const go = el('div', 'go'); go.append(btn('big', 'Start the match', () => this.begin())); q.append(go); this.big = new BigMap(); const side = el('div', 'aside'); side.append(this.big.el); this.el.append(side); this.sync();
+    const go = el('div', 'go'); go.append(btn('big', 'Start the match', () => this.begin())); q.append(go); this.big = new BigMap(pick); const side = el('div', 'aside'); side.append(this.big.el); this.el.append(side); this.sync();
   }
   // the matches somebody has put away, to be carried on
   stored(d) {

@@ -9,18 +9,18 @@ import { desert } from './desert.js';
 export const N = 144, SIZE = N * CELL, HN = N * 2 + 1, HALF = SIZE / 2;
 
 export const MAPS = [
-  { id: 'varnholm', arrive: 'sea', name: 'Varnholm', sub: 'Island · cold drizzle', seed: 11, water: .35, hills: 13, ridge: 0, forest: .54, theme: 'summer', desc: 'A farming island with wide fields, pine woods and one crossroads village that everybody wants.' },
-  { id: 'kaldvik', arrive: 'air', name: 'Kaldvik Pass', sub: 'Highlands · storm at dusk', seed: 27, water: .18, hills: 20, ridge: 1, forest: .53, theme: 'dusk', desc: 'A rocky ridge splits the map. Hold the passes or go around the long way.' },
-  { id: 'severny', arrive: 'air', name: 'Severny Mys', sub: 'Arctic cape · blowing snow', seed: 58, water: .3, hills: 11, ridge: 0, forest: .56, theme: 'winter', desc: 'Frozen cape under a pale sky. Open ground suits armour, and there is little cover.' },
-  { id: 'grauwald', arrive: 'road', name: 'Grauwald', sub: 'Border forest · downpour', seed: 91, water: .05, hills: 12, ridge: 0, forest: .5, theme: 'rain', desc: 'Dense border forest in heavy rain. Roads matter and infantry thrives.' },
-  { id: 'varnholm-sun', arrive: 'air', name: 'Varnholm in Sun', sub: 'Island · clear day', seed: 11, water: .35, hills: 13, ridge: 0, forest: .54, theme: 'clear', desc: 'The same island on the first clear day of the week. Dry ground, long views and nowhere to hide.' },
-  { id: 'hohenfeld', arrive: 'road', name: 'Hohenfeld', sub: 'Harvest plain · golden evening', seed: 137, water: 0, hills: 6, ridge: 0, forest: .64, theme: 'harvest', open: 1, fields: 1, rich: 1, desc: 'Wide harvested fields and barely a tree. Armies see each other coming from far off, so armour, long guns and flanking win here. Two extra supply sites.' },
-  { id: 'hudson', arrive: 'sea', name: 'Hudson Point', sub: 'City · cold drizzle', seed: 212, water: .3, hills: 0, ridge: 0, forest: 1, theme: 'summer', city: 1, desc: 'High-rise blocks, wet avenues and a park in the middle. Whoever holds the towers sees everything, and tanks without infantry die in the streets.' },
-  { id: 'hudson-dusk', arrive: 'road', name: 'Hudson Point at Dusk', sub: 'City · storm, lights on', seed: 212, water: .3, hills: 0, ridge: 0, forest: 1, theme: 'dusk', city: 1, desc: 'The same city when the lights come on and the storm rolls in from the sea.' },
-  { id: 'skerries', arrive: 'sea', name: 'The Skerries', sub: 'Islands · clear day', seed: 318, water: .4, hills: 8, ridge: 0, forest: .57, theme: 'clear', sea: 'isles', desc: 'Every base has an island of its own and nobody can walk to anybody. Win the sea or the sky first, then bring the tanks over in landing craft.' },
-  { id: 'nordsund', arrive: 'sea', name: 'Nordsund', sub: 'Inland sea · cold drizzle', seed: 402, water: .06, hills: 10, ridge: 0, forest: .56, theme: 'summer', sea: 'sound', desc: 'A cold sea in the middle, two roads around it and a rich island in its heart. Army, fleet and air force all have work to do.' },
-  { id: 'altmark', arrive: 'road', name: 'Altmark', sub: 'River country · clear night', seed: 733, water: .05, hills: 7, ridge: 0, forest: .57, theme: 'night', lay: 'river', desc: 'A river cuts the country in two, and only the town and two causeways carry tanks across. The lamps, headlights and fires are all you see by.' },
-  { id: 'bir-tamar', arrive: 'air', name: 'Bir Tamar', sub: 'Desert · late sun', seed: 1185, water: .05, hills: 0, ridge: 0, forest: 1, theme: 'desert', lay: 'desert', seats: 6, desc: 'Six armies around one well. Steep dunes hide a column until it is on top of you, the gravel between them belongs to the tanks, and the only shade for a hundred kilometres stands by the lake in the middle.' },
+  { id: 'varnholm', arrive: 'sea', name: 'Varnholm', sub: 'Island · cold drizzle', seed: 11, water: .35, hills: 13, ridge: 0, forest: .54, theme: 'summer' },
+  { id: 'kaldvik', arrive: 'air', name: 'Kaldvik Pass', sub: 'Highlands · storm at dusk', seed: 27, water: .18, hills: 20, ridge: 1, forest: .53, theme: 'dusk' },
+  { id: 'severny', arrive: 'air', name: 'Severny Mys', sub: 'Arctic cape · blowing snow', seed: 58, water: .3, hills: 11, ridge: 0, forest: .56, theme: 'winter' },
+  { id: 'grauwald', arrive: 'road', name: 'Grauwald', sub: 'Border forest · downpour', seed: 91, water: .05, hills: 12, ridge: 0, forest: .5, theme: 'rain' },
+  { id: 'varnholm-sun', arrive: 'air', name: 'Varnholm in Sun', sub: 'Island · clear day', seed: 11, water: .35, hills: 13, ridge: 0, forest: .54, theme: 'clear' },
+  { id: 'hohenfeld', arrive: 'road', name: 'Hohenfeld', sub: 'Harvest plain · golden evening', seed: 137, water: 0, hills: 6, ridge: 0, forest: .64, theme: 'harvest', open: 1, fields: 1, rich: 1 },
+  { id: 'hudson', arrive: 'sea', name: 'Hudson Point', sub: 'City · cold drizzle', seed: 212, water: .3, hills: 0, ridge: 0, forest: 1, theme: 'summer', city: 1 },
+  { id: 'hudson-dusk', arrive: 'road', name: 'Hudson Point at Dusk', sub: 'City · storm, lights on', seed: 212, water: .3, hills: 0, ridge: 0, forest: 1, theme: 'dusk', city: 1 },
+  { id: 'skerries', arrive: 'sea', name: 'The Skerries', sub: 'Islands · clear day', seed: 318, water: .4, hills: 8, ridge: 0, forest: .57, theme: 'clear', sea: 'isles' },
+  { id: 'nordsund', arrive: 'sea', name: 'Nordsund', sub: 'Inland sea · cold drizzle', seed: 402, water: .06, hills: 10, ridge: 0, forest: .56, theme: 'summer', sea: 'sound' },
+  { id: 'altmark', arrive: 'road', name: 'Altmark', sub: 'River country · clear night', seed: 733, water: .05, hills: 7, ridge: 0, forest: .57, theme: 'night', lay: 'river' },
+  { id: 'bir-tamar', arrive: 'air', name: 'Bir Tamar', sub: 'Desert · late sun', seed: 1185, water: .05, hills: 0, ridge: 0, forest: 1, theme: 'desert', lay: 'desert', seats: 6 },
 ];
 // how many sides a map has room for
 export const seatsOf = (m) => m.seats || 4;
