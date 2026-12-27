@@ -70,6 +70,9 @@ export const WEAPONS = {
   asroc:  W({ p: 'arc', wh: 'depth', dmg: 190, cd: 4.4, burst: 2, gap: .3, range: 50, speed: 26, splash: 6, spread: 2, g: 0, u: 1, snd: 'mortar' }),
   navy:   W({ p: 'arc', wh: 'he', dmg: 185, cd: 7.5, burst: 3, gap: .3, range: 124, min: 20, speed: 60, splash: 7.5, spread: 4, snd: 'howitzer', prio: 'bldg' }),
   torp:   W({ p: 'torp', wh: 'torp', dmg: 300, cd: 7, burst: 2, gap: .7, range: 60, speed: 17, g: 0, n: 1, u: 1, snd: 'mortar' }),
+  // ballistic: a truck's missile, and what brings one down. hit: how often an interceptor hits
+  srbm:   W({ p: 'bal', wh: 'demo', dmg: 560, cd: 52, range: 340, min: 60, splash: 13, spread: 7, g: 1, snd: 'howitzer', prio: 'bldg' }),
+  abm:    W({ p: 'missile', wh: 'sam', dmg: 0, cd: 14, range: 88, speed: 95, hit: .75, g: 0, snd: 'launch' }),
   sam:    W({ p: 'missile', wh: 'sam', dmg: 130, cd: 2.4, range: 84, speed: 100, g: 0, a: 1, snd: 'launch' }),
 };
 
@@ -94,16 +97,17 @@ export const UNITS = {
   spaa:   U({ cls: 'veh', loc: 'track', armor: 'light', hp: 420, cost: 700, speed: 10.4, pull: 4.4, stop: 10, turn: 2.4, w: ['flak'], turret: 5, req: ['radar'], name: ['Gepard', 'ZSU-23-4 Shilka'], tip: 'Rapid-fire anti-air gun. Also shreds infantry.' }),
   arty:   U({ cls: 'veh', loc: 'track', armor: 'light', hp: 380, cost: 1100, speed: 7, pull: 2.4, stop: 7, turn: 1.4, r: 2.2, w: ['how'], turret: 1.4, still: 1, req: ['radar'], name: ['M109 Howitzer', '2S1 Gvozdika'], tip: 'Long-range howitzer. Must stop to fire. Keep it guarded.' }),
   mlrs:   U({ cls: 'veh', loc: 'track', armor: 'light', hp: 340, cost: 1500, speed: 8.5, pull: 2.8, stop: 7.5, turn: 1.6, r: 2.2, w: ['mlrs'], turret: 1.6, still: 1, req: ['tech'], name: ['M270 MLRS', 'BM-21 Grad'], tip: 'Rocket barrage that saturates a wide area.' }),
+  scud:   U({ cls: 'veh', loc: 'wheel', armor: 'light', hp: 460, cost: 2600, speed: 8.4, pull: 2.4, stop: 7, r: 2.6, turn: 1.3, w: ['srbm'], still: 1, setup: 5, sight: 50, req: ['tech'], name: ['MGM-52 Lance', '9K72 Scud'], tip: 'One heavy missile that reaches more than half way across the map. It has to stand still and set up first. Everybody sees the launch, and good air defence can shoot the missile down.' }),
   mcv:    U({ cls: 'veh', loc: 'wheel', armor: 'heavy', hp: 1100, cost: 3000, speed: 7, pull: 1.8, stop: 6, r: 2.6, turn: 1.4, deploy: 'hq', req: ['tech'], name: ['Mobile HQ', 'Mobile HQ'], tip: 'Press B to deploy into a new Command HQ.' }),
-  heli:   U({ cls: 'air', loc: 'air', armor: 'air', hp: 360, cost: 1300, speed: 21, r: 2.4, turn: 2.6, w: ['heli'], ammo: 12, alt: 13, sight: 70, name: ['AH-64 Apache', 'Mi-24 Hind'], tip: 'Tank hunter. Rearms at a heliport.' }),
-  lift:   U({ cls: 'air', loc: 'air', armor: 'air', hp: 430, cost: 900, speed: 22, r: 2.6, turn: 2.6, w: ['mg'], turret: 7, carry: 8, alt: 13, land: .25, sight: 66, name: ['UH-60 Black Hawk', 'Mi-8 Hip'], tip: 'Flies eight soldiers anywhere. Lands to load and, on B, to unload.' }),
+  heli:   U({ cls: 'air', flares: 4, loc: 'air', armor: 'air', hp: 360, cost: 1300, speed: 21, r: 2.4, turn: 2.6, w: ['heli'], ammo: 12, alt: 13, sight: 70, name: ['AH-64 Apache', 'Mi-24 Hind'], tip: 'Tank hunter. Rearms at a heliport.' }),
+  lift:   U({ cls: 'air', flares: 4, loc: 'air', armor: 'air', hp: 430, cost: 900, speed: 22, r: 2.6, turn: 2.6, w: ['mg'], turret: 7, carry: 8, alt: 13, land: .25, sight: 66, name: ['UH-60 Black Hawk', 'Mi-8 Hip'], tip: 'Flies eight soldiers anywhere. Lands to load and, on B, to unload.' }),
 };
 // Planes. They live in the bays of an airport, four to each. An order sends one out; when its bombs are dropped, its fuel is low or the job is done, it comes home and docks.
 // role: cap hunts aircraft, cas attacks what moves, bomb drops a stick of bombs. fuel: seconds in the air
 Object.assign(UNITS, {
-  fighter: U({ cls: 'air', loc: 'air', armor: 'air', hp: 330, cost: 1200, speed: 44, r: 3, turn: 1.45, w: ['aam'], ammo: 6, alt: 21, role: 'cap', fuel: 60, sight: 80, name: ['F-16 Falcon', 'MiG-29 Fulcrum'], tip: 'Fighter. Send it at an aircraft, or to a place to patrol there. It takes off by itself when enemy aircraft come near its airport.' }),
-  cas:    U({ cls: 'air', loc: 'air', armor: 'air', hp: 480, cost: 1500, speed: 32, r: 3, turn: 1.25, w: ['gau', 'agm'], ammo: 6, alt: 17, role: 'cas', fuel: 70, sight: 74, name: ['A-10 Warthog', 'Su-25 Frogfoot'], tip: 'Ground attack. Cannon and missiles against vehicles, in several passes. Then it flies home to rearm.' }),
-  bomber: U({ cls: 'air', loc: 'air', armor: 'air', hp: 420, cost: 1900, speed: 38, r: 3.4, turn: 1.1, w: ['bomb'], ammo: 8, alt: 23, role: 'bomb', fuel: 80, sight: 62, req: ['tech'], name: ['F-111 Aardvark', 'Su-24 Fencer'], tip: 'Drops eight bombs in one run over a building or a place on the ground.' }),
+  fighter: U({ cls: 'air', flares: 3, loc: 'air', armor: 'air', hp: 330, cost: 1200, speed: 44, r: 3, turn: 1.45, w: ['aam'], ammo: 6, alt: 21, role: 'cap', fuel: 60, sight: 80, name: ['F-16 Falcon', 'MiG-29 Fulcrum'], tip: 'Fighter. Send it at an aircraft, or to a place to patrol there. It takes off by itself when enemy aircraft come near its airport.' }),
+  cas:    U({ cls: 'air', flares: 5, loc: 'air', armor: 'air', hp: 480, cost: 1500, speed: 32, r: 3, turn: 1.25, w: ['gau', 'agm'], ammo: 6, alt: 17, role: 'cas', fuel: 70, sight: 74, name: ['A-10 Warthog', 'Su-25 Frogfoot'], tip: 'Ground attack. Cannon and missiles against vehicles, in several passes. Then it flies home to rearm.' }),
+  bomber: U({ cls: 'air', flares: 4, loc: 'air', armor: 'air', hp: 420, cost: 1900, speed: 38, r: 3.4, turn: 1.1, w: ['bomb'], ammo: 8, alt: 23, role: 'bomb', fuel: 80, sight: 62, req: ['tech'], name: ['F-111 Aardvark', 'Su-24 Fencer'], tip: 'Drops eight bombs in one run over a building or a place on the ground.' }),
   // Ships. deep: how many squares of deep water a hull needs around it. sonar: finds submarines that near. size: places taken in a landing craft
   boat:   U({ cls: 'ship', loc: 'sea', armor: 'ship', hp: 520, cost: 800, speed: 14.5, r: 3.0, turn: 1.7, w: ['bofors', 'ssm'], turret: 3, deep: 1, sonar: 26, sight: 86, name: ['Pegasus Boat', 'Osa Boat'], tip: 'Fast. Its missiles hurt ships and buildings, the gun keeps infantry and helicopters away.' }),
   lander: U({ cls: 'ship', loc: 'sea', armor: 'ship', hp: 900, cost: 900, speed: 10.5, r: 3.4, turn: 1.4, w: ['mg'], turret: 5, deep: 1, shoal: 1, carry: 16, bay: 1, sight: 60, name: ['LCU Lander', 'Ondatra Lander'], tip: 'Carries four vehicles or sixteen soldiers. Right-click it to board. Then right-click the shore to land.' }),
@@ -114,12 +118,12 @@ Object.assign(UNITS, {
 // What only one army of its side can build: fac and nat name the army (NATIONS).
 // sly: metres from which an enemy sees it at all; a radar or an anti-air battery sees twice as far. mend: metres within which it repairs vehicles
 Object.assign(UNITS, {
-  stealth: U({ cls: 'air', loc: 'air', armor: 'air', hp: 300, cost: 2600, speed: 34, r: 3, turn: 1.1, w: ['lgb'], ammo: 2, alt: 22, role: 'bomb', fuel: 90, sight: 62, sly: 26, fac: 0, nat: 0, req: ['tech'], name: ['F-117 Nighthawk', ''], tip: 'Only the United States. Radar hardly sees it, so guns open fire late or never. Drops two heavy guided bombs on one building.' }),
-  harrier: U({ cls: 'air', loc: 'air', armor: 'air', hp: 400, cost: 1500, speed: 29, r: 2.6, turn: 2.2, w: ['agm', 'gau'], ammo: 8, alt: 14, sight: 78, fac: 0, nat: 1, name: ['Harrier GR.3', ''], tip: 'Only Great Britain. A jet that hovers: needs no runway, only a heliport. Cannon and missiles, and much faster than any helicopter.' }),
+  stealth: U({ cls: 'air', flares: 2, loc: 'air', armor: 'air', hp: 300, cost: 2600, speed: 34, r: 3, turn: 1.1, w: ['lgb'], ammo: 2, alt: 22, role: 'bomb', fuel: 90, sight: 62, sly: 26, fac: 0, nat: 0, req: ['tech'], name: ['F-117 Nighthawk', ''], tip: 'Only the United States. Radar hardly sees it, so guns open fire late or never. Drops two heavy guided bombs on one building.' }),
+  harrier: U({ cls: 'air', flares: 4, loc: 'air', armor: 'air', hp: 400, cost: 1500, speed: 29, r: 2.6, turn: 2.2, w: ['agm', 'gau'], ammo: 8, alt: 14, sight: 78, fac: 0, nat: 1, name: ['Harrier GR.3', ''], tip: 'Only Great Britain. A jet that hovers: needs no runway, only a heliport. Cannon and missiles, and much faster than any helicopter.' }),
   arv:    U({ cls: 'veh', loc: 'track', armor: 'heavy', hp: 820, cost: 900, speed: 9.4, pull: 3.2, stop: 8, r: 2.2, turn: 1.8, w: ['mg'], turret: 4, mend: 17, fac: 0, nat: 2, req: ['repair'], name: ['Bergepanzer 2', ''], tip: 'Only West Germany. Repairs up to three vehicles that stand around it, in the middle of the field. Keep it behind your tanks.' }),
   tos:    U({ cls: 'veh', loc: 'track', armor: 'heavy', hp: 760, cost: 1900, speed: 7.8, pull: 2.6, stop: 7.5, r: 2.4, turn: 1.5, w: ['tos'], turret: 1.3, still: 1, sight: 60, fac: 1, nat: 0, req: ['tech'], name: ['', 'TOS-1 Buratino'], tip: 'Only the Soviet Union. Twelve fire rockets burn everything in a wide circle, woods and all. Short range: bring it close, behind tanks.' }),
   dana:   U({ cls: 'veh', loc: 'wheel', armor: 'light', hp: 430, cost: 1350, speed: 12, pull: 4, stop: 10, r: 2.3, turn: 2, w: ['how3'], turret: 1.3, still: 1, fac: 1, nat: 1, req: ['radar'], name: ['', 'DANA vz. 77'], tip: 'Only Czechoslovakia. A howitzer on eight wheels. The autoloader fires three shells in a row, and it is gone before the answer comes.' }),
-  hoplite: U({ cls: 'air', loc: 'air', armor: 'air', hp: 230, cost: 700, speed: 24, r: 2, turn: 3, w: ['sneb', 'mg'], ammo: 10, alt: 12, sight: 74, fac: 1, nat: 3, name: ['', 'Mi-2 Hoplite'], tip: 'Only Poland. A small, fast gunship with rocket pods. Two for the price of one Hind, good against soldiers and trucks.' }),
+  hoplite: U({ cls: 'air', flares: 3, loc: 'air', armor: 'air', hp: 230, cost: 700, speed: 24, r: 2, turn: 3, w: ['sneb', 'mg'], ammo: 10, alt: 12, sight: 74, fac: 1, nat: 3, name: ['', 'Mi-2 Hoplite'], tip: 'Only Poland. A small, fast gunship with rocket pods. Two for the price of one Hind, good against soldiers and trucks.' }),
 });
 // Faction flavour: [NATO, USSR] multipliers. NATO sees and shoots further, USSR is cheaper and tougher.
 export const FACTION_MOD = {
@@ -157,6 +161,10 @@ export const HOUSE = { range: 11, dmg: 1.5, take: .65 };
 // w,h in cells. pow > 0 makes power, < 0 uses it. tab: s(tructures) | d(efence)
 // block: what the footprint does to movement (4 stops everybody, 5 only vehicles, 6 slows vehicles, 0 nobody). minor: does not count as a base.
 const B = (o) => ({ kind: 'b', armor: 'bldg', sight: 50, req: [], w: 3, h: 3, tab: 's', wp: [], ...o });
+// Flares: seconds one salvo burns, how often a missile follows it, seconds a hovering helicopter dashes aside, seconds to put one salvo back at home
+export const FLARE = { burn: 1.8, fool: .55, dash: 1.1, refill: 2 };
+// Ballistic missiles: seconds they climb in sight and come down in sight. luck: how often ordinary air defence hits a small one
+export const BM = { up: 4, down: 3.2, luck: { sam: .32, samN: .32, manpad: .08, flak: .10, vulcan: .12 } };
 export const BUILDINGS = {
   hq:      B({ w: 4, h: 4, hp: 2600, cost: 3000, pow: 0, sight: 72, name: 'Command HQ', tip: 'Heart of your base. Lose it and you cannot build.' }),
   power:   B({ w: 3, h: 2, hp: 800, cost: 700, pow: 150, req: ['hq'], name: 'Generator', tip: 'Supplies electrical power.' }),
@@ -175,6 +183,7 @@ export const BUILDINGS = {
   bunker:  B({ w: 1, h: 1, hp: 650, cost: 500, pow: 0, tab: 'd', wp: ['bunker'], sight: 60, turret: 6, req: ['barracks'], name: 'MG Bunker', tip: 'Stops infantry long before it can shoot back. Needs no power.' }),
   atgun:   B({ w: 1, h: 1, hp: 700, cost: 900, pow: -20, tab: 'd', wp: ['atEmp'], sight: 70, turret: 3, req: ['barracks'], name: 'ATGM Post', tip: 'Anti-tank missiles that reach further than any tank. Needs power.' }),
   sam:     B({ w: 2, h: 2, hp: 700, cost: 900, pow: -30, tab: 'd', wp: ['sam'], sight: 88, turret: 4, req: ['radar'], name: 'SAM Battery', tip: 'Long-range anti-air missiles. Needs power.' }),
+  abm:     B({ w: 2, h: 2, hp: 800, cost: 1800, pow: -45, tab: 'd', shield: 'abm', sight: 70, req: ['tech'], name: ['Patriot Battery', 'S-300V Battery'], tip: 'Shoots down ballistic missiles that would land inside its circle, from trucks as well as from missile sites. It ignores aircraft. Needs power.' }),
   tower:   B({ w: 1, h: 1, hp: 380, cost: 300, pow: 0, tab: 'd', sight: 102, detect: 40, req: ['barracks'], name: 'Watchtower', tip: 'Sees far and spots minefields. Eyes for your long guns.' }),
   teeth:   B({ w: 1, h: 1, hp: 900, cost: 100, pow: 0, tab: 'd', sight: 6, block: 5, minor: 1, req: ['barracks'], name: "Dragon's Teeth", tip: 'Stops vehicles, not soldiers. Place two up to five squares apart and the gap fills by itself.' }),
   mines:   B({ w: 2, h: 2, hp: 300, cost: 350, pow: 0, tab: 'd', sight: 6, block: 0, minor: 1, hidden: 1, charges: 5, req: ['factory'], name: 'Minefield', tip: 'Hidden from the enemy. Five charges against vehicles. Engineers and watchtowers find mines, engineers clear them.' }),
@@ -244,4 +253,4 @@ export const homeOf = (type) => { const d = UNITS[type]; return d.role ? 'airpor
 export const BAYS = [-15.75, -5.25, 5.25, 15.75], BAYZ = -6.2, LANE = 5.6, RWY = 13.1, END = 21;
 // places a unit takes up in a landing craft
 export const sizeOf = (d) => d.cls === 'inf' ? 1 : d.cls === 'veh' ? 4 : 99;
-export const CRATER = { gun: [1.0, .28], gunS: [1.0, .28], gunH: [1.3, .36], gunF: [2.3, .8], how: [2.9, 1.05], howP: [3.3, 1.2], mortar: [1.7, .55], mlrs: [2.3, .8], bomb: [4.4, 1.7], mine: [2.0, .65], c4: [3.8, 1.2], fuel: [5.0, 1.3], missile: [11, 3.7], navy: [3.4, 1.2] };
+export const CRATER = { srbm: [6.2, 2.1], gun: [1.0, .28], gunS: [1.0, .28], gunH: [1.3, .36], gunF: [2.3, .8], how: [2.9, 1.05], howP: [3.3, 1.2], mortar: [1.7, .55], mlrs: [2.3, .8], bomb: [4.4, 1.7], mine: [2.0, .65], c4: [3.8, 1.2], fuel: [5.0, 1.3], missile: [11, 3.7], navy: [3.4, 1.2] };

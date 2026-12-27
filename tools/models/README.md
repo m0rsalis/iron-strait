@@ -23,3 +23,5 @@ Buildings are written as code, not downloaded. Their surfaces are tiled photogra
 Trenches, pits and strongpoints are in `dug.mjs`; ships, submarines, planes, the shipyard and the airport in `ships.mjs`. Both are part of `bld.mjs` and take the same steps. `DROP=name node packbld.mjs …` leaves a packed model out. Do not lay one large sheet closely over another: what is underneath bakes black, also around the edges.
 
 To drop old models that a building replaces, name them: `node prune.mjs ../../public/models hq depot`.
+
+`more.py` holds shapes drawn by hand like those in `special.py`: the missile trucks, the missile defence, and one sheet per side with the repair vehicle, the ambulance and the mine layer standing side by side. Several vehicles on one sheet share its pictures, which saves graphics memory; `split` in `recipes.mjs` says where one ends and the next begins.
