@@ -1,7 +1,7 @@
 // Many cheap local lights. Each one is a camera-facing disc drawn after the scene: the surface behind every pixel is
 // rebuilt from the depth buffer and brightened in proportion to its own colour, so lamps, headlights, fires and muzzle
 // flashes fall on ground, walls and vehicles alike.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { tipOf, strobe, beacon } from './trails.js';
 import { G, COMMON, CAM_RIGHT, CAM_UP, CAM_DIR } from './globals.js';
 import { DEPTH } from './fx.js'; import { SWELL_GLSL } from './swell.js'; import { model } from './models.js'; import { sweep } from './entities.js'; import { lampsOf, shed, veil, blink, GLOW, KIND } from './lamps.js';
 const MAX = 340, v = new THREE.Vector3();
@@ -51,6 +51,9 @@ export class Lights {
       if (this.fronts && k > .7) for (const q of this.fronts) if (q.b.hp > 0 && en.inView(q.x, q.z, 10)) this.add(q.x, q.b.y + 2.3, q.z, 9, q.c, 1.5 * k);
       // ships: a white light at the masthead, red to port, green to starboard, and a lamp over the after deck
       for (const u of w.units) { if (u.d.cls !== 'ship' || !u.shown || !en.inView(u.x, u.z, 26)) continue; const s = en.state(u); if ((s.dv ?? u.dive ?? 0) > .15) continue; /* by where the hull is, not by the order it got: it needs seconds to come up */ const hu = model(u.type, en.facOf(u)).hull, L = hu[1], W = hu[0]; if (!s.M) continue; const at = (x, y, z, r, c, i) => { v.set(x, y, z).applyMatrix4(s.M); this.add(v.x, v.y, v.z, r, c, i * k); }; at(0, 3.4 + L * .24, L * .06, 9 + L * .35, [1, .80, .52], .55); if (u.type !== 'sub') at(0, 3.6, -L * .32, 8, [1, .62, .30], .65); /* the bow points along z, so port is +x */ at(W * .5 + .3, 2.6, L * .16, 4.2, [1, .10, .05], .70); at(-W * .5 - .3, 2.6, L * .16, 4.2, [.08, 1, .30], .48); }
+      // aircraft: what their lamps throw on themselves and on the ground (the lamps are drawn in trails.js), and a landing light when they are low
+      for (const u of w.units) { if (!u.d.alt || u.inside || u.ph === 'dock' || !u.shown || !en.inView(u.x, u.z, 14)) continue; const s = en.state(u); if (s.off || !s.M) continue; const { tip, tail, belly } = tipOf(en.modelOf(u)), at = (q, e, r, c, i, dy = 0) => { v.set(q[0] * e, q[1] + dy, q[2]).applyMatrix4(s.M); this.add(v.x, v.y, v.z, r, c, i * k); }; at(tip, 1, 3.4, [1, .10, .05], .55, .5); at(tip, -1, 3.4, [.08, 1, .30], .40, .5); const f = strobe(T, u.id); if (f) at(tail, 1, 7, [.9, .94, 1], .9, .6); at(belly, 1, u.alt > 12 ? 5 : 9, [1, .10, .05], 1.1 * beacon(T, u.id), -.4);
+        const low = u.d.role ? u.ph === 'land' || u.ph === 'roll' || u.ph === 'taxi' || u.ph === 'in' && u.leg < 3 : u.alt < 9; if (low) { const X = Math.sin(u.hd), Z = Math.cos(u.hd), y = -.18 - Math.min(.5, u.alt * .05); this.add(u.x + X * 3, s.y + 1.3, u.z + Z * 3, 24 + u.alt, [1, .92, .78], 1.3 * k, X, y, Z, .80); } }
       for (const u of w.units) { if (u.d.cls !== 'veh' || u.inside || !u.shown || !en.inView(u.x, u.z, 14)) continue; const s = en.state(u); if (s.off) continue; const a = u.hd, X = Math.sin(a), Z = Math.cos(a); this.add(s.x + X * 2.6, u.y + 1.5, s.z + Z * 2.6, 19, [1, .80, .52], 1.35 * k, X, -.16, Z, .74); }
     }
     for (const a of this.at) { a.clearUpdateRanges(); a.addUpdateRange(0, Math.max(1, this.n) * 4); a.needsUpdate = true; } this.g.instanceCount = this.n; this.me.visible = this.n > 0;
