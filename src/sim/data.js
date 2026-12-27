@@ -71,7 +71,7 @@ export const WEAPONS = {
   navy:   W({ p: 'arc', wh: 'he', dmg: 185, cd: 7.5, burst: 3, gap: .3, range: 124, min: 20, speed: 60, splash: 7.5, spread: 4, snd: 'howitzer', prio: 'bldg' }),
   torp:   W({ p: 'torp', wh: 'torp', dmg: 300, cd: 7, burst: 2, gap: .7, range: 60, speed: 17, g: 0, n: 1, u: 1, snd: 'mortar' }),
   // ballistic: a truck's missile, and what brings one down. hit: how often an interceptor hits
-  srbm:   W({ p: 'bal', wh: 'demo', dmg: 560, cd: 52, range: 340, min: 60, splash: 13, spread: 7, g: 1, snd: 'howitzer', prio: 'bldg' }),
+  srbm:   W({ p: 'bal', wh: 'demo', dmg: 460, cd: 70, range: 300, min: 60, splash: 13, spread: 7, g: 1, snd: 'howitzer', prio: 'bldg' }),
   abm:    W({ p: 'missile', wh: 'sam', dmg: 0, cd: 14, range: 88, speed: 95, hit: .75, g: 0, snd: 'launch' }),
   sam:    W({ p: 'missile', wh: 'sam', dmg: 130, cd: 2.4, range: 84, speed: 100, g: 0, a: 1, snd: 'launch' }),
 };
@@ -97,7 +97,7 @@ export const UNITS = {
   spaa:   U({ cls: 'veh', loc: 'track', armor: 'light', hp: 420, cost: 700, speed: 10.4, pull: 4.4, stop: 10, turn: 2.4, w: ['flak'], turret: 5, req: ['radar'], name: ['Gepard', 'ZSU-23-4 Shilka'], tip: 'Rapid-fire anti-air gun. Works on infantry too.' }),
   arty:   U({ cls: 'veh', loc: 'track', armor: 'light', hp: 380, cost: 1100, speed: 7, pull: 2.4, stop: 7, turn: 1.4, r: 2.2, w: ['how'], turret: 1.4, still: 1, req: ['radar'], name: ['M109 Howitzer', '2S1 Gvozdika'], tip: 'Long-range howitzer. Must stop to fire. Keep it guarded.' }),
   mlrs:   U({ cls: 'veh', loc: 'track', armor: 'light', hp: 340, cost: 1500, speed: 8.5, pull: 2.8, stop: 7.5, turn: 1.6, r: 2.2, w: ['mlrs'], turret: 1.6, still: 1, req: ['tech'], name: ['M270 MLRS', 'BM-21 Grad'], tip: 'Ten rockets that come down over a wide area.' }),
-  scud:   U({ cls: 'veh', loc: 'wheel', armor: 'light', hp: 460, cost: 2600, speed: 8.4, pull: 2.4, stop: 7, r: 2.6, turn: 1.3, w: ['srbm'], still: 1, setup: 5, sight: 50, req: ['tech'], name: ['MGM-52 Lance', '9K72 Scud'], tip: 'One heavy missile that reaches more than half way across the map. It has to stand still and set up first. Everybody sees the launch, and good air defence can shoot the missile down.' }),
+  scud:   U({ cls: 'veh', loc: 'wheel', armor: 'light', hp: 460, cost: 3200, speed: 8.4, pull: 2.4, stop: 7, r: 2.6, turn: 1.3, w: ['srbm'], still: 1, setup: 5, sight: 50, req: ['tech'], name: ['MGM-52 Lance', '9K72 Scud'], tip: 'One heavy missile that reaches more than half way across the map. It has to stand still and set up first. Everybody sees the launch, and good air defence can shoot the missile down.' }),
   fixer:  U({ cls: 'veh', loc: 'wheel', armor: 'light', hp: 480, cost: 700, speed: 10.5, pull: 4, stop: 10, r: 2.2, turn: 2.4, sight: 50, aid: 'veh', req: ['repair'], name: ['M816 Wrecker', 'MTO-AT Workshop'], tip: 'Drives up to damaged vehicles by itself. Two men get out and repair one at a time, more slowly than the workshop.' }),
   ambu:   U({ cls: 'veh', loc: 'wheel', armor: 'light', hp: 300, cost: 500, speed: 12.5, pull: 5, stop: 12, r: 1.7, turn: 2.8, sight: 50, aid: 'inf', req: ['hospital'], name: ['M997 Ambulance', 'UAZ-452 Ambulance'], tip: 'Drives up to wounded soldiers by itself. Two medics get out and treat up to three men at a time.' }),
   mlay:   U({ cls: 'veh', loc: 'track', armor: 'light', hp: 480, cost: 850, speed: 9.6, pull: 3.4, stop: 9, r: 2.4, turn: 1.8, sight: 56, lays: 'mines', rack: 4, finds: 36, req: ['radar'], name: ['Skorpion Minelayer', 'GMZ-2 Minelayer'], tip: 'Lays four minefields anywhere, then fills up at the base. Finds enemy mines from afar and clears them by itself.' }),
@@ -182,8 +182,9 @@ export const HOUSE = { range: 11, dmg: 1.5, take: .65 };
 const B = (o) => ({ kind: 'b', armor: 'bldg', sight: 50, req: [], w: 3, h: 3, tab: 's', wp: [], ...o });
 // Flares: seconds one salvo burns, how often a missile follows it, seconds a hovering helicopter dashes aside, seconds to put one salvo back at home
 export const FLARE = { burn: 1.8, fool: .55, dash: 1.1, refill: 2 };
-// Ballistic missiles: seconds they climb in sight and come down in sight. luck: how often ordinary air defence hits a small one
-export const BM = { up: 4, down: 3.2, luck: { sam: .32, samN: .32, manpad: .08, flak: .10, vulcan: .12 } };
+// Ballistic missiles: seconds they climb in sight and come down in sight. luck: how often one shot of ordinary air defence hits a small one;
+// shots: how many it fires at each; again: seconds until it can take on the next, where that is sooner than its guns reload
+export const BM = { up: 4, down: 3.2, luck: { sam: .30, samN: .30, manpad: .08, flak: .10, vulcan: .12 }, shots: { sam: 2, samN: 2 }, again: { sam: .7, samN: .7, abm: 1.2 } };
 export const BUILDINGS = {
   hq:      B({ w: 4, h: 4, hp: 2600, cost: 3000, pow: 0, sight: 72, name: 'Command HQ', tip: 'Runs the base. Without it you cannot build.' }),
   power:   B({ w: 3, h: 2, hp: 800, cost: 700, pow: 150, req: ['hq'], name: 'Generator', tip: 'Supplies electrical power.' }),
@@ -203,7 +204,7 @@ export const BUILDINGS = {
   silo:    B({ w: 3, h: 3, hp: 1400, cost: 5000, pow: -120, req: ['tech'], limit: 1, name: 'Missile Site', tip: 'Theatre ballistic missile. Everyone on the map gets a warning.' }),
   bunker:  B({ w: 1, h: 1, hp: 650, cost: 500, pow: 0, tab: 'd', wp: ['bunker'], sight: 60, turret: 6, req: ['barracks'], name: 'MG Bunker', tip: 'Stops infantry long before it can shoot back. Needs no power.' }),
   atgun:   B({ w: 1, h: 1, hp: 700, cost: 900, pow: -20, tab: 'd', wp: ['atEmp'], sight: 70, turret: 3, req: ['barracks'], name: 'ATGM Post', tip: 'Anti-tank missiles that reach further than any tank. Needs power.' }),
-  sam:     B({ w: 2, h: 2, hp: 700, cost: 900, pow: -30, tab: 'd', wp: ['sam'], sight: 88, turret: 4, req: ['radar'], name: 'SAM Battery', tip: 'Long-range anti-air missiles. Needs power.' }),
+  sam:     B({ w: 2, h: 2, hp: 700, cost: 900, pow: -30, tab: 'd', wp: ['sam'], sight: 88, turret: 4, req: ['radar'], name: 'SAM Battery', tip: 'Long-range anti-air missiles. Also stops about every second ballistic missile from a truck, and more with a second battery. Needs power.' }),
   abm:     B({ w: 2, h: 2, hp: 800, cost: 1800, pow: -45, tab: 'd', shield: 'abm', sight: 70, req: ['tech'], name: ['Patriot Battery', 'S-300V Battery'], tip: 'Shoots down ballistic missiles that would land inside its circle, from trucks as well as from missile sites. It ignores aircraft. Needs power.' }),
   tower:   B({ w: 1, h: 1, hp: 380, cost: 300, pow: 0, tab: 'd', sight: 102, detect: 40, req: ['barracks'], name: 'Watchtower', tip: 'Sees far and spots minefields. Long guns can use its view.' }),
   teeth:   B({ w: 1, h: 1, hp: 900, cost: 100, set: 4, sec: 12, reach: 11, pow: 0, tab: 'd', sight: 6, block: 5, minor: 1, req: ['barracks'], name: "Dragon's Teeth", tip: 'Drag a line. Heavy concrete that stops vehicles, not soldiers.' }),
