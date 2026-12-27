@@ -19,7 +19,7 @@ export const admiral = {
   },
   buildSea(mine) {
     const w = this.w, p = this.p, c = p.count, q = p.q, lv = this.lv, n = (t) => mine.filter((u) => u.type === t).length + q.ship.concat(q.air).filter((i) => i.type === t).length, make = (t, max, over = 1100) => n(t) < max && p.credits > over && w.canBuild(p, t) && w.startProd(p.id, t);
-    if (c.yard && !q.ship.length) { const foes = this.enemySeen().filter((u) => u.d.cls === 'ship').length, big = this.isle ? 1.6 : 1; if (this.isle && w.time > 200 && make('lander', [1, 1, 2, 3][lv], 900)) return; for (const [t, m] of [['boat', [1, 2, 2, 3]], ['frigate', [0, 1, 2, 3]], ['sub', [0, 1, 2, 2]], ['cruiser', [0, 1, 1, 2]], ['boat', [2, 3, 3, 4]]]) if (make(t, Math.ceil(m[lv] * big) + (foes > 2 && t !== 'cruiser' ? 1 : 0), t === 'cruiser' ? 3200 : 1500)) break; }
+    if (c.yard && !q.ship.length) { const foes = this.enemySeen().filter((u) => u.d.cls === 'ship').length, big = this.isle ? 1.6 : 1; if (this.isle && w.time > 200 && make('lander', [1, 1, 2, 3][lv], 900)) return; for (const [t, m] of [['boat', [1, 2, 2, 3]], ['sweep', [0, 1, 1, 1]], ['frigate', [0, 1, 2, 3]], ['sub', [0, 1, 2, 2]], ['cruiser', [0, 1, 1, 2]], ['boat', [2, 3, 3, 4]]]) if (make(t, Math.ceil(m[lv] * big) + (foes > 2 && t !== 'cruiser' ? 1 : 0), t === 'cruiser' ? 3200 : 1500)) break; }
     if (c.airport && q.air.length < 1) { const air = this.enemyAir(); if (air && make('fighter', 2, 700)) return; if (this.own === 'stealth' && c.tech && make('stealth', [0, 1, 1, 2][lv], n('stealth') ? 1600 : 700)) return; if (make('cas', [0, 1, 2, 2][lv], 800)) return; if (make('bomber', [0, 1, 1, 2][lv], 1000)) return; make('fighter', 1, 1500); }
   },
   // planes: one task at a time, against what is worth it and not too well guarded
@@ -38,7 +38,7 @@ export const admiral = {
     const w = this.w, seen = this.enemySeen().filter((u) => u.d.cls === 'ship').sort((a, b) => hyp(a.x - from.x, a.z - from.z) - hyp(b.x - from.x, b.z - from.z))[0]; if (seen) return { x: seen.x, z: seen.z }; const k = this.known(), y = k.find((b) => b.type === 'yard'); if (y) return w.freeNear(y.x, y.z, 'cruiser', 14, false); const e = this.enemies()[0]; if (!e) return null; const s = w.freeNear(e.start.x, e.start.z, 'cruiser', 45, false); return s;
   },
   fleetOps(mine) {
-    const w = this.w, T = w.time, ships = mine.filter((u) => u.d.cls === 'ship' && u.d.w.length && !u.d.carry); if (!ships.length) return; const yard = this.blds.find((b) => b.type === 'yard'), home = yard || this.p.start;
+    const w = this.w, T = w.time, ships = mine.filter((u) => u.d.cls === 'ship' && u.d.w.length && !u.d.carry && !u.d.lays); if (!ships.length) return; const yard = this.blds.find((b) => b.type === 'yard'), home = yard || this.p.start;
     // whoever comes near the yard or the base from the sea is met by everything afloat
     const near = this.enemySeen().filter((u) => u.d.cls === 'ship' && (hyp(u.x - home.x, u.z - home.z) < 110 || hyp(u.x - this.p.start.x, u.z - this.p.start.z) < 130)); if (near.length) { const t = near[0], free = ships.filter((u) => u.order.t === 'idle' && !u.tgt); if (free.length) this.cmd(free, { t: 'amove', x: t.x, z: t.z }); return; }
     if (this.lv >= 1) for (const u of ships) if (yard && u.hp < u.mhp * .35 && !u.back && hyp(u.x - yard.x, u.z - yard.z) > 26) { u.back = 1; const c = w.freeNear(yard.x, yard.z, u.type, 20); this.cmd([u], { t: 'move', x: c.x, z: c.z }); } else if (u.back && u.hp > u.mhp * .9) u.back = 0;

@@ -49,7 +49,7 @@ export function paint(k, geo, res, pick, low = -1e9, ny = .75) { const r = new R
 const rings = (k, mz, n = 3) => { for (let i = 0; i < n; i++) k.cyl(.125, .125, .13, mz[0], mz[1], mz[2] - 1.15 - i * .30, 'z', M.white, 12); };
 const bagRow = (k, n, rows, w = .56) => { for (let j = 0; j < rows; j++) { const c = n - (j % 2); for (let i = 0; i < c; i++) k.box(w * 1.03, .25, .38, (i - (c - 1) / 2) * w + (rnd() - .5) * .05, j * .215, (rnd() - .5) * .05, BAG[Math.floor(rnd() * 3)], { b: .10 }); } };
 const cage = (k, w, h, y, z) => { for (let i = 0; i <= 5; i++) k.box(w, .035, .05, 0, y + i * h / 5, z, M.steel, { b: 0 }); for (let i = 0; i <= 6; i++) k.box(.04, h, .04, (i / 6 - .5) * w, y, z - .04, M.dark, { b: 0 }); for (const s of [-1, 1]) for (let i = 0; i <= 5; i++) k.box(.035, .035, 1.0, s * w / 2, y + i * h / 5, z + .5, M.steel, { b: 0 }); };
-const BARREL = { tank: 1, heavy: 1, arty: 1, dana: 1 }, HULLS = { scud: 1, arv: 1, tos: 1, dana: 1, tank: 1, heavy: 1, ifv: 1, apc: 1, td: 1, spaa: 1, arty: 1, mlrs: 1, jeep: 1, truck: 1, mcv: 1 };
+const BARREL = { tank: 1, heavy: 1, arty: 1, dana: 1 }, HULLS = { mlay: 1, scud: 1, arv: 1, tos: 1, dana: 1, tank: 1, heavy: 1, ifv: 1, apc: 1, td: 1, spaa: 1, arty: 1, mlrs: 1, jeep: 1, truck: 1, mcv: 1 };
 function eliteOf(type, f) {
   const m = model(type, f), d = UNITS[type], out = []; f &= 1; seed = 77 + f * 13 + type.length * 7; const K = (fn, p) => { const k = new Kit(); fn(k, p?.geo); if (k.p.length) out.push({ geo: k.geo(), spin: p?.spin, pivot: p?.pivot, aux: p?.aux, rear: p?.rear }); };
   if (m.inf) return (K((k) => { // plates, a full pack, blackened gear and the colours around the neck
@@ -64,7 +64,7 @@ function eliteOf(type, f) {
     return out;
   }
   if (d.cls === 'ship') { // slanting bands over bow and stern and a gun crew behind bags on every free piece of deck
-    const L = m.hull[1], small = type === 'boat' || type === 'sub'; K((k, g) => { const w = small ? .9 : 1.5, band = (u, v, z0, n) => { const q = (v - z0 - Math.abs(u) * .55) / w; return q >= 0 && q < n ? [M.white, M.team, M.dark, M.team, M.white][Math.floor(q)] : null; }; paint(k, g, .16, (u, v) => band(u, v, L * .52, small ? 3 : 5) || band(u, v, -L * .80, 3), .2, .8);
+    const L = m.hull[1], small = type === 'boat' || type === 'sub' || type === 'sweep'; K((k, g) => { const w = small ? .9 : 1.5, band = (u, v, z0, n) => { const q = (v - z0 - Math.abs(u) * .55) / w; return q >= 0 && q < n ? [M.white, M.team, M.dark, M.team, M.white][Math.floor(q)] : null; }; paint(k, g, .16, (u, v) => band(u, v, L * .52, small ? 3 : 5) || band(u, v, -L * .80, 3), .2, .8);
       if (type !== 'sub') { const r = new Relief(g, 1, 1, .12), put = []; for (let z = L * .6; z > -L * .85; z -= .5) for (const s of [1, -1]) { const u = s * m.hull[0] * .66; if (put.some(([a, b]) => Math.hypot(a - u, b - z) < 3.4) || put.length > 5) continue; const q = r.flat(u, z, 1.25, 1.25, .06); if (!q || Math.abs(q.du) + Math.abs(q.dv) > .1) continue; put.push([u, z]); k.at(u, q.d, z, s * 1.57, () => { k.at(0, 0, .5, 0, () => bagRow(k, 2, 2)); k.cyl(.06, .05, .75, 0, .38, 0, 'y', M.dark, 7); k.at(0, .82, .2, 0, () => { for (const e of [-.08, .08]) k.cyl(.035, .025, 1.3, e, 0, .3, 'z', M.black, 6); k.box(.34, .22, .4, 0, -.12, -.2, M.olive, { b: .03 }); }, -.35); }); } } }, hull); return out;
   }
   // aircraft: bands across the wings, a painted nose and a dark spine
