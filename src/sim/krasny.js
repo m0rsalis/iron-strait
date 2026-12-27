@@ -20,14 +20,14 @@ export function krasnyVal(def, { N, HN, HALF, CELL, mulberry, smooth }) {
   const near = (l, x, z, r) => l.some((p) => hyp(p.x - x, p.z - z) < r), wet = (x, z) => HW - Math.abs(z - river(x)) * .96; // metres into the water
   const deck = (x, z, m = 0) => BRIDGES.some((b) => Math.abs(x - b) <= 8 + m) && Math.abs(z) < 24, square = (x, z, m = 0) => Math.abs(x) < 38 + m && Math.abs(Math.abs(z) - 56) < 21 + m, tower = (x, z, m = 0) => Math.abs(x) < 22 + m && Math.abs(Math.abs(z) - 112) < 20 + m;
 
-  const H = new Float32Array(HN * HN), road = new Float32Array(HN * HN), paved = new Float32Array(HN * HN);
+  const bed = (w) => 3 - 9.5 * smooth(-1, 1.6, w), H = new Float32Array(HN * HN), road = new Float32Array(HN * HN), paved = new Float32Array(HN * HN);
   const street = (x, z) => { const a = Math.abs(((x + AVE / 2) % AVE + AVE) % AVE - AVE / 2), s = Math.abs((z % STR + STR) % STR - STR / 2); return Math.min(a, s); };
   const lawn = (x, z) => starts.some((p) => { const a = (p.x - x) * (p.x - x) / 2601, b = (p.z - z) * (p.z - z) / 2209; return a * a * a + b * b * b < 1; }), yard = (x, z) => { const a = Math.abs(((x % AVE) + AVE) % AVE - AVE / 2), b = Math.abs(((z + STR / 2) % STR + STR) % STR - STR / 2); return a < 25 && b < 7; }; // the green between two rows of flats
   for (let j = 0; j < HN; j++) for (let i = 0; i < HN; i++) {
     const x = i * 2 - HALF, z = j * 2 - HALF, k = j * HN + i, w = wet(x, z), over = deck(x, z), rail = Math.abs(z) > RAIL - 9;
-    H[k] = over ? 3 : 3 - 9.5 * smooth(-1, 1.6, w); if (w > -1 && !over) continue;
-    const st = street(x, z) <= 8 && !near(starts, x, z, 46) && !near(nodes, x, z, 11) && !tower(x, z) && !rail && !(Math.abs(x) > 264 && x * z > 0 && Math.abs(Math.abs(z) - 176) < 40) && (w < -5 || over); road[k] = st ? 1 : 0;
-    paved[k] = !st && (lawn(x, z) || near(nodes, x, z, 13) && !square(x, z) || rail || yard(x, z) && !square(x, z) && !tower(x, z) && w < -9) ? 0 : 1;
+    H[k] = over ? 3 : bed(w); if (w > -1 && !over) continue;
+    const st = street(x, z) <= 8 && Math.abs(x) < 282 && !near(starts, x, z, 46) && !near(nodes, x, z, 11) && !tower(x, z) && !rail && !(Math.abs(x) > 264 && x * z > 0 && Math.abs(Math.abs(z) - 176) < 40) && (w < -5 || over); road[k] = st ? 1 : 0;
+    paved[k] = !st && (lawn(x, z) || i < 2 || i > HN - 3 /* the edge is repeated for ever outside: snow, no paving */ || near(nodes, x, z, 13) && !square(x, z) || rail || yard(x, z) && !square(x, z) && !tower(x, z) && w < -9) ? 0 : 1;
   }
 
   const n2 = N * N, block = new Uint8Array(n2), nobuild = new Uint8Array(n2), forest = new Float32Array(n2), roadCell = new Uint8Array(n2);
@@ -60,5 +60,5 @@ export function krasnyVal(def, { N, HN, HALF, CELL, mulberry, smooth }) {
   neutral.sort((a, b) => b.cx + b.cz - a.cx - a.cz || b.cx - a.cx); // nearest to the camera first: walls behind walls are then never painted
   const bridges = BRIDGES.map((x) => ({ x, z: 0, ux: 0, uz: 1, len: 38, w: 16, h: 3, kind: 'beton' }));
   const lines = [-1, 1].map((s) => ({ z: s * RAIL, h: 3, gaps: [], cross: [], train: [-250, -231, -212, -193, -60, -41, -22, 40, 61, 82, 103, 190, 209].map((x, i) => [['gwag', 'gwag', 'gtank', 'gflat'][(i * 7 + (i > 6)) % 4], x * -s, i % 3 === 2 ? s : -s]) }));
-  return { def, city: true, krasny: true, bridges, lines, paved, crop: null, N, SIZE, HN, HALF, H, road, roadLines: [], roadCell, block, nobuild, forest, trees, props, rocks: [], neutral, nodes, starts, village, hamlets: [], flats: [...starts.map((s) => ({ ...s, r: 50, h: 3 })), village] };
+  return { def, city: true, krasny: true, beyond: (x, z) => bed(wet(Math.max(-HALF, Math.min(HALF, x)), z)), /* the river goes straight on past the edge */ bridges, lines, paved, crop: null, N, SIZE, HN, HALF, H, road, roadLines: [], roadCell, block, nobuild, forest, trees, props, rocks: [], neutral, nodes, starts, village, hamlets: [], flats: [...starts.map((s) => ({ ...s, r: 50, h: 3 })), village] };
 }
