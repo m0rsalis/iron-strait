@@ -20,7 +20,7 @@ Buildings are written as code, not downloaded. Their surfaces are tiled photogra
 3. `node packbld.mjs BLD ../../public/models` packs them into `bld.json`, `bld.bin` and `skins/b*.webp`. Buildings that are already packed and not in `BLD` stay as they are. Step 1 also notes where fans, vents and chimneys are, so that the game can turn them and let them smoke; for a change of those alone, steps 1 and 3 are enough.
 4. `node tex.mjs DOWNLOADS ../../public/tex 512 name...` prepares a new surface from Poly Haven. Ground surfaces use 1536 in place of 512. `concrete_floor_damaged_01` is used for both, so keep it at 1536.
 
-Trenches, pits and strongpoints are in `dug.mjs`; ships, submarines, planes and the shipyard in `ships.mjs`; the control tower, runway and hangars in `field.mjs`. All are part of `bld.mjs` and take the same steps. `DROP=name node packbld.mjs …` leaves a packed model out. Do not lay one large sheet closely over another: what is underneath bakes black, also around the edges.
+Trenches, pits and strongpoints are in `dug.mjs`; ships, submarines and planes in `ships.mjs`; what each side builds in its own way, the shipyards included, in `sides.mjs`; the control tower, runway and hangars in `field.mjs`. All are part of `bld.mjs` and take the same steps. `DROP=name node packbld.mjs …` leaves a packed model out. Do not lay one large sheet closely over another: what is underneath bakes black, also around the edges.
 
 To drop old models that a building replaces, name them: `node prune.mjs ../../public/models hq depot`.
 

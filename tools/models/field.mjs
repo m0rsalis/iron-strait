@@ -22,13 +22,14 @@ export function field({ M, t, f, V, rr, mast, rail, crate, ladder, bar, D3 }) {
   const front = (k, m, I, U, x, z) => { for (let i = 0; i < I.length - 1; i++) { const L = [[x + I[i][0], I[i][1], z], [x + I[i + 1][0], I[i + 1][1], z], [x + U[i + 1][0], U[i + 1][1], z], [x + U[i][0], U[i][1], z]].filter((p, j, l) => !j || Math.hypot(...V.sub(p, l[j - 1])) > 1e-3); if (L.length > 2) k.poly(m, L, { n: [0, 0, 1], u: [1, 0, 0] }); } };
   const wall = (k, m, P, x, z, e) => k.poly(m, (e > 0 ? P.slice().reverse() : P).map(([a, b]) => [x + a, b, z]), { n: [0, 0, e], u: [e, 0, 0] });
   // ---- the hangar, 24 by 16 metres: two shelters side by side, a plane in each. Planes stand at x = -5.85 and 5.85, see BAYS in src/sim/data.js
-  const hangar = (s) => (k) => {
+  // The East heaps earth over them; the West has one wide steel hall over both, with a low ridge
+  const ridge = (x) => 8.7 - Math.abs(x) * .235, hangar = (s) => (k) => {
     const X = [-5.85, 5.85], W = 11.9, D = 7.9, B = -7.2, F = 6.9, r = 5.84, cy = .3; skirt(k, W, D); flat(k, slab, -W, W, -D, D);
     const I = arc(r - .34, cy, 1.0), U = s ? arc(r, cy, 1.0).map(([x, y], i, l) => { const q = (i - 1) / (l.length - 3) * 2 - 1, a = q * 1.62; return i === 0 || i === l.length - 1 ? [Math.sign(x) * 5.85, 0] : [Math.max(-5.85, Math.min(5.85, Math.sin(a) * 6.55)), Math.max(1.6, .3 + Math.cos(a) * 6.55)]; }) : arc(r, cy, 1.0);
     for (const x of X) {
-      loft(k, s ? earth : M.corrG, U, x, B, F - .5, 1, s ? 1.4 : 1.5, s ? { bump: .13 } : {}); loft(k, s ? M.white : M.corr, I, x, B + .3, F, -1, 1.5, { k: 1.25 }); wall(k, s ? M.conc : M.white, I, x, B + .3, 1); wall(k, s ? M.conc : M.corrG, U, x, B, -1);
+      if (s) loft(k, earth, U, x, B, F - .5, 1, 1.4, { bump: .13 }); loft(k, s ? M.white : M.corr, I, x, B + .3, F, -1, 1.5, { k: 1.25 }); wall(k, s ? M.conc : M.white, I, x, B + .3, 1); if (s) wall(k, M.conc, U, x, B, -1);
       // the concrete ring around the mouth
-      const Q = s ? U.map(([a, y], i) => [a, i && i < U.length - 1 ? y + .28 : 0]) : arc(r + .16, cy, 1.0).map(([a, y]) => [Math.max(-5.85, Math.min(5.85, a)), y]); front(k, M.conc, I, Q, x, F); loft(k, M.conc, Q, x, F - .55, F, 1, 1); if (!s) for (let z = B + 1.5; z < F - 1; z += 1.5) loft(k, M.galv, arc(r + .06, cy, 1.0), x, z - .06, z + .06, 1, 1);
+      const Q = s ? U.map(([a, y], i) => [a, i && i < U.length - 1 ? y + .28 : 0]) : I.map(([a, y]) => { /* from the middle of the mouth out to the edge of the hall's front */ const q = Math.hypot(a, y - cy) || 1, u = a / q, v = Math.max(0, (y - cy) / q); let l = 5.85 / Math.max(Math.abs(u), 1e-6); for (let i = 0; i < 4; i++) l = Math.min(5.85 / Math.max(Math.abs(u), 1e-6), v > .02 ? (ridge(x + u * l) - .2 - cy) / v : 1e9); return [u * l, Math.max(0, cy + v * l)]; }); front(k, s ? M.conc : M.corr, I, Q, x, F); if (s) loft(k, M.conc, Q, x, F - .55, F, 1, 1);
       // floor: the line the nose wheel follows, a stop, black and yellow feet of the mouth
       flat(k, yl, x - .07, x + .07, -5.6, D - .1, .024); flat(k, yl, x - .9, x + .9, 3.3, 3.45, .025); for (const e of [-1, 1]) for (let i = 0; i < 5; i++) k.box(i % 2 ? M.dark : M.yel, .30, .3, .3, x + e * 5.36, i * .3, F + .02);
       // sliding doors, folded away on both sides, and their rail
@@ -37,11 +38,14 @@ export function field({ M, t, f, V, rr, mast, rail, crate, ladder, bar, D3 }) {
       for (const z of [-4, -1, 2, 5]) k.box(M.lit, .5, .06, 1.5, x, cy + r - .56, z, { b: 1 }); k.box(M.steel, 3.2, 1.7, .5, x, .7, B - .1, { b: 1 }); for (let i = 0; i < 5; i++) k.box(M.dark, 2.8, .12, .1, x, .95 + i * .29, B - .36, { b: 1 });
       // tools along the wall, low and out of the way of the wings
       for (const e of [-1, 1]) { k.box(M.olive, .5, .8, 1.5, x + e * 4.7, 0, -5.8, { b: 1 }); k.box(M.redD, .3, .75, .3, x + e * 4.85, 0, -4.3); } bar(k, M.yel, [x - 4.6, .5, 5.7], [x - 4.6, .5, 4.0], .1, .1); k.tube(M.redD, [x - 4.6, .5, 5.0], [x - 4.6, .5, 4.4], .22, .22, 10);
-      if (s) for (const z of [-4.6, 1.2]) { k.tube(M.conc, [x, cy + 6.3, z], [x, cy + 7.15, z], .3, .3, 10); k.tube(M.steel, [x, cy + 7.15, z], [x, cy + 7.3, z], .48, .40, 10); } else for (const z of [-3.2, 2.8]) { k.box(M.galv, .9, .5, 1.1, x, cy + r - .08, z, { b: 1 }); k.box(M.dark, 1.1, .08, 1.3, x, cy + r + .42, z, { b: 1 }); }
+      if (s) for (const z of [-4.6, 1.2]) { k.tube(M.conc, [x, cy + 6.3, z], [x, cy + 7.15, z], .3, .3, 10); k.tube(M.steel, [x, cy + 7.15, z], [x, cy + 7.3, z], .48, .40, 10); } else for (const z of [-3.2, 2.8]) { k.box(M.galv, 1.0, .7, 1.2, x * .52, ridge(x * .52) - .1, z, { b: 1 }); k.box(M.dark, 1.2, .08, 1.4, x * .52, ridge(x * .52) + .6, z, { b: 1 }); }
     }
+    if (!s) { const E = 11.75, za = B - .1, zb = F, o = .45; for (const e of [-1, 1]) { k.at(e * E, 0, (za + zb) / 2, e * 90, () => { const h = (zb - za) / 2; k.wall(M.corr, -h, h, 0, ridge(E), [{ x: -h + .8, y: 3.6, w: h * 2 - 1.6, h: 1.1, nx: 11, ny: 1, lit: .5 }], { fr: M.frameD, sill: 0, low: { h: 1.1, m: M.conc } }); for (let i = 0; i <= 6; i++) k.box(M.galv, .22, ridge(E) - .1, .14, -h + .15 + (h * 2 - .3) * i / 6, 0, .06); });
+        const z0 = e > 0 ? zb + o : za - o, z1 = e > 0 ? za - o : zb + o, yo = ridge(E + o) + .04, yi = ridge(0) + .04; k.sheets(M.corrG, [[e * (E + o), yo, z0], [e * (E + o), yo, z1], [0, yi, z1], [0, yi, z0]]); k.box(M.steel, .2, .26, zb - za + o * 2, e * (E + o), ridge(E + o) - .2, (za + zb) / 2, { b: 1 }); k.box(M.galv, .7, ridge(E) - .3, .3, e * (E - .3), 0, F + .1); bar(k, M.galv, [0, ridge(0) - .1, F + .12], [e * E, ridge(E) - .1, F + .12], .24, .34); }
+      k.at(0, 0, za, 180, () => k.poly(M.corr, [[-E, 0, 0], [E, 0, 0], [E, ridge(E), 0], [0, ridge(0), 0], [-E, ridge(E), 0]])); k.box(M.galv, .7, ridge(0) - .4, .3, 0, 0, F + .1); k.box(M.steel, .5, .24, zb - za + .9, 0, ridge(0), (za + zb) / 2, { b: 1 }); }
     // between the two: a gutter, and in front a hydrant with its hoses
-    k.box(M.conc, .8, s ? 2.0 : 1.35, F - B - .3, 0, 0, (F + B) / 2 - .2); if (!s) k.box(M.felt, .34, .04, F - B - .5, 0, 1.36, (F + B) / 2 - .2); k.box(M.redD, .5, .85, .5, 0, 0, F + .5); k.tube(M.dark, [.35, .12, F + .6], [.35, .3, F + .6], .3, .3, 12);
-    for (const e of [-1, 1]) if (s) for (let i = 0; i < 8; i++) k.box(M.conc, .35, 1.0 + (i % 3) * .12, 1.62, e * 11.7, 0, B + 1 + i * 1.68, { k: rr(.86, 1.06) }); else { k.box(M.conc, .42, 1.05, F - B, e * 11.62, 0, (F + B) / 2); k.pipe(M.galv, .06, [e * 11.86, .3, B + .4], [e * 11.86, .3, F - .5]); }
+    if (s) k.box(M.conc, .8, 2.0, F - B - .3, 0, 0, (F + B) / 2 - .2); k.box(M.redD, .5, .85, .5, 0, 0, F + .5); k.tube(M.dark, [.35, .12, F + .6], [.35, .3, F + .6], .3, .3, 12);
+    for (const e of [-1, 1]) if (s) for (let i = 0; i < 8; i++) k.box(M.conc, .35, 1.0 + (i % 3) * .12, 1.62, e * 11.7, 0, B + 1 + i * 1.68, { k: rr(.86, 1.06) }); 
   };
   O.hangar0 = hangar(0); O.hangar1 = hangar(1);
   // ---- the control tower, 12 by 12 metres
