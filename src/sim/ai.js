@@ -1,7 +1,7 @@
 // Skirmish AI. It plays through the same command interface as a human and only sees what its own
 // units have scouted. Difficulty changes reaction time, economy targets, unit choice and tactics.
 import { hyp } from './dm.js';
-import { CELL, DT, UNITS, BUILDINGS, WEAPONS, WARHEAD, POWERS, NATIONS, DOCTRINE, laid } from './data.js';
+import { CELL, DT, UNITS, BUILDINGS, WEAPONS, WARHEAD, NATIONS, DOCTRINE, laid } from './data.js';
 import { N, HALF } from './map.js';
 import { cellOf, cellPos, lineCells, runOf, FACE, armorOf } from './world.js';
 import { admiral } from './admiral.js';
@@ -321,14 +321,9 @@ export class AI {
   }
   powers() {
     const w = this.w, p = this.p; const rdy = (k, t = 0) => p.powers[k]?.ok && p.powers[k].t <= t; const k = this.known().filter((b) => !BUILDINGS[b.type].slots); if (this.lv === 0 && w.rnd() < .7) return; const main = this.squads.find((s) => s.kind === 'main');
-    // eyes first, then the bomb: the flight looks at what is worth most, and the bomb takes what it shows
-    if (rdy('recon') && this.lv >= 1) { const v = rdy('guided', 12) && k.length && k.reduce((a, b) => (WORTH[b.type] || 8) > (WORTH[a.type] || 8) ? b : a), t = v || main?.t || this.enemies()[0]?.start; if (t) w.usePower(p.id, 'recon', t.x, t.z); }
-    if (rdy('guided')) { let t = null, bs = 14; for (const b of w.blds) if (b.p >= 0 && !b.d.minor && w.enemy(p.id, b.p) && w.visible(p.id, b)) { const s = (WORTH[b.type] || 8) * (b.hp <= POWERS.guided.dmg ? 1.3 : .7) + (b.d.wp.length && main && hyp(b.x - main.x, b.z - main.z) < 70 ? 24 : 0); if (s > bs) { bs = s; t = b; } } for (const u of this.enemySeen()) if (u.d.cls !== 'inf' && !(u.alt > 3)) { const s = u.d.cost / 90; if (s > bs) { bs = s; t = u; } } if (t) w.usePower(p.id, 'guided', t.x, t.z); }
+    if (rdy('recon') && this.lv >= 1) { const t = main?.t || this.enemies()[0]?.start; if (t) w.usePower(p.id, 'recon', t.x, t.z); }
     if (rdy('echelon') && !this.landFull(this.mine)) { const t = this.post || p.start; w.usePower(p.id, 'echelon', t.x, t.z); }
     if (!k.length) return; const best = (r) => { let b = null, bs = 0; for (const a of k) { let s = 0; for (const c of k) if (hyp(a.x - c.x, a.z - c.z) < r) s += BUILDINGS[c.type].cost; if (s > bs) { bs = s; b = a; } } return b; };
-    // the guns behind the front: on what stands in the way of the attack, else where most stands together, and never on its own men
-    if (rdy('barrage')) { const g = main && k.filter((b) => BUILDINGS[b.type].wp.length && hyp(b.x - main.x, b.z - main.z) < 110)[0], t = g || best(26); if (t && !this.mine.some((u) => !(u.alt > 3) && hyp(u.x - t.x, u.z - t.z) < POWERS.barrage.r + 8)) w.usePower(p.id, 'barrage', t.x, t.z); }
-    if (rdy('strike')) { const g = this.enemySeen().filter((u) => u.d.cls === 'veh'); let t = null, n = 2; if (this.lv >= 2) for (const u of g) { const c = g.filter((q) => hyp(q.x - u.x, q.z - u.z) < 13).length; if (c > n) { n = c; t = u; } } t ||= k.find((b) => BUILDINGS[b.type].wp.length) || best(14); if (t) w.usePower(p.id, 'strike', t.x, t.z); }
     if (rdy('missile')) { const t = best(26); if (t) w.usePower(p.id, 'missile', t.x, t.z); }
     if (rdy('para')) { const t = k.find((b) => b.type === 'depot' || b.type === 'power'); if (t) w.usePower(p.id, 'para', t.x, t.z + 16); }
   }

@@ -188,8 +188,7 @@ export class Audio {
       // the loudest moment of the fly-by falls on the bombs (4 s), the camera pass (2.2 s) and the drop (3 s)
       case 'takeoff': if (vis(o.e)) this.fx('jet', o.e.x, o.e.z, { jet: 'jet' + (1 + (o.e.id & 1)), vol: .42, off: .9, fadeIn: .4, rate: .9 }); break;
       case 'airlift': if (vis({ p: o.p, x: o.x, z: o.z, d: {} })) this.fx('jet', o.x, o.z, { jet: 'jet2', vol: .8, rate: .72, vary: 0 }); break; case 'touch': if (o.e.d.cls !== 'inf' && vis(o.e)) { this.fx('rebound', o.e.x, o.e.z, { vol: .8, rate: .6 }); this.fx('debris', o.e.x, o.e.z, { vol: .5, rate: .7 }); } break;
-      case 'power': if (o.k === 'strike') F('jet', { jet: 'jet1', off: 1.75, fadeIn: .5, vary: 0 }); else if (o.k === 'recon') F('jet', { jet: 'jet2', vol: .7, vary: 0 }); else if (o.k === 'para') F('jet', { jet: 'jet2', vol: .8, rate: .72, vary: 0 }); else if (o.k === 'guided') F('jet', { jet: 'jet1', off: 1.75, fadeIn: .5, vol: .85, vary: 0 }); break;
-      case 'incoming': if (Math.random() < .4) F('whistle', { off: 1.4, vary: .08 }); break;
+      case 'power': if (o.k === 'recon') F('jet', { jet: 'jet2', vol: .7, vary: 0 }); else if (o.k === 'para') F('jet', { jet: 'jet2', vol: .8, rate: .72, vary: 0 }); break;
       case 'fell': F('debris', { vol: .45, rate: .7 }); break;
     }
   }
