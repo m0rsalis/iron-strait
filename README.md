@@ -1,16 +1,33 @@
 # Iron Strait 1985
 
-A real-time strategy game that runs in the browser. It is autumn 1985, and NATO and Soviet forces are fighting over cold islands, wet forests and one very unlucky city.
+A real-time strategy game that runs in the browser. On 2 August 1985 a ferry left Denmark for East Germany fifty minutes late and met a minesweeper in the fog. It is now 24 October, day 47 of the war, and NATO and the Warsaw Pact are fighting over cold islands, wet forests, an oasis and one very unlucky city.
 
 **[Play it at ironstrait.m0rsalis.com](https://ironstrait.m0rsalis.com/)**. It works best on a computer with a decent graphics chip.
 
 ![A base under attack, with the game's interface](docs/base.jpg)
 
+## The war
+
+The Iron Strait is the way out of the Baltic, between Denmark and Germany. Both sides mined it in August, and the pilots who had to mark the wrecks on the chart gave it the name. The Soviet Baltic Fleet wants to get out. NATO would prefer it to stay. Since then the front has spread from the north of Norway to the Egyptian desert, and nobody has used a nuclear weapon.
+
+The whole story is in [docs/story.md](docs/story.md), with the front line and what the eight armies think of each other.
+
 ## About the game
 
-Iron Strait is made in the spirit of the classic base-building strategy games: build a base, send out the supply trucks, raise an army and break the other side. It keeps their fixed view from above and draws everything in 3D, with weather, mud, smoke and moving water.
+You build a base, send out the supply trucks, raise an army and break the other command, as in the classic base-building strategy games. The view from above is fixed, as it was in those. Everything is drawn in 3D, with weather, mud, smoke and moving water.
 
-You command infantry squads, tanks, helicopters, planes and ships. You can dig trenches, put up walls and barbed wire, occupy houses and flatten whatever is in the way. There are twelve maps, from pine forests and an arctic cape to a high-rise city, a group of islands where every base needs a navy, a river valley at night, lit by headlights and burning wrecks, and a desert with high dunes and an oasis where six can play. Play against the computer, or against and alongside friends, with computer players in the empty seats. On every map the day turns to night and back during a match, and showers, snow and thunder come and go. You can switch that off in the settings.
+You command infantry squads, tanks, helicopters, planes and ships. You can dig trenches, put up walls and barbed wire, occupy houses and flatten whatever is in the way.
+
+There are twelve maps. They include:
+
+- Varnholm, a farming island at the mouth of the Strait, once in drizzle and once in the sun
+- Severny Mys, an arctic cape with a radar that finds every convoy
+- Hudson Point, a high-rise city in New York harbour, where a landing planned for two days is in its fourth week
+- The Skerries, a group of islands where every base needs a navy
+- Altmark, a river valley at night, lit by headlights and burning wrecks
+- Bir Tamar, a desert with high dunes and one oasis, where six can play
+
+Play against the computer, or against and alongside friends, with computer players in the empty seats. On every map the day turns to night and back during a match, and showers, snow and thunder come and go. You can switch that off in the settings.
 
 Each side has four armies, with their own flags and paint and one thing that only they can build:
 
