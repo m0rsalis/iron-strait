@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { G, Fow, makeNoiseTexture, CAM_DIR, CAM_RIGHT, CAM_UP, ENC, COMMON } from './globals.js';
 import { Terrain } from './terrain.js';
 import { Entities, PASS } from './entities.js';
-export const VIEW = 279; // the camera's one distance; models, grass and sound are made for it
+export const VIEW = 251; // the camera's one distance; models, grass and sound are made for it
 export const TALL = 2 * Math.tan(12 * Math.PI / 180) * VIEW; // metres from the lower to the upper edge of the view
 import { Fx, DEPTH, DGL } from './fx.js';
 import { Dressing } from './dressing.js';
@@ -199,6 +199,8 @@ export class Engine {
   }
   // the point (x, z) on the ground comes to the middle of the screen
   look2(x, z, snap) { const L = HALF - 22; this.tf.set(Math.max(-L, Math.min(L, x)), 0, Math.max(-L, Math.min(L, z))); if (snap) { this.focus.copy(this.tf); this.aim(1); } }
+  // brings a place into the middle of what is not covered by the side panel
+  show(x, z) { const d = (this.side || 0) / 2 * TALL / this.h; this.look2(x + CAM_RIGHT.x * d, z + CAM_RIGHT.z * d); }
   pan(dx, dy) { const k = VIEW / 118; this.look2(this.tf.x + (CAM_RIGHT.x * dx + CAM_DIR.x * dy / Math.hypot(CAM_DIR.x, CAM_DIR.z)) * k, this.tf.z + (CAM_RIGHT.z * dx + CAM_DIR.z * dy / Math.hypot(CAM_DIR.x, CAM_DIR.z)) * k); }
   aim(k) { const f = this.focus, y = Math.max(.3, heightAt(this.world.map.H, f.x, f.z)); f.y += (y - f.y) * k; }
   updateCam(dt) {
