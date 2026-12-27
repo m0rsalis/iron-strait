@@ -1,0 +1,30 @@
+# Sandstorms
+- Sand blows across the desert map. Now and then a real storm comes up, with louder wind and a paler sun. It changes only the look: everybody still sees as far as before.
+- The islands run a little faster in big sea battles.
+- Land nobody has seen lies under dark, drifting cloud, and forests at its edge fade out instead of being cut off.
+- Chimney smoke is grey and drifts with the wind. By night it is a thin veil with some lamplight in it, no longer a black patch over the roof.
+- Bases wear the ground down: mud spreads around buildings, and paths between them.
+- Loose stones no longer lie in trenches or poke through buildings.
+- Trenches, bunkers, howitzer pits, missile posts and tank positions carry canvas covers in the colour of their owner.
+- When many shells land together you can still see the tanks: only the first blast is drawn whole, the others smaller, and their smoke clears sooner.
+- Soldiers wear more of their owner's colour, on helmet and jacket, so that you can tell the sides apart at a glance.
+- The coloured pieces on vehicles, ships and planes are brighter and carry less dust, for all eight colours.
+- The eastern attack helicopter flies straight ahead now instead of slightly sideways, and the eastern truck stands straight. Aircraft show their owner on the tailplane as well as on the wing tips.
+- Units behind trees or houses no longer vanish: a faint shape in the colour of their owner shows where they are, for every unit you are allowed to see.
+- On the desert map the trodden ground of bases, wheel tracks and roads is warm, darker sand now. It used to look like salt by day and turn blue at night.
+- At night, vehicles standing in several headlights keep their camouflage and player colour. They used to wash out to pale yellow, and explosions turned the ground white.
+- In the city, broken asphalt no longer looks like torn paper: earth is carried out onto the street and thins out, and the slabs have a broken edge.
+- Big battles in the city run clearly smoother: towers cut open to show the units behind them are no longer drawn again in every frame. In a fight they open at once instead of sliding down.
+- In big fights, towers open and craters, wrecks and ruins settle into the landscape about twice as fast as before.
+- Worn ground in bases is brown mud now, not ashy grey, and at night bare earth and streets no longer turn blue.
+- Roads have clean edges and peter out where they lead nowhere. In the snow, the ground around buildings is trodden slush under thinning snow instead of a black ring.
+- Tanks, guns and ships no longer turn chalk white for a moment with every shot: their camouflage and the player's colour stay visible in a fight.
+- Shot-down aircraft crash properly: helicopters whirl round and tip over, planes go in nose first and skid, and over water they splash and sink.
+- Rocket launchers fire proper salvos: a blast of flame and dust behind the launcher, burning rockets that spread out, and thick trails.
+- By night, smoke and dust are lit by fires, headlights and explosions instead of hanging there pitch black.
+- Exhaust leaves vehicles as a plume, and big guns no longer leave a ring of smoke.
+- A vehicle under rocket fire no longer turns pitch black: the clouds of many blasts now share one shadow.
+- The Buratino's rockets burst into rolling fireballs, and burning ground is one bed of flames that dies from the rim inwards.
+- Every missile leaves a trail and a flame of its own size, from the thin streak of a soldier's rocket to the roaring column of an anti-ship missile.
+- At night the sea stays black around lamps and gunfire: the light lies in the waves as a reflection, no longer as a brown haze. A submerged submarine no longer glows.
+- The short stumbles in big fights are gone: craters and fallen trees are worked in bit by bit, and everything that used to be prepared at its first appearance is ready before the match starts.

@@ -13,6 +13,7 @@ export const G = {
   uSky: { value: null }, uFogK: { value: 1 } /* the eye opens in the dark: unknown ground must not start to shine */, uHeight: { value: null }, uGround: { value: null }, uMask: { value: null }, uSunDir: { value: new THREE.Vector3(.5, .6, -.4).normalize() }, uSunCol: { value: new THREE.Color(1, 1, 1) },
   // 1 while the landscape is drawn into its kept tiles (plate.js), 0 for the live picture, -1 for the menu icons
   uPlate: { value: 0 }, uSh2: { value: null }, uSh2M: { value: new THREE.Matrix4() }, uSh2On: { value: 0 }, uGC: { value: new THREE.Vector2() },
+  uLit: { value: null }, uLitB: { value: new THREE.Vector3() }, uLitN: { value: 0 }, // light of lamps and fires on smoke, see lit.js; how much more sky light it gets by night
   uSunDirW: { value: null }, uWake: { value: null }, uSwell: { value: null }, uSwK: { value: 0 },
   uShS: { value: new THREE.Vector4(0, 0, 459, .08) }, uJit: { value: 0 }, uBnc: { value: new THREE.Color(0, 0, 0) }, uRim: { value: new THREE.Color(0, 0, 0) }, uKey: { value: 1 }, uAmbK: { value: 1 }, uSeaS: { value: .12 }, uMoon: { value: 1 }, // light that changes during a match, see sky.js
 };
@@ -42,9 +43,16 @@ ${CLOUD_GLSL}
 uniform float uBias, uSh2On; uniform sampler2D uSh2; uniform mat4 uSh2M; uniform vec3 uSunDirW; uniform vec3 uBnc; uniform sampler2D uSky;
 // how much of the sky a point can see: little under trees, between walls and in a gully, all of it above the roofs. See Terrain.sky.
 float skyVis(vec3 p) { vec2 s = texture2D(uSky, mapUv(p.xz)).rg; float e = max(abs(p.x), abs(p.z)); return mix(mix(s.r, 1., clamp((p.y - (s.g * 48. - 10.)) / 13., 0., 1.)), 1., smoothstep(${(HALF - 6).toFixed(1)}, ${(HALF + 6).toFixed(1)}, e)); }
-vec3 fowMix(vec3 c, vec3 p){ vec2 f = texture2D(uFow, mapUv(p.xz)).rg; if (min(f.r, f.g) > .996) return c;
-    /* the bank of fog lies between us and the ground, so its pattern must not climb up trees and roofs: that would draw their outline into the dark */ float mist = texture2D(uNoise, (p.xz - vec2(${(CAM_DIR.x / CAM_DIR.y).toFixed(5)}, ${(CAM_DIR.z / CAM_DIR.y).toFixed(5)}) * p.y) * .006 + uTime * .004).r; float l = dot(c, vec3(.3, .59, .11));
-    /* ground seen before but not watched now: cooler and calmer, never black */ c = mix(mix(vec3(l), c, .58) * vec3(.66, .70, .76), c, smoothstep(.05, .95, f.r)); return mix(vec3(.030, .035, .042) * uFogK * (.6 + mist), c, smoothstep(.08, .8, f.g + (mist - .5) * .25)); }
+/* the bank of cloud over land nobody has seen. It lies between us and the ground, so its pattern must not climb up trees and roofs: that would draw their outline into the dark. Billows drift at two speeds, and the side towards the light is paler. Returns its colour, and how dense it is there. No slopes are asked for: it is looked up inside branches */
+vec2 below(vec3 p, float h){ return p.xz - vec2(${(CAM_DIR.x / CAM_DIR.y).toFixed(5)}, ${(CAM_DIR.z / CAM_DIR.y).toFixed(5)}) * h; }
+float bank(vec2 q){ return textureLod(uNoise, q * .0058 + uTime * .0040, 0.).r * .62 + textureLod(uNoise, q * .0171 - vec2(.0052, -.0034) * uTime, 0.).g * .38; }
+vec4 veil(vec3 p){ vec2 q = below(p, p.y); float d = bank(q), l = (d - bank(q + vec2(-9., -3.))) * 1.5, s = smoothstep(.12, .88, d); return vec4(mix(vec3(.0190, .0203, .0222), vec3(.0445, .0450, .0455), clamp(s * .8 + .1 + l, 0., 1.)) * uFogK, d); }
+// h: how high it stands above the ground. Whatever stands in unseen land but in front of land we see is lost from the foot up, never cut out of the picture
+vec2 seenAt(vec3 p, float h){ vec2 f = textureLod(uFow, mapUv(p.xz), 0.).rg; if (h > .35 && min(f.r, f.g) < .996) f = max(f, textureLod(uFow, mapUv(below(p, h)), 0.).rg * 1.45 - .45); /* a little darker than the land behind, or single leaves would float in the dark */ return f; }
+vec3 fowMix(vec3 c, vec3 p, float h){ vec2 f = seenAt(p, h); if (min(f.r, f.g) > .996) return c;
+    float l = dot(c, vec3(.3, .59, .11));
+    /* ground seen before but not watched now: cooler and calmer, never black */ c = mix(mix(vec3(l), c, .58) * vec3(.66, .70, .76), c, smoothstep(.05, .95, f.r)); if (f.g > .996) return c; vec4 v = veil(p); return mix(v.rgb, c, smoothstep(.08, .8, f.g + (.5 - v.a) * .9 * (1. - f.g) * smoothstep(0., .3, f.g))); }
+vec3 fowMix(vec3 c, vec3 p){ return fowMix(c, p, 0.); }
 vec3 applyWorld(vec3 c, vec3 p){
   const float d = 310.; float fh = exp(-max(p.y, 0.) * .05);
   c = mix(c, uHaze, clamp((1. - exp(-d * uHazeAmt)) * (.55 + .45 * fh), 0., .7));

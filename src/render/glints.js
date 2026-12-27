@@ -8,6 +8,8 @@ import { DEPTH } from './fx.js'; import { ripples, RIP, SWELL_GLSL } from './swe
 const MAX = 72, SEA = .32, Hx = CAM_DIR.x / CAM_DIR.y, Hz = CAM_DIR.z / CAM_DIR.y;
 // where on flat water the eye sees a light that hangs h metres above it
 export const spot = (x, y, z) => { const h = Math.max(.6, y - SEA); return [x + Hx * h, z + Hz * h, h]; };
+// A dim lamp shows nothing on the water by day, but its patch of sea would cost as much as a bright one: below FAINT it is left out, and it comes in softly above.
+export const FAINT = .10, shine = (c) => { const t = Math.min(1, Math.max(0, (c - FAINT) / .14)); return t * t * (3 - 2 * t); };
 export class Glints {
   constructor(over, world, inv) {
     this.H = world.map.H; this.w = world; this.n = 0; const g = this.g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = 0; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
@@ -31,7 +33,7 @@ export class Glints {
   // takes the lights of this moment from lights.js. Beams are left out: they shine away from the water's surface, not into the eye.
   update(lamps, seen) {
     const [P, C] = this.at.map((a) => a.array), [p, c, d] = lamps.at.map((a) => a.array); let n = 0;
-    for (let i = 0; i < lamps.n && n < MAX; i++) { const j = i * 4; if (d[j + 3] > .5) continue; const [x, z, h] = spot(p[j], p[j + 1], p[j + 2]), r = 4 + h * 2.3; if (!this.wet(x, z) && !this.wet(x + Hx * r * .35, z + Hz * r * .35) && !this.wet(x + Hx * r * .8, z + Hz * r * .8)) continue; if (seen && !seen(x, z, r)) continue; const q = n++ * 4, k = this.free(p[j], p[j + 2], x + Hx * r * .35, z + Hz * r * .35); for (let a = 0; a < 3; a++) { P[q + a] = p[j + a]; C[q + a] = c[j + a] * k; } C[q + 3] = r; }
+    for (let i = 0; i < lamps.n && n < MAX; i++) { const j = i * 4; if (d[j + 3] > .5) continue; const vis = shine(Math.max(c[j], c[j + 1], c[j + 2])); if (vis < .01) continue; const [x, z, h] = spot(p[j], p[j + 1], p[j + 2]), r = 4 + h * 2.3; if (!this.wet(x, z) && !this.wet(x + Hx * r * .35, z + Hz * r * .35) && !this.wet(x + Hx * r * .8, z + Hz * r * .8)) continue; if (seen && !seen(x, z, r)) continue; const q = n++ * 4, k = this.free(p[j], p[j + 2], x + Hx * r * .35, z + Hz * r * .35) * vis; for (let a = 0; a < 3; a++) { P[q + a] = p[j + a]; C[q + a] = c[j + a] * k; } C[q + 3] = r; }
     this.n = n; this.g.instanceCount = n; this.me.visible = n > 0 || (this.first = (this.first || 0) + 1) < 4; if (n) for (const a of this.at) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; }
   }
 }

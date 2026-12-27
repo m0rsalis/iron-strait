@@ -18,6 +18,9 @@ export const FALL = { summer: [.06, .95], rain: [.55, 1], dusk: [0, .9], clear: 
 // showers come and go every few minutes; the same for everybody in a match. k: which match
 export const shower = (theme, t, k = 0, base = 0) => { const [a, b] = FALL[theme], q = Math.sin(t * .0149 + k * 2.4) + .62 * Math.sin(t * .0331 + k * 5.1), v = a + (b - a) * sm(-.35, 1.15, q); return mix(base, v, sm(20, 110, t)); };
 
+// Sand in the air of the desert: now and then a storm, most of the time only a little that creeps over the ground. The same for everybody in a match
+export const CALM = .16, storm = (theme, t, k = 0) => theme !== 'desert' ? 0 : mix(CALM, 1, sm(.62, 1.36, Math.sin(t * .0149 + k * 2.4) + .62 * Math.sin(t * .0331 + k * 5.1)) * sm(60, 150, t));
+
 export class Sky {
   // L: the light of the map, O: the other one, that of the night on a map made for the day and the other way round
   constructor(L, O, theme, k = 0) {
@@ -36,10 +39,10 @@ export class Sky {
   }
   // t: seconds since the match began. True when the windows have to be drawn anew, because people have put on the light or gone to sleep.
   update(t) {
-    const k = this.force ?? phase(t), e = this.dark ? 1 - k : k, r = this.wet ?? shower(this.theme, t, this.k, this.rain0), x = r - this.rain0; this.rain = r; if (e !== this.e || Math.abs(x - this.x) > 1e-4) { this.e = e; this.x = x; const n = this.fill(this.now, e, x), b = this.base; this.moves = k > 0 || x !== 0; for (const [i, q] of ['r', 'g', 'b'].entries()) this.sunK.setComponent(i, n.int * n.col[q] / Math.max(1e-3, b.int * b.col[q])); const a = n.env / b.env; this.ambK.set(a, a, a); GRADE.exp_.value = n.exp; for (const q of ['sat', 'con', 'toe']) GRADE[q].value = n[q]; for (const q of ['lift', 'shad', 'high']) GRADE[q].value.set(...n[q]); }
+    const k = this.force ?? phase(t), e = this.dark ? 1 - k : k, r = this.wet ?? shower(this.theme, t, this.k, this.rain0), sand = this.sand = this.dust ?? storm(this.theme, t, this.k), x = r - this.rain0 + Math.max(0, sand - CALM) * .55; /* a storm takes the sun as clouds do */ this.rain = r; if (e !== this.e || Math.abs(x - this.x) > 1e-4) { this.e = e; this.x = x; const n = this.fill(this.now, e, x), b = this.base; this.moves = k > 0 || x !== 0; for (const [i, q] of ['r', 'g', 'b'].entries()) this.sunK.setComponent(i, n.int * n.col[q] / Math.max(1e-3, b.int * b.col[q])); const a = n.env / b.env; this.ambK.set(a, a, a); GRADE.exp_.value = n.exp; for (const q of ['sat', 'con', 'toe']) GRADE[q].value = n[q]; for (const q of ['lift', 'shad', 'high']) GRADE[q].value.set(...n[q]); }
     // a little apart, so that the light does not go on and off again at the turning point
     const lit = this.lit ? e > DARK - .06 : e > DARK; if (lit === this.lit) return false; this.lit = lit; const f = this.fill({}, lit === this.dark ? (this.dark ? 1 : 0) : lit ? 1 : 0); this.glow = f.glow / (f.env / this.base.env); return true;
   }
   // what the shaders read: kept, the light in which the landscape is drawn, or that of this moment
-  set(kept) { const o = kept ? this.base : this.now; G.uBnc.value.setRGB(...o.bnc); G.uRim.value.setRGB(...o.amb).multiplyScalar(this.L.rim ?? 9); G.uKey.value = o.key; G.uGlow.value = kept ? this.glow : o.glow; G.uSunCol.value.setRGB(...o.sunC); G.uAmbK.value = kept ? 1 : this.ambK.x; G.uSeaS.value = mix(this.dark ? .12 : this.spec, .05, sm(.1, .8, o.e)); G.uMoon.value = mix(1, 4.5, sm(.7, 1, o.e)); G.uHaze.value.setHex(o.haze); G.uFogK.value = Math.min(1.2, this.base.exp / this.now.exp) * mix(1, .62, this.dark ? 0 : sm(.5, 1, o.e)); if (!kept) G.uCloud.value = o.cloud; }
+  set(kept) { const o = kept ? this.base : this.now; G.uBnc.value.setRGB(...o.bnc); G.uRim.value.setRGB(...o.amb).multiplyScalar(this.L.rim ?? 9); G.uKey.value = o.key; G.uGlow.value = kept ? this.glow : o.glow; G.uSunCol.value.setRGB(...o.sunC); G.uAmbK.value = kept ? 1 : this.ambK.x; G.uSeaS.value = mix(this.dark ? .12 : this.spec, .05, sm(.1, .8, o.e)); G.uMoon.value = mix(1, 4.5, sm(.7, 1, o.e)); G.uHaze.value.setHex(o.haze); G.uFogK.value = Math.min(1.2, this.base.exp / this.now.exp) * mix(1, .52, sm(.5, 1, o.e)) /* by night never paler than the dark ground beside it */; if (!kept) G.uCloud.value = o.cloud; }
 }

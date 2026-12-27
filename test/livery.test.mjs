@@ -1,6 +1,6 @@
 // Every vehicle and aircraft of every army must show whose it is: the owner's colour on some of its pieces, and the badge of its army.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { UNITS, mayHave } from '../src/sim/data.js'; import { setReal } from '../src/render/real.js'; import { model } from '../src/render/models.js'; import { placed, INKS } from '../src/render/livery.js';
+import { BUILDINGS, UNITS, mayHave } from '../src/sim/data.js'; import { setReal } from '../src/render/real.js'; import { model } from '../src/render/models.js'; import { placed, INKS } from '../src/render/livery.js'; import { Relief } from '../src/render/fit.js';
 const P = new URL('../public/models/', import.meta.url), J = (n) => JSON.parse(readFileSync(new URL(n + '.json', P))), B = (n) => { const b = readFileSync(new URL(n + '.bin', P)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
 setReal(J('real').models, B('real'), J('hero').models, B('hero'), 0, J('bld').models, B('bld'), 0, 0);
 const ALL = []; for (let f = 0; f < 8; f++) for (const t in UNITS) if (UNITS[t].cls !== 'inf' && mayHave(UNITS[t], { faction: f & 1, nat: f >> 1 })) ALL.push([t, f]);
@@ -10,6 +10,15 @@ test('the owner of a vehicle can be told from above, and it does not wear a coat
   assert.ok(ALL.length > 80, 'found ' + ALL.length); const bad = [], say = [];
   for (const [t, f] of ALL) { const [own, all] = area(model(t, f)), s = own / all; say.push(`${t}${f} ${own.toFixed(1)}/${all.toFixed(0)}`); if (own < (t === 'jeep' ? .7 : 1.1) || s > .22) bad.push(say.at(-1)); } if (process.env.SAY) console.log(say.join('  ')); assert.deepEqual(bad, []);
 });
+test('the owner of every defence can be told from above, the straight run of a trench included', () => {
+  const D = Object.keys(BUILDINGS).filter((t) => { const d = BUILDINGS[t]; return d.tab === 'd' && !d.hidden && !d.sea && (d.wp?.length || d.dig) && t !== 'border'; /* a tower shows it on its roof, by the paint of all roofs, and on an upright board */ }), bad = [], say = []; assert.ok(D.length >= 9, 'found ' + D);
+  for (const t of D) for (const f of [0, 1]) { if ((BUILDINGS[t].fac ?? f) !== f) continue; const m = model(t, f), [own, all] = area(t === 'trench' ? { parts: m.parts.filter((p) => p.shape === 2) } : m), s = own / all; say.push(`${t}${f} ${own.toFixed(1)}/${all.toFixed(0)}`); if (own < .5 || s > .30) bad.push(say.at(-1)); } if (process.env.SAY) console.log(say.join('  ')); assert.deepEqual(bad, []);
+});
 // the paint of the badges, and whether any of it faces the sky with nothing right above it
 const seen = (m) => { let up = 0, all = 0; for (const p of m.parts) { if (p.load || !p.geo.index) continue; const a = p.geo.attributes, I = p.geo.index.array, [i0, n] = p.geo.userData.draw[0], c = a.aCol.array; for (let i = i0; i < i0 + n; i += 3) { const k = I[i] * 3; if (!INKS.some(([r, g]) => Math.abs(c[k] - r) < 1e-4 && Math.abs(c[k + 1] - g) < 1e-4)) continue; all++; if (a.normal.array[k + 1] > .5) up++; } } return [up, all]; };
 test('every vehicle carries the badge of its army, and it faces up', () => { const none = []; for (const [t, f] of ALL) { model(t, f); const [up, all] = seen(model(t, f)); if (!placed[t + f]?.badge || !all || up < all) none.push(`${t}${f} ${up}/${all}`); } if (process.env.SAY) console.log(JSON.stringify(placed).replace(/"/g, '')); assert.deepEqual(none, []); });
+// the scans come in any position. The middle of the body, step by step from tail to nose, must run straight ahead, or the thing drives and flies sideways
+test('every vehicle, ship and aircraft points where it goes', () => {
+  const bad = []; let n = 0; for (const [t, f] of ALL) { const g = model(t, f).parts.find((p) => !p.spin && !p.load)?.geo; if (!g?.index) continue; n++; const r = new Relief(g, 1, 1, .1), A = []; for (let v = r.v0 + .1; v < r.v1; v += .1) { let a = 1e9, b = -1e9; for (let u = r.u0; u < r.u1; u += .1) if (r.at(u, v) > -1e8) { a = Math.min(a, u); b = Math.max(b, u); } if (b > a) A.push([v, (a + b) / 2]); }
+    const mx = A.reduce((q, e) => q + e[0], 0) / A.length, my = A.reduce((q, e) => q + e[1], 0) / A.length, deg = Math.atan(A.reduce((q, e) => q + (e[0] - mx) * (e[1] - my), 0) / A.reduce((q, e) => q + (e[0] - mx) ** 2, 0)) * 57.3; if (Math.abs(deg) > 2.5) bad.push(`${t}${f} ${deg.toFixed(1)}`); } assert.ok(n > 60, 'looked at ' + n); assert.deepEqual(bad, []);
+});
