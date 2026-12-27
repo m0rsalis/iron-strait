@@ -36,7 +36,7 @@ const S = {
 export const ENG = {
   tank: { set: 'tank', q: 1, v: 1, run: 'trk_heavy', rq: 1 }, turb: { set: 'turb', q: 1, v: .95, run: 'trk_heavy', rq: 1 }, turbH: { set: 'turb', q: .94, v: 1, run: 'trk_heavy', rq: .94 }, ifv: { set: 'ifv', q: 1, v: .82, run: 'trk_light', rq: 1 }, spaa: { set: 'ifv', q: .92, v: .82, run: 'trk_light', rq: .92 }, arty: { set: 'ifv', q: .80, v: 1, run: 'trk_heavy', rq: 1.1 },
   heavy: { set: 'tank', q: .92, v: 1.06, run: 'trk_heavy', rq: .94 }, apc: { set: 'ifv', q: 1.1, v: .76, run: 'trk_light', rq: 1.06 }, td: { set: 'ifv', q: 1.05, v: .76, run: 'trk_light', rq: 1.03 },
-  arv: { set: 'tank', q: 1.04, v: .95, run: 'trk_heavy', rq: 1.02 }, tos: { set: 'tank', q: .90, v: 1.05, run: 'trk_heavy', rq: .92 }, dana: { set: 'truck', q: .72, v: 1.1, run: 'wheels', rq: .75 }, mlay: { set: 'ifv', q: .86, v: .9, run: 'trk_light', rq: .98 }, scud: { set: 'ifv', q: .9, v: .9, run: 'trk_light', rq: 1 }, maz: { set: 'truck', q: .62, v: 1.15, run: 'wheels', rq: .62 },
+  arv: { set: 'tank', q: 1.04, v: .95, run: 'trk_heavy', rq: 1.02 }, tos: { set: 'tank', q: .90, v: 1.05, run: 'trk_heavy', rq: .92 }, dana: { set: 'truck', q: .72, v: 1.1, run: 'wheels', rq: .75 }, fixer: { set: 'truck', q: .82, v: .9, run: 'wheels', rq: .82 }, ambu: { set: 'truck', q: 1.22, v: .6, run: 'wheels', rq: 1.12 }, mlay: { set: 'ifv', q: .86, v: .9, run: 'trk_light', rq: .98 }, scud: { set: 'ifv', q: .9, v: .9, run: 'trk_light', rq: 1 }, maz: { set: 'truck', q: .62, v: 1.15, run: 'wheels', rq: .62 },
   mlrs: { set: 'ifv', q: .87, v: .95, run: 'trk_heavy', rq: 1.16 }, wheels: { set: 'truck', q: 1.12, v: .72, run: 'wheels', rq: 1.05 }, grad: { set: 'truck', q: .86, v: .95, run: 'wheels', rq: .85 }, truck: { set: 'truck', q: 1, v: .80, run: 'wheels', rq: .95 }, jeep: { set: 'truck', q: 1.34, v: .55, run: 'wheels', rq: 1.2 }, mcv: { set: 'truck', q: .76, v: 1.1, run: 'wheels', rq: .7 },
   // ships: slow diesels and turbines, and the wash of the water in place of tracks
   boat: { set: 'turb', q: .78, v: .8, run: 'waves', rq: 1.5 }, sweep: { set: 'truck', q: .64, v: .8, run: 'waves', rq: 1.35 }, lander: { set: 'truck', q: .56, v: .95, run: 'waves', rq: 1.2 }, sub: { set: 'tank', q: .52, v: .4, run: 'waves', rq: .9 }, frigate: { set: 'turb', q: .56, v: .85, run: 'waves', rq: 1.1 }, cruiser: { set: 'tank', q: .44, v: 1.15, run: 'waves', rq: .85 },
@@ -165,6 +165,7 @@ export class Audio {
     if (!this.c) return; const F = (k, x) => this.fx(k, o.x, o.z, x);
     switch (o.t) {
       case 'fire': this.fire(o, vis); break;
+      case 'work': if (o.e.d.aid === 'veh' && Math.random() < .35) F('hitmetal', { vol: .22, rate: 1.5, vary: .3 }); break;
       case 'cleared': { const wet = o.e.d.afloat; F(wet ? 'splash' : 'expm', { vol: wet ? 1 : .6, rate: 1.15 }); F(wet ? 'expm' : 'hitdirt', { vol: .5, rate: wet ? .8 : .9, delay: .16 }); break; }
       case 'blast': {
         this.heat = Math.min(1, this.heat + .05); const sea = this.map && heightAt(this.map.H, o.x, o.z) < .1; if (o.w === 'missile') { F('mega', { vary: 0 }); this.burn(o.x, o.z, 60, 1); return; }

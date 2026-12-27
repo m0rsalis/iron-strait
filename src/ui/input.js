@@ -37,6 +37,7 @@ export class Input {
     const F = !t && any((u) => u.d.lays) ? w.blds.find((b) => b.d.hidden && w.enemy(me, b.p) && b.shown && Math.abs(b.x - x) < b.d.w * 2 && Math.abs(b.z - z) < b.d.h * 2) : t?.d.hidden ? t : null; if (F && F.p !== me && w.enemy(me, F.p) && any((u) => u.d.lays === F.type)) return { t: 'sweep', id: F.id, c: 'enter', f: (u) => u.d.lays === F.type };
     if (t && t.p >= 0 && w.enemy(me, t.p)) { if (t.kind === 'b' && !t.d.slots && any((u) => u.d.eng)) return { t: 'enter', id: t.id, c: 'enter' }; if (any((u) => w.canHit(u, t))) return { t: 'attack', id: t.id, c: 'attack' }; return { t: 'move', x: t.x, z: t.z, c: 'no' }; }
     const D = t?.kind === 'b' ? t : w.ents.get(w.owner[cellOf(z) * N + cellOf(x)]); if (D?.d.dig && !w.enemy(me, D.p) && any((u) => D.d.pit ? u.d.cls === 'veh' && u.d.w.length && u.pit !== D.id : u.d.cls === 'inf')) return { t: 'man', id: D.id, c: 'enter' };
+    if (t && t.kind === 'u' && any((u) => u.d.aid && w.needs(u, t))) return { t: 'aid', id: t.id, c: 'repair', f: (u) => u.d.aid && w.needs(u, t) };
     if (t && t.kind === 'u' && t.p === me && t.d.carry && any((u) => w.fits(u, t))) return { t: 'enter', id: t.id, c: 'enter', f: (u) => w.fits(u, t) };
     // a loaded landing craft sent to dry land goes to the nearest beach and puts everybody ashore
     if ((!t || t.p !== me) && any((u) => u.d.bay && u.cargo.length) && !w.bed[cellOf(z) * N + cellOf(x)]) return { t: 'unload', x, z, c: 'enter', f: (u) => u.d.bay && u.cargo.length > 0 };

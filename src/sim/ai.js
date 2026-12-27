@@ -97,7 +97,7 @@ export class AI {
     const c = this.p.count, m = this.c.counter ? this.mix() : { heavy: 1, light: 1, inf: 1 }; const n = (t) => mine.filter((u) => u.type === t).length;
     if (!n('jeep') && this.w.time < 240 && this.lv >= 1) return 'jeep';
     // what only this army has gets a share of its own: the weights below grow with every enemy seen and would drown it
-    const q = this.own, most = { arv: 2, tos: 3, dana: 5 }[q]; if (most && n(q) < most && this.w.canBuild(this.p, q) && this.w.rnd() < .2) return q; if (c.tech && n('scud') < [0, 1, 1, 2][this.lv] && this.p.credits > 3800 && this.known().length > 2 && this.w.rnd() < .25) return 'scud'; if (c.radar && n('mlay') < [0, 1, 1, 2][this.lv] && this.w.time > 300 && this.w.rnd() < .2) return 'mlay';
+    const q = this.own, most = { arv: 2, tos: 3, dana: 5 }[q]; if (most && n(q) < most && this.w.canBuild(this.p, q) && this.w.rnd() < .2) return q; if (c.tech && n('scud') < [0, 1, 1, 2][this.lv] && this.p.credits > 3800 && this.known().length > 2 && this.w.rnd() < .25) return 'scud'; if (c.radar && n('mlay') < [0, 1, 1, 2][this.lv] && this.w.time > 300 && this.w.rnd() < .2) return 'mlay'; if (this.lv >= 1 && this.w.time > 360) { if (c.repair && this.own !== 'arv' && n('fixer') < [0, 1, 1, 2][this.lv] && this.w.rnd() < .15) return 'fixer'; if (c.hospital && n('ambu') < [0, 0, 1, 1][this.lv] && this.w.rnd() < .12) return 'ambu'; }
     const o = { tank: 1.5 + m.light + m.heavy * .8, ifv: .8 + m.inf * .9 + m.light * .3 }; if (c.radar && this.lv >= 1 && n('arty') < 5) o.arty = .7; if (c.tech && n('mlrs') < 4) o.mlrs = .7; if (c.radar && this.enemyAir() && n('spaa') < 5) o.spaa = 2.2; else if (c.radar && this.lv >= 2 && !n('spaa')) o.spaa = .5; if (c.radar && n('td') < [2, 3, 5, 6][this.lv]) o.td = .3 + m.heavy * .35; if (c.tech && this.p.credits > 1700) o.heavy = 1.2 + m.heavy * .9 + m.light * .4; return this.pick(o);
   }
   // Would a building here close a gap? The free squares around it must form one stretch; two stretches with something solid between them may be
@@ -177,7 +177,7 @@ export class AI {
   // ---------- army ----------
   army() {
     const w = this.w, T = w.time, mine = this.mine; const inSquad = new Set(this.squads.flatMap((s) => s.ids));
-    const R = this.raid; const fighters = mine.filter((u) => u.d.w.length && !u.inside && !u.d.alt && u.d.cls !== 'ship' && !u.d.setup && !u.d.lays && u.type !== 'apc' && !(R && R.ids.includes(u.id)) && !((u.hold || u.pit || u.order.t === 'pit') && (this.p.count.hq || this.p.count.factory))); let pool = fighters.filter((u) => !inSquad.has(u.id) && !this.scouts.includes(u.id) && !u.fixing);
+    const R = this.raid; const fighters = mine.filter((u) => u.d.w.length && !u.inside && !u.d.alt && u.d.cls !== 'ship' && !u.d.setup && !u.d.lays && !u.d.aid && u.type !== 'apc' && !(R && R.ids.includes(u.id)) && !((u.hold || u.pit || u.order.t === 'pit') && (this.p.count.hq || this.p.count.factory))); let pool = fighters.filter((u) => !inSquad.has(u.id) && !this.scouts.includes(u.id) && !u.fixing);
     if (this.lv >= 1) this.garrison(pool.filter((u) => u.order.t === 'idle')); pool = pool.filter((u) => u.order.t !== 'man' && u.order.t !== 'pit'); this.scout(mine); this.engineers(mine); if (w.map.city && this.lv >= 1) this.occupy(mine, pool); if (this.lv >= 2) this.raiding(mine, pool);
     for (const u of mine) if (u.d.harv && u.order.t === 'idle') this.cmd([u], { t: 'harvest' });
     const hq = this.blds.find((b) => b.type === 'hq') || this.blds[0] || this.p.start, dir = this.enemyDir(); const post = this.muster(hq, dir);
@@ -187,7 +187,7 @@ export class AI {
       if (this.threat.fresh || near.length) { this.threat.fresh = false; const resp = pool.filter((u) => u.order.t !== 'attack' && hyp(u.x - this.threat.x, u.z - this.threat.z) > 14); if (resp.length) this.cmd(resp, { t: 'amove', x: this.threat.x, z: this.threat.z });
         const pv = pool.reduce((a, u) => a + val(u), 0); if (this.lv >= 1 && ev > pv * 1.2 && ev > 1500) for (const s of this.squads) if (s.kind === 'main' && s.state !== 'back' && hyp(s.x - hq.x, s.z - hq.z) < 130) s.state = 'back'; }
     } else { const far = pool.filter((u) => u.order.t === 'idle' && hyp(u.x - post.x, u.z - post.z) > 26); if (far.length) this.cmd(far, { t: 'amove', x: post.x, z: post.z }); }
-    this.strikes(mine); this.rockets(mine); this.layers(mine); if (w.navy) this.fleetOps(mine); if (this.isle) this.invade(mine, pool);
+    this.strikes(mine); this.rockets(mine); this.layers(mine); this.helpers(mine); if (w.navy) this.fleetOps(mine); if (this.isle) this.invade(mine, pool);
     // launch attacks
     const v = pool.reduce((a, u) => a + val(u), 0);
     const since = T - Math.max(this.lastWave, this.c.first), need = this.wave * Math.max(.2, 1 - Math.max(0, since - 150) / 300);
@@ -209,6 +209,13 @@ export class AI {
   // Has anybody on the other side fired ballistic missiles, or is a missile site of theirs known?
   rocketsFeared() { return this.enemies().some((e) => this.w.bmBy >> e.id & 1) || this.known().some((k) => k.type === 'silo'); }
   // Missile trucks: each picks the best known building it can reach without driving far forward, leaves alone what a missile defence covers, and drives home to load
+  // repair vehicles and ambulances keep a little behind the largest body of troops, and stay at home while there is none
+  helpers(mine) {
+    const w = this.w, T = w.time; if (T < (this.aidT || 0)) return; this.aidT = T + 7; const l = mine.filter((u) => u.d.aid && !u.inside && !u.crew && !u.aid && (u.order.t === 'idle' || u.order.t === 'move')); if (!l.length) return;
+    const s = this.squads.filter((s) => s.kind === 'main').sort((a, b) => b.ids.length - a.ids.length)[0], us = s ? s.ids.map((i) => w.ents.get(i)).filter(Boolean) : [], home = this.p.start; let to = { x: home.x, z: home.z }, near = 60;
+    if (us.length > 3) { const x = us.reduce((a, u) => a + u.x, 0) / us.length, z = us.reduce((a, u) => a + u.z, 0) / us.length, d = hyp(home.x - x, home.z - z) || 1; to = { x: x + (home.x - x) / d * Math.min(d, 26), z: z + (home.z - z) / d * Math.min(d, 26) }; near = 24; }
+    l.forEach((u, i) => { if (hyp(u.x - to.x, u.z - to.z) < near || hyp(u.gx - to.x, u.gz - to.z) < near * .7 && u.order.t === 'move' || w.wide && this.landOf(u) !== this.landOf(to)) return; const c = w.freeNear(to.x + (i % 3 - 1) * 9, to.z + (i >> 1) * 7, u.type, 14); this.cmd([u], { t: 'move', x: c.x, z: c.z }); });
+  }
   // mine layers: fields across the ways from the enemy, at sea in front of the yard. Clearing what others have laid they do by themselves
   layers(mine) {
     const w = this.w, T = w.time; if (T < (this.layT || 0)) return; this.layT = T + 6; const e = this.enemies()[0]; if (!e) return;
