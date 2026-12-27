@@ -46,10 +46,10 @@ async function trees(k = 'trees') {
   const sn = mk(Sn, false); sn.format = THREE.RGFormat; return { a: mk(A, true), n: mk(Nn, false), s: sn, meta: j, hull };
 }
 // textures and models are the same for every map, only the sky differs
-let shared = null, palms = null;
+let shared = null, palms = null; const ARID = new Set(['desert', 'dust', 'steppe']); // they share a sheet of plants: thorn, acacia, dry grass
 export async function unpack(r, as, half) { const b = as.boom; if (!b.sim) { b.sim = await pack(r, b.files, half, () => new Promise((ok) => setTimeout(ok, 0))); b.files = null; } return as; }
 export async function loadAssets(theme, progress) {
-  const s = shared ||= loadShared(progress).catch((e) => { shared = null; throw e; }); const own = theme === 'desert' ? (palms ||= trees('palms').catch((e) => { palms = null; throw e; })) : null; const [a, hdr, tree] = await Promise.all([s, loadSky(theme), own]); progress(1); return { ...a, tree: tree || a.tree, rocks: a.rocks.map((r) => ({ ...r, geo: r.geo.clone() })), hdr };
+  const s = shared ||= loadShared(progress).catch((e) => { shared = null; throw e; }); const own = ARID.has(theme) ? (palms ||= trees('palms').catch((e) => { palms = null; throw e; })) : null; const [a, hdr, tree] = await Promise.all([s, loadSky(theme), own]); progress(1); return { ...a, tree: tree || a.tree, rocks: a.rocks.map((r) => ({ ...r, geo: r.geo.clone() })), hdr };
 }
 async function loadShared(progress) {
   const bj = await grab('models/bld.json', 'json'), surfs = [...SURF, ...bj.tex]; let done = 0; const total = GROUND.length + surfs.length + 5; const tick = () => progress(++done / total);
@@ -61,7 +61,7 @@ async function loadShared(progress) {
   return { grass: gt, boom, skins: skin, ground, surf, tree, rocks, crate, barrel, barrier };
 }
 export async function loadSky(theme) {
-  const t = await again(() => new HDRLoader().setDataType(THREE.FloatType).loadAsync(`tex/sky_${theme === 'clear' || theme === 'harvest' || theme === 'desert' || theme === 'alps' ? 'summer' : theme === 'night' ? 'dusk' : theme === 'firstsnow' ? 'winter' : theme}.hdr`)); t.mapping = THREE.EquirectangularReflectionMapping; if (theme === 'rain') { /* lead-grey, not blue: wet roofs show whatever colour the sky has */ const d = t.image.data; for (let i = 0; i < d.length; i += 4) { const l = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; d[i] += (l * 1.0 - d[i]) * .72; d[i + 1] += (l - d[i + 1]) * .72; d[i + 2] += (l * 1.05 - d[i + 2]) * .72; } }
+  const t = await again(() => new HDRLoader().setDataType(THREE.FloatType).loadAsync(`tex/sky_${theme === 'clear' || theme === 'harvest' || ARID.has(theme) || theme === 'alps' ? 'summer' : theme === 'night' ? 'dusk' : theme === 'firstsnow' ? 'winter' : theme}.hdr`)); t.mapping = THREE.EquirectangularReflectionMapping; if (theme === 'rain') { /* lead-grey, not blue: wet roofs show whatever colour the sky has */ const d = t.image.data; for (let i = 0; i < d.length; i += 4) { const l = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; d[i] += (l * 1.0 - d[i]) * .72; d[i + 1] += (l - d[i + 1]) * .72; d[i + 2] += (l * 1.05 - d[i + 2]) * .72; } }
   const d = t.image.data; for (let i = 0; i < d.length; i += 4) { const l = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; for (let k = 0; k < 3; k++) d[i + k] = Math.min(12, l + (d[i + k] - l) * .5); } // the sun itself is a real light; half the colour keeps wet mud from turning blue
   return t;
 }

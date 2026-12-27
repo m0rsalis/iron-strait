@@ -275,7 +275,7 @@ Object.assign(MORE, works({ M, t, f, V, rr, crate, ventp, mast, lampw, ladder, b
 Object.assign(MORE, navy({ M, t, f, V, rr, crate, mast, ladder, bar, rail, hut, lampw, D3: { shell, door } })); // ships, planes and shipyard
 Object.assign(MORE, field({ M, t, f, V, rr, mast, rail, crate, ladder, bar, D3: { shell, door } })); // tower, runway and hangar
 Object.assign(MORE, sides({ M, t, f, V, rr, D, shell, band, flat, hip, acu, ventp, mush, hut, mast, yagi, ladder, rail, stack, trafo, bar, lampw, heap, apron, win, door, gate, roller, row, pane, cornice, crate, cable })); // what each side builds in its own way
-Object.assign(MORE, places({ M, t, f, V, rr, shell, band, gable, chim, dormer, win, door, row, woodpile, crate, bar })); // houses of one part of the world
+Object.assign(MORE, places({ M, t, f, V, rr, shell, band, gable, chim, dormer, win, door, row, woodpile, crate, bar, vault, jars, shade })); // houses of one part of the world
 const LOOKS = { mud: 4, mudh: 3, fort: 1 }, OUTN = Object.keys(D).flatMap((n) => (LOOKS[n] > 1 ? Array.from({ length: LOOKS[n] }, (_, i) => n + i) : /^(church|fort|hawk|hawkfoot|howpit|teeth)$/.test(n) ? [n] : [n + '0', n + '1'])).concat(Object.keys(MORE));
 fs.mkdirSync(HI, { recursive: true });
 for (const n of ONLY.length ? ONLY : OUTN) {

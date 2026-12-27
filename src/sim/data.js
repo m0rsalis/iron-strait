@@ -230,6 +230,7 @@ export const BUILDINGS = {
   house2:  B({ w: 3, h: 2, hp: 850, cost: 400, tab: '', neutral: 1, slots: 8, sight: 42, name: 'Village House', tip: 'Infantry can take cover inside: they shoot further and harder from the windows.' }),
   barn:    B({ w: 3, h: 2, hp: 600, cost: 300, tab: '', neutral: 1, slots: 8, sight: 40, name: 'Barn', tip: 'Infantry can take cover inside: they shoot further and harder from the windows.' }),
   // the desert
+  han:     B({ w: 4, h: 4, hp: 2600, cost: 900, tab: '', neutral: 1, slots: 16, sight: 58, name: 'Caravan Inn', tip: 'Walls two metres thick around a courtyard. Room for sixteen soldiers: they shoot further and harder from the windows.' }),
   chalet:  B({ w: 3, h: 2, hp: 900, cost: 400, tab: '', neutral: 1, slots: 8, sight: 42, name: 'Alpine Farm', tip: 'Infantry can take cover inside: they shoot further and harder from the windows.' }),
   inn:     B({ w: 4, h: 3, hp: 1500, cost: 600, tab: '', neutral: 1, slots: 12, sight: 54, name: 'Mountain Inn', tip: 'Room for twelve soldiers, on stone walls: they shoot further and harder from the windows.' }),
   mud:     B({ w: 2, h: 2, hp: 700, cost: 400, tab: '', neutral: 1, slots: 8, sight: 42, name: 'Mud House', tip: 'Infantry can take cover inside: they shoot further and harder from the windows.' }),
