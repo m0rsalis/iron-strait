@@ -69,7 +69,7 @@ Effects are built from the [Sonniss GDC game audio bundles](https://sonniss.com/
 - Metal, stone and dirt: Alexander Kopeikin, Mattia Cellotto, Mechanical Wave, Bluezone, Soundopolis, Soundrangers, Matt Script, Sound Spark.
 - Weather and nature: The Noisery, Epic Stock Media, 344 Audio, Just Sound Effects, Jake Fielding, Ivo Vicic.
 
-Shell whistles, ricochets, cartridge cases, sub-bass thumps and the valley echo are synthesised. The radio voices are synthetic: `tools/voices.py` made them with [Qwen3-TTS VoiceDesign](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) (Apache 2.0) from written descriptions of the speakers. No real person was imitated.
+Shell whistles, ricochets, cartridge cases, sub-bass thumps and the valley echo are synthesised. The radio voices are synthetic: `tools/voices.py` made them with [Qwen3-TTS VoiceDesign](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) (Apache 2.0) from written descriptions of the speakers. The Czech and Polish lines are read by [MOSS-TTS](https://huggingface.co/OpenMOSS-Team/MOSS-TTS-Local-Transformer-v1.5) (Apache 2.0) in voices that Qwen3-TTS invented in the same way. No real person was imitated.
 
 ## Software
 
