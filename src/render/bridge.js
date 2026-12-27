@@ -9,7 +9,7 @@ const rnd = (s) => () => (s = s * 16807 % 2147483647) / 2147483647;
 export const bridgeModel = {
   // cut stone, one round arch beside the other
   // the same of yellow limestone, and high: the whole deck is paved, since nothing grows and nothing slides at sixteen metres
-  lime(k, b) { bridgeModel.stone(k, b, LS, LC, LW); const r = rnd(31), hw = b.w / 2 + 2; for (let z = -b.len / 2 - .4; z < b.len / 2 + .3; z += .82) for (let x = -hw + 2.4; x < hw - 2.5; x += .84) k.box(.80, .24, .78, x + .42 + (r() - .5) * .04, b.h - .13 + r() * .035, z + .4 + (r() - .5) * .04, r() < .3 ? LW : LS[r() * LS.length | 0], { b: .03 }); },
+  lime(k, B) { const b = { ...B, w: B.w + 2.4 }; bridgeModel.stone(k, b, LS, LC, LW); const r = rnd(31), hw = b.w / 2 + 2; for (let z = -b.len / 2 - 2; z < b.len / 2 + 1.9; z += .82) for (let x = -hw + 2.4; x < hw - 2.5; x += .84) k.box(.80, .24, .78, x + .42 + (r() - .5) * .04, b.h - .17 + r() * .035, z + .4 + (r() - .5) * .04, r() < .3 ? LW : LS[r() * LS.length | 0], { b: .03 }); },
   stone(k, b, S = ST, cap = CAP, walk = WALK) {
     const r = rnd(77), hw = b.w / 2 + 2, n = Math.max(1, Math.round(b.len / 12)), bay = b.len / n, R = (bay - 2.2) / 2, sp = Math.min(b.h - .9 - R, b.h * .30), ry = b.h - .85 - sp, inside = (z, y) => { const c = (Math.floor((z + b.len / 2) / bay) + .5) * bay - b.len / 2, a = (z - c) / R; return Math.abs(a) < 1 && y < sp + ry * Math.sqrt(1 - a * a) - .05; };
     for (const s of [-1, 1]) {

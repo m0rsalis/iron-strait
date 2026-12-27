@@ -19,7 +19,7 @@ export const FALL = { summer: [.06, .95], rain: [.55, 1], dusk: [0, .9], clear: 
 export const shower = (theme, t, k = 0, base = 0) => { const [a, b] = FALL[theme], q = Math.sin(t * .0149 + k * 2.4) + .62 * Math.sin(t * .0331 + k * 5.1), v = a + (b - a) * sm(-.35, 1.15, q); return mix(base, v, sm(20, 110, t)); };
 
 // Sand in the air of the desert: now and then a storm, most of the time only a little that creeps over the ground. The same for everybody in a match
-export const CALM = .16, storm = (theme, t, k = 0) => theme === 'dust' ? CALM * 1.3 : theme === 'steppe' ? CALM * .6 : theme !== 'desert' ? 0 : mix(CALM, 1, sm(.62, 1.36, Math.sin(t * .0149 + k * 2.4) + .62 * Math.sin(t * .0331 + k * 5.1)) * sm(60, 150, t));
+export const CALM = .16, storm = (theme, t, k = 0) => theme === 'dust' ? CALM : theme === 'steppe' ? CALM * .6 : /* dust that hangs in the air all day; more than CALM would count as a storm and take light */ theme !== 'desert' ? 0 : mix(CALM, 1, sm(.62, 1.36, Math.sin(t * .0149 + k * 2.4) + .62 * Math.sin(t * .0331 + k * 5.1)) * sm(60, 150, t));
 
 export class Sky {
   // L: the light of the map, O: the other one, that of the night on a map made for the day and the other way round

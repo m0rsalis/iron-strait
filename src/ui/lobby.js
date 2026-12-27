@@ -8,7 +8,7 @@ import { BigMap, pic } from './bigmap.js';
 import { AccountBox, kept } from './account.js';
 import { friends } from '../friends.js';
 import { people, chip } from './face.js';
-const TEAMS = ['Team A', 'Team B', 'Team C', 'Team D', 'Team E', 'Team F'], CREDITS = [[5000, '5 000'], [10000, '10 000'], [20000, '20 000'], [50000, '50 000']];
+const TEAMS = ['Team A', 'Team B', 'Team C', 'Team D', 'Team E', 'Team F', 'Team G', 'Team H'], CREDITS = [[5000, '5 000'], [10000, '10 000'], [20000, '20 000'], [50000, '50 000']];
 const btn = (cls, text, f) => { const b = el('button', cls); b.textContent = text; b.onclick = f; return b; };
 export class Lobby {
   constructor(net, opt, audio, onBack) {
