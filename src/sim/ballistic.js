@@ -26,13 +26,14 @@ export const sky = {
       if (left < BM.down * .8 && this.tick % 3 === 0) this.shootAt(m);
     }
   },
-  // Launchers made for it, and against the small ones anything else with guided missiles or fast guns. Each fires once at each missile
+  // Launchers made for it, and against the small ones anything else with guided missiles or fast guns. Each fires once at each missile. How soon it
+  // can take on the next one (`bmT`) has nothing to do with its guns: a battery has several missiles ready, and shooting at aircraft does not blind it
   shootAt(m) {
-    const go = (e, wid, R, fool, n = 1) => { if (m.by.includes(e.id) || e.cd[0] > 0) return; const w = WEAPONS[wid]; if (hyp(e.x - m.x, e.z - m.z) > R) return;
+    const go = (e, wid, R, fool, n = 1) => { if (m.by.includes(e.id) || e.bmT > this.time) return; const w = WEAPONS[wid]; if (hyp(e.x - m.x, e.z - m.z) > R) return;
       let T = .6, p = null; for (let i = 0; i < 4; i++) { p = bmAt(m, m.t + T); if (!p || m.t + T > m.T - .12) return; T = Math.max(.15, len3(p[0] - e.x, p[1] - e.y - 3, p[2] - e.z) / (w.p === 'missile' ? w.speed : 400)); } if (m.t + T > m.T - .12) return;
-      m.by.push(e.id); e.cd[0] = w.cd; for (let i = 0; i < n; i++) { const ok = this.rnd() < fool, off = ok ? 0 : 5, a = this.rnd() * 6.28, o = { e, w: wid, x: p[0] + cos(a) * off, y: p[1], z: p[2] + sin(a) * off, id: 0, up: 1 }; this.ev('fire', o); this.projs.push({ w, wid, x: o.x, y: o.y, z: o.z, tid: 0, bm: m.id, ok, src: e, p: e.p, dmg: 0, t: 0, T: T + i * .12, ev: o }); } };
-    for (const b of this.blds) if (this.enemy(b.p, m.p) && b.build >= 1) { const s = b.d.shield; if (s) { if (this.powered(this.players[b.p])) go(b, s, WEAPONS[s].range, WEAPONS[s].hit, 2); } else if (!m.big) for (const k of b.d.wp) if (BM.luck[k] && !(b.d.pow < 0 && !this.powered(this.players[b.p]))) { go(b, k, WEAPONS[k].range * .8, BM.luck[k]); break; } }
-    if (!m.big) for (const u of this.units) if (!u.inside && this.enemy(u.p, m.p)) for (const k of u.d.w) if (BM.luck[k]) { go(u, k, WEAPONS[k].range * .8, BM.luck[k]); break; }
+      m.by.push(e.id); e.bmT = this.time + (BM.again[wid] ?? w.cd); for (let i = 0; i < n; i++) { const ok = this.rnd() < fool, off = ok ? 0 : 5, a = this.rnd() * 6.28, o = { e, w: wid, x: p[0] + cos(a) * off, y: p[1], z: p[2] + sin(a) * off, id: 0, up: 1 }; this.ev('fire', o); this.projs.push({ w, wid, x: o.x, y: o.y, z: o.z, tid: 0, bm: m.id, ok, src: e, p: e.p, dmg: 0, t: 0, T: T + i * .12, ev: o }); } };
+    for (const b of this.blds) if (this.enemy(b.p, m.p) && b.build >= 1) { const s = b.d.shield; if (s) { if (this.powered(this.players[b.p])) go(b, s, WEAPONS[s].range, WEAPONS[s].hit, 2); } else if (!m.big) for (const k of b.d.wp) if (BM.luck[k] && !(b.d.pow < 0 && !this.powered(this.players[b.p]))) { go(b, k, WEAPONS[k].range * .9, BM.luck[k], BM.shots[k]); break; } }
+    if (!m.big) for (const u of this.units) if (!u.inside && this.enemy(u.p, m.p)) for (const k of u.d.w) if (BM.luck[k]) { go(u, k, WEAPONS[k].range * .9, BM.luck[k], BM.shots[k]); break; }
   },
   // an interceptor has arrived
   meet(q) {
