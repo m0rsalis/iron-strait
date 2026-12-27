@@ -19,8 +19,9 @@ export const sapping = {
   },
   // the free place nearest to a point, as the first square of the field
   fieldSpot(p, type, x, z) { const d = BUILDINGS[type], X = cellOf(x - (d.w - 1) * CELL / 2), Z = cellOf(z - (d.h - 1) * CELL / 2); let best = null, bd = 1e9; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const q = i * i + j * j; if (q < bd && this.fieldOk(p, type, X + i, Z + j)) { bd = q; best = [X + i, Z + j]; } } return best; },
-  // the squares of all enemy fields this side knows of, or null: layers and ships go round them
-  mined(u) { let s = null; const sea = u.d.cls === 'ship'; for (const b of this.blds) if (b.d.hidden && !b.d.afloat === !sea && this.enemy(u.p, b.p) && b.spotted & 1 << u.p) { s ||= new Set(); for (let j = -1; j <= b.d.h; j++) for (let i = -1; i <= b.d.w; i++) s.add((b.cz + j) * N + b.cx + i); } return s; },
+  // the squares to go round, or null: a side's own fields, and those of the enemy it knows of. Soldiers do
+  // not set off the enemy's, so they mind only their own
+  mined(u) { let s = null; const sea = u.d.cls === 'ship'; for (const b of this.blds) if (b.d.hidden && !b.d.afloat === !sea && (this.enemy(u.p, b.p) ? b.spotted & 1 << u.p && u.d.cls !== 'inf' : b.p >= 0)) { s ||= new Set(); const e = this.enemy(u.p, b.p) ? 1 : 0; for (let j = -e; j < b.d.h + e; j++) for (let i = -e; i < b.d.w + e; i++) s.add((b.cz + j) * N + b.cx + i); } return s; },
   // whoever has the eyes or the instruments for it finds hidden fields
   spotMines() {
     for (const m of this.blds) if (m.d.hidden && m.p >= 0) {
