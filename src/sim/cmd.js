@@ -10,20 +10,20 @@ const order = (o) => { if (!o || typeof o !== 'object' || !own(ORDERS, o.t) || !
 const C = {
   order: (l, o) => { const r = order(o); return Array.isArray(l) && l.length > 0 && l.length <= 600 && l.every(id) && r ? [[...new Set(l)], r] : null; },
   make: (t, n) => own({ ...UNITS, ...BUILDINGS }, t) && int(n, 1, 10) ? [t, n] : null, hold: (t, v) => own({ ...UNITS, ...BUILDINGS }, t) && typeof v === 'boolean' ? [t, v] : null, cancel: (t) => own({ ...UNITS, ...BUILDINGS }, t) ? [t] : null,
-  place: (t, x, z) => own(BUILDINGS, t) && cell(x) && cell(z) ? [t, x, z] : null, dig: (t, a) => own(BUILDINGS, t) && BUILDINGS[t].dig && Array.isArray(a) && a.length === (t === 'trench' ? 4 : 3) && a.every(cell) ? [t, [...a]] : null,
+  place: (t, x, z, f) => own(BUILDINGS, t) && cell(x) && cell(z) && (f === undefined || int(f, 0, 3)) ? [t, x, z, ...(f ? [f] : [])] : null, dig: (t, a) => own(BUILDINGS, t) && BUILDINGS[t].dig && Array.isArray(a) && a.length === (t === 'trench' ? 4 : 3) && a.every(cell) ? [t, [...a]] : null,
   sell: (i) => id(i) ? [i] : null, fix: (i, v) => id(i) && typeof v === 'boolean' ? [i, v] : null, rally: (i, x, z) => id(i) && at(x) && at(z) ? [i, x, z] : null, prime: (i) => id(i) ? [i] : null, out: (i) => id(i) ? [i] : null,
   power: (k, x, z) => own(POWERS, k) && at(x) && at(z) ? [k, x, z] : null, quit: () => [],
 };
 // a cleaned copy of a command, or null if it is not one
 export function check(c) { if (!Array.isArray(c) || !own(C, c[0]) || c.length > 5) return null; const a = C[c[0]](...c.slice(1)); return a && [c[0], ...a]; }
 export function exec(w, pid, c) {
-  c = check(c); const p = w.players[pid]; if (!c || !p || !p.alive) return false; const [k, a, b, d] = c, mine = () => { const e = w.ents.get(a); return e && !e.dead && e.kind === 'b' && e.p === pid ? e : null; }; let e;
+  c = check(c); const p = w.players[pid]; if (!c || !p || !p.alive) return false; const [k, a, b, d, f] = c, mine = () => { const e = w.ents.get(a); return e && !e.dead && e.kind === 'b' && e.p === pid ? e : null; }; let e;
   switch (k) {
     case 'order': w.command(pid, a, b); return true;
     case 'make': if (BUILDINGS[a]?.dig) return false; return !!w.startProd(pid, a, b);
     case 'hold': { const it = p.q[tabOf(a)].find((i) => i.type === a && !!i.hold !== b); if (!it || it.done) return false; it.hold = b; return true; }
     case 'cancel': w.cancelProd(pid, a); return true;
-    case 'place': return !!w.place(pid, a, b, d);
+    case 'place': return !!w.place(pid, a, b, d, f);
     case 'dig': return w.dig(pid, a, b);
     case 'sell': if (!(e = mine()) || e.d.neutral) return false; w.sell(pid, e); return true;
     case 'fix': if (!(e = mine()) || e.d.neutral) return false; e.repair = b; return true;

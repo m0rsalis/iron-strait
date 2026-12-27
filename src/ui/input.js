@@ -1,5 +1,5 @@
 // Mouse, trackpad and keyboard control of the match.
-import { UNITS, BUILDINGS, POWERS, CELL, WEAPONS } from '../sim/data.js';
+import { UNITS, BUILDINGS, POWERS, CELL, WEAPONS, laid, mayTurn } from '../sim/data.js';
 import { cellOf, lineCells, FACE, SEA } from '../sim/world.js';
 import { N, HALF } from '../sim/map.js';
 import { model } from '../render/models.js';
@@ -19,6 +19,10 @@ export class Input {
   mine() { return this.selected().filter((e) => e.kind === 'u' && e.p === this.g.me.id); }
   set(l) { this.ids = new Set(l.flatMap((e) => e.kind === 'u' && e.sq ? this.g.world.mates(e).filter((u) => !u.inside).map((u) => u.id) : [e.id])); /* whoever picks one soldier picks his squad */ this.g.hud.pk = ''; } clear() { this.ids.clear(); }
   groupOf(id) { for (const k in this.groups) if (this.groups[k].has(id)) return k; return 0; }
+  // where a building would stand now, and which way round. A short click puts it down as it is; while the button is held it stays where it is and looks towards the mouse
+  spot(m) {
+    if (!m.a || !mayTurn(m.type)) return { ...this.placeCell(m.type), f: 0 }; const g = this.g.eng.ground(this.m.x, this.m.y), dx = g.x - m.a.x, dz = g.z - m.a.z; if (Math.hypot(dx, dz) > 4) m.face = Math.abs(dx) > Math.abs(dz) ? dx > 0 ? 1 : 3 : dz > 0 ? 0 : 2; const f = m.face || 0; return { ...this.cellFor(laid(m.type, f), m.a), f };
+  }
   setMode(m) { this.mode = m; this.dig = null; if (!m || m.k !== 'place') this.g.eng.showGhost(null); }
   toggle(k) { this.g.audio.click(); this.setMode(this.mode?.k === k ? null : { k }); }
   // entity under the pointer: units first, then buildings by testing their footprint at several heights
@@ -48,7 +52,7 @@ export class Input {
     if (m.k === 'power') { if (w.canPower(me.id, m.type, x, z) && this.g.act(['power', m.type, x, z])) { audio.click(.8, .7); this.setMode(null); } else hud.msg(m.type === 'para' ? 'Paratroopers need scouted ground' : 'Not ready', 'bad'); }
   }
   down(e) {
-    this.g.audio.start(); document.activeElement?.blur?.(); if (this.g.paused) return; const right = e.button === 2 || (e.button === 0 && e.ctrlKey); this.press = { x: e.clientX, y: e.clientY, b: right ? 2 : e.button, drag: false, shift: e.shiftKey }; if (e.button === 1) e.preventDefault(); if (this.press.b === 0 && this.mode?.k === 'dig') { this.m.x = e.clientX; this.m.y = e.clientY; this.mode.a = this.placeCell(this.mode.type); } if (this.press.b === 0 && !this.mode) this.box0 = { x: e.clientX, y: e.clientY };
+    this.g.audio.start(); document.activeElement?.blur?.(); if (this.g.paused) return; const right = e.button === 2 || (e.button === 0 && e.ctrlKey); this.press = { x: e.clientX, y: e.clientY, b: right ? 2 : e.button, drag: false, shift: e.shiftKey }; if (e.button === 1) e.preventDefault(); if (this.press.b === 0 && this.mode?.k === 'dig') { this.m.x = e.clientX; this.m.y = e.clientY; this.mode.a = this.placeCell(this.mode.type); } if (this.press.b === 0 && this.mode?.k === 'place') { this.m.x = e.clientX; this.m.y = e.clientY; this.mode.a = this.g.eng.ground(e.clientX, e.clientY); this.mode.face = 0; } if (this.press.b === 0 && !this.mode) this.box0 = { x: e.clientX, y: e.clientY };
   }
   move(e) {
     const p = this.press; const dx = e.clientX - this.m.x, dy = e.clientY - this.m.y; this.m.x = e.clientX; this.m.y = e.clientY; this.m.out = false; this.m.over = e.target === this.cv; if (!p) return; if (!p.drag && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 6) p.drag = true; if (!p.drag) return;
@@ -59,7 +63,7 @@ export class Input {
     if (p.b === 2) { if (p.drag) return; if (this.mode) return this.setMode(null); return this.order(g.x, g.z, this.pick(p.x, p.y), e.shiftKey); }
     const m = this.mode; if (m) {
       if (m.k === 'dig') { if (!m.a) return; const q = this.plan(m), n = q.n; m.a = null; if (n && this.g.act(['dig', m.type, q.a])) { audio.click(.8, .8); if (me.credits < q.cost) hud.msg('Not enough supplies', 'bad'); } else if (!n) { audio.say('noplace'); hud.msg(q.far ? 'Too far from your base' : 'Cannot dig there', 'bad'); } return; }
-      if (m.k === 'place') { const c = this.placeCell(m.type); if (w.canPlace(me.id, m.type, c.cx, c.cz) && this.g.act(['place', m.type, c.cx, c.cz])) { audio.click(.8, .8); this.setMode(null); } else { audio.say('noplace'); hud.msg(BUILDINGS[m.type].sea ? 'A shipyard needs open water close to your base' : BUILDINGS[m.type].flat ? 'An airport needs level ground' : 'Cannot build there', 'bad'); } return; }
+      if (m.k === 'place') { const c = this.spot(m); m.a = null; if (w.canPlace(me.id, m.type, c.cx, c.cz, c.f) && this.g.act(['place', m.type, c.cx, c.cz, c.f])) { audio.click(.8, .8); this.setMode(null); } else { audio.say('noplace'); hud.msg(BUILDINGS[m.type].sea ? 'A shipyard needs open water close to your base' : BUILDINGS[m.type].flat ? 'An airport needs level ground' : 'Cannot build there', 'bad'); } return; }
       if (m.k === 'sell' || m.k === 'repair') { const t = this.pick(p.x, p.y); if (t?.kind === 'b' && t.p === me.id && !t.d.neutral) { if (m.k === 'sell') { this.g.act(['sell', t.id]); audio.say('sold'); } else { const on = !t.repair; this.g.act(['fix', t.id, on]); audio.say(on ? 'repair' : 'cancel'); } } return; } return this.fireMode(g.x, g.z, e.shiftKey);
     }
     if (bx) { const a = Math.min(bx.x0, bx.x1), b = Math.max(bx.x0, bx.x1), c = Math.min(bx.y0, bx.y1), d = Math.max(bx.y0, bx.y1); let l = w.units.filter((u) => { if (u.p !== me.id || u.inside) return false; const q = E.project(u.x, u.y + 1, u.z); return q.x > a && q.x < b && q.y > c && q.y < d; }); if (l.some((u) => u.ph !== 'dock')) l = l.filter((u) => u.ph !== 'dock'); /* parked planes stay parked */ if (l.some((u) => u.d.w.length && !u.d.bay)) l = l.filter((u) => u.d.w.length); if (e.shiftKey) l = [...this.mine(), ...l]; if (l.length) { this.set(l); audio.ack(l[0], 's'); } else if (!e.shiftKey) this.clear(); return; }
@@ -69,7 +73,8 @@ export class Input {
   onScreen(u) { const q = this.g.eng.project(u.x, u.y, u.z); return q.x > 0 && q.x < innerWidth - 276 && q.y > 0 && q.y < innerHeight; }
   // the wheel and two fingers move the view; there is one distance, so a pinch does nothing (and must not enlarge the page)
   wheel(e) { e.preventDefault(); if (this.g.paused || e.ctrlKey) return; const k = e.deltaMode ? 16 : 1, c = (v) => Math.max(-120, Math.min(120, v * k)); this.g.eng.pan(c(e.deltaX) * .11, c(e.deltaY) * .15); }
-  placeCell(type) { const d = BUILDINGS[type], g = this.g.eng.ground(this.m.x, this.m.y); return { cx: Math.max(0, Math.min(N - d.w, Math.round((g.x + HALF) / CELL - d.w / 2))), cz: Math.max(0, Math.min(N - d.h, Math.round((g.z + HALF) / CELL - d.h / 2))) }; }
+  placeCell(type) { return this.cellFor(BUILDINGS[type], this.g.eng.ground(this.m.x, this.m.y)); }
+  cellFor(d, g) { return { cx: Math.max(0, Math.min(N - d.w, Math.round((g.x + HALF) / CELL - d.w / 2))), cz: Math.max(0, Math.min(N - d.h, Math.round((g.z + HALF) / CELL - d.h / 2))) }; }
   // what the dig mode would do now. m.a: the square where the mouse went down
   plan(m) {
     const { world: w, me } = this.g, d = BUILDINGS[m.type], q = this.placeCell(m.type), s = m.a || q, ok = (x, z) => w.canPlace(me.id, m.type, x, z);
@@ -96,8 +101,8 @@ export class Input {
   update(dt) {
     this.follow(dt);
     const { eng: E, world: w, me } = this.g, K = this.keys; const [kx, ky] = PAN(K); let px = kx, py = ky; const m = this.m; if (!m.out && !this.press && this.g.opt.edge && document.hasFocus()) { const e = 5; if (m.x <= e) px--; if (m.x >= innerWidth - 1 - e) px++; if (m.y <= e) py--; if (m.y >= innerHeight - 1 - e) py++; } if (px || py) E.pan(px * dt * 78, py * dt * 92);
-    const over = m.over && !m.out, t = over && !this.box ? this.pick(m.x, m.y) : null; this.hover = t?.id || 0; const g = over ? E.ground(m.x, m.y) : null; E.ents.cursor = this.mode?.k === 'place' || this.mode?.k === 'dig' ? g : null; /* towers only step aside for the mouse while there is something to put down behind them */ let c = 'none'; const md = this.mode;
-    if (md && g) { if (md.k === 'place') { const d = BUILDINGS[md.type], q = this.placeCell(md.type), ok = w.canPlace(me.id, md.type, q.cx, q.cz); const x = (q.cx + d.w / 2) * CELL - HALF, z = (q.cz + d.h / 2) * CELL - HALF; E.showGhost(md.type, me.faction, x, d.sea ? SEA : d.flat ? w.level(q.cx, q.cz, d).hi + .1 : w.h(x, z), z, ok, model(md.type, me.faction)); for (let j = 0; j < d.h; j++) for (let i = 0; i < d.w; i++) { const good = ok && (d.sea ? w.seaOk(me, q.cx + i, q.cz + j) : w.cellOk(me, q.cx + i, q.cz + j, d.fell)); E.ring((q.cx + i + .5) * CELL - HALF, (q.cz + j + .5) * CELL - HALF, 2, good ? 0x7fae4a : 0xe0523a, good ? .5 : 1.3, 1); } /* a free cell is only hinted at, a blocked one stands out */ this.reach(d, x, z, .8); }
+    const over = m.over && !m.out, t = over && !this.box ? this.pick(m.x, m.y) : null; this.hover = t?.id || 0; const g = over ? E.ground(m.x, m.y) : null; E.ents.cursor = this.mode?.k === 'place' || this.mode?.k === 'dig' ? g : null; /* towers only step aside for the mouse while there is something to put down behind them */ let c = 'none'; const md = this.mode; this.turning = null;
+    if (md && g) { if (md.k === 'place') { const q = this.spot(md), d = laid(md.type, q.f), ok = w.canPlace(me.id, md.type, q.cx, q.cz, q.f); const x = (q.cx + d.w / 2) * CELL - HALF, z = (q.cz + d.h / 2) * CELL - HALF; E.showGhost(md.type, me.faction, x, d.sea ? SEA : d.flat ? w.level(q.cx, q.cz, d).hi + .1 : w.h(x, z), z, ok, model(md.type, me.faction), q.f); if (mayTurn(md.type)) { const [X, Z] = FACE[q.f]; this.turning = { x: x + X * d.w * CELL / 2, z: z + Z * d.h * CELL / 2, to: { x: x + X * (d.w * CELL / 2 + 5), z: z + Z * (d.h * CELL / 2 + 5) }, n: ok ? 1 : 0, held: !!md.a }; } for (let j = 0; j < d.h; j++) for (let i = 0; i < d.w; i++) { const good = ok && (d.sea ? w.seaOk(me, q.cx + i, q.cz + j) : w.cellOk(me, q.cx + i, q.cz + j, d.fell)); E.ring((q.cx + i + .5) * CELL - HALF, (q.cz + j + .5) * CELL - HALF, 2, good ? 0x7fae4a : 0xe0523a, good ? .5 : 1.3, 1); } /* a free cell is only hinted at, a blocked one stands out */ this.reach(d, x, z, .8); }
       else if (md.k === 'dig') { const q = this.dig = this.plan(md), afford = Math.floor(me.credits / q.cost); let k = 0; if (q.l) for (const c of q.l) { const p = foot(md.type, { cx: c.x, cz: c.z }); if (c.ok) k++; E.ring(p.x, p.z, 2, c.dug ? 0xd9d8cb : !c.ok ? 0xe0523a : k > afford ? 0xffb24a : 0x9cc25a, .75, 1); } else { E.showGhost(md.type, me.faction, q.x, w.h(q.x, q.z), q.z, q.n > 0, model(md.type, me.faction), q.f); for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) E.ring((q.s.cx + i + .5) * CELL - HALF, (q.s.cz + j + .5) * CELL - HALF, 2, q.n ? 0x9cc25a : 0xe0523a, .55, 1); } }
       else if (md.k === 'power') { E.ring(g.x, g.z, POWERS[md.type].r, md.type === 'recon' || md.type === 'para' ? 0xcfe39a : 0xff5a3a, 1, 2); c = 'attack'; } else if (md.k === 'amove') c = 'attack'; else if (md.k === 'sell' || md.k === 'repair') c = t?.kind === 'b' && t.p === me.id && !t.d.neutral ? md.k : 'no'; }
     else if (over) { const i = this.intent(t, g.x, g.z); c = t && t.p === me.id && (!i || i.c === 'move') ? 'select' : i ? i.c : t ? 'select' : 'none'; } if (md?.k === 'place' || md?.k === 'dig') c = 'none'; if (!g) this.dig = null; if (c !== this.cc) { this.cc = c; this.cv.style.cursor = CUR[c]; }

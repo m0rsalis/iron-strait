@@ -1,6 +1,6 @@
 // Authoritative game simulation. Runs headless in Node (tests, AI-vs-AI) and in the browser.
 import { sin, cos, atan2, hyp, sq } from './dm.js';
-import { CELL, DT, UNITS, BUILDINGS, WEAPONS, WARHEAD, POWERS, LEVELS, unitDef, homeOf, FACTION_MOD, CRATER, NATIONS, mayHave, HOUSE } from './data.js';
+import { CELL, DT, UNITS, BUILDINGS, WEAPONS, WARHEAD, POWERS, LEVELS, unitDef, homeOf, FACTION_MOD, CRATER, NATIONS, mayHave, HOUSE, laid, mayTurn } from './data.js';
 import { N, HN, HALF, heightAt, mulberry, generateMap } from './map.js';
 import { astar } from './path.js';
 import { wings } from './wing.js';
@@ -24,6 +24,7 @@ const DRY = { clear: .17, harvest: .21, desert: .20, summer: .09, dusk: .10, win
 const RISE = 1.3; // seconds a building takes to stand once it is placed
 const AID = 45; // how far from its post a unit goes to help a friend under fire
 export const DITCH = 6; // value of World.block for a trench: men walk through it, vehicles crawl over it
+const at = (o) => [o.x, o.z];
 export const FACE = [[0, 1], [1, 0], [0, -1], [-1, 0]]; // which way a tank position looks: quarter turns, as in b.face
 // squares from one end of a line to the other, every one beside the last, so that a slanting trench has no gaps
 export function lineCells(x0, z0, x1, z1, most = 24) { const l = [[x0, z0]], ax = Math.abs(x1 - x0), az = Math.abs(z1 - z0), sx = Math.sign(x1 - x0), sz = Math.sign(z1 - z0); for (let i = 0, j = 0; (i < ax || j < az) && l.length < most;) { if ((1 + 2 * i) * az < (1 + 2 * j) * ax) i++; else j++; l.push([x0 + sx * i, z0 + sz * j]); } return l; }
@@ -81,9 +82,10 @@ export class World {
   addSquad(type, pid, x, z) {
     const n = UNITS[type].squad || 1, l = []; let c = null; for (let i = 0; i < n; i++) { const j = i & 3; if (!j) c = this.freeNear(x, z, type); const u = this.addUnit(type, pid, n > 1 ? c.x + (j & 1 ? .9 : -.9) : c.x, n > 1 ? c.z + (j & 2 ? .9 : -.9) : c.z); if (n > 1) this.join(u, l[0]?.id || u.id); l.push(u); } return l;
   }
-  addBuilding(type, pid, cx, cz, instant) {
-    const d = BUILDINGS[type]; const x = (cx + d.w / 2) * CELL - HALF, z = (cz + d.h / 2) * CELL - HALF;
-    const b = { id: this.nextId++, kind: 'b', type, d, p: pid, cx, cz, x, z, y: d.sea ? SEA : d.flat ? this.level(cx, cz, d).hi + .1 : this.h(x, z), hp: d.hp, mhp: d.hp, build: instant ? 1 : 0, tur: 0.8, ptur: .8, cd: d.wp.map(() => 0), burst: null, tgt: 0, think: this.rnd() * .4, inside: [], repair: false, rally: null, rot: 0, born: this.time, xp: 0, rank: 0, lastHit: -99, r: Math.max(d.w, d.h) * CELL / 2 };
+  // face: quarter turns, 0 looks down the map (+z). A building that is longer than wide takes up other squares when it is turned
+  addBuilding(type, pid, cx, cz, instant, face = 0) {
+    const d = laid(type, face); const x = (cx + d.w / 2) * CELL - HALF, z = (cz + d.h / 2) * CELL - HALF;
+    const b = { id: this.nextId++, kind: 'b', type, d, p: pid, cx, cz, x, z, y: d.sea ? SEA : d.flat ? this.level(cx, cz, d).hi + .1 : this.h(x, z), hp: d.hp, mhp: d.hp, build: instant ? 1 : 0, tur: 0.8, ptur: .8, cd: d.wp.map(() => 0), burst: null, tgt: 0, think: this.rnd() * .4, inside: [], repair: false, rally: null, rot: 0, born: this.time, xp: 0, rank: 0, lastHit: -99, r: Math.max(d.w, d.h) * CELL / 2 }; if (face) b.face = face;
     b.px = x; b.pz = z; b.py = b.y;
     for (let j = 0; j < d.h; j++) for (let i = 0; i < d.w; i++) { const k = (cz + j) * N + cx + i; if (d.fell) this.nobuild[k] = 0; this.block[k] = d.block ?? 4; this.owner[k] = b.id; this.cov[k] = 0; if (this.tops && d.neutral) this.tops[k] = d.tall || 0; }
     this.ents.set(b.id, b); this.blds.push(b); this.dirtyPlayers = true; if (d.sea) this.soundings(); this.ev('placed', { e: b, instant }); return b;
@@ -156,15 +158,17 @@ export class World {
   deliver(p, type) {
     const d = UNITS[type], f = homeOf(type); if (d.role) return this.hangar(p, type);
     const l = this.blds.filter((b) => b.p === p.id && b.type === f && b.build >= 1); if (!l.length) return; const b = l.find((x) => x.id === p.primary[f]) || l[0];
-    const c = d.alt ? { x: b.x, z: b.z } : d.cls === 'ship' ? this.freeNear(b.x, b.z, type, 24) : this.freeNear(b.x, b.z + b.d.h * CELL / 2 + 2, type);
+    const c = d.alt ? { x: b.x, z: b.z } : d.cls === 'ship' ? this.freeNear(b.x, b.z, type, 24) : this.freeNear(...at(this.door(b, 2)), type);
     const l2 = d.squad ? this.addSquad(type, p.id, c.x, c.z) : [this.addUnit(type, p.id, c.x, c.z)], u = l2[0]; p.stats.built += l2.length;
     if (d.harv) this.setOrder(u, { t: 'harvest' });
     else if (d.cls === 'ship') { const r = b.rally && this.freeNear(b.rally.x, b.rally.z, type, 30, false); if (r) this.setOrder(u, { t: 'move', x: r.x, z: r.z }); }
-    else { const r = b.rally || { x: b.x + (this.rnd() - .5) * 14, z: b.z + b.d.h * CELL / 2 + 13 }; if (l2.length > 1) this.command(p.id, l2.map((q) => q.id), { t: 'move', x: r.x, z: r.z }); else { this.setOrder(u, { t: 'move', x: r.x, z: r.z }); u.hx = r.x; u.hz = r.z; } }
+    else { const r = b.rally || this.door(b, 13); if (!b.rally) r[FACE[b.face || 0][0] ? 'z' : 'x'] += (this.rnd() - .5) * 14; if (l2.length > 1) this.command(p.id, l2.map((q) => q.id), { t: 'move', x: r.x, z: r.z }); else { this.setOrder(u, { t: 'move', x: r.x, z: r.z }); u.hx = r.x; u.hz = r.z; } }
     this.ev('unit', { e: u, p: p.id });
   }
-  canPlace(pid, type, cx, cz) {
-    const d = BUILDINGS[type], p = this.players[pid]; let near = false; if (cx < 1 || cz < 1 || cx + d.w > N - 1 || cz + d.h > N - 1) return false;
+  // a place in front of a building, off metres from its wall
+  door(b, off) { const [x, z] = FACE[b.face || 0]; return { x: b.x + x * (b.d.w * CELL / 2 + off), z: b.z + z * (b.d.h * CELL / 2 + off) }; }
+  canPlace(pid, type, cx, cz, face = 0) {
+    const d = laid(type, face), p = this.players[pid]; let near = false; if (cx < 1 || cz < 1 || cx + d.w > N - 1 || cz + d.h > N - 1) return false;
     for (let j = 0; j < d.h; j++) for (let i = 0; i < d.w; i++) if (!(d.sea ? this.seaOk(p, cx + i, cz + j) : this.cellOk(p, cx + i, cz + j, d.fell))) return false; if (d.sea && !this.slipway(cx, cz, d)) return false; if (d.flat) { const g = this.level(cx, cz, d); if (g.hi - g.lo > d.flat) return false; }
     const R = type === 'hq' ? 1e9 : d.reach || 5; if (R > 99) return true;
     for (const b of this.blds) if (b.p === pid && !b.d.neutral && !b.d.minor && cx - (b.cx + b.d.w) < R && b.cx - (cx + d.w) < R && cz - (b.cz + b.d.h) < R && b.cz - (cz + d.h) < R) { near = true; break; }
@@ -176,9 +180,10 @@ export class World {
     const k = cz * N + cx; if (!(fell && this.block[k] === 2) && (this.nobuild[k] || this.block[k]) || this.owner[k] || !p.seen[k]) return false; let occ = false;
     this.near(cellPos(cx), cellPos(cz), 2.4, (u) => { if (!u.d.alt && u.p !== p.id) occ = true; }); return !occ;
   }
-  place(pid, type, cx, cz) {
-    const p = this.players[pid], tab = tabOf(type), it = p.q[tab][0]; if (!it || !it.done || it.type !== type || !this.canPlace(pid, type, cx, cz)) return null;
-    p.q[tab].shift(); const b = this.addBuilding(type, pid, cx, cz); p.stats.built++; this.pushOut(b); if (type === 'teeth') this.fillTeeth(b);
+  place(pid, type, cx, cz, face = 0) {
+    if (!mayTurn(type)) face = 0;
+    const p = this.players[pid], tab = tabOf(type), it = p.q[tab][0]; if (!it || !it.done || it.type !== type || !this.canPlace(pid, type, cx, cz, face)) return null;
+    p.q[tab].shift(); const b = this.addBuilding(type, pid, cx, cz, false, face); p.stats.built++; this.pushOut(b); if (type === 'teeth') this.fillTeeth(b);
     return b;
   }
   // Earthworks are paid for on the spot and dug at once, without waiting in the queue. a: first and last square of a trench, or the square of a tank position and the way it looks
@@ -400,7 +405,7 @@ export class World {
   }
   blastDebris(b) { if (b.d.neutral && b.type !== 'oil' || b.d.minor) return; this.near(b.x, b.z, b.r + 3, (u) => { if (!u.d.alt) u.hp -= 25; }); for (const u of this.units.slice()) if (u.hp <= 0) this.kill(u, null); }
   eject(b, frac = 1) {
-    for (const id of b.inside.splice(0)) { const u = this.ents.get(id); if (!u) continue; u.inside = 0; const c = this.freeNear(b.x + (this.rnd() - .5) * 8, b.z + b.d.h * 2 + 2, u.type); u.x = u.px = c.x; u.z = u.pz = c.z; u.y = u.py = this.h(c.x, c.z); this.hashAdd(u); u.hp *= frac; this.setOrder(u, { t: 'idle' }); u.hx = u.x; u.hz = u.z; }
+    for (const id of b.inside.splice(0)) { const u = this.ents.get(id); if (!u) continue; u.inside = 0; const o = this.door(b, 2); o[FACE[b.face || 0][0] ? 'z' : 'x'] += (this.rnd() - .5) * 8; const c = this.freeNear(o.x, o.z, u.type); u.x = u.px = c.x; u.z = u.pz = c.z; u.y = u.py = this.h(c.x, c.z); this.hashAdd(u); u.hp *= frac; this.setOrder(u, { t: 'idle' }); u.hx = u.x; u.hz = u.z; }
     if (b.d.slots && b.p >= 0) { b.p = -1; this.ev('owner', { e: b }); }
   }
   // ---------- transports ----------
@@ -598,7 +603,7 @@ export class World {
   bestNode(u) { let b = null, bs = 1e9; const pl = this.players[u.p], isle = this.wide && this.lands[cellOf(u.z) * N + cellOf(u.x)]; let dep = this.blds.filter((q) => q.p === u.p && q.type === 'depot'); for (const n of this.nodes) { if (n.amt < 150 || isle && this.lands[cellOf(n.z) * N + cellOf(n.x)] !== isle || !pl.seen[cellOf(n.z) * N + cellOf(n.x)]) continue; const d = dep.length ? Math.min(...dep.map((q) => hyp(q.x - n.x, q.z - n.z))) : hyp(u.x - n.x, u.z - n.z); const busy = this.units.filter((q) => q !== u && q.p === u.p && q.d.harv && q.order.node === n.id).length; const s = d + busy * 7 + hyp(u.x - n.x, u.z - n.z) * .2; if (s < bs) { bs = s; b = n; } } return b; }
 
   tickBuilding(b) {
-    if (b.delay > 0) { b.delay -= DT; return; } if (b.build < 1) { b.build = Math.min(1, b.build + DT / RISE); if (b.build >= 1) { this.dirtyPlayers = true; this.ev('done', { e: b }); if (b.type === 'depot' && b.p >= 0) { const c = this.freeNear(b.x, b.z + b.d.h * 2 + 2, 'truck'); const u = this.addUnit('truck', b.p, c.x, c.z); this.setOrder(u, { t: 'harvest' }); } } return; }
+    if (b.delay > 0) { b.delay -= DT; return; } if (b.build < 1) { b.build = Math.min(1, b.build + DT / RISE); if (b.build >= 1) { this.dirtyPlayers = true; this.ev('done', { e: b }); if (b.type === 'depot' && b.p >= 0) { const c = this.freeNear(...at(this.door(b, 2)), 'truck'); const u = this.addUnit('truck', b.p, c.x, c.z); this.setOrder(u, { t: 'harvest' }); } } return; }
     if (b.p < 0) return; const p = this.players[b.p];
     if (b.d.income) { const v = b.d.income * DT * p.income; p.credits += v; p.stats.earned += v; }
     if (b.repair) { if (b.hp >= b.mhp) b.repair = false; else { const h = b.mhp * .02 * DT, c = h / b.mhp * b.d.cost * .35; if (p.credits >= c) { p.credits -= c; b.hp = Math.min(b.mhp, b.hp + h); } } }

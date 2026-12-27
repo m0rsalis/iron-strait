@@ -206,6 +206,12 @@ export const BUILDINGS = {
 };
 for (const [k, v] of Object.entries(UNITS)) v.id = k;
 for (const [k, v] of Object.entries(BUILDINGS)) v.id = k;
+// Which buildings may be turned while they are put down (quarter turns, see b.face). An airport and a shipyard follow the runway and the shore, and mines and
+// tank traps look the same from everywhere; a tank position has always had its own way of being turned (see dig in world.js)
+export const mayTurn = (type) => { const d = BUILDINGS[type]; return !!d && !d.neutral && !d.sea && !d.bays && !d.dig && !d.hidden && type !== 'teeth' && type !== 'hq'; };
+// buildings that are not square, lying across; every other property is shared
+export const TURNED = {}; for (const k in BUILDINGS) if (mayTurn(k) && BUILDINGS[k].w !== BUILDINGS[k].h) TURNED[k] = { ...BUILDINGS[k], w: BUILDINGS[k].h, h: BUILDINGS[k].w };
+export const laid = (type, face) => face & 1 && TURNED[type] || BUILDINGS[type];
 
 export const POWERS = {
   recon:   { req: 'radar', cd: 110, r: 60, name: 'Recon Flight', tip: 'Reveals an area for 20 seconds.' },
