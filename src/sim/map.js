@@ -4,7 +4,7 @@
 import { hyp, sin } from './dm.js';
 import { CELL } from './data.js';
 import { astar } from './path.js';
-import { generateCity } from './city.js';
+import { generateCity } from './city.js'; import { krasnyVal } from './krasny.js';
 import { desert } from './desert.js'; import { wildenjoch, brenada } from './alps.js'; import { kurudere, demirhan } from './turkey.js'; import { kilometre } from './moscow.js'; import { onBridge } from './lay.js';
 export const N = 144, SIZE = N * CELL, HN = N * 2 + 1, HALF = SIZE / 2;
 
@@ -26,6 +26,7 @@ export const MAPS = [
   { id: 'kurudere', arrive: 'road', name: 'Kurudere', sub: 'Eastern Turkey · dust and low sun', seed: 1607, water: .05, hills: 0, ridge: 0, forest: 1, theme: 'dust', lay: 'kurudere' },
   { id: 'demirhan', arrive: 'air', name: 'Demirhan', sub: 'Eastern Turkey · high plain, cold wind', seed: 1709, water: .05, hills: 0, ridge: 0, forest: 1, theme: 'steppe', lay: 'demirhan', seats: 8 },
   { id: 'kilometre-41', arrive: 'road', name: 'Kilometre 41', sub: 'Moscow region · wet snow', seed: 1811, water: 0, hills: 0, ridge: 0, forest: 1, theme: 'slush', lay: 'kilometre', seats: 6 },
+  { id: 'krasny-val', arrive: 'road', name: 'Krasny Val', sub: 'Moscow · evening, lights on', seed: 1907, water: .05, hills: 0, ridge: 0, forest: 1, theme: 'evening', city: 'krasny', seats: 8 },
 ];
 // landscapes laid out by hand, see lay.js
 export const OWN = { wildenjoch, brenada, kurudere, demirhan, kilometre };
@@ -52,7 +53,7 @@ export const smooth = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - 
 
 export function generateMap(def) {
   if (!def || typeof def.seed !== 'number') throw new Error('generateMap needs a map definition from MAPS');
-  if (def.city) return generateCity(def, { N, HN, HALF, CELL, mulberry, smooth, heightAt });
+  if (def.city) return (def.city === 'krasny' ? krasnyVal : generateCity)(def, { N, HN, HALF, CELL, mulberry, smooth, heightAt });
   const S = def.seed, rnd = mulberry(S * 7919);
   const sym = (f) => (x, z) => { const w = smooth(-40, 40, x + z * .6); return w * f(x, z) + (1 - w) * f(-x, -z); };
   const hills = sym((x, z) => fbm(x / 95 + 31, z / 95 + 7, S, 4));
@@ -187,7 +188,7 @@ export function generateMap(def) {
   }
   // neutral buildings (cell coordinates of the top-left corner), mirrored
   const neutral = [], used = new Uint8Array(N * N);
-  const SZ = { house: [2, 2], house2: [3, 2], barn: [3, 2], church: [3, 3], oil: [2, 2], mud: [2, 2], mudh: [3, 2], fort: [3, 3], inn: [4, 3], chalet: [3, 2], han: [4, 4], dacha: [2, 2], halt: [4, 2], shop: [3, 2], wtower: [2, 2], t34: [2, 2] };
+  const SZ = { house: [2, 2], house2: [3, 2], barn: [3, 2], church: [3, 3], oil: [2, 2], mud: [2, 2], mudh: [3, 2], fort: [3, 3], inn: [4, 3], chalet: [3, 2], han: [4, 4], dacha: [2, 2], halt: [4, 2], mag: [4, 3], wtower: [2, 2], t34: [2, 2] };
   const tryPut = (t, cx, cz, rot) => {
     const [w, h] = SZ[t]; const cells = [];
     for (let z = -1; z <= h; z++) for (let x = -1; x <= w; x++) { const gx = cx + x, gz = cz + z, i = gz * N + gx; if (gx < 2 || gz < 2 || gx > N - 3 || gz > N - 3 || used[i]) return false; const inn = x >= 0 && z >= 0 && x < w && z < h; if (inn && (nobuild[i] || roadCell[i])) return false; if (inn) cells.push(i); }
