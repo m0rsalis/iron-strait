@@ -7,7 +7,7 @@ import { exec } from './cmd.js';
 export const TURN = 2;          // ticks in a turn: 100 ms
 export const SUM = 50;          // every so many turns the server sends its own checksum along
 // cfg: { map, seed, credits, players: [{ faction, color, level|null, team, name, start }] }
-export function build(cfg) { const w = new World({ map: MAPS[cfg.map], seed: cfg.seed, credits: cfg.credits, players: cfg.players }); for (const p of w.players) if (p.level != null) new AI(w, p); return w; }
+export function build(cfg) { const w = new World({ map: MAPS[cfg.map], seed: cfg.seed, credits: cfg.credits, players: cfg.players, arrive: cfg.arrive === true }); for (const p of w.players) if (p.level != null) new AI(w, p); return w; }
 // list: [[player, command], ...]. 'ai' comes from the server alone: the computer takes a seat over, or gives it back
 export function apply(w, list) { for (const [pid, c] of list || []) { if (c[0] !== 'ai') { exec(w, pid, c); continue; } const p = w.players[pid]; if (!p?.alive) continue; p.level = c[1]; p.ai = null; if (c[1] != null) new AI(w, p); } }
 // Allies start next to each other. Of all ways to hand out the starting points it takes one with the shortest distances within the teams.

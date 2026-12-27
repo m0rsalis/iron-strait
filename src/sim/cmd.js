@@ -17,7 +17,7 @@ const C = {
 // a cleaned copy of a command, or null if it is not one
 export function check(c) { if (!Array.isArray(c) || !own(C, c[0]) || c.length > 5) return null; const a = C[c[0]](...c.slice(1)); return a && [c[0], ...a]; }
 export function exec(w, pid, c) {
-  c = check(c); const p = w.players[pid]; if (!c || !p || !p.alive) return false; const [k, a, b, d, f] = c, mine = () => { const e = w.ents.get(a); return e && !e.dead && e.kind === 'b' && e.p === pid ? e : null; }; let e;
+  c = check(c); const p = w.players[pid]; if (!c || !p || !p.alive || w.camp && c[0] !== 'quit') return false; /* nobody gives orders before the troops have arrived */ const [k, a, b, d, f] = c, mine = () => { const e = w.ents.get(a); return e && !e.dead && e.kind === 'b' && e.p === pid ? e : null; }; let e;
   switch (k) {
     case 'order': w.command(pid, a, b); return true;
     case 'make': return !!w.startProd(pid, a, b);
