@@ -3,7 +3,7 @@
 import { hyp } from './dm.js';
 import { CELL, DT, UNITS, BUILDINGS, WEAPONS, WARHEAD, POWERS, NATIONS } from './data.js';
 import { N, HALF } from './map.js';
-import { cellOf, cellPos, lineCells, FACE, armorOf } from './world.js';
+import { cellOf, cellPos, lineCells, runOf, FACE, armorOf } from './world.js';
 import { admiral } from './admiral.js';
 
 const CFG = [
@@ -19,7 +19,7 @@ const val = (u) => u.d.cost * (.3 + .7 * u.hp / u.mhp);
 // what it is worth to hit
 const WORTH = { hq: 40, factory: 45, depot: 35, power: 25, tech: 25, silo: 60, radar: 15, barracks: 20, airfield: 25, airport: 40, yard: 6, fuel: 38, howpit: 30, abm: 22, hospital: 10, tower: 3, oil: 5 };
 export class AI {
-  constructor(w, p) { this.w = w; this.p = p; this.lv = p.level; this.c = CFG[p.level]; this.tE = 1 + w.rnd(); this.tA = 3 + w.rnd() * 2; this.tP = 20; this.squads = []; this.wave = this.c.wave * (.85 + w.rnd() * .3); this.lastWave = 0; this.scouts = []; this.failPlace = 0; this.threat = null; this.lines = []; this.noDig = 0; this.jets = w.rnd() < .5; /* planes before helicopters */ p.ai = this; }
+  constructor(w, p) { this.w = w; this.p = p; this.lv = p.level; this.c = CFG[p.level]; this.tE = 1 + w.rnd(); this.tA = 3 + w.rnd() * 2; this.tP = 20; this.squads = []; this.wave = this.c.wave * (.85 + w.rnd() * .3); this.lastWave = 0; this.scouts = []; this.failPlace = 0; this.threat = null; this.lines = []; this.ahead = []; /* where lines were dug, and how much stands before them */ this.job = null; this.noDig = 0; this.jets = w.rnd() < .5; /* planes before helicopters */ p.ai = this; }
   get own() { return NATIONS[this.p.faction]?.[this.p.nat]?.own; }
   get mine() { return this.w.units.filter((u) => u.p === this.p.id); }
   get blds() { return this.w.blds.filter((b) => b.p === this.p.id && !b.d.neutral); }
@@ -60,7 +60,7 @@ export class AI {
   economy() {
     const w = this.w, p = this.p, q = p.q, mine = this.mine; const T = w.time;
     const s = q.s[0]; if (s) { if (s.done) this.placeIt(s.type); } else { const t = this.want(); if (t) w.startProd(p.id, t); }
-    const d = q.d[0], c = p.count; if (d) { if (d.done) this.placeIt(d.type); } else if (c.factory && T > 150 && p.credits > 900) {
+    const d = q.d[0], c = p.count; if (d) { if (this.job?.type === d.type) this.laying(d); else if (d.done || w.ready(p, d.type)) this.placeIt(d.type); } else if (this.job && T < this.job.until) { if (!w.startProd(p.id, this.job.type)) this.job = null; } else if (c.factory && T > 150 && p.credits > 900) {
       const nd = (c.bunker || 0) + (c.atgun || 0) + (c.sam || 0), lv = this.lv, few = (t, a, from) => (c[t] || 0) + (c['_' + t] || 0) < a[lv] && T > from && w.canBuild(p, t), cap = this.c.def + Math.floor(T / 240) * (this.lv >= 1 ? 1 : 0); const air = this.enemyAir();
       // the great strongpoint of its side comes first, once there is money and power for it
       const own = this.own, fort = p.faction ? 'gunfort' : 'vulcan'; if (p.credits > 2600 && p.pow - p.use > 60 && few(fort, [0, 1, 1, 2], 300)) w.startProd(p.id, fort); else if (c.tech && this.rocketsFeared() && p.pow - p.use > 45 && few('abm', [0, 1, 2, 2], 0)) w.startProd(p.id, 'abm'); else if (own === 'redoubt' && p.credits > 3200 && p.pow - p.use > 50 && few(own, [0, 1, 2, 3], 380)) w.startProd(p.id, own); else if (own === 'border' && few(own, [1, 2, 3, 4], 200)) w.startProd(p.id, own);
@@ -133,7 +133,7 @@ export class AI {
       if (pad && !d.sea) for (let j = -1; j <= d.h + (d.prod || type === 'depot' ? 1 : 0) && ok; j++) for (let i = -1; i <= d.w && ok; i++) { const k = (z + j) * N + x + i; if (w.block[k] === 4 || (type !== 'depot' && !air && w.map.roadCell[k] && w.rnd() < .5)) ok = false; }
       if (ok) { bs = s; best = [x, z]; }
     }
-    if (best) { w.place(p.id, type, best[0], best[1]); this.failPlace = 0; } else if (++this.failPlace > 4) { w.cancelProd(p.id, type); this.failPlace = 0; (this.full ||= {})[type] = w.time + 150; } // no room: try something else for a while, or this one order would hold up all the others
+    if (best) { if (d.set) w.dig(p.id, type, [...best, ...best]); else w.place(p.id, type, best[0], best[1]); this.failPlace = 0; } else if (++this.failPlace > 4) { w.cancelProd(p.id, type); this.failPlace = 0; (this.full ||= {})[type] = w.time + 150; } // no room: try something else for a while, or this one order would hold up all the others
   }
   // Where the army waits: the roomiest piece of ground near the front of the base, found by walking outwards from the headquarters. Next to
   // a depot the tanks would stand in its walls and in the way of the trucks. The place is kept until another one is clearly better.
@@ -152,7 +152,7 @@ export class AI {
 
   // Earthworks on the side of the enemy: lines of trench across the way in, tank positions beside them. army() fills them.
   digging() {
-    const w = this.w, p = this.p, T = w.time, lv = this.lv, c = p.count, hq = this.blds.find((b) => b.type === 'hq'); if (!hq || p.q.s[0]?.wait) return; this.noDig = T + 12; const dir = this.enemyDir(), sx = -dir.z, sz = dir.x, face = Math.abs(dir.x) > Math.abs(dir.z) ? dir.x > 0 ? 1 : 3 : dir.z > 0 ? 0 : 2;
+    const w = this.w, p = this.p, T = w.time, lv = this.lv, c = p.count, hq = this.blds.find((b) => b.type === 'hq'); if (!hq || p.q.s[0]?.wait || this.job || p.q.d.length) return; this.noDig = T + 12; const dir = this.enemyDir(), sx = -dir.z, sz = dir.x, face = Math.abs(dir.x) > Math.abs(dir.z) ? dir.x > 0 ? 1 : 3 : dir.z > 0 ? 0 : 2;
     this.lines = this.lines.filter((l) => l.some((id) => w.ents.has(id)));
     if (c.barracks && this.lines.length < [0, 1, 2, 3][lv] && T > [0, 330, 250, 190][lv] + this.lines.length * 130 && p.credits > 1400) {
       const off = [0, 34, -34][this.lines.length], along = Math.abs(sx) > Math.abs(sz), good = new Map(), can = (i, j) => { const k = j * N + i; let v = good.get(k); if (v === undefined) good.set(k, v = !w.map.roadCell[k] && w.canPlace(p.id, 'trench', i, j)); return v; }; let best = null, bs = 1e9;
@@ -160,12 +160,19 @@ export class AI {
         const x = cellOf(hq.x + dir.x * d + sx * o), z = cellOf(hq.z + dir.z * d + sz * o), a = along ? [x - (n >> 1), z, x + (n >> 1), z + bend] : [x, z - (n >> 1), x + bend, z + (n >> 1)], l = lineCells(...a);
         if (!l.every(([i, j]) => can(i, j))) continue; const s = Math.abs(d - 56) + Math.abs(o - off) * .5 + (bend ? 0 : 3) + w.rnd() * 3; if (s < bs) { bs = s; best = a; }
       }
-      if (best) { const from = w.blds.length; w.dig(p.id, 'trench', best); const l = w.blds.slice(from).filter((b) => b.type === 'trench' && b.p === p.id).map((b) => b.id); if (l.length) this.lines.push(l); return; }
+      if (best) { const l = []; this.lines.push(l); this.job = { type: 'trench', a: best, l, until: T + 90, face }; return; }
     }
     if (c.factory && (c.tankpit || 0) + (c._tankpit || 0) < [0, 1, 2, 4][lv] && T > [0, 460, 340, 280][lv] && p.credits > 2200) {
       let best = null, bs = 1e9; for (let d = 40; d <= 64; d += 4) for (let o = -44; o <= 44; o += 4) { const x = cellOf(hq.x + dir.x * d + sx * o), z = cellOf(hq.z + dir.z * d + sz * o); if (!w.canPlace(p.id, 'tankpit', x, z)) continue; const X = cellPos(x) + 2, Z = cellPos(z) + 2, back = { x: X - FACE[face][0] * 6.6, z: Z - FACE[face][1] * 6.6 }; if (!w.passable(cellOf(back.z) * N + cellOf(back.x), false) || w.map.roadCell[z * N + x] || this.plugs(x, z, 2, 2)) continue; let s = Math.abs(d - 50) + w.rnd() * 6; for (const b of this.blds) if (b.d.tab === 'd') { const q = hyp(b.x - X, b.z - Z); if (q < 15) s += (15 - q) * 2; } if (s < bs) { bs = s; best = [x, z, face]; } }
-      if (best) w.dig(p.id, 'tankpit', best);
+      if (best) { this.job = { type: 'tankpit', a: best, until: T + 60 }; return; }
     }
+    // in front of a finished trench: wire against soldiers, then steel traps against vehicles, both with a way through at the ends
+    if (lv >= 2 && p.credits > 1500) for (const l of this.ahead ||= []) { if (l.done > 1) continue; const type = l.done ? 'traps' : 'wire', off = l.done ? 6 : 3, [fx, fz] = FACE[l.face], [x0, z0, x1, z1] = l.a, a = [x0 + fx * off, z0 + fz * off, x1 + fx * off, z1 + fz * off]; l.done++; if (a.some((v) => v < 2 || v > N - 3) || !w.canBuild(p, type)) continue; const ok = runOf(type, a).filter(([x, z]) => !w.map.roadCell[z * N + x] && w.canPlace(p.id, type, x, z)).length; if (ok < 3) continue; this.job = { type, a, until: T + 60 }; return; }
+  }
+  // a line that has been decided on is laid piece by piece, as the pieces are made; what is left over is given back
+  laying(it) {
+    const w = this.w, p = this.p, J = this.job, D = BUILDINGS[J.type]; if (w.ready(p, J.type)) { const from = w.blds.length; w.dig(p.id, J.type, J.a); if (J.l) for (const b of w.blds.slice(from)) if (b.type === 'trench' && b.p === p.id) J.l.push(b.id); }
+    const more = D.pit ? w.canPlace(p.id, J.type, J.a[0], J.a[1]) : runOf(J.type, J.a).some(([x, z]) => w.canPlace(p.id, J.type, x, z)); if (more && w.time < J.until) return; this.job = null; this.noDig = w.time + 40; /* now guns and strongpoints have their turn: they are made in the same place */ while (w.cancelProd(p.id, J.type)); if (J.l?.length) (this.ahead ||= []).push({ a: J.a, face: J.face, done: 0 });
   }
   // who holds the earthworks: soldiers for every line, one tank for every position. They stay there; the attack goes on without them.
   garrison(pool) {

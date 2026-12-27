@@ -33,6 +33,6 @@ export const ROLE = {
   truck: 'haul', jeep: 'spy', apc: 'move', ifv: 'mix', tank: 'tank', td: 'at', spaa: 'aa', arty: 'art', mlrs: 'rkt', heavy: 'heavy', arv: 'fix', tos: 'fire', dana: 'art', scud: 'msl', mlay: 'mine', fixer: 'fix', ambu: 'med', mcv: 'hq',
   heli: 'at', harrier: 'mix', hoplite: 'ai', lift: 'move', fighter: 'aa', cas: 'at', bomber: 'bomb', stealth: 'bomb',
   boat: 'as', lander: 'move', frigate: 'esc', sub: 'as', sweep: 'mine', cruiser: 'art',
-  bunker: 'ai', tower: 'spy', atgun: 'at', sam: 'aa', abm: 'abm', howpit: 'art', vulcan: 'mix', gunfort: 'at', redoubt: 'art', border: 'ai', trench: 'wall', tankpit: 'wall', teeth: 'wall', mines: 'mine', seamines: 'mine',
+  bunker: 'ai', tower: 'spy', atgun: 'at', sam: 'aa', abm: 'abm', howpit: 'art', vulcan: 'mix', gunfort: 'at', redoubt: 'art', border: 'ai', trench: 'wall', tankpit: 'wall', teeth: 'wall', bags: 'wall', wall: 'wall', wire: 'wall', traps: 'wall', mines: 'mine', seamines: 'mine',
 };
 export const badge = (type) => { const r = ROLES[ROLE[type]]; return r ? `<svg class="role" viewBox="-3 -3 30 30" style="color:${r[1]}" fill="currentColor" aria-label="${r[0]}">${r[2]}</svg>` : ''; };
