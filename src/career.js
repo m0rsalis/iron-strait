@@ -3,11 +3,16 @@
 const LEAST = 1200, sleep = (t) => new Promise((r) => { setTimeout(r, t); });
 async function ask(path, o = {}, ms = 8000) { const r = await fetch('/account/' + path, { cache: 'no-store', signal: AbortSignal.timeout(ms), ...o }), j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'no answer'), { code: r.status }); return j; }
 const pack = async (s) => new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
-const who = async (ms) => { try { return (await ask('me', {}, ms)).me; } catch { return null; } };
+let here = false; // whether this server knows accounts at all
+const who = async (ms) => { try { const r = await ask('me', {}, ms); here = !!r.on; return r.me; } catch { return null; } };
 export class Career {
   constructor() { this.way = null; /* a match that is on its way */ }
   // before a match: what it is to begin with, or null when it will not count. solo: there is no match server
   async begin(solo) { this.text = ''; this.old = this.tag = null; const me = await who(2500); if (!me) return null; this.old = me; if (!solo) return null; try { const t = await ask('solo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }, 2500); return Number.isInteger(t.seed) ? { ...t, log: [] } : null; } catch { return null; } }
+  // a saved match goes on. rec: what it began with, or null when it cannot be checked any more
+  async resume(rec) { this.text = ''; this.old = this.tag = null; const me = await who(2500); if (!me) return null; this.old = me; if (!rec) this.text = 'Saved before an update, so this match does not count for your experience.'; return rec; }
+  // nobody is signed in: the match is only counted
+  guest(w) { if (here && !this.old && w.tick >= LEAST) ask('guest', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ secs: Math.floor(w.time) }) }).catch(() => {}); }
   // a single-player match is over, one way or another
   send(rec, cfg, w) {
     if (w.tick < LEAST) return; const m = JSON.stringify({ cfg: { map: cfg.map, credits: cfg.credits, players: cfg.players.map(({ faction, nat, color, team, start, level }, i) => ({ faction, nat: nat ?? 0, color, team: team ?? i, start: start ?? i, level: level ?? null })) }, end: w.tick, sum: w.sum(), log: rec.log }); this.tell('The server is checking the match…');

@@ -37,7 +37,7 @@ const SEAS = {
   sound: { starts: [[-184, 104], [184, -104], [-184, -118], [184, 118]], lake: [122, 172], land: [[0, 0, 60]], nodes: [[-214, 66, 36000], [-216, -150, 36000], [-70, 232, 32000], [-226, -20, 28000], [4, 26, 34000]], oils: [[-28, -20], [-14, 232]], hamlets: [[-150, 222]] },
 };
 
-export function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+export function mulberry(a) { const f = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; f.at = () => a; /* where it stands: mulberry(f.at()) goes on from here */ return f; }
 const hash2 = (x, y, s) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1274126177) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 export function vnoise(x, y, s) { const xi = Math.floor(x), yi = Math.floor(y); let u = x - xi, v = y - yi; u = u * u * u * (u * (u * 6 - 15) + 10); v = v * v * v * (v * (v * 6 - 15) + 10); const a = hash2(xi, yi, s), b = hash2(xi + 1, yi, s), c = hash2(xi, yi + 1, s), d = hash2(xi + 1, yi + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }
 export function fbm(x, y, s, o = 4) { let a = .5, r = 0, t = 0; for (let i = 0; i < o; i++) { r += a * vnoise(x, y, s + i * 17); t += a; a *= .5; const nx = x * 1.6 + y * 1.2; y = y * 1.6 - x * 1.2; x = nx; } return r / t; }
