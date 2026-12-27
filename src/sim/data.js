@@ -169,10 +169,10 @@ export const DOCTRINE = [
   { // NATO: professionals. learn: share of the usual experience a crew needs for a rank; school: with this building, new crews arrive as veterans; mend: share of the usual price of repairs;
     // trace: with a working radar, a gun that shells something in sight is itself seen for so many seconds
     learn: .5, school: 'tech', mend: .5, trace: 7,
-    lead: 'Your crews took years to train and cost a great deal. Bring them home.', plan: ['Crews gain ranks twice as fast. With a Division HQ, new ones arrive as veterans.', 'Trucks carry half as much again, and repairs cost half.', 'A radar shows you every gun that shells you.', 'Recon flights find a target, a guided bomb takes it out.'] },
+    lead: 'Your crews took years to train and cost a great deal. Bring them home.', plan: ['Crews gain ranks twice as fast. With a Division HQ, new ones arrive as veterans.', 'Trucks carry half as much again, and repairs cost half.', 'A radar shows you every gun that shells you.', 'A recon flight shows you any place on the map for twenty seconds.'] },
   { // USSR: mass. line: every further one of the same kind in a row is built so much faster, up to `most` times; quota: supplies a second for each depot, whether trucks come or not, for so many depots
     learn: 1, mend: 1, line: .1, most: 5, quota: 5, depots: 3, trucks: 2,
-    lead: 'Everything is cheap and there is more of it on the way. Keep sending it.', plan: ['Build the same thing again and again: each one in a row comes faster.', 'Every depot brings two trucks and a steady quota from the state.', 'Carriers and gunships bring their own infantry. Rocket trucks come early.', 'Artillery from behind the front levels an area, and reserves arrive for free.'] },
+    lead: 'Everything is cheap and there is more of it on the way. Keep sending it.', plan: ['Build the same thing again and again: each one in a row comes faster.', 'Every depot brings two trucks and a steady quota from the state.', 'Carriers and gunships bring their own infantry. Rocket trucks come early.', 'Reserves arrive for free once the Division HQ stands.'] },
 ];
 
 // Soldiers in a house: how much further they shoot, how much harder they hit, and how much of a hit the sandbagged house lets through (not of flames)
@@ -191,9 +191,9 @@ export const BUILDINGS = {
   depot:   B({ w: 4, h: 3, hp: 1300, cost: 1900, pow: -40, req: ['power'], name: 'Supply Depot', tip: ['Trucks unload here. Comes with one truck.', 'Trucks unload here. Comes with two trucks, and the state adds a steady quota for up to three depots.'] }),
   barracks:B({ w: 3, h: 2, hp: 900, cost: 500, pow: -15, req: ['power'], prod: 'inf', name: 'Barracks', tip: 'Trains infantry. Every further one trains them half as fast again.' }),
   factory: B({ w: 5, h: 4, hp: 1600, cost: 2000, pow: -40, req: ['depot', 'barracks'], prod: 'veh', name: 'Vehicle Works', tip: 'Builds vehicles. Every further one adds half the speed of the first.' }),
-  radar:   B({ w: 2, h: 2, hp: 850, cost: 1000, pow: -45, req: ['depot'], sight: 96, name: 'Radar Station', tip: ['Turns on the tactical map, and shows you guns that shell you. Unlocks recon flights and guided bombs.', 'Turns on the tactical map. Unlocks rocket trucks and artillery barrages.'] }),
+  radar:   B({ w: 2, h: 2, hp: 850, cost: 1000, pow: -45, req: ['depot'], sight: 96, name: 'Radar Station', tip: ['Turns on the tactical map, and shows you guns that shell you. Unlocks recon flights.', 'Turns on the tactical map. Unlocks rocket trucks.'] }),
   airfield:B({ w: 5, h: 4, hp: 1000, cost: 1100, pow: -30, req: ['radar', 'factory'], prod: 'air', name: 'Heliport', tip: 'Builds, rearms and repairs helicopters.' }),
-  airport: B({ w: 3, h: 3, hp: 1200, cost: 900, pow: -40, req: ['radar', 'factory'], prod: 'air', bed: 1, reach: 9, tall: 13, sight: 60, name: 'Control Tower', tip: 'An airfield starts here. Add a runway and as many hangars as you like. Unlocks air strikes.' }),
+  airport: B({ w: 3, h: 3, hp: 1200, cost: 900, pow: -40, req: ['radar', 'factory'], prod: 'air', bed: 1, reach: 9, tall: 13, sight: 60, name: 'Control Tower', tip: 'An airfield starts here. Add a runway and as many hangars as you like.' }),
   runway:  B({ w: 2, h: 12, hp: 2200, cost: 700, pow: 0, req: ['airport'], strip: 1, block: 8, bed: 1, fell: 1, reach: 14, tall: 1, sight: 20, name: 'Runway', tip: 'Planes take off and land on it. It follows the slope of the ground, and vehicles can drive over it. Drag to turn it. With a second one, two planes can start at once.' }),
   hangar:  B({ w: 6, h: 4, hp: 1000, cost: 500, pow: -10, req: ['airport'], bays: 2, bed: 1, fell: 1, reach: 14, tall: 7, sight: 20, name: 'Hangar', tip: 'Room for two planes, which are repaired and armed here. They taxi to the nearest runway. Drag to turn its doors.' }),
   yard:    B({ w: 5, h: 5, hp: 1700, cost: 1500, pow: -30, req: ['depot', 'barracks'], prod: 'ship', sea: 1, reach: 18, tall: 10, name: 'Shipyard', tip: 'Stands in the water near your base. Builds and repairs ships.' }),
@@ -261,13 +261,11 @@ export const mayTurn = (type) => { const d = BUILDINGS[type]; return !!d && !d.n
 export const TURNED = {}; for (const k in BUILDINGS) if (mayTurn(k) && BUILDINGS[k].w !== BUILDINGS[k].h) TURNED[k] = { ...BUILDINGS[k], w: BUILDINGS[k].h, h: BUILDINGS[k].w };
 export const laid = (type, face) => face & 1 && TURNED[type] || BUILDINGS[type];
 
-// fac: only this side has it. say: who reports that it is ready, where that is not the announcer. alarm: what the enemy hears about it
+// fac: only this side has it. say: who reports that it is ready, where that is not the announcer.
+// None of them bombs from off the map: whoever wants to break a defence has to bring something that can be shot at
 export const POWERS = {
   recon:   { fac: 0, req: 'radar', cd: 110, r: 60, name: 'Recon Flight', tip: 'Reveals an area for 20 seconds.' },
-  guided:  { fac: 0, say: 'a_s2', req: 'radar', cd: 210, r: 7, dmg: 1500, alarm: 'Enemy aircraft inbound', name: 'Guided Bomb', tip: 'One jet, one bomb, one target. Needs a building or vehicle you can see right now: fly recon first.' },
-  barrage: { fac: 1, say: 'g_s1', req: 'radar', cd: 200, r: 27, n: 44, dmg: 105, alarm: 'Artillery barrage incoming', name: 'Artillery Barrage', tip: 'The guns behind the front level a wide area for ten seconds. You need not see it, and they do not aim.' },
   echelon: { fac: 1, say: 'i_s7', req: 'tech', cd: 240, r: 8, men: 4, armour: ['tank', 'tank', 'ifv'], name: 'Second Echelon', tip: 'Reserves for free: four squads, two tanks and an infantry vehicle leave your base for the place you choose.' },
-  strike:  { req: 'airport', cd: 200, r: 14, alarm: 'Enemy aircraft inbound', name: 'Air Strike', tip: 'Ground-attack jets hit a strip.' },
   para:    { req: 'tech', cd: 260, r: 10, name: 'Paratroopers', tip: 'Drops nineteen soldiers anywhere you have scouted.' },
   missile: { req: 'silo', cd: 330, r: 26, name: 'Ballistic Missile', tip: 'Flattens a wide area.' },
 };

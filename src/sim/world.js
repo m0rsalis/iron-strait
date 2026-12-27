@@ -39,13 +39,8 @@ const HULL = [[1.5, .7], [1.5, -.7], [-1.5, .7], [-1.5, -.7]]; // the four corne
 const LATE = {
   missile(pid, x, z) { this.blast(x, z, 26, 1500, 'demo', pid, 'missile'); }, // only in matches saved before missiles could be shot down
   eye(pid, x, z, r) { this.players[pid].reveals.push({ x, z, r, until: this.time + 20 }); },
-  bomb(pid, x, z) { this.blast(x + (this.rnd() - .5) * 4, z + (this.rnd() - .5) * 4, 7.5, 210, 'demo', pid, 'bomb'); },
   // one man of a drop. g: which squad he belongs to, sq: their numbers
   man(pid, x, z, g, sq) { const c = this.freeNear(x, z + (this.rnd() - .5) * 15, 'rifle'), u = this.addUnit(g === 1 ? 'at' : 'rifle', pid, c.x + this.rnd() - .5, c.z + this.rnd() - .5, { drop: 26 }); this.join(u, sq[g] ||= u.id); u.hx = c.x; u.hz = c.z; this.ev('para', { e: u }); },
-  // the bomb follows what it was aimed at
-  guided(pid, id, x, z) { const t = this.ents.get(id); if (t && !t.dead && !flying(t)) { x = t.x; z = t.z; } this.blast(x, z, POWERS.guided.r, POWERS.guided.dmg * .16, 'demo', pid, 'bomb'); if (t && !t.dead && !flying(t)) this.damage(t, POWERS.guided.dmg, { p: pid }, null, 'steep'); },
-  shell(pid, x, z) { this.ev('incoming', { x, z, p: pid, T: .5 }); this.later(.5, 'burst', pid, x, z); },
-  burst(pid, x, z) { this.blast(x, z, 6.5, POWERS.barrage.dmg, 'he', pid, 'how'); },
   chute(pid, type, x, z, hd, drop, to, sq) { const p = this.players[pid], u = this.comes(p, this.camp[pid], type, x, z, hd, to, { drop }); if (sq) this.join(u, sq[0] ||= u.id); this.ev('para', { e: u }); },
   gone(id) { const u = this.ents.get(id); if (u) this.remove(u); },
   reserve(pid, type, x, z) { this.reserve(this.players[pid], type, x, z); },
@@ -262,17 +257,15 @@ export class World {
     this.remove(u); const b = this.addBuilding(u.d.deploy, u.p, cx, cz); this.pushOut(b); return true;
   }
   setRally(pid, b, x, z) { if (b.p === pid && b.d.prod) b.rally = { x, z }; }
-  canPower(pid, k, x, z) { const p = this.players[pid], o = p.powers[k]; return !!o?.ok && o.t <= 0 && (k !== 'guided' || !!this.aim(pid, x, z)) && (k !== 'para' || !!p.seen[cellOf(z) * N + cellOf(x)]); }
+  canPower(pid, k, x, z) { const p = this.players[pid], o = p.powers[k]; return !!o?.ok && o.t <= 0 && (k !== 'para' || !!p.seen[cellOf(z) * N + cellOf(x)]); }
   // something that happens in t seconds, as plain data, so that a match can be saved in between
   later(t, k, ...a) { this.delayed.push({ t: this.time + t, k, a }); }
   usePower(pid, k, x, z) {
     if (!this.canPower(pid, k, x, z)) return false; const p = this.players[pid], o = p.powers[k], d = POWERS[k]; o.t = d.cd;
     const from = atan2(x - p.start.x, z - p.start.z);
-    const mark = k === 'guided' && this.aim(pid, x, z); if (mark) { x = mark.x; z = mark.z; }
     this.ev('power', { k, p: pid, x, z, from });
-    if (mark) this.later(4, 'guided', pid, mark.id, x, z); if (k === 'barrage') this.barrage(pid, x, z); if (k === 'echelon') this.echelon(p, x, z);
+    if (k === 'echelon') this.echelon(p, x, z);
     if (k === 'recon') this.later(2.2, 'eye', pid, x, z, d.r);
-    if (k === 'strike') { const dx = sin(from), dz = cos(from); for (let i = 0; i < 9; i++) this.later(4 + i * .11, 'bomb', pid, x + dx * ((i - 4) * 5.2), z + dz * ((i - 4) * 5.2)); }
     if (k === 'para') { const sq = [0, 0, 0]; for (let i = 0; i < 19; i++) { const g = i < 8 ? 0 : i < 11 ? 1 : 2, ox = (this.rnd() - .5) * 10 + (g - 1) * 9; this.later(3 + i * .11, 'man', pid, x + ox, z, g, sq); } }
     if (k === 'missile') { const s = this.blds.find((b) => b.p === pid && b.type === 'silo'); if (s) this.launch(s, pid, 'missile', x, z, true); }
     return true;

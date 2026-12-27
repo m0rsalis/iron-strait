@@ -67,7 +67,6 @@ export class Hud {
       case 'capture': if (o.p === id) { A.say('capture'); this.msg(this.nameOf(o.e) + ' captured', 'good'); } else if (o.was === id) { A.say('blost'); this.msg(this.nameOf(o.e) + ' was captured by the enemy', 'bad'); hit(o.e.x, o.e.z); } break;
       case 'cleared': if (o.p === id) this.msg('Minefield cleared', 'good'); else if (o.e.p === id) this.msg('A minefield was cleared', 'bad'); break;
       case 'powerReady': if (o.p === id) { A.say(POWERS[o.k].say || o.k); this.msg(POWERS[o.k].name + ' ready', 'good'); } break;
-      case 'power': if (o.p !== id && POWERS[o.k].alarm && !this.g.ally(o.p)) this.msg(POWERS[o.k].alarm, 'bad'); break;
       case 'launch': { const own = o.e.p === id, s = Math.round(o.m.T); if (o.m.big) { A.say('warn'); this.banner('Ballistic missile launch', `Impact in ${s} seconds.${own ? '' : ' Scatter your forces.'}`, 5); } else if (own) this.msg(`Missile away. Impact in ${s} seconds.`, 'good'); else { A.say('warn'); this.msg(`${this.g.ally(o.e.p) ? 'Allied' : 'Enemy'} missile launch. Impact in ${s} seconds.`, this.g.ally(o.e.p) ? 'good' : 'bad'); } if (!own) this.mm.ping(o.e.x, o.e.z); break; }
       case 'downed': if (o.p === id) this.msg('Ballistic missile shot down', 'good'); else if (o.m.p === id) this.msg('Your missile was shot down', 'bad'); break;
       // sound ranging: long guns that fire from where nobody can see them leave a mark on the map
