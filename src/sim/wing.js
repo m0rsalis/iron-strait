@@ -33,7 +33,7 @@ export const wings = {
   settle(u, b) { for (let i = 0; i < b.d.bays; i++) if (!this.bayOf(b, i)) { b.slots ||= BAYS.map(() => 0); b.slots[i] = u.id; u.base = b.id; u.bay = i; return true; } return false; },
   hangar(p, type) {
     const l = this.airports(p.id).filter((b) => this.freeBays(b)); if (!l.length) return; const b = l.find((x) => x.id === p.primary.hangar) || l[0]; const u = this.addUnit(type, p.id, b.x, b.z, { ph: 'dock', fuel: UNITS[type].fuel, bank: 0, pitch: 0 });
-    this.settle(u, b); this.park(u, b); u.px = u.x; u.pz = u.z; u.py = u.y; p.stats.built++; this.ev('unit', { e: u, p: p.id });
+    this.settle(u, b); this.park(u, b); u.px = u.x; u.pz = u.z; u.py = u.y; p.stats.built++; this.schooled(p, [u]); this.ev('unit', { e: u, p: p.id });
   },
   // The way between two places on the ground, round buildings and beside the runways; trees in the way are felled once and for all. If there is none (the player has walled the planes in)
   // it goes straight there: a plane that never comes back would be worse
