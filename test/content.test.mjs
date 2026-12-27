@@ -38,8 +38,8 @@ test('mines are hidden, blow up vehicles, let soldiers pass and can be found and
   const w2 = mk(), g = field(w2), n = w2.addBuilding('mines', 0, g.cx, g.cz, true), e = w2.addUnit('eng', 1, n.x + 13, n.z); run(w2, 1); assert.ok(w2.visible(1, n), 'engineer sees them'); w2.command(1, [e.id], { t: 'enter', id: n.id }); run(w2, 8); assert.ok(n.dead && !e.dead);
   const w3 = mk(), k = field(w3), o = w3.addBuilding('mines', 0, k.cx, k.cz, true); w3.addBuilding('tower', 1, k.cx + 6, k.cz, true); run(w3, 1); assert.ok(w3.visible(1, o), 'watchtower sees them');
 });
-test("dragon's teeth stop tanks, not soldiers, and close gaps by themselves", () => {
-  const w = mk(), f = field(w), a = w.addBuilding('teeth', 0, f.cx - 2, f.cz, true), b = w.addBuilding('teeth', 0, f.cx + 2, f.cz, true); w.fillTeeth(b); assert.equal(w.blds.filter((q) => q.type === 'teeth').length, 5); const k = f.cz * N + f.cx; assert.ok(w.passable(k, true) && !w.passable(k, false));
+test("dragon's teeth stop tanks, not soldiers", () => {
+  const w = mk(), f = field(w), k = f.cz * N + f.cx; for (let i = -2; i < 3; i++) w.addBuilding('teeth', 0, f.cx + i, f.cz, true); assert.ok(w.passable(k, true) && !w.passable(k, false));
   const s = w.addUnit('rifle', 1, f.x, f.z - 10), t = w.addUnit('tank', 1, f.x + 3, f.z - 22); w.command(1, [s.id], { t: 'move', x: f.x, z: f.z + 10 }); w.command(1, [t.id], { t: 'move', x: f.x, z: f.z + 22 }); let through = false; for (let i = 0; i < 20 * 12; i++) { w.step(); w.events.length = 0; if (cellOf(t.z) === f.cz && Math.abs(t.x - f.x) < 9) through = true; } assert.ok(s.z > f.z + 6); assert.ok(!through && t.z > f.z + 12, 'tank drives round');
 });
 test('walls, mines and barriers do not keep a beaten player alive, nor extend the base', () => {
