@@ -1,0 +1,26 @@
+// The two sides must be told apart by the shape of their bases alone, and every lamp in the table has to hang on something.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
+import { BUILDINGS } from '../src/sim/data.js'; import { setReal } from '../src/render/real.js'; import { model } from '../src/render/models.js'; import { CAM_RIGHT, CAM_UP } from '../src/render/globals.js'; import { KIND, LAMPS, lampsOf, blink, BLINK_GL } from '../src/render/lamps.js';
+const P = new URL('../public/models/', import.meta.url), J = (n) => JSON.parse(readFileSync(new URL(n + '.json', P))), B = (n) => { const b = readFileSync(new URL(n + '.bin', P)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
+setReal(J('real').models, B('real'), J('hero').models, B('hero'), 0, J('bld').models, B('bld'), 0, 0);
+const BASE = Object.values(BUILDINGS).filter((d) => !d.neutral && d.tab !== 'd' && !d.strip).map((d) => d.id).concat('tower');
+// all triangles of a building in metres, nine numbers each. fixed: without what turns
+const tris = (type, f) => { const out = []; for (const p of model(type, f).parts) { if (p.spin) continue; const a = p.geo.attributes.position, I = p.geo.index?.array, n = I ? I.length : a.count; for (let i = 0; i < n; i++) { const j = I ? I[i] : i; out.push(a.getX(j), a.getY(j), a.getZ(j)); } } return out; };
+const cache = {}, get = (t, f) => (cache[t + f] ||= tris(t, f));
+// calls hit(x, y, depth) for each point of a grid with this step that a flat triangle covers
+const fill = (A, B, C, step, hit) => { const x0 = Math.ceil(Math.min(A[0], B[0], C[0]) / step), x1 = Math.floor(Math.max(A[0], B[0], C[0]) / step), y0 = Math.ceil(Math.min(A[1], B[1], C[1]) / step), y1 = Math.floor(Math.max(A[1], B[1], C[1]) / step), D = (B[1] - C[1]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[1] - C[1]); if (Math.abs(D) < 1e-9) return;
+  for (let i = x0; i <= x1; i++) for (let j = y0; j <= y1; j++) { const x = i * step, y = j * step, a = ((B[1] - C[1]) * (x - C[0]) + (C[0] - B[0]) * (y - C[1])) / D, b = ((C[1] - A[1]) * (x - C[0]) + (A[0] - C[0]) * (y - C[1])) / D; if (a >= 0 && b >= 0 && a + b <= 1) hit(i, j, a * A[2] + b * B[2] + (1 - a - b) * C[2]); } };
+const outline = (type, f) => { const S = new Set(), T = get(type, f), q = (i) => { const x = T[i], y = T[i + 1], z = T[i + 2]; return [x * CAM_RIGHT.x + y * CAM_RIGHT.y + z * CAM_RIGHT.z, x * CAM_UP.x + y * CAM_UP.y + z * CAM_UP.z, y]; }; for (let i = 0; i < T.length; i += 9) { const a = q(i), b = q(i + 3), c = q(i + 6); if (Math.max(a[2], b[2], c[2]) > .5) fill(a, b, c, .25, (x, y) => S.add(x * 4096 + y)); } return S; };
+test('every building of a base has a shape of its own on each side, seen as the player sees it', () => {
+  assert.ok(BASE.length >= 14, 'only ' + BASE.length); const same = []; for (const t of BASE) { const a = outline(t, 0), b = outline(t, 1); let n = 0; for (const k of a) if (b.has(k)) n++; const share = n / (a.size + b.size - n); assert.ok(a.size > 60 && b.size > 60, t + ' has no outline'); if (share > .88) same.push(`${t} ${share.toFixed(2)}`); } assert.deepEqual(same, []);
+});
+test('every lamp on a wall hangs on that wall', () => {
+  let n = 0; const loose = []; for (const t in LAMPS) for (const f of [0, 1]) for (const [k, x, y, z, a] of lampsOf(t, f)) { if (k !== KIND.WALL) continue; n++; const T = get(t, f), side = a > 1, u = side ? z : x, w = side ? x : z; let best = 9;
+    for (let i = 0; i < T.length; i += 9) { const q = (j) => side ? [T[j + 2] - u, T[j + 1] - y, T[j]] : [T[j] - u, T[j + 1] - y, T[j + 2]]; const A = q(i), b = q(i + 3), C = q(i + 6); if (Math.max(A[2], b[2], C[2]) > w + .02 && Math.min(A[2], b[2], C[2]) < w + .32 && Math.max(A[1], b[1], C[1]) - Math.min(A[1], b[1], C[1]) < .12) continue; /* the lamp itself */ fill(A, b, C, 1e3, (i, j, d) => { if (!i && !j && d <= w + .12) best = Math.min(best, w - d); }); } if (best > .5) loose.push(`${t}${f} ${[x, y, z]}: ${best.toFixed(2)} m of air`); }
+  assert.ok(n > 40, 'only ' + n); assert.deepEqual(loose, []);
+});
+test('every building of a base shows its shape at night, and whatever is tall has a red lamp at the top', () => {
+  const bad = []; let tall = 0; for (const t of BASE) for (const f of [0, 1]) { const L = lampsOf(t, f); if (L.filter((l) => l[0] !== KIND.RED && l[0] !== KIND.EDGE).length < 3) bad.push(t + f + ' has few lamps'); const T = get(t, f); let m = -9; for (let i = 1; i < T.length; i += 3) m = Math.max(m, T[i]); if (m > 10.6) { tall++; if (!L.some((l) => l[0] === KIND.RED && m - l[2] < 1.2)) bad.push(`${t}${f} is ${m.toFixed(1)} m high and has no red lamp at its top`); } }
+  for (const d of Object.values(BUILDINGS)) if (d.tab === 'd' && d.turret && d.id !== 'border' /* has a searchlight */ && ![0, 1].some((f) => lampsOf(d.id, f).length)) bad.push(d.id + ' stands in the dark'); assert.ok(tall >= 10, 'only ' + tall); assert.deepEqual(bad, []);
+});
+test('the glass of a red lamp and the light it throws blink together', () => { const m = BLINK_GL.match(/smoothstep\((.+?), (.+?), sin\(uTime \* (.+?) \+ vLP\.y \* (.+?)\)\)/).slice(1).map(Number); for (let t = 0; t < 6; t += .37) for (const y of [4, 11.6, 19.1]) { const s = Math.min(1, Math.max(0, (Math.sin(t * m[2] + y * m[3]) - m[0]) / (m[1] - m[0]))); assert.ok(Math.abs(s * s * (3 - 2 * s) - blink(t, y)) < 1e-6); } });
