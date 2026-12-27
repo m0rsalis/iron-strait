@@ -8,7 +8,7 @@ import { arriving } from './arrive.js';
 import { fleet } from './fleet.js';
 import { sapping } from './mines.js';
 import { helping } from './aid.js';
-import { works, DITCH, WIRE, BAGS, FACE } from './works.js'; export { DITCH, WIRE, FACE, lineCells, runOf } from './works.js';
+import { paving } from './pave.js'; import { works, DITCH, WIRE, BAGS, FACE } from './works.js'; export { DITCH, WIRE, FACE, lineCells, runOf } from './works.js';
 import { sky } from './ballistic.js';
 import { sides } from './sides.js';
 import { aimed } from './aimed.js';
@@ -179,7 +179,7 @@ export class World {
   door(b, off) { const [x, z] = FACE[b.face || 0]; return { x: b.x + x * (b.d.w * CELL / 2 + off), z: b.z + z * (b.d.h * CELL / 2 + off) }; }
   canPlace(pid, type, cx, cz, face = 0) {
     const d = laid(type, face), p = this.players[pid]; let near = false; if (cx < 1 || cz < 1 || cx + d.w > N - 1 || cz + d.h > N - 1) return false;
-    for (let j = 0; j < d.h; j++) for (let i = 0; i < d.w; i++) if (!(d.sea ? this.seaOk(p, cx + i, cz + j) : this.cellOk(p, cx + i, cz + j, d.fell))) return false; if (d.sea && !this.slipway(cx, cz, d)) return false; if (d.bed && this.grade(cx, cz, d).off > UNEVEN) return false; if (d.bays) { /* planes have to get out: free ground in front of the doors */ const [fx, fz] = FACE[face & 3]; for (let q = 0; q < 2; q++) for (let i = 0; i < Math.max(d.w, d.h); i++) { const x = fx ? fx > 0 ? cx + d.w + q : cx - 1 - q : cx + i, z = fz ? fz > 0 ? cz + d.h + q : cz - 1 - q : cz + i; if (x < 1 || z < 1 || x > N - 2 || z > N - 2 || !this.passable(z * N + x, false)) return false; } }
+    for (let j = 0; j < d.h; j++) for (let i = 0; i < d.w; i++) if (!(d.sea ? this.seaOk(p, cx + i, cz + j) : this.cellOk(p, cx + i, cz + j, d.fell))) return false; if (d.sea && !this.slipway(cx, cz, d)) return false; if (d.bed && this.grade(cx, cz, d).off > UNEVEN) return false; if (d.bays && !this.apron(pid, cx, cz, d, face)) return false;
     const R = type === 'hq' ? 1e9 : d.reach || 5; if (R > 99) return true;
     for (const b of this.blds) if (b.p === pid && !b.d.neutral && !b.d.minor && cx - (b.cx + b.d.w) < R && b.cx - (cx + d.w) < R && cz - (b.cz + b.d.h) < R && b.cz - (cz + d.h) < R) { near = true; break; }
     return near;
@@ -188,9 +188,9 @@ export class World {
   // How the ground is made up under a building: y in the middle, how much it rises along x and z, off: the most that has to be dug away or heaped up.
   // A runway goes along with the land, everything else stands level. The earthworks themselves are only drawn (see bed in render/dig.js)
   grade(cx, cz, d) {
-    const X = (cx + d.w / 2) * CELL - HALF, Z = (cz + d.h / 2) * CELL - HALF; if (!d.strip) { const { lo, hi } = this.level(cx, cz, d); return { y: (lo + hi) / 2, gx: 0, gz: 0, off: (hi - lo) / 2 }; }
+    const X = (cx + d.w / 2) * CELL - HALF, Z = (cz + d.h / 2) * CELL - HALF; if (!d.strip && !d.slab) { const { lo, hi } = this.level(cx, cz, d); return { y: (lo + hi) / 2, gx: 0, gz: 0, off: (hi - lo) / 2 }; }
     let n = 0, s = 0, sx = 0, sz = 0, qx = 0, qz = 0; for (let j = 0; j <= d.h; j++) for (let i = 0; i <= d.w; i++) { const h = this.H[(cz + j) * 2 * HN + (cx + i) * 2], x = (i - d.w / 2) * CELL, z = (j - d.h / 2) * CELL; n++; s += h; sx += h * x; sz += h * z; qx += x * x; qz += z * z; }
-    const y = s / n, long = Math.max(d.w, d.h) === d.h, cl = (v, m) => Math.max(-m, Math.min(m, v)), gx = cl(sx / qx, long ? .05 : .11), gz = cl(sz / qz, long ? .11 : .05); let off = 0; for (let j = 0; j <= d.h * 2; j += 2) for (let i = 0; i <= d.w * 2; i += 2) { const e = Math.abs(this.H[(cz * 2 + j) * HN + cx * 2 + i] - y - gx * (i - d.w) * 2 - gz * (j - d.h) * 2); if (e > off) off = e; } return { y, gx, gz, off };
+    const y = s / n, long = Math.max(d.w, d.h) === d.h, cl = (v, m) => Math.max(-m, Math.min(m, v)), gx = cl(sx / qx, long && !d.slab ? .05 : .11), gz = cl(sz / qz, long ? .11 : .05); let off = 0; for (let j = 0; j <= d.h * 2; j += 2) for (let i = 0; i <= d.w * 2; i += 2) { const e = Math.abs(this.H[(cz * 2 + j) * HN + cx * 2 + i] - y - gx * (i - d.w) * 2 - gz * (j - d.h) * 2); if (e > off) off = e; } return { y, gx, gz, off };
   }
   level(cx, cz, d) { let lo = 1e9, hi = -1e9; for (let j = 0; j <= d.h * 2; j += 2) for (let i = 0; i <= d.w * 2; i += 2) { const h = this.H[(cz * 2 + j) * HN + cx * 2 + i]; if (h < lo) lo = h; if (h > hi) hi = h; } return { lo, hi }; }
   cellOk(p, cx, cz, fell) {
@@ -661,4 +661,4 @@ export class World {
   sum() { let h = this.tick | 0; const add = (v) => { F[0] = v; h = Math.imul(h ^ I[0], 0x9e3779b1); h = Math.imul(h ^ I[1] ^ h >>> 15, 0x85ebca6b); }; for (const u of this.units) { add(u.id); add(u.x); add(u.z); add(u.hp); add(u.hd); } for (const b of this.blds) { add(b.id); add(b.hp); add(b.p); add(b.build); } for (const p of this.players) add(p.credits); for (const n of this.nodes) add(n.amt); add(this.projs.length); add(this.bms.length); return h >>> 0; }
   surrender(pid) { if (this.camp && this.players[pid].alive) { this.players[pid].alive = false; this.ev('defeat', { p: pid }); } for (const b of this.blds.slice()) if (b.p === pid) { if (b.d.neutral) { this.eject(b); b.p = -1; } else this.kill(b, null); } for (const u of this.units.slice()) if (u.p === pid) this.kill(u, null); if (this.alone && !this.over) { this.players[pid].alive = false; this.over = { team: -1, t: this.time }; this.ev('over', { team: -1 }); } this.checkEnd(); }
 }
-Object.assign(World.prototype, arriving, sides, wings, fleet, sky, sapping, helping, works, aimed);
+Object.assign(World.prototype, arriving, sides, wings, fleet, sky, sapping, helping, works, aimed, paving);

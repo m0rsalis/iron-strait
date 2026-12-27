@@ -1,7 +1,7 @@
 // Skirmish AI. It plays through the same command interface as a human and only sees what its own
 // units have scouted. Difficulty changes reaction time, economy targets, unit choice and tactics.
 import { hyp } from './dm.js';
-import { CELL, DT, UNITS, BUILDINGS, WEAPONS, WARHEAD, NATIONS, DOCTRINE, laid } from './data.js';
+import { CELL, DT, UNITS, BUILDINGS, WEAPONS, WARHEAD, NATIONS, DOCTRINE, laid, UNEVEN } from './data.js';
 import { N, HALF } from './map.js';
 import { cellOf, cellPos, lineCells, runOf, FACE, armorOf } from './world.js';
 import { admiral } from './admiral.js';
@@ -119,28 +119,30 @@ export class AI {
   get field() {
     if (this.field_ !== undefined) return this.field_; const w = this.w, hq = this.blds.find((b) => b.type === 'hq'); if (!hq || this.lv < 1) return this.field_ = null; const ec = this.enemyDir(); let best = null, bs = 1e9;
     for (let f = 0; f < 2; f++) { const d = laid('runway', f); for (let z = hq.cz - 24; z <= hq.cz + 24; z++) for (let x = hq.cx - 24; x <= hq.cx + 24; x++) {
-      if (x < 4 || z < 4 || x + d.w > N - 4 || z + d.h > N - 4) continue; const px = (x + d.w / 2) * CELL - HALF, pz = (z + d.h / 2) * CELL - HALF, dh = hyp(px - hq.x, pz - hq.z); if (dh < 26 || dh > 76) continue; let s = Math.abs(dh - 42) + ((px - hq.x) * ec.x + (pz - hq.z) * ec.z) * .35; if (s >= bs) continue; let ok = true, room = 0;
+      if (x < 4 || z < 4 || x + d.w > N - 4 || z + d.h > N - 4) continue; const px = (x + d.w / 2) * CELL - HALF, pz = (z + d.h / 2) * CELL - HALF, dh = hyp(px - hq.x, pz - hq.z); if (dh < 26 || dh > 76) continue; let s = Math.abs(dh - 42) + ((px - hq.x) * ec.x + (pz - hq.z) * ec.z) * .35; if (s >= bs) continue; let ok = true; const room = [];
       for (let j = 0; j < d.h && ok; j++) for (let i = 0; i < d.w && ok; i++) { const k = (z + j) * N + x + i; if (w.block[k] === 2) s += .3; else if (w.block[k] || w.nobuild[k] || w.owner[k]) ok = false; if (w.map.roadCell[k]) s += 1; }
       // hangars have to go somewhere too
-      if (ok) for (let j = -5; j < d.h + 5; j++) for (let i = -5; i < d.w + 5; i++) { const X = x + i, Z = z + j; if (X > 1 && Z > 1 && X < N - 2 && Z < N - 2 && !w.block[Z * N + X] && !w.nobuild[Z * N + X]) room++; }
-      s -= Math.min(room, 120) * .12; if (!ok || s >= bs || w.nodes.some((n) => Math.abs(n.x - px) < d.w * 2 + 12 && Math.abs(n.z - pz) < d.h * 2 + 12)) continue; if (w.grade(x, z, d).off > 1.6) continue; bs = s; best = [x, z, f];
+      if (ok) for (const q of this.beside(x, z, f)) { const D = laid('hangar', q[2]); let free = q[0] > 1 && q[1] > 1 && q[0] + D.w < N - 2 && q[1] + D.h < N - 2 && w.grade(q[0], q[1], D).off <= UNEVEN; for (let j = 0; j < D.h && free; j++) for (let i = 0; i < D.w && free; i++) { const k = (q[1] + j) * N + q[0] + i; free = w.block[k] === 2 || !w.block[k] && !w.nobuild[k] && !w.owner[k]; } if (free) room.push(q); }
+      s -= room.length * 9; if (!ok || !room.length || s >= bs || w.nodes.some((n) => Math.abs(n.x - px) < d.w * 2 + 12 && Math.abs(n.z - pz) < d.h * 2 + 12)) continue; if (w.grade(x, z, d).off > 1.6) continue; bs = s; best = [x, z, f, room.slice(0, 2)];
     } }
     return this.field_ = best;
   }
+  // the places along a runway where a hangar opens straight onto it: [x, z, face]. all: also those that take up the middle
+  beside(x, z, f, all) { const l = []; for (const o of all ? [0, 6, 1, 5, 2, 4, 3] : [0, 6]) l.push(...f & 1 ? [[x + o, z - 4, 0], [x + o, z + 2, 2]] : [[x - 4, z + o, 1], [x + 2, z + o, 3]]); return l; }
   placeIt(type) {
     const w = this.w, p = this.p, d = BUILDINGS[type], hq = this.blds.find((b) => b.type === 'hq') || this.blds[0]; if (!hq) return; const own = this.blds; let best = null, bs = 1e9; const ec = this.enemyDir();
     const def = d.tab === 'd', pad = def ? 0 : 1; const nodes = w.nodes.filter((n) => n.amt > 2000);
     const depots = own.filter((b) => b.type === 'depot');
-    const F = this.field, D = F && laid('runway', F[2]), air = type === 'runway'; if (air && F && w.canPlace(p.id, type, F[0], F[1], F[2])) { w.place(p.id, type, F[0], F[1], F[2]); this.failPlace = 0; return; } const strip = type === 'hangar' && own.find((b) => b.d.strip), keep = F && !air && !p.count.runway && !p.count._runway && ((this.failPlace || 0) < 3 || p.count[type] || !/^(power|depot|barracks|factory|radar|tech)$/.test(type)); // only what a base cannot live without may take the runway's place
+    const F = this.field, D = F && laid('runway', F[2]), air = type === 'runway'; if (air && F && w.canPlace(p.id, type, F[0], F[1], F[2])) { w.place(p.id, type, F[0], F[1], F[2]); this.failPlace = 0; return; } if (type === 'hangar') { for (const r of own) if (r.d.strip) for (const q of this.beside(r.cx, r.cz, r.face || 0, 1)) if (w.canPlace(p.id, type, ...q)) { w.place(p.id, type, ...q); this.failPlace = 0; return; } w.cancelProd(p.id, type); this.failPlace = 0; (this.full ||= {})[type] = w.time + 150; return; } const keep = F && !air && !p.count.runway && !p.count._runway && ((this.failPlace || 0) < 3 || p.count[type] || !/^(power|depot|barracks|factory|radar|tech)$/.test(type)); // only what a base cannot live without may take the runway's place
     const far = d.sea ? 18 : 0; const x0 = Math.min(...own.map((b) => b.cx)) - 9 - far, x1 = Math.max(...own.map((b) => b.cx + b.d.w)) + 6 + far, z0 = Math.min(...own.map((b) => b.cz)) - 9 - far, z1 = Math.max(...own.map((b) => b.cz + b.d.h)) + 6 + far; const st = def ? 2 : 1; let st2 = 0;
     for (let z = z0; z <= z1; z += st) for (let x = x0; x <= x1; x += st) {
-      if (x < 1 || z < 1 || x + d.w >= N - 1 || z + d.h >= N - 1) continue; if (keep && x < F[0] + D.w + 1 && x + d.w > F[0] - 1 && z < F[1] + D.h + 1 && z + d.h > F[1] - 1) continue; const px = (x + d.w / 2) * CELL - HALF, pz = (z + d.h / 2) * CELL - HALF, dh = hyp(px - hq.x, pz - hq.z); let s, f = air ? st2++ & 1 : 0;
+      if (x < 1 || z < 1 || x + d.w >= N - 1 || z + d.h >= N - 1) continue; if (keep && x < F[0] + D.w + 1 && x + d.w > F[0] - 1 && z < F[1] + D.h + 1 && z + d.h > F[1] - 1) continue; if (F && !air && !p.count.hangar && ((this.failPlace || 0) < 3 || p.count[type]) && F[3].some(([X, Z, g]) => { const D = laid('hangar', g); return x < X + D.w && x + d.w > X && z < Z + D.h && z + d.h > Z; })) continue; const px = (x + d.w / 2) * CELL - HALF, pz = (z + d.h / 2) * CELL - HALF, dh = hyp(px - hq.x, pz - hq.z); let s, f = air ? st2++ & 1 : 0;
       if (type === 'depot') { const l = nodes.map((n) => hyp(n.x - px, n.z - pz) + (depots.some((q) => hyp(q.x - n.x, q.z - n.z) < 34) ? 60 : 0)); s = l.length ? Math.min(...l) : dh; }
       else if (def) { const f = ((px - hq.x) * ec.x + (pz - hq.z) * ec.z); s = Math.abs(dh - ({ mines: 62, howpit: 24, tower: 50, abm: 26 }[type] || 44)) - f * (type === 'howpit' || type === 'abm' ? .15 : .55); for (const b of own) if (b.d.tab === 'd') { const q = hyp(b.x - px, b.z - pz); if (q < 20) s += (20 - q) * (type === b.type ? 2.4 : 1.2); } }
       // fuel goes up in a great fire: behind the base and away from everything else
       else if (type === 'fuel') { s = Math.abs(dh - 42) + ((px - hq.x) * ec.x + (pz - hq.z) * ec.z) * .5; for (const b of own) { const q = hyp(b.x - px, b.z - pz) - b.r; if (q < 18) s += (18 - q) * 1.6; } }
       else if (type === 'hospital') s = Math.abs(dh - 30) - ((px - hq.x) * ec.x + (pz - hq.z) * ec.z) * .3 + w.rnd() * 4;
-      else if (d.sea) s = dh + w.rnd() * 6; else if (strip) { /* close to the runway, with the doors towards it */ const dx = strip.x - px, dz = strip.z - pz; s = Math.abs(hyp(dx, dz) - 26) + ((px - hq.x) * ec.x + (pz - hq.z) * ec.z) * .2 + w.rnd() * 2; f = Math.abs(dx) > Math.abs(dz) ? dx > 0 ? 1 : 3 : dz > 0 ? 0 : 2; }
+      else if (d.sea) s = dh + w.rnd() * 6; 
       else if (type === 'airport') s = (F ? hyp((F[0] + D.w / 2) * CELL - HALF - px, (F[1] + D.h / 2) * CELL - HALF - pz) * .6 : 0) + Math.abs(dh - 36) * .6 + w.rnd() * 4;
       else s = Math.abs(dh - 24) + w.rnd() * 4;
       if (s >= bs || !w.canPlace(p.id, type, x, z, f)) continue; let ok = true; if (d.block !== 0 && !d.sea && this.plugs(x, z, d.w, d.h) && (s += 40) >= bs) continue;

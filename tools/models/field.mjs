@@ -10,6 +10,7 @@ export function field({ M, t, f, V, rr, mast, rail, crate, ladder, bar, D3 }) {
     for (let i = -4; i <= 4; i++) if (Math.abs(i) !== 9) flat(k, line, -.11, .11, i * 4 - 1.1, i * 4 + 1.1, y);
     for (let i = 0; i <= 8; i++) for (const e of [-1, 1]) { const z = -L + .5 + i * (2 * L - 1) / 8, x = e * 3.74, m = i ? M.lit : M.redp; k.tube(M.dark, [x, 0, z], [x, .16, z], .12, .09, 8); k.tube(m, [x, .16, z], [x, .24, z], .08, .05, 8); }
   };
+  O.apron = (k) => { skirt(k, 2, 2); flat(k, slab, -2, 2, -2, 2); }; // one piece of concrete, 4 by 4 metres: laid edge to edge
   O.runway0 = runway(0); O.runway1 = runway(1);
   // ---- arches. A profile is a row of [x, y] from the left foot over the crown to the right foot
   const arc = (r, cy, y0, n = 22) => { const A = Math.acos(Math.max(-1, Math.min(1, (y0 - cy) / r))), P = [[-Math.sin(A) * r, 0]]; for (let i = 0; i <= n; i++) { const a = -A + 2 * A * i / n; P.push([Math.sin(a) * r, cy + Math.cos(a) * r]); } P.push([Math.sin(A) * r, 0]); return P; };

@@ -10,7 +10,10 @@ export const FACE = [[0, 1], [1, 0], [0, -1], [-1, 0]]; // which way a tank posi
 // squares from one end of a line to the other, every one beside the last, so that a slanting trench has no gaps
 export function lineCells(x0, z0, x1, z1, most = 24) { const l = [[x0, z0]], ax = Math.abs(x1 - x0), az = Math.abs(z1 - z0), sx = Math.sign(x1 - x0), sz = Math.sign(z1 - z0); for (let i = 0, j = 0; (i < ax || j < az) && l.length < most;) { if ((1 + 2 * i) * az < (1 + 2 * j) * ax) i++; else j++; l.push([x0 + sx * i, z0 + sz * j]); } return l; }
 // the same for pieces of any size: the squares of their corners
-export const runOf = (type, a) => { const w = BUILDINGS[type].w; return lineCells(0, 0, Math.round((a[2] - a[0]) / w), Math.round((a[3] - a[1]) / w)).map(([x, z]) => [a[0] + x * w, a[1] + z * w]); };
+// Concrete is laid two squares wide, because a plane needs both, along one side and then along the other with a single corner. Squares that are paved already do not count
+const road = (a) => { const dx = a[2] - a[0], dz = a[3] - a[1], sx = Math.sign(dx), sz = Math.sign(dz), P = [[a[0], a[1]]], S = new Set(), l = []; const go = (n, x, z) => { for (let i = 0; i < n && P.length < 48; i++) { const q = P[P.length - 1]; P.push([q[0] + x, q[1] + z]); } }; if (Math.abs(dx) >= Math.abs(dz)) { go(Math.abs(dx), sx, 0); go(Math.abs(dz), 0, sz); } else { go(Math.abs(dz), 0, sz); go(Math.abs(dx), sx, 0); }
+  for (const [x, z] of P) for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const k = (z + j) * 1024 + x + i; if (!S.has(k)) { S.add(k); l.push([x + i, z + j]); } } return l; };
+export const runOf = (type, a) => { if (BUILDINGS[type].slab) return road(a); const w = BUILDINGS[type].w; return lineCells(0, 0, Math.round((a[2] - a[0]) / w), Math.round((a[3] - a[1]) / w)).map(([x, z]) => [a[0] + x * w, a[1] + z * w]); };
 const post = (b) => b.d.tab === 'd' && !b.d.minor || b.d.pit; // what a trench can lead on from
 export const works = {
   // ---- a set in the queue. t runs from 0 to 1 while its pieces are made, used counts those that lie on the ground
