@@ -1,6 +1,6 @@
 // Authoritative game simulation. Runs headless in Node (tests, AI-vs-AI) and in the browser.
 import { sin, cos, atan2, hyp, sq } from './dm.js';
-import { CELL, DT, UNITS, BUILDINGS, WEAPONS, WARHEAD, POWERS, LEVELS, unitDef, homeOf, FACTION_MOD, CRATER, NATIONS, mayHave, HOUSE, laid, mayTurn, PAVE, UNEVEN, DOCTRINE, powersOf } from './data.js';
+import { CELL, DT, UNITS, BUILDINGS, WEAPONS, WARHEAD, POWERS, LEVELS, unitDef, homeOf, FACTION_MOD, NATIONS, mayHave, HOUSE, laid, mayTurn, PAVE, UNEVEN, DOCTRINE, powersOf } from './data.js';
 import { N, HN, HALF, heightAt, mulberry, generateMap } from './map.js';
 import { astar } from './path.js';
 import { wings } from './wing.js';
@@ -53,7 +53,7 @@ export class World {
   constructor(cfg) {
     this.cfg = cfg; this.map = cfg.mapData || generateMap(cfg.map); this.rnd = mulberry((cfg.seed || 1) * 2654435761 | 0);
     this.time = 0; this.tick = 0; this.nextId = 1; this.events = []; this.ents = new Map(); this.units = []; this.blds = []; this.projs = []; this.bms = []; /* ballistic missiles in the air */ this.bmBy = 0; /* who has fired any */ this.fires = []; this.blaze = []; this.delayed = [];
-    this.H = this.map.H; this.block = this.map.block.slice(); this.nobuild = this.map.nobuild.slice(); this.owner = new Int32Array(N * N); this.cov = new Uint8Array(N * N); /* 1 a shell hole, 2 rubble: cover for soldiers */ this.holes = []; this.tops = this.map.city ? new Float32Array(N * N) : null; /* roof heights, kept only where towers stop shells and helicopters */
+    this.H = this.map.H; this.block = this.map.block.slice(); this.nobuild = this.map.nobuild.slice(); this.owner = new Int32Array(N * N); this.cov = new Uint8Array(N * N); /* 2 rubble: cover for soldiers */ this.holes = []; this.tops = this.map.city ? new Float32Array(N * N) : null; /* roof heights, kept only where towers stop shells and helicopters */
     this.soundings(); this.hash = Array.from({ length: HNc * HNc }, () => []); this.sqs = new Map(); /* squads: the id of the first man and everybody still alive */ this.pathQ = []; this.over = null; this.alone = cfg.players.length === 1; /* nobody else is here: somebody tries things out in peace, and only giving up ends it */
     this.nodes = this.map.nodes.map((n, i) => ({ id: i, x: n.x, z: n.z, amt: n.amt, max: n.amt, y: this.h(n.x, n.z) }));
     this.players = cfg.players.map((p, i) => ({
@@ -333,10 +333,6 @@ export class World {
       if (q.w.splash) { this.blast(q.x, q.z, q.w.splash, q.dmg, q.w.wh, q.p, q.wid, q.src, t); } else { this.ev('hit', { x: q.x, z: q.z, y: q.y, w: q.wid, id: q.tid }); const hurt = (o) => this.damage(o, q.dmg * WARHEAD[q.w.wh][armorOf(o)], q.src, q.w); if (t) hurt(t); else if (!q.tid) this.strikes(q.src, q.x, q.z, hurt); }
     }
   }
-  // shells dig holes, and holes are cover
-  crater(x, z, wid) {
-    const c = CRATER[wid]; if (!c || c[0] < 1.6 || this.h(x, z) < .45) return; this.holes.push({ x, z, w: wid }); if (this.holes.length > 900) this.holes.shift(); const a = Math.ceil(c[0] / CELL), cx = cellOf(x), cz = cellOf(z); for (let j = -a; j <= a; j++) for (let i = -a; i <= a; i++) { const p = cx + i, q = cz + j; if (p < 0 || q < 0 || p >= N || q >= N || (i || j) && hyp(cellPos(p) - x, cellPos(q) - z) > c[0]) continue; const k = q * N + p; if (!this.block[k] && !this.cov[k]) this.cov[k] = 1; }
-  }
   cover(u) { if (u.d.cls !== 'inf' || u.alt > 0) return 0; const k = cellOf(u.z) * N + cellOf(u.x); return this.cov[k] > 1 ? this.cov[k] : this.lee(k) || this.cov[k]; }
   // under fire with nothing better to do: the nearest hole or heap of rubble within a few steps
   duck(u) {
@@ -344,7 +340,6 @@ export class World {
     if (b < 0) return; const x = cellPos(b % N) + (this.rnd() - .5) * 2, z = cellPos((b / N) | 0) + (this.rnd() - .5) * 2; u.hx = x; u.hz = z; this.requestPath(u, x, z);
   }
   blast(x, z, r, dmg, wh, pid, wid, src, direct) {
-    if (!direct) this.crater(x, z, wid);
     this.ev('blast', { x, z, y: direct && direct.d.cls === 'ship' ? 1.4 : this.h(x, z), r, w: wid, direct: !!direct }); const F = WEAPONS[wid]?.fire; if (F && this.h(x, z) > .3) { this.fires.push({ x, z, r: F[0], until: this.time + F[1], dps: F[2] * (src?.d?.dmgMul || 1), p: pid, src: src || { p: pid } }); this.ev('burn', { x, z, r: F[0], T: F[1] }); } if (r >= 3) this.singe(x, z, r, wh);
     const how = wh === 'fire' ? 'fire' : WEAPONS[wid] && WEAPONS[wid].p !== 'arc' && WEAPONS[wid].p !== 'bal' ? 'flat' : 'steep'; const hit = (t, d) => { if (flying(t) || t.dive && !WEAPONS[wid]?.u && wid !== 'seamine') return; const own = t.p === pid && t !== direct ? .35 : 1; const f = t === direct ? 1 : Math.max(0, 1 - d / r) * .85; if (f > .05) this.damage(t, dmg * f * own * WARHEAD[wh][armorOf(t)], src || { p: pid }, null, how); };
     const us = []; this.near(x, z, r + 1, (u, q) => us.push([u, Math.sqrt(q)])); us.forEach(([u, d]) => hit(u, d));

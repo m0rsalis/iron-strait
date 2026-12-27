@@ -16,7 +16,7 @@ export class BigMap {
   constructor(pick) { this.el = el('div', 'big-map', '<div class="sheet"><div class="land"><img alt=""><div class="marks"></div></div><h3></h3><p class="op"></p><small></small></div><div class="strip"><div class="tells"><b></b><p class="say"></p></div></div><div class="strip army"><img alt=""><div class="tells"><b></b><p></p><p class="own"></p></div></div>'); this.map = -1; this.world = new WorldMap(pick); this.el.querySelector('.strip').prepend(this.world.el); }
   // the army somebody has chosen; nothing for those who only look on
   army(p) {
-    const A = this.el.querySelector('.army'); A.hidden = !p; if (!p) return; const N = NATIONS[p.faction], n = N[p.nat] ? p.nat : 0, id = p.faction + '-' + n; if (A.id === id) return; A.id = id; const t = N[n].own, d = UNITS[t] || BUILDINGS[t], name = Array.isArray(d.name) ? d.name[p.faction] : d.name;
+    const A = this.el.querySelector('.army'); A.hidden = !p || !!p.rnd; if (A.hidden) return; const N = NATIONS[p.faction], n = N[p.nat] ? p.nat : 0, id = p.faction + '-' + n; if (A.id === id) return; A.id = id; const t = N[n].own, d = UNITS[t] || BUILDINGS[t], name = Array.isArray(d.name) ? d.name[p.faction] : d.name;
     const [b, say, own] = A.querySelectorAll('.tells > *'), im = A.querySelector('img'); im.src = `armies/${t}.jpg`; im.alt = name; b.textContent = N[n].name; say.textContent = ARMY[p.faction][n]; const u = el('strong'); u.textContent = name; own.replaceChildren(u, ' ' + d.tip);
   }
   // me: { faction, nat } of whoever is looking. who: [{ n: name, c: colour, s: start or null, may: whether it can be moved }]; put(k, start or null) moves player k

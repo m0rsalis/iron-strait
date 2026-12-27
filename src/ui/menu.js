@@ -1,5 +1,5 @@
 import { MAPS, generateMap, seatsOf } from '../sim/map.js';
-import { seat } from '../sim/match.js';
+import { seat, drawn } from '../sim/match.js';
 import { FACTIONS, NATIONS, DOCTRINE, LEVELS, COLORS, UNITS, BUILDINGS } from '../sim/data.js';
 import { QUALITY } from '../render/engine.js';
 import { el, esc } from './hud.js';
@@ -11,12 +11,12 @@ import { saves } from '../saves.js';
 import { jukebox } from './jukebox.js';
 export const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 // the choice of an army: the four of each side under the name of the side. value: side plus twice the army
-export const armyName = (p) => (NATIONS[p.faction][p.nat] || NATIONS[p.faction][0]).name, ownOf = (p) => { const t = (NATIONS[p.faction][p.nat] || NATIONS[p.faction][0]).own, n = (UNITS[t] || BUILDINGS[t]).name; return Array.isArray(n) ? n[p.faction] : n; };
+export const armyName = (p) => p.rnd ? 'Random' : (NATIONS[p.faction][p.nat] || NATIONS[p.faction][0]).name, ownOf = (p) => { if (p.rnd) return 'drawn at the start'; const t = (NATIONS[p.faction][p.nat] || NATIONS[p.faction][0]).own, n = (UNITS[t] || BUILDINGS[t]).name; return Array.isArray(n) ? n[p.faction] : n; };
 // how a side makes war, for whoever is about to choose one
-export const wayOf = (p) => { const D = DOCTRINE[p.faction], d = el('div', 'creed'), u = el('ul'); d.append(el('b', '', D.lead)); for (const s of D.plan) u.append(el('li', '', s)); d.append(u); d.title = D.plan.join('\n'); return d; };
-export const armySel = (p, f) => { const s = sel(p.faction + 2 * (NATIONS[p.faction][p.nat] ? p.nat : 0), NATIONS.flatMap((l, k) => [{ group: FACTIONS[k].name }, ...l.map((q, i) => [k + 2 * i, q.name, ownOf({ faction: k, nat: i })])])); s.title = 'Army. Its own: ' + ownOf(p); s.onchange = () => f({ faction: s.value & 1, nat: s.value >> 1 }); return s; };
+export const wayOf = (p) => { if (p.rnd) return el('div', 'creed', '<b>Your army is drawn when the match begins.</b><ul><li>Any of the eight, on either side.</li><li>You see which one when you arrive.</li></ul>'); const D = DOCTRINE[p.faction], d = el('div', 'creed'), u = el('ul'); d.append(el('b', '', D.lead)); for (const s of D.plan) u.append(el('li', '', s)); d.append(u); d.title = D.plan.join('\n'); return d; };
+export const armySel = (p, f) => { const s = sel(p.rnd ? 'rnd' : p.faction + 2 * (NATIONS[p.faction][p.nat] ? p.nat : 0), [['rnd', 'Random', 'Any of the eight, drawn when the match begins'], ...NATIONS.flatMap((l, k) => [{ group: FACTIONS[k].name }, ...l.map((q, i) => [k + 2 * i, q.name, ownOf({ faction: k, nat: i })])])]); s.title = 'Army. Its own: ' + ownOf(p); s.onchange = () => f(s.value === 'rnd' ? { rnd: true } : { faction: s.value & 1, nat: s.value >> 1, rnd: false }); return s; };
 // a list of the maps with a small picture of each. on: the chosen one; f: what a click does, or nothing for those who may only look
-export const mapList = (on, f) => { const g = el('div', 'maps'); MAPS.forEach((m, i) => { const b = el('button', i === on ? 'on' : '', `<img src="${pic(i, true)}" alt="" loading="lazy"><b>${m.name}</b>${seatsOf(m) > 4 ? `<em>${seatsOf(m)} players</em>` : ''}`); b.type = 'button'; b.title = m.sub; if (f) b.onclick = () => f(i); else b.disabled = true; g.append(b); }); return g; };
+export const mapList = (on, f) => { const g = el('div', 'maps'); MAPS.forEach((m, i) => { const b = el('button', i === on ? 'on' : '', `<img src="${pic(i, true)}" alt="" loading="lazy"><b>${m.name}</b><em title="Up to ${seatsOf(m)} players"><svg viewBox="0 0 12 12"><circle cx="6" cy="3.2" r="2.4"/><path d="M1.6 11.4c0-3.2 1.8-4.8 4.4-4.8s4.4 1.6 4.4 4.8z"/></svg>${seatsOf(m)}</em>`); b.type = 'button'; b.title = m.sub; if (f) b.onclick = () => f(i); else b.disabled = true; g.append(b); }); return g; };
 // where somebody starts, as a list. The numbers are those on the map
 export const startSel = (s, may, n, f) => { const e = sel(s ?? 'any', [['any', 'By lot'], ...Array.from({ length: n }, (_, i) => i).map((i) => [i, 'Start ' + (i + 1)])]); e.title = 'Starting position, see the map'; e.disabled = !may; e.onchange = () => f(e.value === 'any' ? null : +e.value); return e; };
 const CREDITS = [[5000, '5 000'], [10000, '10 000'], [20000, '20 000'], [50000, '50 000']];
@@ -73,5 +73,5 @@ export class Menu {
     this.rows.replaceChildren(...all.map(row)); if (all.length < most) this.rows.append(btn('add', '+ Add another side', () => { const u = used(); st.foes.push({ faction: st.foes.length % 2, nat: (st.foes.length + 1) % 4, color: COLORS.findIndex((_, c) => !u.includes(c)), level: 1, team: st.foes.length + 1 }); this.audio.click(); this.sync(); }));
     this.way.replaceChildren(wayOf(st.me)); this.hint.textContent = [...new Set(st.foes.map((f) => f.level))].map((l) => LEVELS[l].name + ': ' + LEVELS[l].tip).join('  '); this.big.draw(st.map, st.me, all.map((p, i) => ({ n: name(i), c: p.color, s: p.start ?? null, may: true })), (i, k) => this.place(all[i], k));
   }
-  config() { const st = this.st, P = [{ ...st.me, level: null, team: 0, name: 'You' }, ...st.foes.map((f, i) => ({ ...f, name: `${LEVELS[f.level].name} ${i + 1}` }))], at = seat(generateMap(MAPS[st.map]).starts, P.map((p) => p.team), Math.random, P.map((p) => p.start)); return { map: st.map, credits: st.credits, players: P.map((p, i) => ({ ...p, start: at[i] })) }; }
+  config() { const st = this.st, P = [{ ...st.me, level: null, team: 0, name: 'You' }, ...st.foes.map((f, i) => ({ ...f, name: `${LEVELS[f.level].name} ${i + 1}` }))].map((p) => drawn(p, Math.random)), at = seat(generateMap(MAPS[st.map]).starts, P.map((p) => p.team), Math.random, P.map((p) => p.start)); return { map: st.map, credits: st.credits, players: P.map((p, i) => ({ ...p, start: at[i] })) }; }
 }

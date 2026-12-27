@@ -19,7 +19,7 @@ test('an empty place is fired at too, with the gun kept on it, until the next or
 test('a machine gun fires whole bursts at a place, not single rounds', () => {
   const w = make(), a = place(w, 'mgun', -60, 0), u = w.addUnit('mgun', 0, a.x, a.z), g = w.ground(u); let n = 0; exec(w, 0, ['order', [u.id], { t: 'fire', x: a.x + 15, z: a.z }]); run(w, 10, (e) => { if (e.t === 'fire') n++; }); assert.ok(g.burst > 1 && n > 10 / g.cd * g.burst * .7, `${n} rounds`);
 });
-test('a gun with a least distance backs off first, and a howitzer digs its holes where it was told', () => {
+test('a gun with a least distance backs off first, and a howitzer hits where it was told', () => {
   const w = make(), a = place(w, 'arty', -60, 0), u = w.addUnit('arty', 0, a.x, a.z), x = a.x + 6, z = a.z; let near = 0, n = 0; exec(w, 0, ['order', [u.id], { t: 'fire', x, z }]); run(w, 45, (e) => { if (e.t === 'blast') { n++; if (Math.hypot(e.x - x, e.z - z) < 6) near++; } }); assert.ok(n >= 2 && near === n, `${near} of ${n}`); assert.ok(Math.hypot(u.x - x, u.z - z) >= WEAPONS.how.min);
 });
 test('men in a trench stay in it while they fire at a place in reach', () => {
