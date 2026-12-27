@@ -8,6 +8,7 @@ import { sel, swatch, shut } from './pick.js';
 import { BigMap, pic } from './bigmap.js';
 import { Corner } from './account.js';
 import { saves } from '../saves.js';
+import { jukebox } from './jukebox.js';
 export const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 // the choice of an army: the four of each side under the name of the side. value: side plus twice the army
 export const armyName = (p) => (NATIONS[p.faction][p.nat] || NATIONS[p.faction][0]).name, ownOf = (p) => { const t = (NATIONS[p.faction][p.nat] || NATIONS[p.faction][0]).own, n = (UNITS[t] || BUILDINGS[t]).name; return Array.isArray(n) ? n[p.faction] : n; };
@@ -27,14 +28,14 @@ export class Menu {
     this.el = el('div'); this.el.id = 'menu'; const ui = document.getElementById('ui'); ui.className = ''; ui.append(this.el); this.key = (e) => { if (e.key === 'Escape' && !this.el.hidden && this.at !== 'home') { audio.click(); this.show('home'); } }; addEventListener('keydown', this.key); this.acc = new Corner(audio, () => this.show('account'), () => this.show('home')); this.show(last);
   }
   remove() { shut(); this.acc.end(); removeEventListener('keydown', this.key); this.el.remove(); }
-  // one page at a time: home, solo, options, keys, account
+  // one page at a time: home, solo, options, keys, music, account
   show(at) { shut(); this.at = at; last = at === 'solo' ? at : 'home'; const q = el('div', 'in'); this.el.className = at === 'account' ? 'own' : at; /* .account is the row for signing in */ this.el.replaceChildren(q); this.el.scrollTop = 0; this[at](q); }
   go(at) { this.audio.click(); this.show(at); }
   head(q, title) { const h = el('div', 'head'), b = btn('back', '', () => this.go('home')); b.title = 'Back (Escape)'; b.setAttribute('aria-label', 'Back'); h.append(b, el('h2', '', title)); q.append(h); }
   begin() { this.audio.click(); last = 'solo'; this.onStart(this.config()); }
   home(q) {
     const nav = el('div', 'nav'), it = (cls, t, d, f) => nav.append(btn(cls, `<b>${t}</b><small>${d}</small>`, f)); q.append(el('h1', '', 'Iron Strait <span>1985</span>'), el('p', 'lead', '24 October 1985, day 47. It began with a late ferry, and now the front runs from Norway to Egypt. Build a base, hold the supply dumps and break the other command.'));
-    it('main', 'Single player', 'Against the computer, alone or with a computer ally', () => this.go('solo')); it('', 'Multiplayer', 'With other people, up to eight in a match', () => { this.audio.click(); this.onNet(); }); it('', 'Settings', 'Graphics, sound, full screen', () => this.go('options')); it('', 'Controls', 'Mouse and keyboard', () => this.go('keys')); q.append(nav); this.acc.ready = () => { if (nav.isConnected && !nav.querySelector('.best')) nav.append(btn('best', '<b>Leaderboard</b><small>The best players and their ranks</small>', () => { this.acc.b.sheet('leaders'); this.show('account'); })); }; if (this.acc.known) this.acc.ready();
+    it('main', 'Single player', 'Against the computer, alone or with a computer ally', () => this.go('solo')); it('', 'Multiplayer', 'With other people, up to eight in a match', () => { this.audio.click(); this.onNet(); }); it('', 'Settings', 'Graphics, sound, full screen', () => this.go('options')); it('', 'Controls', 'Mouse and keyboard', () => this.go('keys')); it('', 'Jukebox', 'All the music of the game', () => this.go('music')); q.append(nav); this.acc.ready = () => { if (nav.isConnected && !nav.querySelector('.best')) nav.append(btn('best', '<b>Leaderboard</b><small>The best players and their ranks</small>', () => { this.acc.b.sheet('leaders'); this.show('account'); })); }; if (this.acc.known) this.acc.ready();
     this.acc.at = null; this.acc.b.open = false; this.acc.b.top = this.acc.b.other = null; this.el.append(this.acc.el);
   }
   account(q) { this.head(q, 'Your profile'); const d = el('div', 'lobby acct'); q.append(d); this.acc.at = d; this.acc.draw(); }
@@ -44,6 +45,7 @@ export class Menu {
     for (const [k, n] of [['sfx', 'Effects'], ['music', 'Music'], ['voice', 'Voices']]) { const i = el('input'); i.type = 'range'; i.min = 0; i.max = 1; i.step = .05; i.value = o[k]; i.oninput = () => { o[k] = +i.value; o.save(); a.apply(); }; line(n, i); }
     const fs = btn('key', '', () => { a.click(); document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); }), name = () => { fs.textContent = document.fullscreenElement ? 'Leave full screen' : 'Full screen'; }; name(); document.onfullscreenchange = name; line('Window', fs); q.append(g);
   }
+  music(q) { this.head(q, 'Jukebox'); q.append(jukebox(this.audio, this.o)); }
   keys(q) { this.head(q, 'Controls'); const k = el('div', 'keys'); k.innerHTML = KEYS.map(([a, b]) => `<kbd>${a}</kbd><span>${b}</span>`).join(''); q.append(k); }
   solo(q) {
     const st = this.st, part = (t) => { const d = el('section', '', t ? `<h3>${t}</h3>` : ''); q.append(d); return d; }; this.head(q, 'Single player');
@@ -69,7 +71,7 @@ export class Menu {
       r.append(startSel(p.start, true, most, (k) => this.place(p, k))); if (i && st.foes.length > 1) { const x = btn('x', '×', () => { st.foes.splice(foe, 1); st.foes.forEach((q, k) => { if (q.team) q.team = k + 1; }); this.audio.click(); this.sync(); }); x.title = 'Remove'; x.setAttribute('aria-label', 'Remove ' + name(i)); r.append(x); } return r;
     };
     this.rows.replaceChildren(...all.map(row)); if (all.length < most) this.rows.append(btn('add', '+ Add another side', () => { const u = used(); st.foes.push({ faction: st.foes.length % 2, nat: (st.foes.length + 1) % 4, color: COLORS.findIndex((_, c) => !u.includes(c)), level: 1, team: st.foes.length + 1 }); this.audio.click(); this.sync(); }));
-    this.way.replaceChildren(wayOf(st.me)); this.hint.textContent = [...new Set(st.foes.map((f) => f.level))].map((l) => LEVELS[l].name + ': ' + LEVELS[l].tip).join('  '); this.big.draw(st.map, all.map((p, i) => ({ n: name(i), c: p.color, s: p.start ?? null, may: true })), (i, k) => this.place(all[i], k));
+    this.way.replaceChildren(wayOf(st.me)); this.hint.textContent = [...new Set(st.foes.map((f) => f.level))].map((l) => LEVELS[l].name + ': ' + LEVELS[l].tip).join('  '); this.big.draw(st.map, st.me, all.map((p, i) => ({ n: name(i), c: p.color, s: p.start ?? null, may: true })), (i, k) => this.place(all[i], k));
   }
   config() { const st = this.st, P = [{ ...st.me, level: null, team: 0, name: 'You' }, ...st.foes.map((f, i) => ({ ...f, name: `${LEVELS[f.level].name} ${i + 1}` }))], at = seat(generateMap(MAPS[st.map]).starts, P.map((p) => p.team), Math.random, P.map((p) => p.start)); return { map: st.map, credits: st.credits, players: P.map((p, i) => ({ ...p, start: at[i] })) }; }
 }

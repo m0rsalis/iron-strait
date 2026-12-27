@@ -46,7 +46,7 @@ These make a text read as if a machine had written it. One is enough to rewrite 
 ## Kinds of text
 
 - **Map, one line:** climate and place, as now (`Border forest · downpour`).
-- **Map, description:** up to 260 characters. What happens there and why anybody wants it, then what that means for how to play.
+- **Map, news:** a date and up to 290 characters. What has just happened there, which formation of each side was sent and what for (docs/story.md, The last nine days), then the one thing about the ground that decides how to play. No tour of the landscape.
 - **Briefing:** 300 to 600 characters, from one officer to another. Where we are, what the operation is called, what is known about the other side, what is needed. It has to work for either side unless told otherwise.
 - **Unit, building or order:** what it does, what beats it, how to use it. At most the length of the old text plus ten per cent. One of three may carry a detail from the world; the others stay plain, or the detail stops being one.
 - **Buttons, errors, settings, accounts, privacy:** clear and polite, no flavour at all. Say what happened and what to do about it. Leave them alone if they already do.

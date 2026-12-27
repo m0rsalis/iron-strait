@@ -17,17 +17,29 @@ export class Music {
   }
   get title() { return this.deck ? this.deck.T.title : ''; }
   async play(mode) {
-    if (mode === this.mode) return; this.halt(mode === 'match' ? .6 : 1.2); this.mode = mode; const g = ++this.gen; this.level = mode === 'menu' ? 2 : 0; /* nothing to talk over in the menu: all layers */ this.low = this.hot = 0; this.recall(); this.fails = 0;
+    if (mode === this.mode) return; this.halt(mode === 'match' ? .6 : 1.2); this.mode = mode; this.held = null; const g = ++this.gen; this.level = mode === 'menu' ? 2 : 0; /* nothing to talk over in the menu: all layers */ this.low = this.hot = 0; this.recall(); this.fails = 0;
     try { this.index ??= await grab(DIR + 'index.json', 'json'); } catch (e) { console.warn('music index', e); if (g === this.gen) this.mode = null; return; }
     if (g !== this.gen) return; const n = this.pick(true); this.opening = mode === 'match'; this.start(n, this.c.currentTime + .15, mode === 'menu' ? this.index.tracks[n].hot || 0 : 0); this.iv = setInterval(() => this.tick(), 200); this.tick();
   }
-  stop() { this.gen++; this.halt(.9); this.mode = null; }
+  stop() { this.gen++; this.halt(.9); this.mode = null; this.held = null; }
+  // The jukebox: somebody has chosen a piece. It is played whole and with every layer, and the next one on the list follows. bar: where to come in
+  async box(n, bar = 0) {
+    const g = ++this.gen; this.halt(.25); this.mode = 'box'; this.level = 2; this.held = null; this.fails = 0; try { this.index ??= await grab(DIR + 'index.json', 'json'); } catch (e) { console.warn('music index', e); return; }
+    if (g !== this.gen || !this.index.tracks[n]) return; this.start(n, this.c.currentTime + .3, Math.max(0, Math.min(bar, this.index.tracks[n].bars - 1))); this.iv = setInterval(() => this.tick(), 200); this.tick();
+  }
+  // what is on, for the page: piece, seconds into it, its length, whether it is held
+  now() { if (this.held) return { ...this.held, held: true }; const d = this.deck; return d ? { n: d.n, at: Math.max(0, Math.min(d.T.sec, this.c.currentTime - d.t0)), sec: d.T.sec } : null; }
+  hold() { const s = this.now(); if (!s || s.held) return; this.gen++; this.halt(.15); this.mode = 'box'; this.held = s; }
+  go() { const s = this.held; if (s) this.box(s.n, Math.floor(s.at / (240 / this.index.tracks[s.n].bpm))); }
+  // k pieces further on in the list, round and round
+  next(k = 1, n = this.now()?.n) { const l = Object.keys(this.index.tracks); return l[(Math.max(0, l.indexOf(n)) + k + l.length) % l.length]; }
   halt(fade) { clearInterval(this.iv); for (const d of this.decks) this.kill(d, this.c.currentTime, fade); this.deck = null; }
   recall() { try { const m = JSON.parse(this.mem.getItem(KEY)), ok = (l) => l.filter((k) => Object.hasOwn(PLAY, k)); this.heard = ok(m.heard); this.opened = ok(m.opened); } catch { /* nothing kept yet, or not readable */ } }
   note(k, first) { this.heard = [...this.heard.filter((q) => q !== k), k]; if (first) this.opened = [...this.opened, k].slice(-4); try { this.mem.setItem(KEY, JSON.stringify({ heard: this.heard, opened: this.opened })); } catch { /* as above */ } }
   // Drawn by lot among the third that was not heard for the longest time, so nothing comes round again before most of the others have. Never the other half of a piece just heard;
   // a calm piece neither opens a match nor plays through a fight, and no match opens like one of the last four.
   pick(first) {
+    if (this.mode === 'box') return this.next(1, this.deck?.n);
     const menu = this.mode === 'menu'; if (menu && first) return 'menu'; /* the menu opens with its own theme and goes on with everything that has drive */
     const late = this.heard.slice(-3).map((k) => PLAY[k].n), all = Object.keys(PLAY).filter((k) => (menu || !PLAY[k].menu) && this.index.tracks[PLAY[k].n]);
     const L = all.filter((k) => !late.includes(PLAY[k].n) && !(calm(k) && (first || this.level > 0)) && !(first && this.opened.includes(k))).map((k) => [this.heard.indexOf(k), Math.random(), k]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -35,9 +47,9 @@ export class Music {
   }
   // t0 is when bar `from` sounds; bar 0 lies before it when a track is entered at its riff
   start(name, at, from) {
-    const P = PLAY[name], T = this.index.tracks[P.n]; from = Math.max(from, P.from || 0); const c = this.c, bar = 240 / T.bpm, d = { name, n: P.n, T, bar, t0: this.q(at) - this.q(from * bar), from, k: Math.max(0, T.cuts.findIndex((b) => b > from) - 1), gain: c.createGain(), stems: {}, src: new Set(), busy: false, dead: false };
+    const P = this.mode === 'box' ? { n: name } : PLAY[name], T = this.index.tracks[P.n]; from = Math.max(from, P.from || 0); const c = this.c, bar = 240 / T.bpm, d = { name, n: P.n, T, bar, t0: this.q(at) - this.q(from * bar), from, k: Math.max(0, T.cuts.findIndex((b) => b > from) - 1), gain: c.createGain(), stems: {}, src: new Set(), busy: false, dead: false };
     d.till = P.to && P.to < T.bars ? P.to : 0; d.end = d.t0 + (d.till || T.bars) * bar; d.last = d.till ? T.cuts.findIndex((b) => b > d.till) : T.cuts.length - 1; /* one bar more than the half has, to fade in */ d.gain.connect(this.out); const m = MIX[this.level];
-    for (const s of T.stems) { const g = c.createGain(), v = m[s] ?? 1; g.gain.value = v; g.connect(d.gain); d.stems[s] = { g, v0: v, v1: v, a: 0, b: 0 }; } this.decks.add(d); this.deck = d; this.last = name; this.note(name, !!this.opening); this.opening = false; this.onTrack?.(T.title); return d;
+    for (const s of T.stems) { const g = c.createGain(), v = m[s] ?? 1; g.gain.value = v; g.connect(d.gain); d.stems[s] = { g, v0: v, v1: v, a: 0, b: 0 }; } this.decks.add(d); this.deck = d; this.last = name; if (this.mode !== 'box') this.note(name, !!this.opening); /* what somebody chose to hear says nothing about the matches */ this.opening = false; this.onTrack?.(T.title); return d;
   }
   // Decode one chunk of every stem, then start them all on the same instant. Neighbouring chunks overlap by a short linear crossfade.
   async chunk(d) {
