@@ -114,8 +114,12 @@ export function generateMap(def) {
   const road = new Float32Array(HN * HN), roadCells = new Uint8Array(N * N);
   const cellH = (cx, cz) => H[(cz * 2 + 1) * HN + cx * 2 + 1];
   const c = (v) => Math.min(N - 2, Math.max(1, Math.floor((v + HALF) / CELL)));
-  const span = (x, z, m = 0) => own?.bridges?.some((b) => { const [a, s] = onBridge(b, x, z); return Math.abs(a) <= b.len / 2 && Math.abs(s) <= b.w / 2 + m; });
-  if (own?.bridges) for (let j = 0; j < HN; j++) for (let i = 0; i < HN; i++) { const x = i * 2 - HALF, z = j * 2 - HALF, b = own.bridges.find((b) => { const [a, s] = onBridge(b, x, z); const e = b.ux * b.uz ? 1.5 : 0; /* aslant across the net of points: reach a little further, or the edge is a saw */ return Math.abs(a) <= b.len / 2 + e && Math.abs(s) <= b.w / 2 + e; }); if (b) H[j * HN + i] = b.h; }
+  const span = (x, z, m = 0, e = 0) => own?.bridges?.some((b) => { const [a, s] = onBridge(b, x, z); return Math.abs(a) <= b.len / 2 + e && Math.abs(s) <= b.w / 2 + m; });
+  // The deck is flat to a little past its end, where the masonry stops. From there the ground leads down (or up) to it over a dozen metres, or
+  // vehicles would sink into the last stones and jump off them
+  if (own?.bridges) for (let j = 0; j < HN; j++) for (let i = 0; i < HN; i++) { const x = i * 2 - HALF, z = j * 2 - HALF; for (const b of own.bridges) { const [l, s] = onBridge(b, x, z), e = b.ux * b.uz ? 1.5 : 0; /* aslant across the net of points: reach a little further, or the edge is a saw */ const a = Math.abs(l) - b.len / 2, q = Math.abs(s) - b.w / 2; if (a > 18 || q > 8) continue; if (a <= 3 && q <= e) H[j * HN + i] = b.h; else if (a > e) { const w = smooth(17, 3, a) * smooth(7, 1, q); H[j * HN + i] += (b.h - H[j * HN + i]) * w; } } }
+  // beside a bridge: where the ground falls away from its edge nothing drives or walks, and no road leads there
+  const edge = (x, z, drop) => drop > .9 && !!own?.bridges?.some((b) => { const [a, s] = onBridge(b, x, z), q = Math.abs(s) - b.w / 2; return Math.abs(a) < b.len / 2 + 3 && q > -1.9 && q < 4.2; });
   const routes = lay?.routes ? lay.routes(starts, hamlets, nodes, cross) : sea ? [[starts[0], starts[2]], [starts[1], starts[3]], [starts[0], hamlets[0]], [hamlets[0], starts[3]], [starts[1], hamlets[1]], [hamlets[1], starts[2]], [starts[0], nodes[0]], [starts[1], nodes[1]], [starts[2], nodes[2]], [starts[3], nodes[3]], [nodes[8], village], [nodes[9], village]] : [[starts[0], village], [starts[2], village], [starts[0], hamlets[1]], [starts[2], hamlets[0]], [hamlets[0], starts[1]], [hamlets[1], starts[3]], [starts[1], village], [starts[3], village], [starts[0], starts[2]], [starts[1], starts[3]], [nodes[4], village], [nodes[5], village], [nodes[6], starts[0]], [nodes[7], starts[1]], [nodes[2], starts[2]], [nodes[3], starts[3]], [oils[0], village], [oils[1], village], [oils[2], village], [oils[3], village]];
   const roadLines = [];
   for (const [p, q] of routes) {
@@ -151,12 +155,12 @@ export function generateMap(def) {
     for (let a2 = 0; a2 < 3; a2++) for (let b2 = 0; b2 < 3; b2++) { const h = H[k + a2 * HN + b2]; lo = Math.min(lo, h); hi = Math.max(hi, h); }
     const wx = (x + .5) * CELL - HALF, wz = (z + .5) * CELL - HALF, rd = road[(z * 2 + 1) * HN + x * 2 + 1];
     if (rd > .4) roadCell[i] = 1;
-    const ford = lo < .25 && lo > -.5 && own?.ford?.(wx, wz) > .5; if (lo < .25 && !ford || (hi - lo > 3.1 && !roadCell[i]) || x < 1 || z < 1 || x > N - 2 || z > N - 2) block[i] = own?.foot?.(wx, wz) && lo >= .25 && x > 1 && z > 1 && x < N - 2 && z < N - 2 ? 5 : 1; // 5: men climb over, vehicles do not
+    const ford = lo < .25 && lo > -.5 && own?.ford?.(wx, wz) > .5; if (lo < .25 && !ford || (hi - lo > 3.1 && (!roadCell[i] || hi - lo > 5)) || edge(wx, wz, hi - lo) || x < 1 || z < 1 || x > N - 2 || z > N - 2) block[i] = own?.foot?.(wx, wz) && lo >= .25 && x > 1 && z > 1 && x < N - 2 && z < N - 2 ? 5 : 1; // 5: men climb over, vehicles do not
     else if (own) { if (own.wood?.(wx, wz) > .5 && rd < .02 && !nearFlat(wx, wz, .98)) { block[i] = 2; forest[i] = 1; } }
     else if (des) { if (rd < .02 && des.grove(wx, wz) > .5 && ![...starts.map((q) => ({ ...q, r: 48 })), ...nodes.map((q) => ({ ...q, r: 14 })), ...oils.map((q) => ({ ...q, r: 9 })), ...hamlets.map((q) => ({ ...q, r: 12 }))].some((p) => hyp(wx - p.x, wz - p.z) < p.r)) { block[i] = 2; forest[i] = 1; } }
     else if (forestN(wx, wz) > def.forest && rd < .02 && !nearFlat(wx, wz, 1.02)) { block[i] = 2; forest[i] = smooth(def.forest, def.forest + .06, forestN(wx, wz)); }
     if (!block[i] && own?.men?.(wx, wz)) block[i] = own.solid?.(wx, wz) ? 1 : 5;
-    if (block[i] || ford || hi - lo > 1.9 || span(wx, wz, 3)) nobuild[i] = 1;
+    if (block[i] || ford || hi - lo > 1.9 || span(wx, wz, 3, 14)) nobuild[i] = 1;
   }
   // a hollow closed in by rock all around is rock too: whoever were dropped into it would never get out
   if (des || own) { const seen = new Uint8Array(N * N), q = [c(starts[0].z) * N + c(starts[0].x)]; seen[q[0]] = 1; while (q.length) { const i = q.pop(); for (const d of [1, -1, N, -N]) if (!seen[i + d] && block[i + d] !== 1) { seen[i + d] = 1; q.push(i + d); } } for (let i = 0; i < N * N; i++) if (!seen[i] && block[i] !== 1) { block[i] = 1; nobuild[i] = 1; forest[i] = 0; } }

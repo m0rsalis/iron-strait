@@ -1,12 +1,13 @@
-// The ground as it is dug and shelled. The landscape is a mesh with a point every two metres; wherever somebody digs or something explodes, single
+// The ground as it is dug. The landscape is a mesh with a point every two metres; wherever somebody digs or levels the ground, single
 // squares of it are taken out and put back finely divided, and those can sink, heap up and turn to bare soil. The same material draws both, so
-// grass and mud run on without a seam. Heights are kept in millimetres on one grid for the whole map, so that craters add up.
+// grass and mud run on without a seam. Heights are kept in millimetres on one grid for the whole map. Explosions
+// leave the ground as it is: with the number of shells in a match, craters turned the landscape into a mess.
 import * as THREE from 'three';
 import { N, HN, HALF, heightAt } from '../sim/map.js';
 import { FACE, DITCH } from '../sim/world.js';
-import { CRATER, PAVE } from '../sim/data.js';
+import { PAVE } from '../sim/data.js';
 import { rectOf } from './plate.js';
-const S = 6, D = 2 / S, W = (HN - 1) * S + 1, V = (S + 1) * (S + 1), Q = S * S * 6, MOST = 9000, sm = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+const S = 6, D = 2 / S, W = (HN - 1) * S + 1, V = (S + 1) * (S + 1), Q = S * S * 6, sm = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const wob = (x, z) => .5 * Math.sin(x * 2.3 + z * 1.1 + .6) + .3 * Math.sin(z * 3.7 - x * 1.9) + .2 * Math.sin(x * 6.1 + z * 5.3);
 const BED = 5; // the widest slope of earth round an airfield building
 export const FLOOR = -1.3, PIT = -.85; // how deep men and tanks stand
@@ -15,13 +16,6 @@ export class Dig {
   // how much lower or higher than the map the ground is; loose: without the trenches, which a vehicle bridges
   at(x, z, loose) { const u = (x + HALF) / D, v = (z + HALF) / D, i = u | 0, j = v | 0; if (i < 0 || j < 0 || i >= W - 1 || j >= W - 1) return 0; const A = loose ? this.veh : this.fin, k = j * W + i, a = u - i, b = v - j; if (!(A[k] | A[k + 1] | A[k + W] | A[k + W + 1])) return 0; return ((A[k] * (1 - a) + A[k + 1] * a) * (1 - b) + (A[k + W] * (1 - a) + A[k + W + 1] * a) * b) / 1000; }
   // ---- what changes the ground
-  blast(o) {
-    const h = CRATER[o.w]; if (!h || o.direct && h[0] < 1.5 || heightAt(this.w.H, o.x, o.z) < .45 || this.n > MOST) return; const rn = Math.abs(Math.sin(o.x * 12.9 + o.z * 78.2)), r = h[0] * (.85 + .3 * rn), dep = h[1] * (.85 + .3 * rn), R = r * 2.1, I0 = Math.max(0, Math.ceil((o.x - R + HALF) / D)), I1 = Math.min(W - 1, Math.floor((o.x + R + HALF) / D)), J0 = Math.max(0, Math.ceil((o.z - R + HALF) / D)), J1 = Math.min(W - 1, Math.floor((o.z + R + HALF) / D)), hard = (x, z) => { const i = Math.floor((x + HALF) / 4), j = Math.floor((z + HALF) / 4); if (i < 0 || j < 0 || i >= N || j >= N) return 1; const b = this.w.block[j * N + i]; return b === 4 || b === 5 || b === 1 || b === PAVE ? 1 : b === DITCH ? .7 : 0; }; let hit = 0;
-    for (let j = J0; j <= J1; j++) for (let i = I0; i <= I1; i++) {
-      const x = i * D - HALF, z = j * D - HALF, dx = x - o.x, dz = z - o.z, a = Math.atan2(dx, dz), q = Math.hypot(dx, dz) / (r * (1 + .10 * Math.sin(a * 3 + rn * 20) + .07 * Math.sin(a * 7 + rn * 50))); if (q > 2) continue; const free = 1 - Math.max(hard(x, z), hard(x + 1, z), hard(x - 1, z), hard(x, z + 1), hard(x, z - 1)); if (free <= 0) continue; const k = j * W + i, was = this.off[k] / 1000;
-      const bowl = q < 1 ? -dep * (1 - q * q) * (1 - q * q * .25) : 0, rim = .30 * dep * Math.exp(-(((q - 1.14) / .24) ** 2)) * (1 + .5 * Math.sin(a * 5 + rn * 9)); let y = was + free * (bowl * Math.max(.12, 1 + was / (dep * 1.5 + .3)) + rim * Math.max(0, 1 - was / .6)); y += free * wob(x * 1.7, z * 1.7) * .05 * dep * sm(1.7, .6, q); this.off[k] = Math.max(-4200, Math.min(900, Math.round(y * 1000))); this.soil[k] = Math.max(this.soil[k], 255 * free * sm(1.95, 1.0, q + .22 * Math.sin(a * 11 + rn * 30) + .12 * Math.sin(a * 23))); hit = 1; }
-    if (hit) this.commit(I0, J0, I1, J1, o.x, o.z, R);
-  }
   // a trench or tank position appears, or its neighbours have changed; lk: which sides lead on
   work(b, mask) { this.works.set(b.id, { b, mask: mask ?? 0, pit: !!b.d.pit, bank: !b.d.dig && !b.d.bed, bed: b.d.bed ? this.w.grade(b.cx, b.cz, b.d) : null, f: b.face || 0 }); this.around(b); }
   // The ground made up under an airfield: dug away on one side and heaped up on the other, with a slope of earth all round. y: how much that changes

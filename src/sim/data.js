@@ -296,4 +296,3 @@ export const homeOf = (type) => { const d = UNITS[type]; return d.role ? 'airpor
 export const BAYS = [-5.85, 5.85], BAYZ = -.8, END = 21, PAVE = 8, UNEVEN = 1.7; // UNEVEN: how much ground may have to be moved under a part of an airfield, in metres of height
 // places a unit takes up in a landing craft
 export const sizeOf = (d) => d.cls === 'inf' ? 1 : d.cls === 'veh' ? 4 : 99;
-export const CRATER = { srbm: [6.2, 2.1], gun: [1.0, .28], gunS: [1.0, .28], gunH: [1.3, .36], gunF: [2.3, .8], how: [2.9, 1.05], howP: [3.3, 1.2], mortar: [1.7, .55], mlrs: [2.3, .8], bomb: [4.4, 1.7], mine: [2.0, .65], c4: [3.8, 1.2], fuel: [5.0, 1.3], missile: [11, 3.7], navy: [3.4, 1.2] };
