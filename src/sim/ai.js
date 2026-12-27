@@ -28,7 +28,7 @@ const WORTH = { hq: 40, factory: 45, depot: 35, power: 25, tech: 25, silo: 60, r
 export class AI {
   constructor(w, p) { this.w = w; this.p = p; this.lv = p.level; this.c = { ...CFG[p.level] }; const Q = this.plan = PLAN[p.faction]; this.c.wave *= p.level > 1 ? Q.wave : Q.mass; this.c.first *= p.level > 1 ? Q.first : 1; /* who neither calls off an attack nor sends the next one at once must not come with too few */ this.c.factories += p.level > 1 ? Q.halls : 0; this.c.trucks = Math.round(this.c.trucks * Q.trucks); this.tE = 1 + w.rnd(); this.tA = 3 + w.rnd() * 2; this.tP = 20; this.squads = []; this.wave = this.c.wave * (.85 + w.rnd() * .3); this.lastWave = 0; this.scouts = []; this.failPlace = 0; this.threat = null; this.lines = []; this.ahead = []; /* where lines were dug, and how much stands before them */ this.job = null; this.noDig = 0; this.jets = w.rnd() < .5; /* planes before helicopters */ p.ai = this; }
   get own() { return NATIONS[this.p.faction]?.[this.p.nat]?.own; }
-  get mine() { return this.w.units.filter((u) => u.p === this.p.id); }
+  get mine() { return this.w.units.filter((u) => u.p === this.p.id && !u.guest); }
   get blds() { return this.w.blds.filter((b) => b.p === this.p.id && !b.d.neutral); }
   cmd(us, o) { this.w.command(this.p.id, us.map((u) => u.id), o); }
   step() {

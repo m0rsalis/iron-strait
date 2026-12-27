@@ -4,6 +4,7 @@ import { CELL, DT, UNITS, BUILDINGS, WEAPONS, WARHEAD, POWERS, LEVELS, unitDef, 
 import { N, HN, HALF, heightAt, mulberry, generateMap } from './map.js';
 import { astar } from './path.js';
 import { wings } from './wing.js';
+import { arriving } from './arrive.js';
 import { fleet } from './fleet.js';
 import { sapping } from './mines.js';
 import { helping } from './aid.js';
@@ -26,6 +27,7 @@ export const tabOf = (type) => BUILDINGS[type]?.tab || UNITS[type]?.cls;
 
 export const SEA = .32; // where the water stands
 const DRY = { clear: .17, harvest: .21, desert: .20, summer: .09, dusk: .10, winter: .06, rain: .02, night: .12 }; // how readily a wood burns under each sky
+const F = new Float64Array(1), I = new Int32Array(F.buffer); // for sum(): the bits of a number. Not part of a world, or a saved one would come back with two that no longer share their memory
 const RISE = 1.3; // seconds a building takes to stand once it is placed
 const AID = 45; // how far from its post a unit goes to help a friend under fire
 const at = (o) => [o.x, o.z];
@@ -43,6 +45,8 @@ const LATE = {
   guided(pid, id, x, z) { const t = this.ents.get(id); if (t && !t.dead && !flying(t)) { x = t.x; z = t.z; } this.blast(x, z, POWERS.guided.r, POWERS.guided.dmg * .16, 'demo', pid, 'bomb'); if (t && !t.dead && !flying(t)) this.damage(t, POWERS.guided.dmg, { p: pid }, null, 'steep'); },
   shell(pid, x, z) { this.ev('incoming', { x, z, p: pid, T: .5 }); this.later(.5, 'burst', pid, x, z); },
   burst(pid, x, z) { this.blast(x, z, 6.5, POWERS.barrage.dmg, 'he', pid, 'how'); },
+  chute(pid, type, x, z, hd, drop, to, sq) { const p = this.players[pid], u = this.comes(p, this.camp[pid], type, x, z, hd, to, { drop }); if (sq) this.join(u, sq[0] ||= u.id); this.ev('para', { e: u }); },
+  gone(id) { const u = this.ents.get(id); if (u) this.remove(u); },
   reserve(pid, type, x, z) { this.reserve(this.players[pid], type, x, z); },
   charge(pid, b, u) { if (!b.dead) { this.ev('blast', { x: b.x, z: b.z, y: b.y, r: 9, w: 'c4' }); this.damage(b, u.d.demo, u, null); } },
 };
@@ -62,7 +66,7 @@ export class World {
       stats: { built: 0, lost: 0, kills: 0, razed: 0, earned: 0, spent: 0 },
     }));
     for (const n of this.map.neutral) { const b = this.addBuilding(n.t, -1, n.cx, n.cz, true); b.rot = n.rot; b.face = n.face; }
-    for (const p of this.players) this.setupStart(p);
+    this.go = 0; this.camp = null; if (cfg.arrive) this.arrivals(); else for (const p of this.players) this.setupStart(p); // go: when the players take over, see arrive.js
     this.updateVision(); this.refreshPlayers();
   }
   h(x, z) { return heightAt(this.H, x, z); }
@@ -216,7 +220,7 @@ export class World {
   // ---------- commands (shared by the UI and the AI) ----------
   setOrder(u, o) { u.order = o; if (o.t !== 'idle') u.hold = o.t === 'man' ? o.key : 0; u.path = null; u.wantPath = false; u.burstHold = 0; if (o.t !== 'idle') { u.stuck = 0; } if (o.t === 'move' || o.t === 'amove') { u.hx = o.x; u.hz = o.z; } if (u.d.w.length && o.t !== 'attack') u.tgt = 0; }
   command(pid, ids, o) {
-    const us = ids.map((i) => this.ents.get(i)).filter((u) => u && u.kind === 'u' && u.p === pid && !u.inside); if (!us.length) return;
+    const us = ids.map((i) => this.ents.get(i)).filter((u) => u && u.kind === 'u' && u.p === pid && !u.inside && !u.guest); if (!us.length) return;
     const crew = o.queue ? [] : us.filter((u) => u.d.role); for (const u of crew) u.wave = null; if (crew.length > 1 && !o.solo) { this.command(pid, ids, { ...o, solo: 1 }); return this.muster(crew); }
     const give = (u, ord) => { if (o.queue && u.order.t !== 'idle') u.queue.push(ord); else { u.queue.length = 0; this.setOrder(u, ord); } };
     if (o.t === 'move' || o.t === 'amove') {
@@ -511,7 +515,7 @@ export class World {
     }
     if (want > 0) { const mv = hyp(u.x - px, u.z - pz); u.stuck = mv < want * DT * .22 && u.spd < want * .9 + 1 ? u.stuck + DT : Math.max(0, u.stuck - DT * 2); if (u.stuck > 2.2) { u.stuck = 0; u.fails = (u.fails || 0) + 1; if (u.path) { this.requestPath(u, u.gx, u.gz); const a = this.rnd() * 6.28; nx = u.x + cos(a); nz = u.z + sin(a); if (this.passAt(nx, nz, u)) { u.x = nx; u.z = nz; this.hashMove(u); } } if (u.fails > 3 && u.order.t === 'move') { u.path = null; u.fails = 0; this.nextOrder(u); } } }
     const g = this.h(u.x, u.z);
-    if (air) { const tgt = (u.order.t === 'rearm' || u.landT > this.time) && !u.path ? d.land ?? 1.6 : d.alt; u.alt += Math.max(-6 * DT, Math.min(7 * DT, tgt - u.alt)); u.y += (Math.max(g, 0) + u.alt - u.y) * .25; } else if (d.cls === 'ship') u.y = SEA; else { if (u.drop > 0) u.drop = Math.max(0, u.drop - 6 * DT); u.y = g + (u.drop || 0); }
+    if (air) { const tgt = (u.order.t === 'rearm' || u.landT > this.time) && !u.path ? d.land ?? 1.6 : d.alt; u.alt += Math.max(-6 * DT, Math.min(7 * DT, tgt - u.alt)); u.y += (Math.max(g, 0) + u.alt - u.y) * .25; } else if (d.cls === 'ship') u.y = SEA; else { if (u.drop > 0) { u.drop = Math.max(0, u.drop - 6 * DT); if (!u.drop) this.ev('touch', { e: u }); } u.y = g + (u.drop || 0); }
   }
   // another helicopter is so near that both cannot have the same spot in the air
   beside(u) { let n = false; this.near(u.x, u.z, 8, (o) => { if (o !== u && o.d.alt && !o.d.role && o.alt > 3) n = true; }); return n; }
@@ -640,7 +644,7 @@ export class World {
     for (const p of this.players) { for (const b of this.blds) if (this.visible(p.id, b)) p.known.set(b.id, { id: b.id, type: b.type, p: b.p, x: b.x, z: b.z }); for (const [id, k] of p.known) if (!this.ents.has(id) && p.vis[cellOf(k.z) * N + cellOf(k.x)]) p.known.delete(id); }
   }
   step() {
-    if (this.over && this.time > this.over.t + 4) return; this.time += DT; this.tick++;
+    if (this.over && this.time > this.over.t + 4) return; this.time += DT; this.tick++; if (this.camp) this.tickArrival();
     for (const u of this.units) { u.px = u.x; u.pz = u.z; u.py = u.y; u.phd = u.hd; u.ptur = u.tur; } for (const b of this.blds) b.ptur = b.tur;
     for (let i = this.delayed.length - 1; i >= 0; i--) if (this.delayed[i].t <= this.time) { const [o] = this.delayed.splice(i, 1); LATE[o.k].call(this, ...o.a); }
     for (let n = 0, k = 0; k < 5 && n < this.pathQ.length; n++) { if (!this.along(this.pathQ[n])) { this.solvePath(this.pathQ[n]); k++; } if (k === 5 || n === this.pathQ.length - 1) this.pathQ.splice(0, n + 1); }
@@ -648,16 +652,16 @@ export class World {
     for (const b of this.blds.slice()) if (!b.dead) this.tickBuilding(b); for (const u of this.units.slice()) if (!u.dead) this.tickUnit(u); this.tickProjs(); this.tickBms(); this.tickFires(); this.tickBlaze(); if (this.tick % 10 === 3) { this.spotMines(); this.spotSly(); this.listen(); }
     for (const n of this.nodes) if (n.amt < n.max) n.amt = Math.min(n.max, n.amt + 7 * DT); // convoys slowly restock every site
     if (this.dirtyPlayers) this.refreshPlayers(); if (this.tick % 5 === 0) this.updateVision();
-    for (const p of this.players) if (p.ai && p.alive && !this.over) p.ai.step();
+    for (const p of this.players) if (p.ai && p.alive && !this.over && !this.camp) p.ai.step();
     if (this.tick % 20 === 0) this.checkEnd();
   }
   checkEnd() {
     if (this.over || this.alone) return;
-    for (const p of this.players) if (p.alive && !this.blds.some((b) => b.p === p.id && !b.d.neutral && !b.d.minor) && !this.units.some((u) => u.p === p.id && u.d.deploy)) { p.alive = false; this.ev('defeat', { p: p.id }); for (const u of this.units.slice()) if (u.p === p.id) this.kill(u, null); }
+    if (!this.camp) /* until the troops are there nobody has a building */ for (const p of this.players) if (p.alive && !this.blds.some((b) => b.p === p.id && !b.d.neutral && !b.d.minor) && !this.units.some((u) => u.p === p.id && u.d.deploy)) { p.alive = false; this.ev('defeat', { p: p.id }); for (const u of this.units.slice()) if (u.p === p.id) this.kill(u, null); }
     const teams = new Set(this.players.filter((p) => p.alive).map((p) => p.team)); if (teams.size <= 1) { this.over = { team: [...teams][0] ?? -1, t: this.time }; this.ev('over', { team: this.over.team }); }
   }
   // one number for the whole state: two computers that play the same match must get the same one
-  sum() { const F = this.sumF ||= new Float64Array(1), I = this.sumI ||= new Int32Array(F.buffer); let h = this.tick | 0; const add = (v) => { F[0] = v; h = Math.imul(h ^ I[0], 0x9e3779b1); h = Math.imul(h ^ I[1] ^ h >>> 15, 0x85ebca6b); }; for (const u of this.units) { add(u.id); add(u.x); add(u.z); add(u.hp); add(u.hd); } for (const b of this.blds) { add(b.id); add(b.hp); add(b.p); add(b.build); } for (const p of this.players) add(p.credits); for (const n of this.nodes) add(n.amt); add(this.projs.length); add(this.bms.length); return h >>> 0; }
-  surrender(pid) { for (const b of this.blds.slice()) if (b.p === pid) { if (b.d.neutral) { this.eject(b); b.p = -1; } else this.kill(b, null); } for (const u of this.units.slice()) if (u.p === pid) this.kill(u, null); if (this.alone && !this.over) { this.players[pid].alive = false; this.over = { team: -1, t: this.time }; this.ev('over', { team: -1 }); } this.checkEnd(); }
+  sum() { let h = this.tick | 0; const add = (v) => { F[0] = v; h = Math.imul(h ^ I[0], 0x9e3779b1); h = Math.imul(h ^ I[1] ^ h >>> 15, 0x85ebca6b); }; for (const u of this.units) { add(u.id); add(u.x); add(u.z); add(u.hp); add(u.hd); } for (const b of this.blds) { add(b.id); add(b.hp); add(b.p); add(b.build); } for (const p of this.players) add(p.credits); for (const n of this.nodes) add(n.amt); add(this.projs.length); add(this.bms.length); return h >>> 0; }
+  surrender(pid) { if (this.camp && this.players[pid].alive) { this.players[pid].alive = false; this.ev('defeat', { p: pid }); } for (const b of this.blds.slice()) if (b.p === pid) { if (b.d.neutral) { this.eject(b); b.p = -1; } else this.kill(b, null); } for (const u of this.units.slice()) if (u.p === pid) this.kill(u, null); if (this.alone && !this.over) { this.players[pid].alive = false; this.over = { team: -1, t: this.time }; this.ev('over', { team: -1 }); } this.checkEnd(); }
 }
-Object.assign(World.prototype, sides, wings, fleet, sky, sapping, helping, works);
+Object.assign(World.prototype, arriving, sides, wings, fleet, sky, sapping, helping, works);
