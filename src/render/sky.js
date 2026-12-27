@@ -14,7 +14,7 @@ const EVENING = new THREE.Color(0xff9a5e);
 export const phase = (t) => { t = (t + LEAD) % (TIMES[0] + TIMES[1] + TIMES[2] + TIMES[3]); const [a, b, c, d] = TIMES; return t < a ? 0 : t < a + b ? (t - a) / b : t < a + b + c ? 1 : 1 - (t - a - b - c) / d; };
 
 // How hard it rains (or snows), least and most, for each kind of map. Dry ground stays dry in the kept picture, so there it only drizzles.
-export const FALL = { summer: [.06, .95], rain: [.55, 1], dusk: [0, .9], clear: [0, .22], harvest: [0, .24], desert: [0, .01], dust: [0, .04], steppe: [0, .20], night: [0, .5], winter: [.30, 1], firstsnow: [.10, .8], alps: [0, .06] };
+export const FALL = { summer: [.06, .95], rain: [.55, 1], dusk: [0, .9], clear: [0, .22], harvest: [0, .24], desert: [0, .01], dust: [0, .04], steppe: [0, .20], night: [0, .5], winter: [.30, 1], firstsnow: [.10, .8], slush: [.34, 1], evening: [.12, .9], alps: [0, .06] };
 // showers come and go every few minutes; the same for everybody in a match. k: which match
 export const shower = (theme, t, k = 0, base = 0) => { const [a, b] = FALL[theme], q = Math.sin(t * .0149 + k * 2.4) + .62 * Math.sin(t * .0331 + k * 5.1), v = a + (b - a) * sm(-.35, 1.15, q); return mix(base, v, sm(20, 110, t)); };
 
