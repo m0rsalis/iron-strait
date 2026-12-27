@@ -29,6 +29,31 @@ The Pact holds the southern shore and NATO the northern. The Soviet Baltic Fleet
 - **16 October.** NATO lands at Severny Mys on the Kola coast. The Soviet fighters move north to meet it.
 - **18 October.** Through the gap they left, NATO flies two divisions to the railways of Moscow, for three days. They are still there.
 
+## The last nine days
+
+What the setup screen tells about each place. The formations are invented and can be of any army of their side.
+
+| Day | Place | Who was sent |
+|---|---|---|
+| 16 October | Severny Mys | NATO's 3rd Marine Battle Group; the Pact's 61st Naval Brigade |
+| 17 October | Varnholm | NATO's 12th Battle Group; Pact marines |
+| 19 October | Nordsund | NATO's 18th Battle Group; the Pact's 5th Landing Brigade |
+| 20 October | The Skerries | NATO's 9th Marine Battle Group; a Pact landing group |
+| 20 October | Kurudere | NATO's 19th Battle Group; a Pact motor rifle brigade |
+| 21 October | Grauwald | NATO's 7th Battle Group; Pact tanks |
+| 21 October | Bir Tamar | NATO's 24th Desert Group; Pact columns from Libya |
+| 22 October | Kaldvik Pass | NATO's 101st Battle Group; the Pact's 45th Motor Rifle Division |
+| 22 October | Hudson Point | NATO's 77th Battle Group; the Pact's 336th Naval Brigade, fresh by submarine |
+| 22 October | Val Brenada | NATO's 3rd Alpine Battle Group; the Pact force from Tarvisio |
+| 23 October | Hohenfeld | NATO's 35th Armoured Battle Group; the Pact's 20th Tank Division |
+| 23 October | Altmark | NATO's 2nd Armoured Battle Group; the Pact's 3rd Shock Group |
+| 23 October | Demirhan | everything NATO has within a day's drive; the Pact's 75th Tank Group |
+| 24 October | Varnholm in Sun | NATO's 12th Battle Group; the Pact's 6th Air Assault Brigade |
+| 24 October | Hudson Point at Dusk | as on the 22nd |
+| 24 October | Wildenjoch | NATO's 4th Mountain Battle Group; the Pact's 8th Mountain Brigade |
+| 24 October | Kilometre 41 | NATO's 82nd Air Landing Group; a Pact tank regiment on its way west |
+| 24 October | Krasny Val | NATO troops on the points; the Pact's 4th Guards Tank Group |
+
 ## The front today
 
 Coordinates are north and east in degrees, for drawing.

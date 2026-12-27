@@ -53,7 +53,7 @@ export class Lobby {
   room() {
     this.box(); this.ask = null; if (this.acc.me === undefined && !this.acc.busy && this.n.acc) this.acc.load(); people.want(this.n.room.seats.map((s) => s.id), () => { if (this.el.isConnected) this.draw(); });
     const n = this.n, r = n.room, host = n.me === r.host, out = [], set = (i, f) => this.send({ k: 'set', i, f }), mine = r.seats[n.me]; if (r.run) return [el('p', 'lead', 'The match is loading…')];
-    const big = this.big ||= new BigMap(); big.draw(r.map, r.seats.map((s, i) => { const on = s.kind === 'human' || s.kind === 'ai'; return { n: s.kind === 'ai' ? 'Computer ' + (r.seats.slice(0, i).filter((x) => x.kind === 'ai').length + 1) : i === n.me ? 'You' : s.name, c: s.color, s: on ? s.start : null, may: on && (host || i === n.me) }; }), (i, k) => set(i, { start: k }));
+    const big = this.big ||= new BigMap(); big.draw(r.map, mine, r.seats.map((s, i) => { const on = s.kind === 'human' || s.kind === 'ai'; return { n: s.kind === 'ai' ? 'Computer ' + (r.seats.slice(0, i).filter((x) => x.kind === 'ai').length + 1) : i === n.me ? 'You' : s.name, c: s.color, s: on ? s.start : null, may: on && (host || i === n.me) }; }), (i, k) => set(i, { start: k }));
     if (host) out.push(el('h3', '', 'Map'), mapList(r.map, (i) => this.send({ k: 'opt', map: i })));
     out.push(el('h3', '', 'Players')); const rows = el('div', 'rows'); r.seats.forEach((s, i) => {
       const d = el('div', 'row seat'), me = i === n.me, on = s.kind === 'human' || s.kind === 'ai', edit = me || host && s.kind === 'ai', sw = on ? swatch(s.color, r.seats.filter((x, k) => k !== i && (x.kind === 'human' || x.kind === 'ai')).map((x) => x.color), (c) => set(i, { color: c })) : el('div', 'sw none'); if (on) sw.disabled = !edit; d.append(sw);
