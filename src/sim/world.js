@@ -8,7 +8,7 @@ import { arriving } from './arrive.js';
 import { fleet } from './fleet.js';
 import { sapping } from './mines.js';
 import { helping } from './aid.js';
-import { works, DITCH, WIRE, FACE } from './works.js'; export { DITCH, WIRE, FACE, lineCells, runOf } from './works.js';
+import { works, DITCH, WIRE, BAGS, FACE } from './works.js'; export { DITCH, WIRE, FACE, lineCells, runOf } from './works.js';
 import { sky } from './ballistic.js';
 import { sides } from './sides.js';
 import { aimed } from './aimed.js';
@@ -32,6 +32,7 @@ const F = new Float64Array(1), I = new Int32Array(F.buffer); // for sum(): the b
 const RISE = 1.3; // seconds a building takes to stand once it is placed
 const AID = 45; // how far from its post a unit goes to help a friend under fire
 const at = (o) => [o.x, o.z];
+const AROUND = 60; // what a square with mines costs a path: as good as closed, unless there is no other way
 const REACH = 3.7; // from the cell diagonal to a building's corner it is 2.83 m, and units stop up to .4 m short of a path's end
 // what the ranks are worth: recruit, veteran, elite. An elite crew also fires every single shot twice, sees to its own repairs and shoots further
 const FORCE = [1, 1.25, 1.6], RATE = [1, .85, .7], HIDE = [1, .85, .55];
@@ -109,7 +110,7 @@ export class World {
     if (e.kind === 'u') { this.units.splice(this.units.indexOf(e), 1); if (!e.inside) this.hashDel(e); }
     else { this.blds.splice(this.blds.indexOf(e), 1); for (let j = 0; j < e.d.h; j++) for (let i = 0; i < e.d.w; i++) { const k = (e.cz + j) * N + e.cx + i; if (e.d.afloat) continue; this.block[k] = e.d.sea ? 1 : 0; this.owner[k] = 0; if (this.tops) this.tops[k] = 0; } this.dirtyPlayers = true; if (e.d.sea) this.soundings(); }
   }
-  passable(i, foot) { const b = this.block[i]; return b === 0 || b === DITCH || b === WIRE || b === PAVE || (foot && (b === 2 || b === 5)); }
+  passable(i, foot) { const b = this.block[i]; return b === 0 || b === DITCH || b === WIRE || b === BAGS || b === PAVE || (foot && (b === 2 || b === 5)); }
   // a soldier in a finished trench
   dug(u) { if (u.d.cls !== 'inf') return false; const k = cellOf(u.z) * N + cellOf(u.x); return this.block[k] === DITCH && this.ents.get(this.owner[k])?.build >= 1; }
   passAt(x, z, u) { if (u.d.loc === 'sea') return this.floats(cellOf(z) * N + cellOf(x), u.d); if (u.d.loc === 'air') { if (Math.abs(x) >= HALF - 4 || Math.abs(z) >= HALF - 4) return false; const T = this.tops; return !T || T[cellOf(z) * N + cellOf(x)] < 11 || T[cellOf(u.z) * N + cellOf(u.x)] >= 11; } return this.passable(cellOf(z) * N + cellOf(x), u.d.loc === 'foot'); }
@@ -199,7 +200,7 @@ export class World {
   place(pid, type, cx, cz, face = 0) {
     if (!mayTurn(type)) face = 0;
     const p = this.players[pid], tab = tabOf(type), it = p.q[tab][0]; if (!it || !it.done || it.type !== type || BUILDINGS[type].set || !this.canPlace(pid, type, cx, cz, face)) return null;
-    p.q[tab].shift(); const b = this.addBuilding(type, pid, cx, cz, false, face); p.stats.built++; this.pushOut(b); if (b.d.tab === 'd') this.link(b);
+    p.q[tab].shift(); const b = this.addBuilding(type, pid, cx, cz, false, face); p.stats.built++; this.pushOut(b);
     return b;
   }
   // soldiers spread out along a trench, vehicles drive into the free positions around the one that was asked for
@@ -294,7 +295,7 @@ export class World {
       s += (1 - t.hp / t.mhp) * 10; if (t.id === e.tgt) s += 7; if (t.tgt === e.id) s += 5; if (this.tops && w.p !== 'arc' && s + 70 > bs && !this.sees(e, t)) { if (e.inside || e.kind === 'b') return; s -= 70; } if (s > bs) { bs = s; best = t.id; }
     };
     this.near(e.x, e.z, maxR, (t, q) => { if (this.enemy(e.p, t.p)) consider(t, Math.sqrt(q)); });
-    for (const t of this.blds) if (this.enemy(e.p, t.p) && !(t.d.minor && !(e.walled && t.d.block && t.d.block !== DITCH && t.d.block !== WIRE))) { const d = this.distTo(e, t); if (d <= maxR) consider(t, d); }
+    for (const t of this.blds) if (this.enemy(e.p, t.p) && !(t.d.minor && !(e.walled && t.d.block && t.d.block !== DITCH && t.d.block !== WIRE && t.d.block !== BAGS))) { const d = this.distTo(e, t); if (d <= maxR) consider(t, d); }
     return best;
   }
   tickWeapons(e, t, canMoveFire) {
@@ -449,8 +450,8 @@ export class World {
   solvePath(u) {
     u.wantPath = false; if (u.dead || u.inside) return; if (u.d.alt) return this.fly(u); if (u.d.loc === 'sea') return this.sail(u); const foot = u.d.loc === 'foot', wheel = u.d.loc === 'wheel', bl = this.block, rc = this.map.roadCell;
     let tx = cellOf(u.gx), tz = cellOf(u.gz); if (!this.passable(tz * N + tx, foot)) { const c = this.freeNear(u.gx, u.gz, u.type, 12, false); tx = cellOf(c.x); tz = cellOf(c.z); if (!u.keepGoal) { u.gx = c.x; u.gz = c.z; } }
-    const bad = u.d.lays ? this.mined(u) : null; this.dodge = bad; const cost = foot ? (i) => bl[i] === 0 || bl[i] === 5 || bl[i] === DITCH ? 1 : bl[i] === 2 || bl[i] === PAVE ? 1.5 : bl[i] === WIRE ? 5 : 0 : (i) => bl[i] === DITCH ? 3 : bl[i] === WIRE ? 4 : bl[i] === PAVE ? 1.6 : bl[i] ? 0 : bad?.has(i) ? 16 : rc[i] ? (wheel ? .72 : .88) : 1;
-    const sx = cellOf(u.x), sz = cellOf(u.z), p = astar(N, sx, sz, tx, tz, cost, 14000, .9); if (!p) { this.dodge = null; u.path = null; u.nopath = (u.nopath || 0) + 1; return; } u.nopath = 0;
+    const bad = this.mined(u); this.dodge = bad; const cost = foot ? (i) => bad?.has(i) ? AROUND : bl[i] === 0 || bl[i] === 5 || bl[i] === BAGS || bl[i] === DITCH ? 1 : bl[i] === 2 || bl[i] === PAVE ? 1.5 : bl[i] === WIRE ? 5 : 0 : (i) => bad?.has(i) ? AROUND : bl[i] === DITCH ? 3 : bl[i] === WIRE || bl[i] === BAGS ? 4 : bl[i] === PAVE ? 1.6 : bl[i] ? 0 : rc[i] ? (wheel ? .72 : .88) : 1;
+    const sx = cellOf(u.x), sz = cellOf(u.z), p = astar(N, sx, sz, tx, tz, cost, bad ? N * N : 14000, .9); if (!p) { this.dodge = null; u.path = null; u.nopath = (u.nopath || 0) + 1; return; } u.nopath = 0;
     u.walled = !foot && !!p.partial;
     // string-pull
     const pts = p.map((i) => ({ x: cellPos(i % N), z: cellPos(i / N | 0) })); if (!p.partial) pts[pts.length - 1] = { x: u.gx, z: u.gz };
@@ -474,7 +475,7 @@ export class World {
       const last = u.pi === u.path.length - 1; const w = u.path[u.pi]; gx = w.x - u.x; gz = w.z - u.z; const dist = hyp(gx, gz);
       if (dist < (d.cls === 'ship' ? last ? 2.5 : 6 : last ? (air ? 1.5 : .7) : d.cls === 'inf' ? 1.2 : 2.6) || (last && u.stuck > .7 && dist < 6) || last && !air && dist < 6 && (u.linger = (u.linger || 0) + DT) > 4 /* somebody else is on the spot, or it cannot turn that tightly */ || last && air && !d.role && dist < 6.5 && !u.queue.length && (u.order.t === 'move' || u.order.t === 'amove') && this.beside(u)) { u.pi++; u.linger = 0; if (u.pi >= u.path.length) { u.path = null; } return this.moveUnit2(u, 0, 0, 0); }
       gx /= dist; gz /= dist; want = Math.min(d.speed * (u.rank > 1 ? 1.12 : 1), u.order.cap || 99); if (last) want = Math.min(want, d.stop ? Math.max(1.3, Math.sqrt(1.3 * d.stop * dist)) /* brakes in time */ : Math.max(1.5, dist * (air ? 1.1 : 2)));
-      if (!air) { const k = cellOf(u.z) * N + cellOf(u.x); if (d.loc === 'sea') { if (u.dive) want *= .8; } else if (d.loc === 'foot') { if (this.block[k] === 2) want *= .7; else if (this.block[k] === WIRE) want *= .22; } else if (this.block[k] === DITCH) want *= .42; else if (this.block[k] === WIRE) { if (d.crush) this.flatten(k, u); else want *= .3; } else if (this.map.roadCell[k]) want *= d.loc === 'wheel' ? 1.25 : 1.08; }
+      if (!air) { const k = cellOf(u.z) * N + cellOf(u.x); if (d.loc === 'sea') { if (u.dive) want *= .8; } else if (d.loc === 'foot') { if (this.block[k] === 2) want *= .7; else if (this.block[k] === WIRE) want *= .22; } else if (this.block[k] === DITCH) want *= .42; else if (this.block[k] === WIRE || this.block[k] === BAGS) { want *= .6; this.flatten(k, u); } else if (this.map.roadCell[k]) want *= d.loc === 'wheel' ? 1.25 : 1.08; }
       if (u.sup > this.time) want *= .5; if (u.hp < u.mhp * .3 && d.cls === 'veh') want *= .75; u.moving = true; u.goal = dist;
     }
     this.moveUnit2(u, gx, gz, want);

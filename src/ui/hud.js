@@ -4,7 +4,7 @@ import { defOf, tabOf } from '../sim/world.js';
 const nameFor = (d, f) => (Array.isArray(d.name) ? d.name[f] : d.name), tipOf = (d, f) => (Array.isArray(d.tip) ? d.tip[f] : d.tip);
 import { N, HALF } from '../sim/map.js';
 import { Minimap } from './minimap.js';
-import { POWER_SVG } from './icons.js';
+import { MINE } from '../sim/mines.js'; import { POWER_SVG } from './icons.js';
 import { badge, ROLE, ROLES } from './roles.js';
 import { plates, tubes } from './army.js';
 import { stripes } from './stripes.js';
@@ -112,9 +112,18 @@ export class Hud {
       if (bars) { x.fillStyle = 'rgba(8,10,6,.8)'; x.fillRect(L - 1, T - 1, w + 1, 5); l.sort((p, q) => q.hp - p.hp).forEach((u, i) => { const k = Math.max(0, u.hp / u.mhp); x.fillStyle = k > .55 ? '#9cc25a' : k > .27 ? '#ffb24a' : '#e0523a'; x.fillRect(L + i * st, T, st - 1, 3); }); const gr = e.p === me.id && s && inp.groupOf(e.id); if (gr) { x.fillStyle = '#ffd98a'; x.font = "600 12px 'IBM Plex Mono', monospace"; x.fillText(gr, L - 11, T + 5); } }
       stripes(x, e.rank, bars ? L + w + 9 : Math.round(p.x), T + 1);
     };
+    // minefields: the square they take and a warning sign, amber for the own side, red for those of the enemy that were found
+    const field = (b) => {
+      const a = b.d.w * CELL / 2 - .5, c = b.d.h * CELL / 2 - .5, own = !this.w.enemy(me.id, b.p), q = [[-a, -c], [a, -c], [a, c], [-a, c]].map(([i, j]) => E.project(b.x + i, Math.max(this.w.h(b.x + i, b.z + j), 0) + .25, b.z + j)); if (q.every((p) => p.x < 0) || q.every((p) => p.x > innerWidth) || q.every((p) => p.y < 0) || q.every((p) => p.y > innerHeight)) return;
+      x.lineJoin = 'round'; for (const [s, w] of [['rgba(8,10,6,.55)', 3.5], [own ? '#ffc53d' : '#ff5a40', 1.6]]) { x.strokeStyle = s; x.lineWidth = w; x.beginPath(); for (const p of q) x.lineTo(p.x, p.y); x.closePath(); x.stroke(); }
+      const X = Math.round((q[0].x + q[2].x) / 2), Y = Math.round((q[0].y + q[2].y) / 2); x.beginPath(); x.moveTo(X, Y - 8); x.lineTo(X + 9, Y + 7); x.lineTo(X - 9, Y + 7); x.closePath(); x.strokeStyle = 'rgba(8,10,6,.85)'; x.lineWidth = 4; x.stroke(); x.fillStyle = own ? '#ffc53d' : '#ff5a40'; x.fill(); x.fillStyle = '#14150e'; x.fillRect(X - 1, Y - 3, 2, 5); x.fillRect(X - 1, Y + 4, 2, 2);
+    };
+    for (const b of this.w.blds) if (b.d.hidden && b.p >= 0 && b.shown && V.inView(b.x, b.z, 8)) field(b);
+    // how far a layer is with the mine it is putting down or taking out
+    const job = (e) => { const st = V.state(e), p = E.project(st.x, st.y + 5.4, st.z), k = Math.min(1, e.work / (e.order.t === 'sweep' ? MINE.clear : MINE.lay)), w = 34, L = Math.round(p.x - w / 2), Y = Math.round(p.y) - 6; x.fillStyle = 'rgba(8,10,6,.85)'; x.fillRect(L - 1, Y - 1, w + 2, 7); x.fillStyle = '#ffc53d'; x.fillRect(L, Y, Math.round(w * k), 5); };
     // a sign over every boat under water, in its owner's colour: hull, sail and periscope
     const boat = (e) => { const st = V.state(e), p = E.project(st.x, e.y + 4.6, st.z), X = Math.round(p.x), Y = Math.round(p.y); if (X < -20 || Y < -20 || X > innerWidth + 20 || Y > innerHeight + 20) return; const path = () => { x.beginPath(); x.ellipse(X, Y, 8.5, 2.8, 0, 0, 7); x.rect(X - 2.4, Y - 5.4, 4.8, 4); x.rect(X + .4, Y - 8.6, 1.4, 4); }; path(); x.lineJoin = 'round'; x.strokeStyle = 'rgba(8,10,6,.85)'; x.lineWidth = 3; x.stroke(); path(); x.fillStyle = '#' + COLORS[this.w.players[e.p].color].toString(16).padStart(6, '0'); x.fill(); };
-    for (const e of this.w.units) { if (e.inside || !e.shown || !V.inView(e.x, e.z, 5)) continue; if (e.dive && e.p >= 0) boat(e); if (e.sq) { squad(e); continue; } const s = sel.has(e.id) || inp.hover === e.id; if (s || (e.hp < e.mhp && this.w.time - e.lastHit < 4)) bar(e, V.state(e), s); else if (e.rank) { /* stripes of the seasoned, always in sight */ const st = V.state(e), p = E.project(st.x, st.y, st.z), X = Math.round(p.x + e.r * .9 * p.s), Y = Math.round(p.y + e.r * .3 * p.s); if (X > 0 && Y > 0 && X < innerWidth && Y < innerHeight) stripes(x, e.rank, X, Y); } }
+    for (const e of this.w.units) { if (e.inside || !e.shown || !V.inView(e.x, e.z, 5)) continue; if (e.dive && e.p >= 0) boat(e); if (e.work > 0 && e.p === me.id) job(e); if (e.sq) { squad(e); continue; } const s = sel.has(e.id) || inp.hover === e.id; if (s || (e.hp < e.mhp && this.w.time - e.lastHit < 4)) bar(e, V.state(e), s); else if (e.rank) { /* stripes of the seasoned, always in sight */ const st = V.state(e), p = E.project(st.x, st.y, st.z), X = Math.round(p.x + e.r * .9 * p.s), Y = Math.round(p.y + e.r * .3 * p.s); if (X > 0 && Y > 0 && X < innerWidth && Y < innerHeight) stripes(x, e.rank, X, Y); } }
     // rally line of the selected building
     for (const id of sel) { const b = this.w.ents.get(id); if (b?.rally && b.p === me.id) { const a = E.project(b.x, b.y + 1, b.z), c = E.project(b.rally.x, this.w.h(b.rally.x, b.rally.z) + .3, b.rally.z); x.strokeStyle = '#ffd98acc'; x.setLineDash([7, 6]); x.lineDashOffset = -performance.now() / 40; x.lineWidth = 1.6; x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(c.x, c.y); x.stroke(); x.setLineDash([]); x.fillStyle = '#ffd98a'; x.fillRect(c.x - 1, c.y - 20, 2, 20); x.beginPath(); x.moveTo(c.x + 1, c.y - 20); x.lineTo(c.x + 14, c.y - 15); x.lineTo(c.x + 1, c.y - 10); x.fill(); } }
     // which way something will look, and how to turn it
