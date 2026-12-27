@@ -5,7 +5,7 @@ import { hyp, sin } from './dm.js';
 import { CELL } from './data.js';
 import { astar } from './path.js';
 import { generateCity } from './city.js';
-import { desert } from './desert.js'; import { wildenjoch, brenada } from './alps.js'; import { onBridge } from './lay.js';
+import { desert } from './desert.js'; import { wildenjoch, brenada } from './alps.js'; import { kurudere, demirhan } from './turkey.js'; import { onBridge } from './lay.js';
 export const N = 144, SIZE = N * CELL, HN = N * 2 + 1, HALF = SIZE / 2;
 
 export const MAPS = [
@@ -23,9 +23,11 @@ export const MAPS = [
   { id: 'bir-tamar', arrive: 'air', name: 'Bir Tamar', sub: 'Desert · late sun', seed: 1185, water: .05, hills: 0, ridge: 0, forest: 1, theme: 'desert', lay: 'desert', seats: 6 },
   { id: 'wildenjoch', arrive: 'road', name: 'Wildenjoch', sub: 'Alps · first snow', seed: 1421, water: .05, hills: 0, ridge: 0, forest: 1, theme: 'firstsnow', lay: 'wildenjoch' },
   { id: 'val-brenada', arrive: 'air', name: 'Val Brenada', sub: 'Alps · clear cold morning', seed: 1533, water: .05, hills: 0, ridge: 0, forest: 1, theme: 'alps', lay: 'brenada', seats: 6 },
+  { id: 'kurudere', arrive: 'road', name: 'Kurudere', sub: 'Eastern Turkey · dust and low sun', seed: 1607, water: .05, hills: 0, ridge: 0, forest: 1, theme: 'dust', lay: 'kurudere' },
+  { id: 'demirhan', arrive: 'air', name: 'Demirhan', sub: 'Eastern Turkey · high plain, cold wind', seed: 1709, water: .05, hills: 0, ridge: 0, forest: 1, theme: 'steppe', lay: 'demirhan', seats: 8 },
 ];
 // landscapes laid out by hand, see lay.js
-export const OWN = { wildenjoch, brenada };
+export const OWN = { wildenjoch, brenada, kurudere, demirhan };
 // how many sides a map has room for
 export const seatsOf = (m) => m.seats || 4;
 // Other ways to lay out dry land. river: its middle runs along the diagonal and swings to either side of it
@@ -111,7 +113,7 @@ export function generateMap(def) {
   const cellH = (cx, cz) => H[(cz * 2 + 1) * HN + cx * 2 + 1];
   const c = (v) => Math.min(N - 2, Math.max(1, Math.floor((v + HALF) / CELL)));
   const span = (x, z, m = 0) => own?.bridges?.some((b) => { const [a, s] = onBridge(b, x, z); return Math.abs(a) <= b.len / 2 && Math.abs(s) <= b.w / 2 + m; });
-  if (own?.bridges) for (let j = 0; j < HN; j++) for (let i = 0; i < HN; i++) { const x = i * 2 - HALF, z = j * 2 - HALF, b = own.bridges.find((b) => { const [a, s] = onBridge(b, x, z); return Math.abs(a) <= b.len / 2 && Math.abs(s) <= b.w / 2; }); if (b) H[j * HN + i] = b.h; }
+  if (own?.bridges) for (let j = 0; j < HN; j++) for (let i = 0; i < HN; i++) { const x = i * 2 - HALF, z = j * 2 - HALF, b = own.bridges.find((b) => { const [a, s] = onBridge(b, x, z); const e = b.ux * b.uz ? 1.5 : 0; /* aslant across the net of points: reach a little further, or the edge is a saw */ return Math.abs(a) <= b.len / 2 + e && Math.abs(s) <= b.w / 2 + e; }); if (b) H[j * HN + i] = b.h; }
   const routes = lay?.routes ? lay.routes(starts, hamlets, nodes, cross) : sea ? [[starts[0], starts[2]], [starts[1], starts[3]], [starts[0], hamlets[0]], [hamlets[0], starts[3]], [starts[1], hamlets[1]], [hamlets[1], starts[2]], [starts[0], nodes[0]], [starts[1], nodes[1]], [starts[2], nodes[2]], [starts[3], nodes[3]], [nodes[8], village], [nodes[9], village]] : [[starts[0], village], [starts[2], village], [starts[0], hamlets[1]], [starts[2], hamlets[0]], [hamlets[0], starts[1]], [hamlets[1], starts[3]], [starts[1], village], [starts[3], village], [starts[0], starts[2]], [starts[1], starts[3]], [nodes[4], village], [nodes[5], village], [nodes[6], starts[0]], [nodes[7], starts[1]], [nodes[2], starts[2]], [nodes[3], starts[3]], [oils[0], village], [oils[1], village], [oils[2], village], [oils[3], village]];
   const roadLines = [];
   for (const [p, q] of routes) {
@@ -161,7 +163,7 @@ export function generateMap(def) {
   const winter = def.theme === 'winter';
   for (let z = 1; z < N - 1; z++) for (let x = 1; x < N - 1; x++) {
     const i = z * N + x, wx = x * CELL - HALF, wz = z * CELL - HALF;
-    if (own?.flora) { own.flora({ i, wx, wz, rnd, block, roadCell, trees, rocks, nearFlat, CELL }); continue; }
+    if (own?.flora) { own.flora({ i, wx, wz, rnd, block, roadCell, trees, rocks, nearFlat, span, CELL }); continue; }
     if (des) { // palms in the groves, thorn and dry grass on the gravel, more of both near the water; nothing grows on a dune
       const dist = hyp(wx, wz), bare = 1 - des.sand(wx + 2, wz + 2), put = (v, s, c) => trees.push({ x: wx + rnd() * CELL, z: wz + rnd() * CELL, v, s, m: rnd() < .5 ? 1 : 0, t: rnd(), c });
       if (block[i] === 2) { for (let k = 0, n = rnd() < .45 ? 3 : 2; k < n; k++) put(5, .8 + rnd() * .4, i); if (rnd() < .5) put(6, .6 + rnd() * .5, i); }
@@ -183,7 +185,7 @@ export function generateMap(def) {
   }
   // neutral buildings (cell coordinates of the top-left corner), mirrored
   const neutral = [], used = new Uint8Array(N * N);
-  const SZ = { house: [2, 2], house2: [3, 2], barn: [3, 2], church: [3, 3], oil: [2, 2], mud: [2, 2], mudh: [3, 2], fort: [3, 3], inn: [4, 3], chalet: [3, 2] };
+  const SZ = { house: [2, 2], house2: [3, 2], barn: [3, 2], church: [3, 3], oil: [2, 2], mud: [2, 2], mudh: [3, 2], fort: [3, 3], inn: [4, 3], chalet: [3, 2], han: [4, 4] };
   const tryPut = (t, cx, cz, rot) => {
     const [w, h] = SZ[t]; const cells = [];
     for (let z = -1; z <= h; z++) for (let x = -1; x <= w; x++) { const gx = cx + x, gz = cz + z, i = gz * N + gx; if (gx < 2 || gz < 2 || gx > N - 3 || gz > N - 3 || used[i]) return false; const inn = x >= 0 && z >= 0 && x < w && z < h; if (inn && (nobuild[i] || roadCell[i])) return false; if (inn) cells.push(i); }
@@ -199,7 +201,7 @@ export function generateMap(def) {
   for (let k = 0, n = neutral.length; k < 50 && neutral.length < n + 8 && !des && !own; k++) both(P(['house', 'barn', 'house2']), Math.floor(hc[0] - 6 + rnd() * 11), Math.floor(hc[1] - 6 + rnd() * 11));
   for (const n of nodes) { const x = c(n.x), z = c(n.z); for (let q = -2; q <= 2; q++) for (let p = -2; p <= 2; p++) nobuild[(z + q) * N + x + p] = 1; }
 
-  return { def, crop, des, own, bridges: own?.bridges || [], N, SIZE, HN, HALF, H, road, roadLines, roadCell, block, nobuild, forest, trees, rocks, neutral, nodes, starts, village, hamlets, flats };
+  return { def, crop, des, own, arid: des || (own?.arid ? own : null), /* land that knows no meadow: gravel, dust, thorn */ bridges: own?.bridges || [], N, SIZE, HN, HALF, H, road, roadLines, roadCell, block, nobuild, forest, trees, rocks, neutral, nodes, starts, village, hamlets, flats };
 }
 
 // Splits the land into plots. kind: 1 stubble, 2 ploughed, 3 green crop; rows: which way the furrows run; hedge: bushes along some borders.

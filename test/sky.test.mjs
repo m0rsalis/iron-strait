@@ -20,7 +20,7 @@ test('showers come and go: every map has its own limits, a match begins in the w
   assert.equal(shower('summer', 500, 3, .35), shower('summer', 500, 3, .35)); assert.notEqual(shower('summer', 500, 3, .35), shower('summer', 500, 4, .35));
 });
 test('sandstorms: only in the desert, never at the start, rare, without a jump, and the same for everybody', () => {
-  for (const n of Object.keys(LOOK)) if (n !== 'desert') for (let t = 0; t < 3000; t += 50) assert.equal(storm(n, t, 4), 0, n); let full = 0, any = 0, all = 0;
+  for (const n of Object.keys(LOOK)) if (n !== 'desert') for (let t = 0; t < 3000; t += 50) { const s = storm(n, t, 4); assert.equal(s, storm(n, 0, 1), n); /* some dust may hang in the air, but always the same and too little to take light */ if (n === 'dust' || n === 'steppe') assert.ok(s > 0 && s <= CALM, n); else assert.equal(s, 0, n); } let full = 0, any = 0, all = 0;
   for (let k = 0; k < 97; k++) { let last = storm('desert', 0, k); assert.equal(last, CALM); for (let t = 1; t < 2400; t++) { const v = storm('desert', t, k); assert.ok(v >= CALM && v <= 1 && Math.abs(v - last) < .06, `jump at ${t} in ${k}`); last = v; all++; if (v > .4) any++; if (v > .85) full++; } assert.equal(storm('desert', 777, k), storm('desert', 777, k)); }
   assert.ok(any / all > .08 && any / all < .35, `${any / all}`); assert.ok(full / all > .01 && full / all < .15, `${full / all}`);
 });
