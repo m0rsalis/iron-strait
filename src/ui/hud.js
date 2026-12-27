@@ -5,13 +5,13 @@ const nameFor = (d, f) => (Array.isArray(d.name) ? d.name[f] : d.name), tipOf = 
 import { N, HALF } from '../sim/map.js';
 import { Minimap } from './minimap.js';
 import { MINE } from '../sim/mines.js'; import { POWER_SVG } from './icons.js';
-import { badge, ROLE, ROLES } from './roles.js';
+import { badge, sign, ROLE, ROLES } from './roles.js';
 import { plates, tubes } from './army.js';
 import { stripes } from './stripes.js';
 export const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`); // names and chat come from other people
 const HEARD = 80; // metres: guns that reach this far can be heard and placed
-export const TYPES = { s: ['power', 'depot', 'barracks', 'factory', 'radar', 'airfield', 'airport', 'runway', 'hangar', 'yard', 'repair', 'hospital', 'fuel', 'tech', 'silo'], d: ['bunker', 'tower', 'atgun', 'sam', 'abm', 'howpit', 'vulcan', 'gunfort', 'redoubt', 'border', 'trench', 'tankpit', 'bags', 'wall', 'wire', 'traps', 'teeth', 'mines'], inf: ['rifle', 'mgun', 'at', 'aa', 'eng', 'mortar', 'flame', 'spec'], veh: ['truck', 'jeep', 'apc', 'ifv', 'tank', 'td', 'spaa', 'arty', 'mlrs', 'heavy', 'arv', 'tos', 'dana', 'scud', 'mlay', 'fixer', 'ambu', 'mcv'], air: ['heli', 'harrier', 'hoplite', 'lift', 'fighter', 'cas', 'bomber', 'stealth'], ship: ['boat', 'sweep', 'lander', 'frigate', 'sub', 'cruiser'] };
+export const TYPES = { s: ['power', 'depot', 'barracks', 'factory', 'radar', 'airfield', 'airport', 'runway', 'hangar', 'yard', 'repair', 'hospital', 'fuel', 'tech', 'silo'], d: ['bunker', 'tower', 'atgun', 'sam', 'abm', 'howpit', 'vulcan', 'gunfort', 'redoubt', 'border', 'apron', 'trench', 'tankpit', 'bags', 'wall', 'wire', 'traps', 'teeth', 'mines'], inf: ['rifle', 'mgun', 'at', 'aa', 'eng', 'mortar', 'flame', 'spec'], veh: ['truck', 'jeep', 'apc', 'ifv', 'tank', 'td', 'spaa', 'arty', 'mlrs', 'heavy', 'arv', 'tos', 'dana', 'scud', 'mlay', 'fixer', 'ambu', 'mcv'], air: ['heli', 'harrier', 'hoplite', 'lift', 'fighter', 'cas', 'bomber', 'stealth'], ship: ['boat', 'sweep', 'lander', 'frigate', 'sub', 'cruiser'] };
 const TAB = [['s', 'Base', 'Q'], ['d', 'Guns', 'Tab'], ['inf', 'Men', 'E'], ['veh', 'Armour', 'R'], ['air', 'Air', 'T'], ['ship', 'Sea', 'Y']];
 const RANK = ['', 'Veteran', 'Elite'];
 const w_ = (h) => h.w.time, STATE = { dock: 'ready', taxi: 'taking off', roll: 'taking off', land: 'returning', in: 'landed' };
@@ -118,6 +118,9 @@ export class Hud {
       x.lineJoin = 'round'; for (const [s, w] of [['rgba(8,10,6,.55)', 3.5], [own ? '#ffc53d' : '#ff5a40', 1.6]]) { x.strokeStyle = s; x.lineWidth = w; x.beginPath(); for (const p of q) x.lineTo(p.x, p.y); x.closePath(); x.stroke(); }
       const X = Math.round((q[0].x + q[2].x) / 2), Y = Math.round((q[0].y + q[2].y) / 2); x.beginPath(); x.moveTo(X, Y - 8); x.lineTo(X + 9, Y + 7); x.lineTo(X - 9, Y + 7); x.closePath(); x.strokeStyle = 'rgba(8,10,6,.85)'; x.lineWidth = 4; x.stroke(); x.fillStyle = own ? '#ffc53d' : '#ff5a40'; x.fill(); x.fillStyle = '#14150e'; x.fillRect(X - 1, Y - 3, 2, 5); x.fillRect(X - 1, Y + 4, 2, 2);
     };
+    // the planes in the own hangars: a sign over each stand, with what they are for and a ring that fills while bombs and missiles are hung on. A click on it takes the plane
+    const parked = (b) => { for (const q of inp.stands(b)) { const on = sel.has(q.u.id) || inp.hover === q.u.id, X = Math.round(q.x), Y = Math.round(q.y), R = 12, k = q.u.d.ammo ? q.u.ammo / q.u.d.ammo : 1; if (X < -20 || Y < -20 || X > innerWidth + 20 || Y > innerHeight + 20) continue; x.beginPath(); x.arc(X, Y, R, 0, 7); x.fillStyle = on ? 'rgba(44,50,30,.95)' : 'rgba(12,14,9,.82)'; x.fill(); x.lineWidth = 2; x.strokeStyle = on ? '#cfe39a' : 'rgba(217,216,203,.28)'; x.stroke(); if (k < 1) { x.beginPath(); x.arc(X, Y, R, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); x.strokeStyle = '#8fb4d8'; x.stroke(); } const i = sign(q.u.type); if (i) x.drawImage(i, X - 9, Y - 9, 18, 18); if (q.u.hp < q.u.mhp) { const h = q.u.hp / q.u.mhp; x.fillStyle = 'rgba(8,10,6,.8)'; x.fillRect(X - 10, Y + R + 2, 20, 4); x.fillStyle = h > .55 ? '#9cc25a' : h > .27 ? '#ffb24a' : '#e0523a'; x.fillRect(X - 9, Y + R + 3, 18 * h, 2); } } };
+    for (const b of this.w.blds) if (b.d.bays && b.p === me.id && V.inView(b.x, b.z, 12)) parked(b);
     for (const b of this.w.blds) if (b.d.hidden && b.p >= 0 && b.shown && V.inView(b.x, b.z, 8)) field(b);
     // how far a layer is with the mine it is putting down or taking out
     const job = (e) => { const st = V.state(e), p = E.project(st.x, st.y + 5.4, st.z), k = Math.min(1, e.work / (e.order.t === 'sweep' ? MINE.clear : MINE.lay)), w = 34, L = Math.round(p.x - w / 2), Y = Math.round(p.y) - 6; x.fillStyle = 'rgba(8,10,6,.85)'; x.fillRect(L - 1, Y - 1, w + 2, 7); x.fillStyle = '#ffc53d'; x.fillRect(L, Y, Math.round(w * k), 5); };
