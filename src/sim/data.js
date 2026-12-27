@@ -105,10 +105,10 @@ export const UNITS = {
   heli:   U({ cls: 'air', flares: 4, loc: 'air', armor: 'air', hp: 360, cost: 1300, speed: 21, r: 2.4, turn: 2.6, w: ['heli'], ammo: 12, alt: 13, sight: 70, name: ['AH-64 Apache', 'Mi-24 Hind'], tip: 'Tank hunter. Rearms at a heliport.' }),
   lift:   U({ cls: 'air', flares: 4, loc: 'air', armor: 'air', hp: 430, cost: 900, speed: 22, r: 2.6, turn: 2.6, w: ['mg'], turret: 7, carry: 8, alt: 13, land: .25, sight: 66, name: ['UH-60 Black Hawk', 'Mi-8 Hip'], tip: 'Flies eight soldiers anywhere. Lands to load and, on B, to unload.' }),
 };
-// Planes. They live in the bays of an airport, four to each. An order sends one out; when its bombs are dropped, its fuel is low or the job is done, it comes home and docks.
+// Planes. They live in hangars, two to each, and need a runway. An order sends one out; when its bombs are dropped, its fuel is low or the job is done, it comes home and docks.
 // role: cap hunts aircraft, cas attacks what moves, bomb drops a stick of bombs. fuel: seconds in the air
 Object.assign(UNITS, {
-  fighter: U({ cls: 'air', flares: 3, loc: 'air', armor: 'air', hp: 330, cost: 1200, speed: 44, r: 3, turn: 1.45, w: ['aam'], ammo: 6, alt: 21, role: 'cap', fuel: 60, sight: 80, name: ['F-16 Falcon', 'MiG-29 Fulcrum'], tip: 'Fighter. Send it at an aircraft, or to a place to patrol there. It takes off by itself when enemy aircraft come near its airport.' }),
+  fighter: U({ cls: 'air', flares: 3, loc: 'air', armor: 'air', hp: 330, cost: 1200, speed: 44, r: 3, turn: 1.45, w: ['aam'], ammo: 6, alt: 21, role: 'cap', fuel: 60, sight: 80, name: ['F-16 Falcon', 'MiG-29 Fulcrum'], tip: 'Fighter. Send it at an aircraft, or to a place to patrol there. It takes off by itself when enemy aircraft come near its hangar.' }),
   cas:    U({ cls: 'air', flares: 5, loc: 'air', armor: 'air', hp: 480, cost: 1500, speed: 32, r: 3, turn: 1.25, w: ['gau', 'agm'], ammo: 6, alt: 17, role: 'cas', fuel: 70, sight: 74, name: ['A-10 Warthog', 'Su-25 Frogfoot'], tip: 'Ground attack. Cannon and missiles against vehicles, in several passes. Then it flies home to rearm.' }),
   bomber: U({ cls: 'air', flares: 4, loc: 'air', armor: 'air', hp: 420, cost: 1900, speed: 38, r: 3.4, turn: 1.1, w: ['bomb'], ammo: 8, alt: 23, role: 'bomb', fuel: 80, sight: 62, req: ['tech'], name: ['F-111 Aardvark', 'Su-24 Fencer'], tip: 'Drops eight bombs in one run over a building or a place on the ground.' }),
   // Ships. deep: how many squares of deep water a hull needs around it. sonar: finds submarines that near. size: places taken in a landing craft
@@ -177,7 +177,9 @@ export const BUILDINGS = {
   factory: B({ w: 5, h: 4, hp: 1600, cost: 2000, pow: -40, req: ['depot', 'barracks'], prod: 'veh', name: 'Vehicle Works', tip: 'Builds vehicles. Every further one adds half the speed of the first.' }),
   radar:   B({ w: 2, h: 2, hp: 850, cost: 1000, pow: -45, req: ['depot'], sight: 96, name: 'Radar Station', tip: 'Turns on the tactical map. Unlocks recon flights.' }),
   airfield:B({ w: 5, h: 4, hp: 1000, cost: 1100, pow: -30, req: ['radar', 'factory'], prod: 'air', name: 'Heliport', tip: 'Builds, rearms and repairs helicopters.' }),
-  airport: B({ w: 12, h: 9, hp: 1900, cost: 2600, pow: -60, req: ['radar', 'factory'], prod: 'air', bays: 4, flat: 2.2, fell: 1, reach: 9, tall: 9, sight: 60, name: 'Airport', tip: 'A runway and four stands; trees on the site are felled. Builds planes that fly one task and come back to rearm. Unlocks air strikes.' }),
+  airport: B({ w: 3, h: 3, hp: 1200, cost: 900, pow: -40, req: ['radar', 'factory'], prod: 'air', bed: 1, reach: 9, tall: 13, sight: 60, name: 'Control Tower', tip: 'The heart of an airfield. Add a runway and as many hangars as you like. Unlocks air strikes.' }),
+  runway:  B({ w: 2, h: 12, hp: 2200, cost: 700, pow: 0, req: ['airport'], strip: 1, block: 8, bed: 1, fell: 1, reach: 14, tall: 1, sight: 20, name: 'Runway', tip: 'Planes take off and land on it. It follows the slope of the ground, and vehicles can drive over it. Drag to turn it. With a second one, two planes can start at once.' }),
+  hangar:  B({ w: 6, h: 4, hp: 1000, cost: 500, pow: -10, req: ['airport'], bays: 2, bed: 1, fell: 1, reach: 14, tall: 7, sight: 20, name: 'Hangar', tip: 'Room for two planes, which are repaired and armed here. They taxi to the nearest runway. Drag to turn its doors.' }),
   yard:    B({ w: 5, h: 5, hp: 1700, cost: 1500, pow: -30, req: ['depot', 'barracks'], prod: 'ship', sea: 1, reach: 18, tall: 10, name: 'Shipyard', tip: 'Stands in the water near your base. Builds and repairs ships.' }),
   repair:  B({ w: 3, h: 3, hp: 1000, cost: 800, pow: -20, req: ['factory'], name: 'Field Workshop', tip: 'Repairs vehicles parked nearby.' }),
   hospital:B({ w: 3, h: 2, hp: 800, cost: 700, pow: -15, req: ['barracks'], name: 'Field Hospital', tip: 'Heals soldiers standing nearby.' }),
@@ -225,9 +227,9 @@ export const BUILDINGS = {
 };
 for (const [k, v] of Object.entries(UNITS)) v.id = k;
 for (const [k, v] of Object.entries(BUILDINGS)) v.id = k;
-// Which buildings may be turned while they are put down (quarter turns, see b.face). An airport and a shipyard follow the runway and the shore, and mines and
+// Which buildings may be turned while they are put down (quarter turns, see b.face). A shipyard follows the shore, and mines and
 // tank traps look the same from everywhere; a tank position has always had its own way of being turned (see dig in world.js)
-export const mayTurn = (type) => { const d = BUILDINGS[type]; return !!d && !d.neutral && !d.sea && !d.bays && !d.set && !d.hidden && type !== 'hq'; };
+export const mayTurn = (type) => { const d = BUILDINGS[type]; return !!d && !d.neutral && !d.sea && !d.set && !d.hidden && type !== 'hq'; };
 // buildings that are not square, lying across; every other property is shared
 export const TURNED = {}; for (const k in BUILDINGS) if (mayTurn(k) && BUILDINGS[k].w !== BUILDINGS[k].h) TURNED[k] = { ...BUILDINGS[k], w: BUILDINGS[k].h, h: BUILDINGS[k].w };
 export const laid = (type, face) => face & 1 && TURNED[type] || BUILDINGS[type];
@@ -259,8 +261,8 @@ export const LEVELS = [
 
 // What a hit leaves in the ground: radius and depth in metres. From a radius of 1.6 on, soldiers can lie down in it.
 export const homeOf = (type) => { const d = UNITS[type]; return d.role ? 'airport' : d.alt ? 'airfield' : d.cls === 'ship' ? 'yard' : d.cls === 'veh' ? 'factory' : 'barracks'; };
-// where the planes stand on an airport, in metres from its middle: bays, their row, the taxiway, the runway (it runs east) and its half length
-export const BAYS = [-15.75, -5.25, 5.25, 15.75], BAYZ = -6.2, LANE = 5.6, RWY = 13.1, END = 21;
+// where the planes stand in a hangar, seen from its door: metres to the side and back from its middle; half the length of a runway that is used
+export const BAYS = [-5.85, 5.85], BAYZ = -.8, END = 21, PAVE = 8, UNEVEN = 1.7; // UNEVEN: how much ground may have to be moved under a part of an airfield, in metres of height
 // places a unit takes up in a landing craft
 export const sizeOf = (d) => d.cls === 'inf' ? 1 : d.cls === 'veh' ? 4 : 99;
 export const CRATER = { srbm: [6.2, 2.1], gun: [1.0, .28], gunS: [1.0, .28], gunH: [1.3, .36], gunF: [2.3, .8], how: [2.9, 1.05], howP: [3.3, 1.2], mortar: [1.7, .55], mlrs: [2.3, .8], bomb: [4.4, 1.7], mine: [2.0, .65], c4: [3.8, 1.2], fuel: [5.0, 1.3], missile: [11, 3.7], navy: [3.4, 1.2] };

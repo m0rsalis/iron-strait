@@ -4,6 +4,7 @@ import { hyp } from './dm.js';
 import { UNITS, BUILDINGS, WEAPONS } from './data.js';
 import { N } from './map.js';
 import { cellOf } from './world.js';
+const p_ = (a) => a.p.count._hangar; // one is being built
 const val = (u) => u.d.cost * (.3 + .7 * u.hp / u.mhp);
 
 export const admiral = {
@@ -15,12 +16,14 @@ export const admiral = {
   // the next building that a fleet or an air force needs
   wantSea(c, T, safe) {
     const lv = this.lv, isle = this.isle, w = this.w; if (w.navy && this.fronts && !c.yard && T > (isle ? [330, 210, 150, 120] : [800, 460, 340, 270])[lv]) return 'yard';
-    if (safe && lv >= 1 && c.radar && !c.airport && T > (this.jets ? [0, 430, 330, 280] : [0, 660, 540, 460])[lv] && this.p.credits > (this.jets ? 900 : 2200)) return 'airport'; return null;
+    // an airfield grows piece by piece: the runway at once, a hangar, and more of them when those are full
+    if (lv >= 1 && c.airport) { if (!c.runway) return 'runway'; const h = c.hangar || 0; if (h < 1 || h < [0, 2, 3, 4][lv] && this.p.credits > 1500 + h * 500 && w.bays(this.p) < 1 && !p_(this)) return 'hangar'; }
+    if (safe && lv >= 1 && c.radar && !c.airport && T > (this.jets ? [0, 430, 330, 280] : [0, 660, 540, 460])[lv] && this.p.credits > (this.jets ? 900 : 1600)) return 'airport'; return null;
   },
   buildSea(mine) {
     const w = this.w, p = this.p, c = p.count, q = p.q, lv = this.lv, n = (t) => mine.filter((u) => u.type === t).length + q.ship.concat(q.air).filter((i) => i.type === t).length, make = (t, max, over = 1100) => n(t) < max && p.credits > over && w.canBuild(p, t) && w.startProd(p.id, t);
     if (c.yard && !q.ship.length) { const foes = this.enemySeen().filter((u) => u.d.cls === 'ship').length, big = this.isle ? 1.6 : 1; if (this.isle && w.time > 200 && make('lander', [1, 1, 2, 3][lv], 900)) return; for (const [t, m] of [['boat', [1, 2, 2, 3]], ['sweep', [0, 1, 1, 1]], ['frigate', [0, 1, 2, 3]], ['sub', [0, 1, 2, 2]], ['cruiser', [0, 1, 1, 2]], ['boat', [2, 3, 3, 4]]]) if (make(t, Math.ceil(m[lv] * big) + (foes > 2 && t !== 'cruiser' ? 1 : 0), t === 'cruiser' ? 3200 : 1500)) break; }
-    if (c.airport && q.air.length < 1) { const air = this.enemyAir(); if (air && make('fighter', 2, 700)) return; if (this.own === 'stealth' && c.tech && make('stealth', [0, 1, 1, 2][lv], n('stealth') ? 1600 : 700)) return; if (make('cas', [0, 1, 2, 2][lv], 800)) return; if (make('bomber', [0, 1, 1, 2][lv], 1000)) return; make('fighter', 1, 1500); }
+    if (c.airport && c.runway && c.hangar && q.air.length < 1) { const air = this.enemyAir(); if (air && make('fighter', 2, 700)) return; if (this.own === 'stealth' && c.tech && make('stealth', [0, 1, 1, 2][lv], n('stealth') ? 1600 : 700)) return; if (make('cas', [0, 1, 2, 2][lv], 800)) return; if (make('bomber', [0, 1, 1, 2][lv], 1000)) return; make('fighter', 1, 1500); }
   },
   // planes: one task at a time, against what is worth it and not too well guarded
   strikes(mine) {
@@ -28,7 +31,7 @@ export const admiral = {
     const guard = (x, z) => known.filter((k) => BUILDINGS[k.type].wp.some((g) => WEAPONS[g].a) && hyp(k.x - x, k.z - z) < 55).length * 2 + seen.filter((u) => !u.d.alt && u.d.w.some((g) => WEAPONS[g].a && WEAPONS[g].prio === 'air') && hyp(u.x - x, u.z - z) < 50).length; let used = 0;
     for (const u of ready) {
       if (used > 1) break; if (u.order.t !== 'idle') continue; let best = null, bs = this.lv >= 2 ? 6 : 1; if (u.d.role === 'cap') { const t = seen.filter((e) => e.d.alt && e.alt > 3 && hyp(e.x - u.x, e.z - u.z) < 260)[0]; if (t) { this.cmd([u], { t: 'attack', id: t.id }); used++; } continue; }
-      if (u.d.role === 'bomb') for (const k of known) { const d = BUILDINGS[k.type]; if (d.slots || d.neutral) continue; const s = ({ silo: 34, tech: 26, factory: 26, airport: 28, yard: 24, howpit: 24, fuel: 26, radar: 18, power: 18, airfield: 18, gunfort: 16, vulcan: 6 }[k.type] || 8) - guard(k.x, k.z) * 5 + w.rnd() * 8; if (s > bs) { bs = s; best = { t: 'attack', id: k.id, x: k.x, z: k.z }; } }
+      if (u.d.role === 'bomb') for (const k of known) { const d = BUILDINGS[k.type]; if (d.slots || d.neutral) continue; const s = ({ silo: 34, tech: 26, factory: 26, airport: 24, hangar: 28, runway: 20, yard: 24, howpit: 24, fuel: 26, radar: 18, power: 18, airfield: 18, gunfort: 16, vulcan: 6 }[k.type] || 8) - guard(k.x, k.z) * 5 + w.rnd() * 8; if (s > bs) { bs = s; best = { t: 'attack', id: k.id, x: k.x, z: k.z }; } }
       else for (const e of seen) { if (e.d.alt && e.alt > 3 || !w.canHit(u, e) || e.d.cls === 'inf') continue; const s = Math.min(2000, e.d.cost) * .012 + (e.d.harv ? 9 : 0) - guard(e.x, e.z) * 5 + w.rnd() * 6; if (s > bs) { bs = s; best = { t: 'amove', x: e.x, z: e.z }; } }
       if (best) { if (best.t === 'attack' && !w.ents.has(best.id)) best = { t: 'amove', x: best.x, z: best.z }; const own = mine.filter((q) => q.d.role === u.d.role).length, l = this.lv ? ready.filter((q) => q.d.role === u.d.role && q.order.t === 'idle').slice(0, 4) : [u]; if (l.length < Math.min(own, this.lv + 1) && T < (this.airWait ||= T + 45)) continue; /* the others are still loading */ this.airWait = 0; this.cmd(l, best); used++; }
     }

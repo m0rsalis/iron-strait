@@ -1,7 +1,7 @@
 // Skirmish AI. It plays through the same command interface as a human and only sees what its own
 // units have scouted. Difficulty changes reaction time, economy targets, unit choice and tactics.
 import { hyp } from './dm.js';
-import { CELL, DT, UNITS, BUILDINGS, WEAPONS, WARHEAD, POWERS, NATIONS } from './data.js';
+import { CELL, DT, UNITS, BUILDINGS, WEAPONS, WARHEAD, POWERS, NATIONS, laid } from './data.js';
 import { N, HALF } from './map.js';
 import { cellOf, cellPos, lineCells, runOf, FACE, armorOf } from './world.js';
 import { admiral } from './admiral.js';
@@ -17,7 +17,7 @@ const gunship = (d) => !!d.alt && !d.role && !!d.ammo; // helicopters that fight
 const val = (u) => u.d.cost * (.3 + .7 * u.hp / u.mhp);
 
 // what it is worth to hit
-const WORTH = { hq: 40, factory: 45, depot: 35, power: 25, tech: 25, silo: 60, radar: 15, barracks: 20, airfield: 25, airport: 40, yard: 6, fuel: 38, howpit: 30, abm: 22, hospital: 10, tower: 3, oil: 5 };
+const WORTH = { hq: 40, factory: 45, depot: 35, power: 25, tech: 25, silo: 60, radar: 15, barracks: 20, airfield: 25, airport: 34, runway: 22, hangar: 26, yard: 6, fuel: 38, howpit: 30, abm: 22, hospital: 10, tower: 3, oil: 5 };
 export class AI {
   constructor(w, p) { this.w = w; this.p = p; this.lv = p.level; this.c = CFG[p.level]; this.tE = 1 + w.rnd(); this.tA = 3 + w.rnd() * 2; this.tP = 20; this.squads = []; this.wave = this.c.wave * (.85 + w.rnd() * .3); this.lastWave = 0; this.scouts = []; this.failPlace = 0; this.threat = null; this.lines = []; this.ahead = []; /* where lines were dug, and how much stands before them */ this.job = null; this.noDig = 0; this.jets = w.rnd() < .5; /* planes before helicopters */ p.ai = this; }
   get own() { return NATIONS[this.p.faction]?.[this.p.nat]?.own; }
@@ -55,7 +55,7 @@ export class AI {
     if ((c.fuel || 0) < [1, 2, 3, 3][lv] && c.radar && p.credits > [3200, 2900, 2600, 2400][lv] + (c.fuel || 0) * 500) need.push('fuel');
 
     if (safe && c.tech && !c.silo && lv >= 1 && T > [0, 900, 720, 600][lv] && p.credits > 3500) need.push('silo');
-    const sea = this.wantSea(c, T, safe); if (sea) need[this.isle || sea === 'airport' && this.jets ? 'unshift' : 'push'](sea); return need.find((t) => !(this.full?.[t] > this.w.time) && this.w.canBuild(p, t)) || null;
+    const sea = this.wantSea(c, T, safe); if (sea) need[this.isle || sea === 'airport' && this.jets || sea === 'runway' || sea === 'hangar' && !c.hangar ? 'unshift' : 'push'](sea); return need.find((t) => !(this.full?.[t] > this.w.time) && this.w.canBuild(p, t)) || null;
   }
   economy() {
     const w = this.w, p = this.p, q = p.q, mine = this.mine; const T = w.time;
@@ -79,7 +79,7 @@ export class AI {
     const oilLeft = w.blds.some((b) => b.type === 'oil' && (!w.wide || this.landOf(b) === this.landOf(p.start)) && b.p !== p.id && p.seen[cellOf(b.z) * N + cellOf(b.x)] && !(b.p >= 0 && w.players[b.p].team === p.team));
     if (this.lv >= 1 && oilLeft && T > 110 && !mine.some((u) => u.d.eng) && !q.inf.some((x) => x.type === 'eng') && p.credits > 1000 && w.rnd() < .3) w.startProd(p.id, 'eng');
     // bankrupt with no trucks: sell something non-essential to restart the economy
-    if (this.lv >= 1 && !trucks && p.credits < 900 && c.factory) { const o = ['silo', 'hospital', 'tech', 'airport', 'airfield', 'yard', 'repair', 'radar', 'barracks'].map((t) => this.blds.find((b) => b.type === t && b.build >= 1)).find(Boolean); if (o) { w.sell(p.id, o); return; } }
+    if (this.lv >= 1 && !trucks && p.credits < 900 && c.factory) { const o = ['silo', 'hospital', 'tech', 'hangar', 'airport', 'airfield', 'yard', 'repair', 'radar', 'barracks'].map((t) => this.blds.find((b) => b.type === t && b.build >= 1)).find(Boolean); if (o) { w.sell(p.id, o); return; } }
     if (!trucks && c.factory && c.depot && p.credits < 1400) return;
     if (p.credits < reserve) return;
     const cap = this.lv >= 2 ? 2 : 1;
@@ -103,37 +103,40 @@ export class AI {
   // Would a building here close a gap? The free squares around it must form one stretch; two stretches with something solid between them may be
   // the two ends of the only way through, and then the trucks are locked in.
   plugs(x, z, W, H) { const l = []; for (let i = -1; i < W; i++) l.push([i, -1]); for (let j = -1; j < H; j++) l.push([W, j]); for (let i = W; i > -1; i--) l.push([i, H]); for (let j = H; j > -1; j--) l.push([-1, j]); const f = l.map(([i, j]) => { const X = x + i, Z = z + j; return X >= 0 && Z >= 0 && X < N && Z < N && this.w.passable(Z * N + X, false); }); let runs = 0; f.forEach((v, i) => { if (v && !f[(i + f.length - 1) % f.length]) runs++; }); return runs > 1; }
-  // Where the runway will lie one day. It needs far more level ground than anything else, and once the base has grown over it there is none left:
-  // so the spot is chosen first and everything else keeps off it. [x, z] of its corner, or null
+  // Where the runway will lie one day. It needs a longer stretch of even ground than anything else, and once the base has grown over it there is
+  // none left: so the spot is chosen first and everything else keeps off it. [x, z, face] of its corner, or null
   get field() {
-    if (this.field_ !== undefined) return this.field_; const w = this.w, d = BUILDINGS.airport, hq = this.blds.find((b) => b.type === 'hq'); if (!hq || this.lv < 1) return this.field_ = null; const ec = this.enemyDir(); let best = null, bs = 1e9;
-    for (let z = hq.cz - 24; z <= hq.cz + 20; z++) for (let x = hq.cx - 26; x <= hq.cx + 20; x++) {
-      if (x < 2 || z < 2 || x + d.w > N - 2 || z + d.h > N - 2) continue; const px = (x + d.w / 2) * CELL - HALF, pz = (z + d.h / 2) * CELL - HALF, dh = hyp(px - hq.x, pz - hq.z); if (dh < 32 || dh > 76) continue; let s = Math.abs(dh - 46) + ((px - hq.x) * ec.x + (pz - hq.z) * ec.z) * .35; if (s >= bs) continue; let ok = true;
-      for (let j = 0; j < d.h && ok; j++) for (let i = 0; i < d.w && ok; i++) { const k = (z + j) * N + x + i; if (w.block[k] === 2) s += .12; else if (w.block[k] || w.nobuild[k] || w.owner[k]) ok = false; if (w.map.roadCell[k]) s += .4; }
-      if (!ok || s >= bs || w.nodes.some((n) => Math.abs(n.x - px) < d.w * 2 + 12 && Math.abs(n.z - pz) < d.h * 2 + 12)) continue; const g = w.level(x, z, d); if (g.hi - g.lo > d.flat - .1 || this.plugs(x, z, d.w, d.h)) continue; bs = s; best = [x, z];
-    }
+    if (this.field_ !== undefined) return this.field_; const w = this.w, hq = this.blds.find((b) => b.type === 'hq'); if (!hq || this.lv < 1) return this.field_ = null; const ec = this.enemyDir(); let best = null, bs = 1e9;
+    for (let f = 0; f < 2; f++) { const d = laid('runway', f); for (let z = hq.cz - 24; z <= hq.cz + 24; z++) for (let x = hq.cx - 24; x <= hq.cx + 24; x++) {
+      if (x < 4 || z < 4 || x + d.w > N - 4 || z + d.h > N - 4) continue; const px = (x + d.w / 2) * CELL - HALF, pz = (z + d.h / 2) * CELL - HALF, dh = hyp(px - hq.x, pz - hq.z); if (dh < 26 || dh > 76) continue; let s = Math.abs(dh - 42) + ((px - hq.x) * ec.x + (pz - hq.z) * ec.z) * .35; if (s >= bs) continue; let ok = true, room = 0;
+      for (let j = 0; j < d.h && ok; j++) for (let i = 0; i < d.w && ok; i++) { const k = (z + j) * N + x + i; if (w.block[k] === 2) s += .3; else if (w.block[k] || w.nobuild[k] || w.owner[k]) ok = false; if (w.map.roadCell[k]) s += 1; }
+      // hangars have to go somewhere too
+      if (ok) for (let j = -5; j < d.h + 5; j++) for (let i = -5; i < d.w + 5; i++) { const X = x + i, Z = z + j; if (X > 1 && Z > 1 && X < N - 2 && Z < N - 2 && !w.block[Z * N + X] && !w.nobuild[Z * N + X]) room++; }
+      s -= Math.min(room, 120) * .12; if (!ok || s >= bs || w.nodes.some((n) => Math.abs(n.x - px) < d.w * 2 + 12 && Math.abs(n.z - pz) < d.h * 2 + 12)) continue; if (w.grade(x, z, d).off > 1.6) continue; bs = s; best = [x, z, f];
+    } }
     return this.field_ = best;
   }
   placeIt(type) {
     const w = this.w, p = this.p, d = BUILDINGS[type], hq = this.blds.find((b) => b.type === 'hq') || this.blds[0]; if (!hq) return; const own = this.blds; let best = null, bs = 1e9; const ec = this.enemyDir();
     const def = d.tab === 'd', pad = def ? 0 : 1; const nodes = w.nodes.filter((n) => n.amt > 2000);
     const depots = own.filter((b) => b.type === 'depot');
-    const F = this.field, air = type === 'airport'; if (air && F && w.canPlace(p.id, type, F[0], F[1])) { w.place(p.id, type, F[0], F[1]); this.failPlace = 0; return; } const keep = F && !air && !p.count.airport && ((this.failPlace || 0) < 3 || p.count[type] || !/^(power|depot|barracks|factory|radar|tech)$/.test(type)); // only what a base cannot live without may take the runway's place
-    const far = d.sea ? 18 : 0; const x0 = Math.min(...own.map((b) => b.cx)) - 9 - far, x1 = Math.max(...own.map((b) => b.cx + b.d.w)) + 6 + far, z0 = Math.min(...own.map((b) => b.cz)) - 9 - far, z1 = Math.max(...own.map((b) => b.cz + b.d.h)) + 6 + far; const st = def ? 2 : 1;
+    const F = this.field, D = F && laid('runway', F[2]), air = type === 'runway'; if (air && F && w.canPlace(p.id, type, F[0], F[1], F[2])) { w.place(p.id, type, F[0], F[1], F[2]); this.failPlace = 0; return; } const strip = type === 'hangar' && own.find((b) => b.d.strip), keep = F && !air && !p.count.runway && !p.count._runway && ((this.failPlace || 0) < 3 || p.count[type] || !/^(power|depot|barracks|factory|radar|tech)$/.test(type)); // only what a base cannot live without may take the runway's place
+    const far = d.sea ? 18 : 0; const x0 = Math.min(...own.map((b) => b.cx)) - 9 - far, x1 = Math.max(...own.map((b) => b.cx + b.d.w)) + 6 + far, z0 = Math.min(...own.map((b) => b.cz)) - 9 - far, z1 = Math.max(...own.map((b) => b.cz + b.d.h)) + 6 + far; const st = def ? 2 : 1; let st2 = 0;
     for (let z = z0; z <= z1; z += st) for (let x = x0; x <= x1; x += st) {
-      if (x < 1 || z < 1 || x + d.w >= N - 1 || z + d.h >= N - 1) continue; if (keep && x < F[0] + 13 && x + d.w > F[0] - 1 && z < F[1] + 10 && z + d.h > F[1] - 1) continue; const px = (x + d.w / 2) * CELL - HALF, pz = (z + d.h / 2) * CELL - HALF, dh = hyp(px - hq.x, pz - hq.z); let s;
+      if (x < 1 || z < 1 || x + d.w >= N - 1 || z + d.h >= N - 1) continue; if (keep && x < F[0] + D.w + 1 && x + d.w > F[0] - 1 && z < F[1] + D.h + 1 && z + d.h > F[1] - 1) continue; const px = (x + d.w / 2) * CELL - HALF, pz = (z + d.h / 2) * CELL - HALF, dh = hyp(px - hq.x, pz - hq.z); let s, f = air ? st2++ & 1 : 0;
       if (type === 'depot') { const l = nodes.map((n) => hyp(n.x - px, n.z - pz) + (depots.some((q) => hyp(q.x - n.x, q.z - n.z) < 34) ? 60 : 0)); s = l.length ? Math.min(...l) : dh; }
       else if (def) { const f = ((px - hq.x) * ec.x + (pz - hq.z) * ec.z); s = Math.abs(dh - ({ mines: 62, howpit: 24, tower: 50, abm: 26 }[type] || 44)) - f * (type === 'howpit' || type === 'abm' ? .15 : .55); for (const b of own) if (b.d.tab === 'd') { const q = hyp(b.x - px, b.z - pz); if (q < 20) s += (20 - q) * (type === b.type ? 2.4 : 1.2); } }
       // fuel goes up in a great fire: behind the base and away from everything else
       else if (type === 'fuel') { s = Math.abs(dh - 42) + ((px - hq.x) * ec.x + (pz - hq.z) * ec.z) * .5; for (const b of own) { const q = hyp(b.x - px, b.z - pz) - b.r; if (q < 18) s += (18 - q) * 1.6; } }
       else if (type === 'hospital') s = Math.abs(dh - 30) - ((px - hq.x) * ec.x + (pz - hq.z) * ec.z) * .3 + w.rnd() * 4;
-      else if (d.sea) s = dh + w.rnd() * 6; else if (type === 'airport') s = Math.abs(dh - 42) + ((px - hq.x) * ec.x + (pz - hq.z) * ec.z) * .3 + w.rnd() * 4;
+      else if (d.sea) s = dh + w.rnd() * 6; else if (strip) { /* close to the runway, with the doors towards it */ const dx = strip.x - px, dz = strip.z - pz; s = Math.abs(hyp(dx, dz) - 26) + ((px - hq.x) * ec.x + (pz - hq.z) * ec.z) * .2 + w.rnd() * 2; f = Math.abs(dx) > Math.abs(dz) ? dx > 0 ? 1 : 3 : dz > 0 ? 0 : 2; }
+      else if (type === 'airport') s = (F ? hyp((F[0] + D.w / 2) * CELL - HALF - px, (F[1] + D.h / 2) * CELL - HALF - pz) * .6 : 0) + Math.abs(dh - 36) * .6 + w.rnd() * 4;
       else s = Math.abs(dh - 24) + w.rnd() * 4;
-      if (s >= bs || !w.canPlace(p.id, type, x, z)) continue; let ok = true; if (d.block !== 0 && !d.sea && this.plugs(x, z, d.w, d.h) && (s += 40) >= bs) continue;
+      if (s >= bs || !w.canPlace(p.id, type, x, z, f)) continue; let ok = true; if (d.block !== 0 && !d.sea && this.plugs(x, z, d.w, d.h) && (s += 40) >= bs) continue;
       if (pad && !d.sea) for (let j = -1; j <= d.h + (d.prod || type === 'depot' ? 1 : 0) && ok; j++) for (let i = -1; i <= d.w && ok; i++) { const k = (z + j) * N + x + i; if (w.block[k] === 4 || (type !== 'depot' && !air && w.map.roadCell[k] && w.rnd() < .5)) ok = false; }
-      if (ok) { bs = s; best = [x, z]; }
+      if (ok) { bs = s; best = [x, z, f]; }
     }
-    if (best) { if (d.set) w.dig(p.id, type, [...best, ...best]); else w.place(p.id, type, best[0], best[1]); this.failPlace = 0; } else if (++this.failPlace > 4) { w.cancelProd(p.id, type); this.failPlace = 0; (this.full ||= {})[type] = w.time + 150; } // no room: try something else for a while, or this one order would hold up all the others
+    if (best) { if (d.set) w.dig(p.id, type, [best[0], best[1], best[0], best[1]]); else w.place(p.id, type, best[0], best[1], best[2]); this.failPlace = 0; } else if (++this.failPlace > 4) { w.cancelProd(p.id, type); this.failPlace = 0; (this.full ||= {})[type] = w.time + 150; } // no room: try something else for a while, or this one order would hold up all the others
   }
   // Where the army waits: the roomiest piece of ground near the front of the base, found by walking outwards from the headquarters. Next to
   // a depot the tanks would stand in its walls and in the way of the trucks. The place is kept until another one is clearly better.
