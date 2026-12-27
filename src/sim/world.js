@@ -26,7 +26,7 @@ export const defOf = (type) => UNITS[type] || BUILDINGS[type];
 export const tabOf = (type) => BUILDINGS[type]?.tab || UNITS[type]?.cls;
 
 export const SEA = .32; // where the water stands
-const DRY = { clear: .17, harvest: .21, desert: .20, summer: .09, dusk: .10, winter: .06, rain: .02, night: .12, firstsnow: .05, alps: .11, dust: .24, steppe: .20 }; // how readily a wood burns under each sky
+const DRY = { clear: .17, harvest: .21, desert: .20, summer: .09, dusk: .10, winter: .06, rain: .02, night: .12, firstsnow: .05, alps: .11, dust: .24, steppe: .20, slush: .05 }; // how readily a wood burns under each sky
 const F = new Float64Array(1), I = new Int32Array(F.buffer); // for sum(): the bits of a number. Not part of a world, or a saved one would come back with two that no longer share their memory
 const RISE = 1.3; // seconds a building takes to stand once it is placed
 const AID = 45; // how far from its post a unit goes to help a friend under fire

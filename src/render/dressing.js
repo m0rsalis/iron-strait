@@ -7,7 +7,7 @@ import { Batch } from './entities.js';
 import { keepAlpha } from './post.js';
 import { rectOf, sx, sy } from './plate.js';
 import { fuse } from './real.js';
-import { bridgeModel } from './bridge.js';
+import { bridgeModel } from './bridge.js'; import { railModels, layLine } from './railway.js';
 import { G, patch } from './globals.js';
 import { heightAt, N, HN, HALF } from '../sim/map.js';
 import { CELL, BUILDINGS } from '../sim/data.js';
@@ -60,14 +60,14 @@ const MODELS = {
 };
 // saloons, estates, vans and small hatchbacks, each in several colours
 const CARS = []; for (const [n, l] of [['auto0', 'rwbsk'], ['auto1', 'tgw'], ['auto2', 'wbo'], ['auto3', 'orcy']]) for (const c of l) { MODELS[n + c] = [{ n, tint: PAINTC[c] }, n === 'auto3' ? 1.9 : 2.3, 2]; CARS.push(n + c); } const TOWN = ['taxi', 'taxi', 'taxi', 'taxi', ...CARS], VILLAGE = CARS.filter((c) => /[13][^y]$/.test(c));
-const cache = {};
+Object.assign(MODELS, railModels); const cache = {};
 const geoOf = (n) => cache[n] ||= (() => { const [b, , , extra] = MODELS[n], k = new Kit(); if (typeof b !== 'function') { extra?.(k); return fuse([b], k); } b(k); return k.geo(); })();
 
 export class Dressing {
   constructor(world, ents, fx, scene, theme) {
     this.w = world; this.en = ents; this.fx = fx; this.theme = theme; this.group = new THREE.Group(); scene.add(this.group); this.items = []; this.grid = new Map(); this.hulks = []; this.spans = []; this.anim = new Set(); this.bat = {};
     let s = world.map.def.seed * 7919 + 17; this.r = () => (s = (s * 16807) % 2147483647) / 2147483647; this.occ = new Uint8Array(N * N); for (const b of world.map.neutral) { const { w, h } = BUILDINGS[b.t]; for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) this.occ[(b.cz + z) * N + b.cx + x] = 1; }
-    this.steam = []; for (const b of world.map.bridges || []) { const n = `bridge ${b.kind} ${b.len} ${b.w} ${b.h}`; MODELS[n] ||= [(k) => bridgeModel[b.kind](k, b), b.len / 2, 0]; this.put(n, b.x, b.z, Math.atan2(b.ux, b.uz), 1, { y: 0 }); }
+    this.steam = []; for (const b of world.map.bridges || []) { const n = `bridge ${b.kind} ${b.len} ${b.w} ${b.h}`; MODELS[n] ||= [(k) => bridgeModel[b.kind](k, b), b.len / 2, 0]; this.put(n, b.x, b.z, Math.atan2(b.ux, b.uz), 1, { y: 0 }); } if (world.map.own?.line) layLine(this, world.map.own.line);
     if (world.map.city) { this.streets(); this.wires(); } else { this.poles(); if (fx.lamps?.night >= 1 || fx.lamps?.turns) this.village(); if (world.map.arid) this.oasis(); else { this.yards(); this.fields(); } this.roadside(); this.wires(); this.ruts(); }
   }
   cell(x, z) { const i = Math.floor((x + HALF) / CELL), j = Math.floor((z + HALF) / CELL); return i < 2 || j < 2 || i > N - 3 || j > N - 3 ? -1 : j * N + i; }
@@ -103,10 +103,10 @@ export class Dressing {
   yards() {
     for (const b of this.w.map.neutral) {
       const x = b.cx * CELL - HALF, z = b.cz * CELL - HALF, near = (n, a, d, s) => { for (let t = 0; t < 8; t++) { const px = x + 5 + Math.cos(a + t) * d, pz = z + 4 + Math.sin(a + t) * d; if (this.free(px, pz)) { this.put(n, px, pz, this.r() * 6.28, s); return; } } };
-      if (b.t === 'oil') continue; if (b.t === 'church') { // graveyard on the first free side
+      if (/^(oil|halt|shop|wtower|t34)$/.test(b.t)) continue; if (b.t === 'church') { // graveyard on the first free side
         for (const [ox, oz] of [[-10, 0], [14, 0], [0, 14], [0, -10]]) { let n = 0; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const px = x + ox + i * 2.5 + (this.r() - .5) * .5, pz = z + oz + j * 2.9 + (this.r() - .5) * .5; if (this.free(px, pz) && this.r() < .85) { this.put(this.r() < .55 ? 'cross' : 'grave', px, pz, (this.r() - .5) * .3, .85 + this.r() * .3, { lean: (this.r() - .5) * .22 }); n++; } } if (n > 7) break; }
         this.rect(b.cx - 3, b.cz - 3, b.cx + 6, b.cz + 6, 'picket', .7); continue; }
-      const w = b.t === 'house' ? 2 : 3; this.rect(b.cx - 2, b.cz - 1, b.cx + w + 1, b.cz + 4, b.t === 'barn' ? 'fence' : 'picket', .72);
+      const w = b.t === 'house' || b.t === 'dacha' ? 2 : 3; this.rect(b.cx - 2, b.cz - 1, b.cx + w + 1, b.cz + 4, b.t === 'barn' ? 'fence' : 'picket', .72);
       if (b.t === 'barn') { for (let i = 0; i < 4; i++) near('bale', this.r() * 6, 9 + this.r() * 3, 1); near('stackH', 2, 11, .9 + this.r() * .3); if (this.r() < .45) near('tractor', -4, 10, 1.1); } else { near('logs', 1, 8, 1); if (this.r() < .4) near('well', 4, 9, 1); if (this.r() < .35) near(VILLAGE[this.r() * VILLAGE.length | 0], 3, 10, 1.05); }
     }
   }
@@ -146,8 +146,8 @@ export class Dressing {
     this.spans.forEach((_, i) => this.span(i));
   }
   span(i, gone) {
-    const S = 7, [a, b] = this.spans[i], o = i * 2 * S * 6, P = this.wp; if (gone || a.t || b.t || a.gone || b.gone) { P.fill(-999, o, o + 2 * S * 6); this.wm.geometry.attributes.position.needsUpdate = true; return; }
-    WX.forEach((wx, w) => { const e = (p) => [p.x + Math.cos(p.ry) * wx, p.y + ARM + .2, p.z - Math.sin(p.ry) * wx], A = e(a), B = e(b), sag = Math.hypot(A[0] - B[0], A[2] - B[2]) * .035, at = (k, d) => { const y = A[1] + (B[1] - A[1]) * k - sag * 4 * k * (1 - k); P[d] = A[0] + (B[0] - A[0]) * k; P[d + 1] = y; P[d + 2] = A[2] + (B[2] - A[2]) * k; }; for (let s = 0; s < S; s++) { at(s / S, o + (w * S + s) * 6); at((s + 1) / S, o + (w * S + s) * 6 + 3); } }); this.wm.geometry.attributes.position.needsUpdate = true;
+    const S = 7, [a, b, c] = this.spans[i], o = i * 2 * S * 6, P = this.wp; if (gone || a.t || b.t || a.gone || b.gone) { P.fill(-999, o, o + 2 * S * 6); this.wm.geometry.attributes.position.needsUpdate = true; return; }
+    WX.forEach((wx, w) => { const e = c ? (p) => [p.x, p.y + c[w][1], p.z + c[w][0]] /* the wires over a railway */ : (p) => [p.x + Math.cos(p.ry) * wx, p.y + ARM + .2, p.z - Math.sin(p.ry) * wx], A = e(a), B = e(b), sag = Math.hypot(A[0] - B[0], A[2] - B[2]) * (c ? w * .02 : .035), at = (k, d) => { const y = A[1] + (B[1] - A[1]) * k - sag * 4 * k * (1 - k); P[d] = A[0] + (B[0] - A[0]) * k; P[d + 1] = y; P[d + 2] = A[2] + (B[2] - A[2]) * k; }; for (let s = 0; s < S; s++) { at(s / S, o + (w * S + s) * 6); at((s + 1) / S, o + (w * S + s) * 6 + 3); } }); this.wm.geometry.attributes.position.needsUpdate = true;
   }
   ruts() { // years of lorries: two worn lines along every road
     for (const pts of this.w.map.roadLines) for (let i = 1; i < pts.length - 1; i++) { const a = pts[i - 1], b = pts[i + 1], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1; for (let k = 0; k < 2; k++) for (const s of [-1, 1]) { const o = s * 1.15 + (this.r() - .5) * .1, f = k * .5; this.fx.stamp(pts[i].x + (b.x - pts[i].x) * f + dz / l * o, pts[i].z + (b.z - pts[i].z) * f - dx / l * o, Math.atan2(dx, dz), .75, 2.6, .2, .30 + this.r() * .14); } if (this.fx.stamps.length > 1500) while (this.fx.stamps.length) this.fx.flushStamps(); }

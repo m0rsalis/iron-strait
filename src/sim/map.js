@@ -5,7 +5,7 @@ import { hyp, sin } from './dm.js';
 import { CELL } from './data.js';
 import { astar } from './path.js';
 import { generateCity } from './city.js';
-import { desert } from './desert.js'; import { wildenjoch, brenada } from './alps.js'; import { kurudere, demirhan } from './turkey.js'; import { onBridge } from './lay.js';
+import { desert } from './desert.js'; import { wildenjoch, brenada } from './alps.js'; import { kurudere, demirhan } from './turkey.js'; import { kilometre } from './moscow.js'; import { onBridge } from './lay.js';
 export const N = 144, SIZE = N * CELL, HN = N * 2 + 1, HALF = SIZE / 2;
 
 export const MAPS = [
@@ -25,9 +25,10 @@ export const MAPS = [
   { id: 'val-brenada', arrive: 'air', name: 'Val Brenada', sub: 'Alps · clear cold morning', seed: 1533, water: .05, hills: 0, ridge: 0, forest: 1, theme: 'alps', lay: 'brenada', seats: 6 },
   { id: 'kurudere', arrive: 'road', name: 'Kurudere', sub: 'Eastern Turkey · dust and low sun', seed: 1607, water: .05, hills: 0, ridge: 0, forest: 1, theme: 'dust', lay: 'kurudere' },
   { id: 'demirhan', arrive: 'air', name: 'Demirhan', sub: 'Eastern Turkey · high plain, cold wind', seed: 1709, water: .05, hills: 0, ridge: 0, forest: 1, theme: 'steppe', lay: 'demirhan', seats: 8 },
+  { id: 'kilometre-41', arrive: 'road', name: 'Kilometre 41', sub: 'Moscow region · wet snow', seed: 1811, water: 0, hills: 0, ridge: 0, forest: 1, theme: 'slush', lay: 'kilometre', seats: 6 },
 ];
 // landscapes laid out by hand, see lay.js
-export const OWN = { wildenjoch, brenada, kurudere, demirhan };
+export const OWN = { wildenjoch, brenada, kurudere, demirhan, kilometre };
 // how many sides a map has room for
 export const seatsOf = (m) => m.seats || 4;
 // Other ways to lay out dry land. river: its middle runs along the diagonal and swings to either side of it
@@ -153,6 +154,7 @@ export function generateMap(def) {
     else if (own) { if (own.wood?.(wx, wz) > .5 && rd < .02 && !nearFlat(wx, wz, .98)) { block[i] = 2; forest[i] = 1; } }
     else if (des) { if (rd < .02 && des.grove(wx, wz) > .5 && ![...starts.map((q) => ({ ...q, r: 48 })), ...nodes.map((q) => ({ ...q, r: 14 })), ...oils.map((q) => ({ ...q, r: 9 })), ...hamlets.map((q) => ({ ...q, r: 12 }))].some((p) => hyp(wx - p.x, wz - p.z) < p.r)) { block[i] = 2; forest[i] = 1; } }
     else if (forestN(wx, wz) > def.forest && rd < .02 && !nearFlat(wx, wz, 1.02)) { block[i] = 2; forest[i] = smooth(def.forest, def.forest + .06, forestN(wx, wz)); }
+    if (!block[i] && own?.men?.(wx, wz)) block[i] = own.solid?.(wx, wz) ? 1 : 5;
     if (block[i] || ford || hi - lo > 1.9 || span(wx, wz, 3)) nobuild[i] = 1;
   }
   // a hollow closed in by rock all around is rock too: whoever were dropped into it would never get out
@@ -185,7 +187,7 @@ export function generateMap(def) {
   }
   // neutral buildings (cell coordinates of the top-left corner), mirrored
   const neutral = [], used = new Uint8Array(N * N);
-  const SZ = { house: [2, 2], house2: [3, 2], barn: [3, 2], church: [3, 3], oil: [2, 2], mud: [2, 2], mudh: [3, 2], fort: [3, 3], inn: [4, 3], chalet: [3, 2], han: [4, 4] };
+  const SZ = { house: [2, 2], house2: [3, 2], barn: [3, 2], church: [3, 3], oil: [2, 2], mud: [2, 2], mudh: [3, 2], fort: [3, 3], inn: [4, 3], chalet: [3, 2], han: [4, 4], dacha: [2, 2], halt: [4, 2], shop: [3, 2], wtower: [2, 2], t34: [2, 2] };
   const tryPut = (t, cx, cz, rot) => {
     const [w, h] = SZ[t]; const cells = [];
     for (let z = -1; z <= h; z++) for (let x = -1; x <= w; x++) { const gx = cx + x, gz = cz + z, i = gz * N + gx; if (gx < 2 || gz < 2 || gx > N - 3 || gz > N - 3 || used[i]) return false; const inn = x >= 0 && z >= 0 && x < w && z < h; if (inn && (nobuild[i] || roadCell[i])) return false; if (inn) cells.push(i); }
