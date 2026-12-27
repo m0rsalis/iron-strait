@@ -6,7 +6,7 @@ import { G, COMMON, CAM_RIGHT, CAM_UP, CAM_DIR } from './globals.js';
 import { DEPTH } from './fx.js'; import { SWELL_GLSL } from './swell.js'; import { model } from './models.js'; import { sweep } from './entities.js';
 const MAX = 220, v = new THREE.Vector3();
 // yard lamps by building: x, z, height, heading of the arm
-const LAMPS = { airport: [[-10.5, -12.8, 7, 0], [10.5, -12.8, 7, 0], [0, -12.6, 6.4, 0]], yard: [[-9.2, .4, 6.6, 1.57], [0, 1.2, 7.4, 0], [0, 7.2, 8, 0]], hq: [[7.3, -3.4, 5.2, -1.6]], power: [[-5.5, 3.5, 4.6, .8]], depot: [[7.3, -5.3, 5, -.8]], factory: [[-9.4, 6.2, 6, .8]], airfield: [[9.2, .4, 6, -1.6], [1.2, 7, 6, 0]], repair: [[-5.5, 5.4, 5, 2.4]], tech: [[-5.6, 5.3, 5, .8]], hospital: [[-5.5, 3.5, 4.6, .8]], fuel: [[-5.5, 2.6, 5, .8]], tower: [[1.0, 1.4, 7.6, .7]], silo: [[5, -5, 4.7, -.8], [-5, 5, 4.7, 2.4]] };
+const LAMPS = { airport: [[4.9, 4.6, 5.6, 2.4], [-2.3, 1.9, 4, 0]], hangar: [[-5.85, 6.6, 5.6, 0], [5.85, 6.6, 5.6, 0], [-5.85, -.5, 5.4, 0], [5.85, -.5, 5.4, 0]], yard: [[-9.2, .4, 6.6, 1.57], [0, 1.2, 7.4, 0], [0, 7.2, 8, 0]], hq: [[7.3, -3.4, 5.2, -1.6]], power: [[-5.5, 3.5, 4.6, .8]], depot: [[7.3, -5.3, 5, -.8]], factory: [[-9.4, 6.2, 6, .8]], airfield: [[9.2, .4, 6, -1.6], [1.2, 7, 6, 0]], repair: [[-5.5, 5.4, 5, 2.4]], tech: [[-5.6, 5.3, 5, .8]], hospital: [[-5.5, 3.5, 4.6, .8]], fuel: [[-5.5, 2.6, 5, .8]], tower: [[1.0, 1.4, 7.6, .7]], silo: [[5, -5, 4.7, -.8], [-5, 5, 4.7, 2.4]] };
 export const shareLight = (n) => 1 / (1 + Math.max(0, n - 3) * .34);
 // The quad a light is drawn on. A lamp that shines all round needs the whole disc. A beam only reaches into its cone, so the quad is laid
 // around the outline of that cone on the screen: up to three quarters of the disc would be worked out for nothing.

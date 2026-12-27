@@ -1,6 +1,6 @@
 // Builds the military buildings from scratch in full detail and writes them in the form hero.py bakes.
 // usage: node bld.mjs <outDir> [name...]      units are metres, y is up, the front faces +z, the model stands around 0,0
-import fs from 'fs'; import { works, PLAIN } from './dug.mjs'; import { navy } from './ships.mjs';
+import fs from 'fs'; import { works, PLAIN } from './dug.mjs'; import { navy } from './ships.mjs'; import { field } from './field.mjs';
 const [,, HI, ...ONLY] = process.argv; const KIND = { wall: 0, hull: 2, glass: 3, lit: 4, soil: 5, aero: 6 };
 const t = (tex, s, tint = 1, kind = 'wall', o = {}) => ({ tex, s, tint: Array.isArray(tint) ? tint : [tint, tint, tint], kind, ...o }), f = (r, g, b, kind = 'wall', ro = .7) => ({ tint: [r, g, b], kind, ro, s: 1 });
 // ---- materials: scanned surfaces with the size of one tile in metres, and plain paints
@@ -272,7 +272,8 @@ const MORE = {
     const e = P(.98, 0, 0); k.tube(M.dark, e, [0, Y - 1.9, e[2]], .02, .02, 5, false); k.box(M.redD, .2, .34, .16, 0, Y - 2.2, e[2], { b: 1 }); for (const a of [-.42, .42]) for (const b of [-.3, .3]) k.tube(M.dark, [0, Y - 2.2, e[2]], [a, Y - 2.95, e[2] + b], .012, .012, 4, false); crate(k, 0, Y - 3.6, e[2], 1.0, .65, .8, 0, M.wood); },
 };
 Object.assign(MORE, works({ M, t, f, V, rr, crate, ventp, mast, lampw, ladder, bar })); // earthworks and strongpoints
-Object.assign(MORE, navy({ M, t, f, V, rr, crate, mast, ladder, bar, rail, hut, lampw, D3: { shell, door } })); // ships, planes, airport and shipyard
+Object.assign(MORE, navy({ M, t, f, V, rr, crate, mast, ladder, bar, rail, hut, lampw, D3: { shell, door } })); // ships, planes and shipyard
+Object.assign(MORE, field({ M, t, f, V, rr, mast, rail, crate, ladder, bar, D3: { shell, door } })); // tower, runway and hangar
 const LOOKS = { mud: 4, mudh: 3, fort: 1 }, OUTN = Object.keys(D).flatMap((n) => (LOOKS[n] > 1 ? Array.from({ length: LOOKS[n] }, (_, i) => n + i) : /^(church|fort|hawk|hawkfoot|howpit|teeth)$/.test(n) ? [n] : [n + '0', n + '1'])).concat(Object.keys(MORE));
 fs.mkdirSync(HI, { recursive: true });
 for (const n of ONLY.length ? ONLY : OUTN) {

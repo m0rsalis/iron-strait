@@ -158,7 +158,7 @@ export class Dressing {
   reach(p) { let r = this.box(p); for (const s of this.spans) if (s.includes(p)) for (const e of s) { const b = this.box(e); r = [Math.min(r[0], b[0]), Math.min(r[1], b[1]), Math.max(r[2], b[2]), Math.max(r[3], b[3])]; } return r; }
   cut(p) { this.spans.forEach((s, i) => { if (s.includes(p)) this.span(i, s.includes(p)); }); }
   blast(x, z, r) { this.near(x, z, r, (p) => this.fell(p, Math.atan2(p.x - x, p.z - z))); }
-  clear(b) { const hw = b.d.w * 2 + 1.6, hh = b.d.h * 2 + 1.6; for (const p of this.items) if (!p.gone && Math.abs(p.x - b.x) < hw + p.r * .4 && Math.abs(p.z - b.z) < hh + p.r * .4) { if (this.ready) this.en.plate.change(p.n === 'pole' ? this.reach(p) : this.box(p), () => { p.gone = 1; if (p.n === 'pole') this.cut(p); }); else { p.gone = 1; if (p.n === 'pole') this.cut(p); } } }
+  clear(b) { const q = b.d.bed ? 4 : 1.6, hw = b.d.w * 2 + q, hh = b.d.h * 2 + q; for (const p of this.items) if (!p.gone && Math.abs(p.x - b.x) < hw + p.r * .4 && Math.abs(p.z - b.z) < hh + p.r * .4) { if (this.ready) this.en.plate.change(p.n === 'pole' ? this.reach(p) : this.box(p), () => { p.gone = 1; if (p.n === 'pole') this.cut(p); }); else { p.gone = 1; if (p.n === 'pole') this.cut(p); } } }
   update(dt) {
     for (const s of this.steam) if (Math.random() < dt * 5 && this.en.inView(s[0], s[1], 4)) this.fx.p(0, s[0] + Math.random() * .4, heightAt(this.w.map.H, s[0], s[1]) + .1, s[1] + Math.random() * .4, 0, 1.6 + Math.random(), 0, 2.6 + Math.random() * 1.6, .35, 1.9 + Math.random(), [.62, .64, .66], .20);
     for (const u of this.w.units) if (u.moving && !u.d.alt && !u.inside && u.d.cls !== 'inf') this.near(u.x, u.z, u.r * .8, (p) => this.fell(p, u.hd));

@@ -14,7 +14,7 @@ const FLAT = Math.hypot(CAM_DIR.x, CAM_DIR.z), AX = CAM_DIR.x / FLAT, AZ = CAM_D
 const MAP = 32, K = { value: .32 };
 export class Through {
   constructor(plate, scene, terrain) { this.terrain = terrain;
-    this.root = new THREE.Object3D(); this.root.visible = false; scene.add(this.root); this.on = new Map(); const u = plate.U, make = (inf) => new THREE.ShaderMaterial({
+    this.root = new THREE.Object3D(); this.root.visible = false; scene.add(this.root); this.on = new Map(); this.home = []; const u = plate.U, make = (inf) => new THREE.ShaderMaterial({
       uniforms: { tC: u.tC, tZ: u.tZ, tI: u.tI, uO: u.uO, uTime: u.uTime, uK2: K }, // Drawn straight after the landscape and before everything else, so whatever stands in front covers it as usual. Each pixel is painted once, however many
       // faces of a tank lie over it: the first one moves the depth of the landscape back a little, and the next is no longer behind that. The mark of the landscape in alpha stays
       depthTest: true, depthFunc: THREE.GreaterDepth, depthWrite: true, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
@@ -43,8 +43,8 @@ export class Through {
   // Takes over from the live picture whatever is covered at the moment: usually few, and the graphics chip never hears of the others
   sync(batches) {
     this.n = 0; for (const [k, b] of batches) {
-      let g = this.on.get(b); if (g === undefined) this.on.set(b, g = isUnit(k) ? { cap: 0, w: b.inf ? .9 : 3.2, sea: UNITS[kind(k)].cls === 'ship' } : null); if (!g) continue; const n = b.mesh.visible ? b.mesh.count : 0, M = b.mesh.instanceMatrix.array; let c = 0;
-      for (let i = 0; i < n; i++) { const o = i * 16; if (!g.sea && !this.covered(M[o + 12], M[o + 13], M[o + 14], g.w)) continue; if (c >= g.cap) this.grow(g, b); for (const [q, a, d] of g.of) { const A = q(b); for (let j = 0; j < d; j++) a.array[c * d + j] = A[i * d + j]; } c++; }
+      let g = this.on.get(b); if (g === undefined) this.on.set(b, g = isUnit(k) ? { cap: 0, w: b.inf ? .9 : 3.2, sea: UNITS[kind(k)].cls === 'ship', air: !!UNITS[kind(k)].role } : null); if (!g) continue; const n = b.mesh.visible ? b.mesh.count : 0, M = b.mesh.instanceMatrix.array; let c = 0;
+      for (let i = 0; i < n; i++) { const o = i * 16; if (g.air && this.home.some((u) => Math.abs(u.x - M[o + 12]) + Math.abs(u.z - M[o + 14]) < 3)) continue; if (!g.sea && !this.covered(M[o + 12], M[o + 13], M[o + 14], g.w)) continue; if (c >= g.cap) this.grow(g, b); for (const [q, a, d] of g.of) { const A = q(b); for (let j = 0; j < d; j++) a.array[c * d + j] = A[i * d + j]; } c++; }
       if (g.me) { g.me.count = c; g.me.visible = c > 0; if (c) for (const [, a] of g.of) a.needsUpdate = true; } this.n += c;
     }
   }
@@ -53,7 +53,8 @@ export class Through {
     const me = g.me = new THREE.InstancedMesh(G, this.mats[b.inf ? 1 : 0], cap); g.of = [[(b) => b.mesh.instanceMatrix.array, me.instanceMatrix, 16]]; for (const [k, name, d] of [['aD', 'aData', 4], ['aT', 'aTeam', 3], ...b.inf ? [['aA', 'aAnim', 4]] : [['aW', 'aSw', 4]]]) { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * d), d); G.setAttribute(name, a); g.of.push([(b) => b[k].array, a, d]); }
     if (old) old.forEach(([, a], i) => g.of[i][1].array.set(a.array)); if (me0) { this.root.remove(me0); me0.dispose(); } me.frustumCulled = false; me.renderOrder = -999; this.root.add(me);
   }
-  begin(batches, night) { this.sync(batches); K.value = .50 - .18 * Math.min(1, night); this.root.visible = this.n > 0 && !this.off; }
+  // units: a plane parked in its hangar is not marked, everybody knows that it is there
+  begin(batches, night, units = []) { this.home = units.filter((u) => u.d.role && u.ph === 'dock'); this.sync(batches); K.value = .50 - .18 * Math.min(1, night); this.root.visible = this.n > 0 && !this.off; }
   end() { this.root.visible = false; } // neither shadows nor mirrors nor the landscape itself know about these shapes
   dispose() { for (const m of this.mats) m.dispose(); this.on.clear(); }
 }

@@ -327,7 +327,7 @@ export class Terrain {
     for (const f of this.fall) if (f.on && !f.end && G.uTime.value > f.t0 + 1.75) { f.end = 1; f.plate.change(f.rect, () => { for (const i of f.l) { T.aT.array.set(f.at.get(i), i * 4); T.aV.array[i * 4 + 3] = .01; T.aT.data.addUpdateRange(i * 4, 4); T.aV.data.addUpdateRange(i * 4, 4); } T.aT.needsUpdate = T.aV.needsUpdate = true; }, () => { this.fall.splice(this.fall.indexOf(f), 1); }); }
   }
   // a single tree standing where something is being built is taken away for good
-  clearTrees(b) { if (!this.trees) return; const A = this.trees.geometry.attributes.aT, w = b.d.w * 2 + 1.5, h = b.d.h * 2 + 1.5; let hit = 0; for (let i = 0; i < A.count; i++) if (Math.abs(A.array[i * 4] - b.x) < w && Math.abs(A.array[i * 4 + 2] - b.z) < h && A.array[i * 4 + 1] > -500) { A.array[i * 4 + 1] = -999; A.data.addUpdateRange(i * 4, 4); hit = 1; } if (hit) A.needsUpdate = true; }
+  clearTrees(b) { if (!this.trees) return; const A = this.trees.geometry.attributes.aT, q = b.d.bed ? 4 : 1.5, w = b.d.w * 2 + q, h = b.d.h * 2 + q; let hit = 0; for (let i = 0; i < A.count; i++) if (Math.abs(A.array[i * 4] - b.x) < w && Math.abs(A.array[i * 4 + 2] - b.z) < h && A.array[i * 4 + 1] > -500) { A.array[i * 4 + 1] = -999; A.data.addUpdateRange(i * 4, 4); hit = 1; } if (hit) A.needsUpdate = true; }
   // A tree after the fire: needles and leaves are gone, what stands is a black trunk with a few stubs of branches, some of it broken off short.
   // The sheet of trees has dead ones of both sorts; they take the place of the green ones, and the shader blackens them.
   char(i) {
@@ -352,7 +352,7 @@ export class Terrain {
   }
   // loose stones make way for whatever is built on them, or they would lie in the trenches and poke through the floors. Cliffs stay
   clearRocks(b, plate) {
-    const hw = b.d.w * 2 + .8, hh = b.d.h * 2 + .8; for (const o of this.loose || []) { const p = o.p, r = Math.min(1.6, p.s * 1.2); if (o.gone || Math.abs(p.x - b.x) > hw + r || Math.abs(p.z - b.z) > hh + r) continue; o.gone = true; const y = heightAt(this.m.H, p.x, p.z), off = () => { o.im.setMatrixAt(o.k, NIL); o.im.instanceMatrix.needsUpdate = true; }; if (plate) plate.change(rectOf(p.x, p.z, p.s * 2.4, p.s * 2.4, y - 1, y + p.s * 2.6, 1), off); else off(); }
+    const q = b.d.bed ? 4 : .8, hw = b.d.w * 2 + q, hh = b.d.h * 2 + q; for (const o of this.loose || []) { const p = o.p, r = Math.min(1.6, p.s * 1.2); if (o.gone || Math.abs(p.x - b.x) > hw + r || Math.abs(p.z - b.z) > hh + r) continue; o.gone = true; const y = heightAt(this.m.H, p.x, p.z), off = () => { o.im.setMatrixAt(o.k, NIL); o.im.instanceMatrix.needsUpdate = true; }; if (plate) plate.change(rectOf(p.x, p.z, p.s * 2.4, p.s * 2.4, y - 1, y + p.s * 2.6, 1), off); else off(); }
   }
   makeRocks(rk) { this.loose = [];
     const m = this.m, H = m.H, l = m.rocks.filter((r) => heightAt(H, r.x, r.z) > -.6 || r.r < 2); const sets = rk.map(() => []); l.forEach((r) => sets[r.v % rk.length].push(r));
