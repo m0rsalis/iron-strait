@@ -1,0 +1,6 @@
+// The pictures in the build menu are made to look like one set.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { grade } from '../src/ui/icons.js';
+const W = 40, H = 30, pic = (c) => { const d = new Uint8ClampedArray(W * H * 4); for (let i = 0; i < W * H; i++) { const x = i % W, y = i / W | 0, on = x > 10 && x < 30 && y > 8 && y < 24; d.set([...(on ? c : [29, 33, 26]), 255], i * 4); } return d; }, at = (d, x, y) => [...d.slice((y * W + x) * 4, (y * W + x) * 4 + 3)], lum = ([r, g, b]) => r * .3 + g * .59 + b * .11, sat = (c) => (Math.max(...c) - Math.min(...c)) / Math.max(...c);
+test('dark and bright things come out equally bright', () => { const l = [[70, 72, 60], [100, 100, 90], [150, 150, 140]].map((c) => lum(at(grade(pic(c), W, H), 20, 15))); assert.ok(Math.max(...l) - Math.min(...l) < 8, String(l)); });
+test('colours are held back but not lost', () => { const c = [150, 60, 40], g = at(grade(pic(c), W, H), 20, 15); assert.ok(sat(g) < sat(c) * .8 && sat(g) > .2, `${sat(g)} of ${sat(c)}`); });
+test('the background is that of the panel, a little lighter in the middle', () => { const d = grade(pic([100, 100, 90]), W, H); assert.deepEqual(at(d, 0, 0), [22, 25, 18]); assert.ok(lum(at(d, 20, 7)) > lum(at(d, 0, 0)) + 3); });
