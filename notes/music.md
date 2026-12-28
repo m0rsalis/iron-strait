@@ -1,4 +1,5 @@
-# Eight new pieces of music
-- Eight more tracks, twenty in all: Autobahn 2, Minefield, Red Banner, Dry Wells, Moscow Time, Fifty Tons, and two quiet ones, Above the Tree Line and Night Shift.
-- A track does not come round again before most of the others have been played. The game remembers this from one match to the next.
-- No match opens with the same track as any of the four before it.
+# New music
+
+- Afterburner, Fulda Gap and the three slow drifting pieces (Above the Tree Line, Frozen Ground, Baltic Approach) are gone. Moscow Time is played a fifth slower.
+- Eight new pieces, each with its own band: Motor Pool (slap bass and horns), Dead Drop (vibraphone and a low guitar), Phosphor (synthesizers) and Black Bread (accordion and balalaika).
+- And Breaking Point (organ over a breakbeat), Oil Slick (dub), The Last Order (choir and kettledrums) and Whiskey Echo (a harmonica shuffle).
