@@ -1,0 +1,24 @@
+// Taking a house from those who hold it. The squad gathers at the door and goes in together, then it is decided from room to room, and until then nobody shoots out of the windows. Methods of World.
+import { DT, FORCE } from './data.js';
+export const STORM = { gather: 5 /* seconds they wait for one another at the door */, near: 10, beat: .5, home: 1.3 /* who knows the rooms shoots first */, hand: { rifle: 15, mgun: 13, spec: 40 }, other: 6 /* a launcher is of no use on a staircase */ };
+export const storm = {
+  hand(u) { return (STORM.hand[u.type] || STORM.other) * FORCE[u.rank] * (u.d.dmgMul || 1); },
+  // what a group is worth inside a house: how long it lasts times how hard it hits
+  melee(l) { let h = 0, d = 0; for (const u of l) { h += u.hp; d += this.hand(u); } return h * d; },
+  // is this one of the houses that u could take by storm
+  taking(u, b) { return !!(u.d.garrison && b.d.slots && b.p >= 0 && b.inside.length && this.enemy(u.p, b.p) && (!b.raid || !this.enemy(u.p, b.raid.p))); },
+  // u stands at the door. true: he stays with it
+  stormIn(u, b) {
+    if (!this.taking(u, b)) return false; u.path = null; const o = u.order;
+    if (!b.raid) { o.door = (o.door || 0) + DT; if (o.door < STORM.gather) for (const m of this.mates(u)) if (m !== u && !m.inside && m.order.t === 'enter' && m.order.id === b.id && this.distTo(m, b) > STORM.near) return true; b.raid = { p: u.p, ids: [], t: STORM.beat }; this.ev('storm', { e: b, p: u.p }); }
+    this.hashDel(u); u.inside = b.id; u.x = b.x; u.z = b.z; u.tgt = 0; u.burst = null; b.raid.ids.push(u.id); this.setOrder(u, { t: 'idle' }); return true;
+  },
+  tickStorm(b) {
+    const R = b.raid, at = (l) => l.map((i) => this.ents.get(i)).filter((u) => u && !u.dead); R.ids = R.ids.filter((i) => this.ents.has(i)); if (!b.inside.length) return this.stormed(b); if (!R.ids.length) { b.raid = null; this.ev('held', { e: b, p: R.p }); return; }
+    if ((R.t -= DT) > 0) return; R.t += STORM.beat; const A = at(R.ids), D = at(b.inside), hurt = [];
+    for (const [l, foes, k] of [[A, D, 1], [D, A, STORM.home]]) for (const u of l) hurt.push([foes[Math.floor(this.rnd() * foes.length)], this.hand(u) * k * STORM.beat, u]);
+    for (const [t, dmg, by] of hurt) { if (!t || t.dead) continue; t.hp -= dmg; t.lastHit = this.time; if (t.hp > 0) continue; const l = R.ids.includes(t.id) ? R.ids : b.inside; l.splice(l.indexOf(t.id), 1); this.kill(t, by); } this.ev('room', { e: b, n: hurt.length });
+  },
+  // nobody is left to defend it, or they have run: it belongs to those who came in
+  stormed(b) { const R = b.raid, was = b.p; b.raid = null; b.p = R.p; b.quiet = this.time; b.inside = R.ids.splice(0, b.d.slots); for (const id of R.ids) this.outside(b, id); this.ev('owner', { e: b }); this.ev('stormed', { e: b, p: b.p, was }); },
+};

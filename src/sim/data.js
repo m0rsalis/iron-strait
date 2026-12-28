@@ -84,7 +84,7 @@ export const WEAPONS = {
 // cls: inf | veh | air.  loc: foot | wheel | track | air.  pull / stop: how fast a vehicle gathers and loses speed, m/s per second. A tank needs its time.
 const U = (o) => ({ kind: 'u', sight: 56, r: 1.9, turn: 3, w: [], req: [], ...o });
 export const UNITS = {
-  rifle:  U({ cls: 'inf', loc: 'foot', armor: 'inf', squad: 8, hp: 120, cost: 95, speed: 4.6, r: .7, turn: 12, w: ['rifle'], garrison: 1, name: ['Rifle Squad', 'Motostrelki'], tip: 'Eight riflemen. They look for cover under fire, hold houses and dig in on B.' }),
+  rifle:  U({ cls: 'inf', loc: 'foot', armor: 'inf', squad: 8, hp: 120, cost: 95, speed: 4.6, r: .7, turn: 12, w: ['rifle'], garrison: 1, name: ['Rifle Squad', 'Motostrelki'], tip: 'Eight riflemen. They look for cover under fire, hold and storm houses, and dig in on B.' }),
   at:     U({ cls: 'inf', loc: 'foot', armor: 'inf', squad: 3, hp: 165, cost: 300, speed: 4.2, r: .7, turn: 12, w: ['at'], garrison: 1, name: ['Dragon Team', 'RPG Team'], tip: 'Three anti-tank launchers. Weak against infantry.' }),
   aa:     U({ cls: 'inf', loc: 'foot', armor: 'inf', squad: 3, hp: 165, cost: 260, speed: 4.3, r: .7, turn: 12, w: ['manpad'], req: ['radar'], name: ['Stinger Team', 'Strela Team'], tip: 'Three shoulder-fired anti-air launchers. Air targets only.' }),
   eng:    U({ cls: 'inf', loc: 'foot', armor: 'inf', hp: 150, cost: 500, speed: 4.8, r: .7, turn: 12, eng: 1, name: ['Engineer', 'Sapper'], tip: 'One man. Captures one building or oil pump, or repairs one of yours, and stays there.' }),
@@ -93,12 +93,12 @@ export const UNITS = {
   flame:  U({ cls: 'inf', loc: 'foot', armor: 'inf', squad: 3, hp: 190, cost: 450, speed: 4.4, r: .7, turn: 12, w: ['flame'], req: ['radar'], name: ['M202 Team', 'Shmel Team'], tip: 'Three incendiary launchers. The ground keeps burning and houses offer no cover.' }),
   spec:   U({ cls: 'inf', loc: 'foot', armor: 'inf', squad: 4, hp: 300, cost: 700, speed: 5.2, r: .7, turn: 12, w: ['sniper'], sight: 72, demo: 500, garrison: 1, heal: 2.5, req: ['tech'], name: ['Rangers', 'Spetsnaz'], tip: 'Four men with long-range rifles. Right-click a building to blow it up together.' }),
   truck:  U({ cls: 'veh', loc: 'wheel', armor: 'light', hp: 900, cost: 1000, speed: 10, pull: 4.5, stop: 11, r: 2.2, turn: 2.6, harv: 500, req: ['depot'], name: ['M35 Truck', 'ZIL-131 Truck'], tip: 'Hauls supplies to a depot.' }),
-  jeep:   U({ cls: 'veh', loc: 'wheel', armor: 'light', hp: 560, cost: 750, speed: 13.5, pull: 9, stop: 16, r: 1.7, turn: 3.6, w: ['mg'], turret: 5, sight: 72, name: ['HMMWV Scout', 'BTR-80 Scout'], tip: 'Fast scout with a heavy machine gun.' }),
-  apc:    U({ cls: 'veh', loc: 'track', armor: 'light', hp: 950, cost: 850, speed: 9.6, pull: 5, stop: 11, r: 2, turn: 2.5, w: ['mg'], turret: 4, carry: 8, name: ['M113', 'MT-LB'], tip: 'Carries eight soldiers. Right-click it to board, B or a double click to unload.' }),
-  ifv:    U({ cls: 'veh', loc: 'track', armor: 'light', hp: 1200, cost: 1500, speed: 8, pull: 4.4, stop: 10, turn: 2.3, w: ['auto', 'atgm'], turret: 3.2, name: ['Marder', 'BMP-2'], tip: 'Autocannon for soldiers, missiles for tanks.' }),
-  tank:   U({ cls: 'veh', loc: 'track', armor: 'heavy', hp: 2000, cost: 1900, speed: 6.2, pull: 3, stop: 8, r: 2.5, turn: 1.45, w: ['gun', 'coax'], turret: 1.9, crush: 1, name: ['M1 Abrams', 'T-72'], tip: 'Main battle tank with a machine gun beside the cannon. Soldiers find cover next to it.' }),
+  jeep:   U({ cls: 'veh', carry: 3, loc: 'wheel', armor: 'light', hp: 560, cost: 750, speed: 13.5, pull: 9, stop: 16, r: 1.7, turn: 3.6, w: ['mg'], turret: 5, sight: 72, name: ['HMMWV Scout', 'BTR-80 Scout'], tip: 'Fast scout with a heavy machine gun, and room for three soldiers.' }),
+  apc:    U({ cls: 'veh', ride: 4, loc: 'track', armor: 'light', hp: 950, cost: 850, speed: 9.6, pull: 5, stop: 11, r: 2, turn: 2.5, w: ['mg'], turret: 4, carry: 8, name: ['M113', 'MT-LB'], tip: 'Carries eight soldiers inside and four on top. Right-click it to board, B or a double click to unload. Broken squads get new men beside it.' }),
+  ifv:    U({ cls: 'veh', carry: 6, ride: 4, loc: 'track', armor: 'light', hp: 1200, cost: 1500, speed: 8, pull: 4.4, stop: 10, turn: 2.3, w: ['auto', 'atgm'], turret: 3.2, name: ['Marder', 'BMP-2'], tip: 'Autocannon for soldiers, missiles for tanks. Room for six soldiers inside and four on top. Right-click it to board, B or a double click to unload.' }),
+  tank:   U({ cls: 'veh', ride: 8, loc: 'track', armor: 'heavy', hp: 2000, cost: 1900, speed: 6.2, pull: 3, stop: 8, r: 2.5, turn: 1.45, w: ['gun', 'coax'], turret: 1.9, crush: 1, name: ['M1 Abrams', 'T-72'], tip: 'Main battle tank with a machine gun beside the cannon. Soldiers find cover next to it, or ride on it.' }),
   td:     U({ cls: 'veh', loc: 'wheel', armor: 'light', hp: 700, cost: 1400, speed: 9.4, pull: 6, stop: 12, r: 2, turn: 2.7, w: ['tow'], turret: 2.6, still: 1, sight: 66, req: ['radar'], name: ['M901 ITV', 'BRDM-2 Konkurs'], tip: 'Kills tanks from beyond their range. Must stop to fire and dies fast up close.' }),
-  heavy:  U({ cls: 'veh', loc: 'track', armor: 'heavy', hp: 3100, cost: 3300, speed: 5.8, pull: 2.7, stop: 7.5, r: 2.7, turn: 1.3, w: ['gunH', 'mg'], turret: 1.7, crush: 1, req: ['tech'], name: ['Leopard 2A4', 'T-80U'], tip: 'The best tank there is, with a machine gun against infantry.' }),
+  heavy:  U({ cls: 'veh', ride: 8, loc: 'track', armor: 'heavy', hp: 3100, cost: 3300, speed: 5.8, pull: 2.7, stop: 7.5, r: 2.7, turn: 1.3, w: ['gunH', 'mg'], turret: 1.7, crush: 1, req: ['tech'], name: ['Leopard 2A4', 'T-80U'], tip: 'The best tank there is, with a machine gun against infantry. Eight soldiers can ride on it.' }),
   spaa:   U({ cls: 'veh', loc: 'track', armor: 'light', hp: 900, cost: 1300, speed: 8, pull: 4.4, stop: 10, turn: 2.4, w: ['flak'], turret: 5, req: ['radar'], name: ['Gepard', 'ZSU-23-4 Shilka'], tip: 'Rapid-fire anti-air gun. Works on infantry too.' }),
   arty:   U({ cls: 'veh', loc: 'track', armor: 'light', hp: 700, cost: 1900, speed: 5.6, pull: 2.4, stop: 7, turn: 1.4, r: 2.2, w: ['how'], turret: 1.4, still: 1, req: ['radar'], name: ['M109 Howitzer', '2S1 Gvozdika'], tip: 'Long-range howitzer. Must stop to fire. Keep it guarded.' }),
   mlrs:   U({ cls: 'veh', loc: 'track', armor: 'light', hp: 640, cost: 2600, speed: 7, pull: 2.8, stop: 7.5, turn: 1.6, r: 2.2, w: ['mlrs'], turret: 1.6, still: 1, req: ['tech'], name: ['M270 MLRS', 'BM-21 Grad'], tip: 'Ten rockets that come down over a wide area.' }),
@@ -137,15 +137,15 @@ Object.assign(UNITS, {
 // What the same unit is on each side: [NATO, USSR]. NATO: fewer and better, and it sees and shoots further. USSR: many, cheap and quick to arrive.
 // cost, hp, range, dmg, speed, spread (how far shells stray) multiply; squad, carry, harv, haul (how fast it loads), req and tip replace what stands in UNITS. cost is that of the whole squad
 export const FACTION_MOD = {
-  rifle: [{ squad: 6, cost: 1.04, hp: 1.3, range: 1.08, dmg: 1.17, tip: 'Six professional riflemen. Each is worth more than one conscript, and they learn fast. They hold houses, and dig in on B.' }, { cost: .74, tip: 'Eight conscripts who were due home this autumn. The cheapest squad there is. They hold houses, and dig in on B.' }],
+  rifle: [{ squad: 6, cost: 1.04, hp: 1.3, range: 1.08, dmg: 1.17, tip: 'Six professional riflemen. Each is worth more than one conscript, and they learn fast. They hold and storm houses, and dig in on B.' }, { cost: .74, tip: 'Eight conscripts who were due home this autumn. The cheapest squad there is. They hold and storm houses, and dig in on B.' }],
   at: [{ range: 1.08, cost: 1.04 }, { cost: .9 }],
   mgun: [{ range: 1.05, dmg: 1.08 }, { cost: .88 }],
   mortar: [{ range: 1.05, spread: .7 }, { cost: .9 }],
   flame: [{ range: 1.06 }, { dmg: 1.12, cost: .92 }],
   truck: [{ harv: 750, haul: 1.5, cost: 1.05, hp: 1.15, tip: 'Hauls supplies to a depot. A big load: a few trucks do the work of many, but each one lost hurts.' }, { harv: 450, haul: 1, cost: .72, tip: 'Hauls supplies to a depot. A small load, but cheap and quick to replace.' }],
   apc: [{ hp: 1.1 }, { cost: .88, speed: 1.08 }],
-  ifv: [{ hp: 1.15, range: 1.08, cost: 1.06 }, { cost: .92, speed: 1.08, carry: 8, tip: 'Autocannon and missiles, and it brings its own infantry: room for eight soldiers. Right-click it to board, B or a double click to unload.' }],
-  tank: [{ range: 1.08, cost: 1.16, hp: 1.03, tip: 'Main battle tank. Costs more than a T-72, but sees it first and hits it first. Soldiers find cover next to it.' }, { cost: .82, tip: 'Main battle tank. Cheap and simple: bring one more than they have. Soldiers find cover next to it.' }],
+  ifv: [{ hp: 1.15, range: 1.08, cost: 1.06 }, { cost: .92, speed: 1.08, carry: 8, tip: 'Autocannon and missiles, and it brings its own infantry: room for eight soldiers inside and four on top. Right-click it to board, B or a double click to unload.' }],
+  tank: [{ range: 1.08, cost: 1.16, hp: 1.03, tip: 'Main battle tank. Costs more than a T-72, but sees it first and hits it first. Soldiers find cover next to it, or ride on it.' }, { cost: .82, tip: 'Main battle tank. Cheap and simple: bring one more than they have. Soldiers find cover next to it, or ride on it.' }],
   heavy: [{ range: 1.1, cost: 1.1, dmg: 1.08, hp: 1.05 }, { cost: .88 }],
   td: [{ range: 1.08, cost: 1.04 }, { cost: .86, speed: 1.15 }],
   spaa: [{ range: 1.06 }, { cost: .88 }],
@@ -181,7 +181,10 @@ export const DOCTRINE = [
 ];
 
 // Soldiers in a house: how much further they shoot, how much harder they hit, and how much of a hit the sandbagged house lets through (not of flames)
-export const HOUSE = { range: 11, dmg: 1.5, take: .55 };
+// how much harder a unit hits with each stripe
+export const FORCE = [1, 1.25, 1.6];
+// Soldiers in a house: metres of range they gain, how much harder they hit, how much harder a missile hits that comes down on the thin roof of a tank, what the walls let through; and houses stand longer than the table of buildings says
+export const HOUSE = { range: 11, dmg: 1.5, roof: 2.4, take: .4, firm: 2.2 };
 // w,h in cells. pow > 0 makes power, < 0 uses it. tab: s(tructures) | d(efence)
 // block: what the footprint does to movement (4 stops everybody, 5 only vehicles, 6 slows vehicles, 0 nobody). minor: does not count as a base.
 const B = (o) => ({ kind: 'b', armor: 'bldg', sight: 50, req: [], w: 3, h: 3, tab: 's', wp: [], ...o });
@@ -259,7 +262,7 @@ export const BUILDINGS = {
   church:  B({ w: 3, h: 3, hp: 1200, cost: 500, tab: '', neutral: 1, slots: 10, sight: 66, name: 'Church', tip: 'Infantry can take cover inside: they shoot further and harder from the windows. The tower sees far.' }),
 };
 for (const [k, v] of Object.entries(UNITS)) v.id = k;
-for (const [k, v] of Object.entries(BUILDINGS)) v.id = k;
+for (const [k, v] of Object.entries(BUILDINGS)) { v.id = k; if (v.slots) v.hp = Math.round(v.hp * HOUSE.firm); }
 // Which buildings may be turned while they are put down (quarter turns, see b.face). A shipyard follows the shore, and mines and
 // tank traps look the same from everywhere; a tank position has always had its own way of being turned (see dig in world.js)
 export const mayTurn = (type) => { const d = BUILDINGS[type]; return !!d && !d.neutral && !d.sea && !d.set && !d.hidden && type !== 'hq'; };

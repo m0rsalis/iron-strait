@@ -33,8 +33,8 @@ export const fleet = {
     for (const s of this.units) { if (!s.d.dive) continue; let m = 0; const was = s.spotted || 0; this.near(s.x, s.z, 66, (u, q) => { if (u.d.sonar && this.enemy(u.p, s.p)) { const b = this.teamBits(u.p), r = u.d.sonar + (was & b ? 7 : 0); if (q < r * r) m |= b; } }); for (const b of this.blds) if (b.d.sea && b.build >= 1 && this.enemy(b.p, s.p) && hyp(b.x - s.x, b.z - s.z) < 42) m |= this.teamBits(b.p); if (m & ~was) this.ev('ping', { e: s, m: m & ~was }); s.spotted = m; }
   },
   // ---------- landing craft ----------
-  room(c) { let n = c.d.carry; for (const id of c.cargo) { const u = this.ents.get(id); if (u) n -= c.d.bay ? sizeOf(u.d) : 1; } return n; },
-  fits(u, c) { return !!c.d.carry && u !== c && (c.d.bay ? sizeOf(u.d) <= this.room(c) : u.d.cls === 'inf' && this.room(c) > 0); },
+  room(c) { let n = this.seats(c); for (const id of c.cargo) { const u = this.ents.get(id); if (u) n -= c.d.bay ? sizeOf(u.d) : 1; } return n; },
+  fits(u, c) { return !!this.seats(c) && u !== c && (c.d.bay ? sizeOf(u.d) <= this.room(c) : u.d.cls === 'inf' && this.room(c) > 0); },
   // the beach nearest to a place that this ship can reach
   beach(c, x, z, land) { const R = this.shoals[cellOf(c.z) * N + cellOf(c.x)]; let b = null, bd = 1e9; for (const s of this.shore) { if (R && this.shoals[s.k] !== R || !this.wet[s.k] || this.block[s.l] || land && this.lands[s.l] !== land) continue; const d = hyp(s.lx - x, s.lz - z) + hyp(s.x - c.x, s.z - c.z) * .02; if (d < bd) { bd = d; b = s; } } return b; },
   // called when units are told to board: the ship comes to the shore where they are
