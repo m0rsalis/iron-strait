@@ -15,7 +15,7 @@ test('from every start a tank can drive to every supply site and every other sta
 test('a tower stops tank shells, not howitzers, and men upstairs shoot over lower roofs', () => {
   const w = mk(), b = high(w), a = w.addUnit('tank', 0, b.x - 12, b.z), t = w.addUnit('tank', 1, b.x + 12, b.z); assert.equal(w.sees(a, t), false); w.updateVision();
   for (let i = 0; i < 40; i++) { w.events.length = 0; a.cd[0] = 0; a.tur = Math.PI / 2; w.tickWeapons(a, t, true); assert.ok(!w.events.some((e) => e.t === 'fire'), 'fired through the wall'); }
-  const h = w.addUnit('arty', 0, b.x - 36, b.z); h.hd = h.tur = Math.PI / 2; let shot = false; for (let i = 0; i < 40 && !shot; i++) { w.events.length = 0; w.tickWeapons(h, t, true); shot = w.events.some((e) => e.t === 'fire'); } assert.ok(shot, 'the howitzer should fire over it');
+  const h = w.addUnit('arty', 0, b.x - 36, b.z); h.dep = 1; h.hd = h.tur = Math.PI / 2; let shot = false; for (let i = 0; i < 40 && !shot; i++) { w.events.length = 0; w.tickWeapons(h, t, true); shot = w.events.some((e) => e.t === 'fire'); } assert.ok(shot, 'the howitzer should fire over it');
   w.remove(b); assert.equal(w.sees(a, t), true); const low = w.blds.find((q) => q.type === 'shop'), foe = w.addUnit('rifle', 1, low.x, low.z + 9), up = { kind: 'u', x: low.x, z: low.z - 14, inside: 0 }; assert.equal(w.sees(up, foe), false); const tower = { id: 9e6, kind: 'b', d: { tall: 48 } }; w.ents.set(9e6, tower); assert.equal(w.sees({ ...up, inside: 9e6 }, foe), true);
 });
 test('helicopters fly round the towers, not through them', () => {

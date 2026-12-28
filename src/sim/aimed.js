@@ -12,7 +12,7 @@ export const aimed = {
   // drives until the place is in range and keeps firing at it; when another order waits behind this one, for eight seconds
   tickAimed(u, o) {
     const w = this.ground(u); if (!w) return this.nextOrder(u); const t = this.mark(o), d = hyp(o.x - u.x, o.z - u.z), R = this.range(u, w); o.on = d <= R && d >= w.min && this.tickWeapons(u, t, u.d.cls !== 'inf');
-    if (o.on) { if (d < R * .97) u.path = null; if (u.queue.length && !u.path && (o.time = (o.time || 0) + DT) > 8 && !u.burst) this.nextOrder(u); return; }
+    if (o.on) { if (d < R * .97) u.path = null; if (u.queue.length && !u.path && !(u.dep < 1) && (o.time = (o.time || 0) + DT) > 8 && !u.burst) this.nextOrder(u); return; }
     if (d > R || d < w.min) this.tickWeapons(u, null); if (u.path || u.wantPath) return; if (u.nopath > 2 || (o.tries = (o.tries || 0) + 1) > 20) { u.nopath = 0; return this.nextOrder(u); }
     if (d < w.min) { const l = d || 1, c = this.freeNear(o.x + (u.x - o.x) / l * w.min * 1.4, o.z + (u.z - o.z) / l * w.min * 1.4, u.type); return this.requestPath(u, c.x, c.z); } this.requestPath(u, o.x, o.z);
   },
