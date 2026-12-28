@@ -1,5 +1,5 @@
 // Groups move in formation: who drives where, together and not one after the other, over a bridge, and what does not hold them up.
-import test from 'node:test'; import assert from 'node:assert/strict'; import { World, angDiff } from '../src/sim/world.js'; import { MAPS } from '../src/sim/map.js'; import { places } from '../src/sim/form.js'; import { freeze, thaw } from '../src/sim/save.js';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { World, angDiff } from '../src/sim/world.js'; import { MAPS } from '../src/sim/map.js'; import { places } from '../src/sim/lines.js'; import { freeze, thaw } from '../src/sim/save.js';
 const mk = (id) => { const w = new World({ map: MAPS.find((m) => m.id === id), seed: 5, credits: 0, players: [0, 1].map((i) => ({ faction: i, color: i, level: null, team: i, name: 'p' })) }); for (const u of w.units.slice()) w.remove(u); return w; };
 const LIST = [...Array(5).fill('tank'), 'heavy', 'ifv', 'ifv', 'ifv', 'arty', 'spaa', 'fixer'], ids = (l) => l.map((u) => u.id), mean = (l, k) => l.reduce((a, u) => a + u[k], 0) / l.length;
 // twelve vehicles and three squads, standing in no order at all, the soldiers in front, and looking to the side

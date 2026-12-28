@@ -1,9 +1,9 @@
 // Mouse, trackpad and keyboard control of the match.
-import { STORM } from '../sim/storm.js';
+import { STORM } from '../sim/storm.js'; import { lineup } from '../sim/lines.js';
 import { UNITS, BUILDINGS, POWERS, CELL, WEAPONS, laid, mayTurn, UNEVEN } from '../sim/data.js';
 import { cellOf, runOf, FACE, SEA } from '../sim/world.js';
 import { N, HALF } from '../sim/map.js';
-import { model } from '../render/models.js';
+import { model } from '../render/models.js'; import { CAM_DIR } from '../render/globals.js';
 const inMap = (v) => Math.max(-HALF, Math.min(HALF, v)), foot = (type, q) => { const d = BUILDINGS[type]; return { x: (q.cx + d.w / 2) * CELL - HALF, z: (q.cz + d.h / 2) * CELL - HALF }; };
 const cur = (p, hx = 12, hy = 12) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 24 24' fill='none' stroke-linejoin='round'><g stroke='#000' stroke-width='4.4'>${p}</g><g stroke='COL' stroke-width='2'>${p}</g></svg>`)}") ${hx} ${hy}, `;
 const mk = (p, c, fb, hx, hy) => cur(p, hx, hy).replace('COL', encodeURIComponent(c)) + fb;
@@ -49,11 +49,15 @@ export class Input {
     // a loaded landing craft sent to dry land goes to the nearest beach and puts everybody ashore
     if ((!t || t.p !== me) && any((u) => u.d.bay && u.cargo.length) && !w.bed[cellOf(z) * N + cellOf(x)]) return { t: 'unload', x, z, c: 'enter', f: (u) => u.d.bay && u.cargo.length > 0 };
     if (t && t.kind === 'b') { if (t.d.slots && (t.p < 0 || t.p === me) && t.inside.length < t.d.slots && any((u) => u.d.garrison)) return { t: 'enter', id: t.id, c: 'enter', f: (u) => u.d.garrison }; if (any((u) => u.d.eng) && ((t.p < 0 && !t.d.slots) || (t.p === me && t.hp < t.mhp))) return { t: 'enter', id: t.id, c: 'enter', f: (u) => u.d.eng }; if (t.p === me) { if (t.type === 'depot' && any((u) => u.d.harv)) return { t: 'harvest', c: 'harvest', f: (u) => u.d.harv }; if (any((u) => u.d.lays) && ['factory', 'hq', 'repair', 'yard'].includes(t.type)) return { t: 'rearm', c: 'enter', f: (u) => u.d.lays }; if (t.type === 'airfield' && any((u) => u.d.alt && !u.d.role)) return { t: 'rearm', c: 'enter', f: (u) => u.d.alt && !u.d.role }; if (t.type === 'airport' && any((u) => u.d.role)) return { t: 'rearm', c: 'enter', f: (u) => u.d.role }; } }
-    const n = this.node(x, z); if (n && any((u) => u.d.harv)) return { t: 'harvest', node: n.id, c: 'harvest', f: (u) => u.d.harv }; return { t: 'move', x, z, c: 'move' };
+    const n = this.node(x, z); if (n && any((u) => u.d.harv)) return { t: 'harvest', node: n.id, c: 'harvest', f: (u) => u.d.harv }; return { t: 'move', x, z, c: 'move', ...(this.a === undefined ? {} : { a: this.a }) };
   }
-  order(x, z, t, queue) {
+  // Who is up in the air is seen further up on the screen than the ground below it. A click beside a flying plane means beside its picture: taken as a
+  // spot on the ground it can lie on the other side of the plane, and then it turns the wrong way
+  lofty(us, x, z, queue) { const H = new Map(); for (const u of us) if (u.alt > 3 && (u.d.role || u.type === 'harrier')) { if (!H.has(u.d.alt)) H.set(u.d.alt, []); H.get(u.d.alt).push(u); } const up = new Set(); for (const [h, l] of H) { for (const u of l) up.add(u); this.g.act(['order', l.map((u) => u.id), { t: 'move', x: inMap(x + CAM_DIR.x / CAM_DIR.y * h), z: inMap(z + CAM_DIR.z / CAM_DIR.y * h), queue: !!queue }]); } return us.filter((u) => !up.has(u)); }
+  // seen: clicked in the picture and not on the radar map
+  order(x, z, t, queue, seen) {
     x = inMap(x); z = inMap(z); const { me, audio } = this.g, us = this.mine(); if (!us.length) { for (const e of this.selected()) if (e.kind === 'b' && e.p === me.id && e.d.prod) { this.g.act(['rally', e.id, x, z]); audio.click(.5, 1.3); } return; }
-    const o = this.intent(t, x, z); if (!o) return; const a = o.f ? us.filter(o.f) : us, b = o.f ? us.filter((u) => !o.f(u)) : []; const { f, c, or, ...ord } = o; ord.queue = !!queue; this.g.act(['order', a.map((u) => u.id), ord]); if (o.t === 'move') this.ask(a, x, z, 0xcfe39a); if (b.length) this.g.act(['order', b.map((u) => u.id), or ? { t: or, id: t.id, queue: !!queue } : { t: 'move', x, z, queue: !!queue }]); audio.ack(us[0], o.t === 'attack' ? 'a' : 'm'); this.marks.push({ x: t ? t.x : x, z: t ? t.z : z, t: 0, c: o.t === 'attack' ? 0xff5a3a : o.t === 'move' ? 0xcfe39a : 0xffd98a, r: t ? Math.max(2, t.r * 1.2) : 1.8 });
+    const o = this.intent(t, x, z); if (!o) return; const a = o.f ? us.filter(o.f) : us, b = o.f ? us.filter((u) => !o.f(u)) : []; const { f, c, or, ...ord } = o; ord.queue = !!queue; const low = seen && o.t === 'move' ? this.lofty(a, x, z, queue) : a; if (low.length) this.g.act(['order', low.map((u) => u.id), ord]); if (o.t === 'move') this.ask(low, x, z, 0xcfe39a); if (b.length) this.g.act(['order', b.map((u) => u.id), or ? { t: or, id: t.id, queue: !!queue } : { t: 'move', x, z, queue: !!queue }]); audio.ack(us[0], o.t === 'attack' ? 'a' : 'm'); this.marks.push({ x: t ? t.x : x, z: t ? t.z : z, t: 0, c: o.t === 'attack' ? 0xff5a3a : o.t === 'move' ? 0xcfe39a : 0xffd98a, r: t ? Math.max(2, t.r * 1.2) : 1.8 });
   }
   // Where everybody will stand. The places are known once the order has been carried out, which over the network takes a moment
   ask(us, x, z, c) { if (us.length > 1) this.asked = { ids: new Set(us.map((u) => u.id)), x, z, c, t: 0 }; }
@@ -64,7 +68,7 @@ export class Input {
   diggers() { const l = this.mine(); return l.some((u) => u.d.cls === 'inf') && !l.some((u) => u.cargo?.length || u.d.deploy); }
   cmd(t) { const { audio } = this.g, us = this.mine(); if (!us.length) return; this.g.act(['order', us.map((u) => u.id), { t }]); audio.ack(us[0], 'm'); }
   fireMode(x, z, shift) {
-    const { world: w, me, audio, hud } = this.g, m = this.mode; if (!m) return; x = inMap(x); z = inMap(z); if (m.k === 'amove') { const us = this.mine(); if (us.length) this.g.act(['order', us.map((u) => u.id), { t: 'amove', x, z, queue: !!shift }]); this.ask(us, x, z, 0xff8a4a); if (us[0]) audio.ack(us[0], 'a'); this.marks.push({ x, z, t: 0, c: 0xff8a4a, r: 2.4 }); if (!shift) this.setMode(null); }
+    const { world: w, me, audio, hud } = this.g, m = this.mode; if (!m) return; x = inMap(x); z = inMap(z); if (m.k === 'amove') { const us = this.mine(); if (us.length) this.g.act(['order', us.map((u) => u.id), { t: 'amove', x, z, queue: !!shift, ...(this.a === undefined ? {} : { a: this.a }) }]); this.ask(us, x, z, 0xff8a4a); if (us[0]) audio.ack(us[0], 'a'); this.marks.push({ x, z, t: 0, c: 0xff8a4a, r: 2.4 }); if (!shift) this.setMode(null); }
     if (m.k === 'lay') { const us = this.mine().filter((u) => u.d.lays && !!BUILDINGS[u.d.lays].afloat === !!w.wet[cellOf(z) * N + cellOf(x)]); if (us.length) { this.g.act(['order', us.map((u) => u.id), { t: 'lay', x, z, queue: !!shift }]); audio.ack(us[0], 'm'); this.marks.push({ x, z, t: 0, c: 0xffc24a, r: 6 }); } else audio.click(.4, .7); if (!shift) this.setMode(null); }
     if (m.k === 'shell') { const us = this.mine().filter((u) => u.d.setup); if (us.length) { this.g.act(['order', us.map((u) => u.id), { t: 'shell', x, z, queue: !!shift }]); audio.ack(us[0], 'a'); this.marks.push({ x, z, t: 0, c: 0xff5a3a, r: 6 }); } if (!shift) this.setMode(null); }
     if (m.k === 'power') { if (w.canPower(me.id, m.type, x, z) && this.g.act(['power', m.type, x, z])) { audio.click(.8, .7); this.setMode(null); } else hud.msg(m.type === 'para' ? 'Paratroopers need scouted ground' : 'Not ready', 'bad'); }
@@ -73,16 +77,23 @@ export class Input {
   gunners() { return this.mine().filter((u) => u.d.setup || u.d.role === 'bomb' || this.g.world.ground(u)); }
   aims(e) { return (e.metaKey || e.altKey) && !this.mode && this.gunners().length > 0; }
   fireAt(x, z, queue) { x = inMap(x); z = inMap(z); const us = this.gunners(); if (!us.length) return; this.g.act(['order', us.map((u) => u.id), { t: 'fire', x, z, queue: !!queue }]); this.g.audio.ack(us[0], 'a'); this.marks.push({ x, z, t: 0, c: 0xff5a3a, r: 3 }); }
+  // Held down where a group is sent, and pulled: the group will look that way when it is there. With nobody selected the right button pulls the map, as the middle one always does
+  turns(p) { if (p.turn === undefined) { const at = this.mode ? this.mode.k === 'amove' && p.b === 0 : p.b === 2; p.turn = at && !p.aim && this.mine().some((u) => !u.d.alt) && (!!this.mode || this.goes(p)); } return p.turn; }
+  goes(p) { const g = this.g.eng.ground(p.x, p.y); return !!g && this.intent(this.pick(p.x, p.y, true), g.x, g.z)?.t === 'move'; }
+  // the direction it is pulled in, or undefined while that is still too short to mean anything
+  pull(p) { const g = this.g.eng.ground(p.x, p.y), q = this.g.eng.flat(this.m.x, this.m.y), o = this.g.eng.flat(p.x, p.y), x = q.x - o.x, z = q.z - o.z; return { x: inMap(g.x), z: inMap(g.z), a: Math.hypot(x, z) > 2.5 ? Math.atan2(x, z) : undefined }; }
+  aimed() { const p = this.press; if (!p?.drag || !p.turn) return; const E = this.g.eng, { x, z, a } = this.pull(p), c = this.mode ? 0xff8a4a : 0xcfe39a; if (a === undefined) return E.ring(x, z, 2, c, .9); const k = 3 + (a + Math.PI * 2) % (Math.PI * 2) / 10; for (const [X, Z, car] of lineup(this.mine().filter((u) => !u.d.alt), x, z, a)) { E.ring(X, Z, car ? 3.1 : 2.6, c, .8); E.ring(X + Math.sin(a) * (car ? 1.2 : .8), Z + Math.cos(a) * (car ? 1.2 : .8), car ? 2.4 : 1.8, c, 1, k); } }
   down(e) {
     this.g.audio.start(); document.activeElement?.blur?.(); if (this.g.paused) return; const right = e.button === 2 || (e.button === 0 && e.ctrlKey); this.press = { x: e.clientX, y: e.clientY, b: right ? 2 : e.button, drag: false, shift: e.shiftKey }; if (e.button === 1) e.preventDefault(); if (this.press.b === 0 && this.mode?.k === 'dig') { this.m.x = e.clientX; this.m.y = e.clientY; this.mode.a = this.placeCell(this.mode.type); } if (this.press.b === 0 && this.mode?.k === 'place') { this.m.x = e.clientX; this.m.y = e.clientY; this.mode.a = this.g.eng.ground(e.clientX, e.clientY); } this.press.aim = this.press.b !== 1 && this.aims(e); if (this.press.b === 0 && !this.mode && !this.press.aim) this.box0 = { x: e.clientX, y: e.clientY };
   }
   move(e) {
-    this.aim = e.metaKey || e.altKey; const p = this.press; const dx = e.clientX - this.m.x, dy = e.clientY - this.m.y; this.m.x = e.clientX; this.m.y = e.clientY; this.m.out = false; this.m.over = e.target === this.cv; if (!p) return; if (!p.drag && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 6) p.drag = true; if (!p.drag) return;
+    this.aim = e.metaKey || e.altKey; const p = this.press; const dx = e.clientX - this.m.x, dy = e.clientY - this.m.y; this.m.x = e.clientX; this.m.y = e.clientY; this.m.out = false; this.m.over = e.target === this.cv; if (!p) return; if (!p.drag && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 6) p.drag = true; if (!p.drag) return; if (this.turns(p)) { p.turn = true; return; }
     if (p.b === 0 && this.box0) this.box = { x0: p.x, y0: p.y, x1: e.clientX, y1: e.clientY }; else if (p.b) { const a = this.g.eng.flat(e.clientX - dx, e.clientY - dy), b = this.g.eng.flat(e.clientX, e.clientY); this.g.eng.look2(this.g.eng.tf.x + a.x - b.x, this.g.eng.tf.z + a.z - b.z); }
   }
   up(e) {
     const p = this.press; this.press = null; const bx = this.box; this.box = this.box0 = null; if (!p || this.g.paused) return; const { eng: E, world: w, me, audio, hud } = this.g; if (p.b === 1) return; const g = E.ground(p.x, p.y); if (p.aim) { if (p.b === 0 || !p.drag) this.fireAt(g.x, g.z, p.shift); return; }
-    if (p.b === 2) { if (p.drag) return; if (this.mode) return this.setMode(null); return this.order(g.x, g.z, this.pick(p.x, p.y, true), e.shiftKey); }
+    if (p.drag && p.turn) { const q = this.pull(p); this.a = q.a; if (this.mode) this.fireMode(q.x, q.z, e.shiftKey); else this.order(q.x, q.z, null, e.shiftKey, true); this.a = undefined; return; }
+    if (p.b === 2) { if (p.drag) return; if (this.mode) return this.setMode(null); return this.order(g.x, g.z, this.pick(p.x, p.y, true), e.shiftKey, true); }
     const m = this.mode; if (m) {
       if (m.k === 'dig') { if (!m.a) return; const q = this.plan(m), n = q.n; m.a = null; if (n && this.g.act(['dig', m.type, q.a])) { audio.click(.8, .8); } else if (!n) { audio.say('noplace'); hud.msg(!q.have ? 'The next piece is not ready yet' : q.far ? 'Too far from your base' : 'Cannot be built there', 'bad'); } return; }
       if (m.k === 'place') { const c = this.spot(m); m.a = null; if (w.canPlace(me.id, m.type, c.cx, c.cz, c.f) && this.g.act(['place', m.type, c.cx, c.cz, c.f])) { audio.click(.8, .8); this.setMode(null); } else { audio.say('noplace'); hud.msg(BUILDINGS[m.type].sea ? 'A shipyard needs open water close to your base' : why(w, me.id, m.type, c), 'bad'); } return; }
@@ -136,6 +147,6 @@ export class Input {
     else if (over) { const i = this.intent(t, g.x, g.z); c = t && t.p === me.id && (!i || i.c === 'move') ? this.holds(t) ? 'leave' : 'select' : i ? i.c : t ? 'select' : 'none'; } if (md?.k === 'place' || md?.k === 'dig') c = 'none'; if (!g) this.dig = null; if (c !== this.cc) { this.cc = c; this.cv.style.cursor = CUR[c]; }
     for (const e of this.selected()) { const own = e.p === me.id, col = own ? 0xcfe39a : e.p >= 0 && w.enemy(me.id, e.p) ? 0xff5a3a : 0xd9d8cb, s = e.kind === 'u' ? E.ents.state(e) : e; E.ring(s.x, s.z, e.kind === 'b' ? Math.hypot(e.d.w, e.d.h) * 2.15 : e.r * (e.d.cls === 'inf' ? 1.15 : 1.5), col, e.sq ? .5 : .85); if (e.kind === 'b' && own) this.reach(e.d, e.x, e.z, .5); }
     if (t && !this.ids.has(t.id)) for (const q of t.kind === 'u' && t.sq && t.p === me.id ? w.mates(t).filter((u) => !u.inside) : [t]) E.ring(q.x, q.z, t.kind === 'b' ? Math.hypot(t.d.w, t.d.h) * 2.15 : t.r * 1.5, t.p === me.id ? 0xcfe39a : t.p >= 0 && w.enemy(me.id, t.p) ? 0xff5a3a : 0xd9d8cb, .35);
-    this.slots(dt); for (const q of this.marks) { q.t += dt; const k = q.t / .55; if (k < 1) E.ring(q.x, q.z, q.r * (1.7 - k * .9), q.c, 1 - k); } this.marks = this.marks.filter((q) => q.t < .55);
+    this.aimed(); this.slots(dt); for (const q of this.marks) { q.t += dt; const k = q.t / .55; if (k < 1) E.ring(q.x, q.z, q.r * (1.7 - k * .9), q.c, 1 - k); } this.marks = this.marks.filter((q) => q.t < .55);
   }
 }

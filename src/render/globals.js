@@ -55,12 +55,14 @@ vec3 fowMix(vec3 c, vec3 p, float h){ vec2 f = seenAt(p, h); if (min(f.r, f.g) >
     float l = dot(c, vec3(.3, .59, .11));
     /* ground seen before but not watched now: cooler and calmer, never black */ c = mix(mix(vec3(l), c, .58) * vec3(.66, .70, .76), c, smoothstep(.05, .95, f.r)); if (f.g > .996) return c; vec4 v = veil(p); return mix(v.rgb, c, smoothstep(.08, .8, f.g + (.5 - v.a) * .9 * (1. - f.g) * smoothstep(0., .3, f.g))); }
 vec3 fowMix(vec3 c, vec3 p){ return fowMix(c, p, 0.); }
+// Where the map ends: the land goes on, but darker and duller, and a faint broken line shows where units and buildings stop
+vec3 rim(vec3 c, vec3 p){ vec2 q = abs(p.xz); float e = max(q.x, q.y) - uHalf + 4.; if (e < -.5) return c; float l = dot(c, vec3(.3, .59, .11)), s = q.x > q.y ? p.z : p.x; c = mix(c, mix(vec3(l), c, .74) * .58, smoothstep(-.3, 7., e)); return mix(c, vec3(1., .96, .86) * (l * 1.5 + .035), smoothstep(.34, .16, abs(e)) * smoothstep(.17, .20, abs(fract(s / 6.) - .5)) * .42); }
 vec3 applyWorld(vec3 c, vec3 p){
   const float d = 310.; float fh = exp(-max(p.y, 0.) * .05);
   c = mix(c, uHaze, clamp((1. - exp(-d * uHazeAmt)) * (.55 + .45 * fh), 0., .7));
   // ground mist drifting in slow banks, thicker in the hollows
   if (uMist > .002) { float a = texture2D(uNoise, p.xz * .0045 + uWind * uTime * .0016).r, b = texture2D(uNoise, p.xz * .013 - uWind.yx * uTime * .0022).g; float m = smoothstep(.42, .72, a * .65 + b * .35) * exp(-max(p.y - 1., 0.) * .11); c = mix(c, uHaze * 1.05, m * uMist); }
-  if (uFowOn > .5) c = fowMix(c, p);
+  if (uFowOn > .5) c = rim(fowMix(c, p), p);
   return c; }
 `;
 // Sun shadows that start hard where an object touches the ground and soften with distance, as a real light source of some width

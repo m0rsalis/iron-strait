@@ -12,7 +12,7 @@ export const sky = {
   lure(q, t) {
     q.seen = 1; if (!(t.flareT > this.time)) { if (!(t.flares > 0) || !(t.alt > 3)) return; t.flares--; t.flareT = this.time + FLARE.burn; this.ev('flares', { e: t });
       if (!t.d.role && !t.moving) { const l = hyp(t.x - q.src.x, t.z - q.src.z) || 1, s = this.rnd() < .5 ? 1 : -1; t.dashT = this.time + FLARE.dash; t.dashX = (t.z - q.src.z) / l * s; t.dashZ = -(t.x - q.src.x) / l * s; } }
-    if (this.rnd() < FLARE.fool) { q.tid = 0; q.x = t.x; q.z = t.z; q.y = t.y - 1; }
+    if (this.rnd() < FLARE.fool * (q.w.sharp || 1) /* a fighter's missile is harder to fool */) { q.tid = 0; q.x = t.x; q.z = t.z; q.y = t.y - 1; }
   },
   // at home the crew fills the dispensers again
   refill(u) { if (!u.d.flares || u.flares >= u.d.flares) return true; u.flareW = (u.flareW || 0) + DT; if (u.flareW >= FLARE.refill) { u.flareW = 0; u.flares++; } return false; },
@@ -22,7 +22,7 @@ export const sky = {
   },
   tickBms() {
     for (const m of this.bms.slice()) {
-      m.t += DT; const left = m.T - m.t; if (left <= 0) { this.bms.splice(this.bms.indexOf(m), 1); const w = WEAPONS[m.wid]; if (m.big) this.blast(m.x, m.z, 26, 1500, 'demo', m.p, 'missile'); else this.blast(m.x, m.z, w.splash, w.dmg, w.wh, m.p, m.wid, m.src); continue; }
+      m.t += DT; const left = m.T - m.t; /* whoever fired the big one watches it come down and sees what it did */ if (m.big && !m.eye && left < 1.6) { m.eye = 1; this.players[m.p].reveals.push({ x: m.x, z: m.z, r: 38, until: this.time + 20 }); } if (left <= 0) { this.bms.splice(this.bms.indexOf(m), 1); const w = WEAPONS[m.wid]; if (m.big) this.blast(m.x, m.z, 26, 1500, 'demo', m.p, 'missile'); else this.blast(m.x, m.z, w.splash, w.dmg, w.wh, m.p, m.wid, m.src); continue; }
       if (left < BM.down * .8 && this.tick % 3 === 0) this.shootAt(m);
     }
   },
