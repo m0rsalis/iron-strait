@@ -1,15 +1,15 @@
 // The swell of the sea: four long waves that really lift the water. The same sum is worked out twice, in the shader that bends the
 // water and here for the ships that ride on it, so a hull always sits on the wave that is drawn under it.
 import * as THREE from 'three';
-import { G } from './globals.js';
+import { G, HALF_GLSL } from './globals.js';
 import { HALF, HN, N } from '../sim/map.js';
 // length in metres, height of the crest, angle to the wind, phase. Speed follows from the length, as in deep water
-const WAVES = [[36, .74, .0, 0], [22, .46, .42, 1.7], [13.5, .22, -.55, 4.0], [8.2, .09, .95, 2.2]], R = N; // one value per map cell for how much of the swell gets here
+const WAVES = [[36, .74, .0, 0], [22, .46, .42, 1.7], [13.5, .22, -.55, 4.0], [8.2, .09, .95, 2.2]]; let R = N; // one value per map cell for how much of the swell gets here
 const F = WAVES.map(([l, a, , ph]) => { const k = 6.28318 / l; return { k, a, w: Math.sqrt(9.8 * k) * .82, ph }; });
 export const TOP = WAVES.reduce((s, w) => s + w[1], 0);
 const n = (v) => v.toFixed(5);
-export const SWELL_GLSL = /* glsl */`uniform sampler2D uSwell; uniform float uSwK;
-float swAmp(vec2 p) { return texture2D(uSwell, p / ${(HALF * 2).toFixed(1)} + .5).r * uSwK; }
+export const SWELL_GLSL = HALF_GLSL + /* glsl */`uniform sampler2D uSwell; uniform float uSwK;
+float swAmp(vec2 p) { return texture2D(uSwell, p / (uHalf * 2.) + .5).r * uSwK; }
 // height and slope. A little of the double frequency makes crests narrow and troughs wide
 vec3 swell(vec2 p, vec2 wd, float t) { float A = swAmp(p); vec3 r = vec3(0.); if (A < .002) return r; wd = normalize(wd); float f, c, s; vec2 d;
 ${WAVES.map(([, , an], i) => `  d = vec2(wd.x * ${n(Math.cos(an))} - wd.y * ${n(Math.sin(an))}, wd.x * ${n(Math.sin(an))} + wd.y * ${n(Math.cos(an))}); f = dot(p, d) * ${n(F[i].k)} - t * ${n(F[i].w)} + ${n(F[i].ph)}; c = cos(f); s = sin(f); r.x += ${n(F[i].a)} * (c + .22 * (2. * c * c - 1.)); r.yz -= d * ${n(F[i].a * F[i].k)} * s * (1. + .88 * c);`).join('\n')}
@@ -27,7 +27,7 @@ export function ripples() {
   ripT = new THREE.DataTexture(d, RN, RN, THREE.RGBAFormat); ripT.wrapS = ripT.wrapT = THREE.RepeatWrapping; ripT.magFilter = THREE.LinearFilter; ripT.minFilter = THREE.LinearMipmapLinearFilter; ripT.anisotropy = 4; ripT.generateMipmaps = true; ripT.needsUpdate = true; return ripT;
 }
 export class Swell {
-  constructor(H, k = 1) { // how far every cell is from the nearest beach decides how high the sea runs there
+  constructor(H, k = 1) { R = N; // how far every cell is from the nearest beach decides how high the sea runs there
     const D = new Float32Array(R * R).fill(1e6), at = (x, z) => H[Math.min(HN - 1, z * 2 + 1) * HN + Math.min(HN - 1, x * 2 + 1)]; for (let z = 0; z < R; z++) for (let x = 0; x < R; x++) if (at(x, z) > -1.1) D[z * R + x] = 0;
     const go = (i, x, z, a, b, c) => { const q = x + a, r = z + b; if (q >= 0 && r >= 0 && q < R && r < R) { const v = D[r * R + q] + c; if (v < D[i]) D[i] = v; } }; for (let z = 0; z < R; z++) for (let x = 0; x < R; x++) { const i = z * R + x; go(i, x, z, -1, 0, 1); go(i, x, z, 0, -1, 1); go(i, x, z, -1, -1, 1.41); go(i, x, z, 1, -1, 1.41); } for (let z = R - 1; z >= 0; z--) for (let x = R - 1; x >= 0; x--) { const i = z * R + x; go(i, x, z, 1, 0, 1); go(i, x, z, 0, 1, 1); go(i, x, z, 1, 1, 1.41); go(i, x, z, -1, 1, 1.41); }
     this.a = new Uint8Array(R * R); for (let i = 0; i < R * R; i++) { const v = Math.min(1, Math.max(0, (D[i] - 1.5) / 7)); this.a[i] = Math.round(v * v * (3 - 2 * v) * 255); } const t = this.tex = new THREE.DataTexture(this.a, R, R, THREE.RedFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true;

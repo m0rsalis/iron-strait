@@ -7,7 +7,7 @@ export const CAM_RIGHT = new THREE.Vector3(Math.cos(YAW), 0, -Math.sin(YAW));
 export const CAM_UP = new THREE.Vector3().crossVectors(CAM_DIR, CAM_RIGHT).normalize();
 
 export const G = {
-  uTime: { value: 0 }, uBias: { value: 0 }, uFow: { value: null }, uNoise: { value: null }, uFowOn: { value: 1 },
+  uTime: { value: 0 }, uHalf: { get value() { return HALF; } }, uBias: { value: 0 }, uFow: { value: null }, uNoise: { value: null }, uFowOn: { value: 1 },
   uHaze: { value: new THREE.Color(0x9fb2c4) }, uHazeAmt: { value: 0.0016 }, uFocus: { value: new THREE.Vector3() },
   uCloud: { value: 0.55 }, uWet: { value: 0 }, uGlow: { value: 1 }, uMist: { value: 0 }, tRefl: { value: null }, uReflM: { value: new THREE.Matrix4() }, uReflOn: { value: 0 }, uReflH: { value: 0 }, uSnow: { value: 0 }, uTurf: { value: new THREE.Vector3(.105, .125, .040) } /* what grows on heaped earth */, uWind: { value: new THREE.Vector2(1, .35) },
   uSky: { value: null }, uFogK: { value: 1 } /* the eye opens in the dark: unknown ground must not start to shine */, uHeight: { value: null }, uGround: { value: null }, uMask: { value: null }, uSunDir: { value: new THREE.Vector3(.5, .6, -.4).normalize() }, uSunCol: { value: new THREE.Color(1, 1, 1) },
@@ -33,7 +33,9 @@ float smoothSh(sampler2D m, vec3 c, float bias) { if (c.x < .002 || c.y < .002 |
   p -= .5; ivec2 b = ivec2(floor(p)) - 1; vec2 f = fract(p); vec4 wx = vec4(1. - f.x, 1., 1., f.x), wy = vec4(1. - f.y, 1., 1., f.y); float s = 0.; for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) s += wx[x] * wy[y] * step(z, texelFetch(m, b + ivec2(x, y), 0).r); return s / 9.; }
 `;
 // the shade of clouds, also for vertex shaders. Needs uNoise, uWind, uTime and uCloud
-export const CLOUD_GLSL = /* glsl */`vec2 mapUv(vec2 p){ return (p + ${HALF.toFixed(1)}) / ${(HALF * 2).toFixed(1)}; }
+// uHalf: half the width of the map in metres. Maps come in more than one size, and a compiled shader outlives a match
+export const HALF_GLSL = '\n#ifndef HALF_\n#define HALF_\nuniform float uHalf; vec2 mapUv(vec2 p){ return (p + uHalf) / (uHalf * 2.); }\n#endif\n';
+export const CLOUD_GLSL = HALF_GLSL + /* glsl */`
 float cloudShadow(vec2 p){ vec2 q = p * .0021 + uWind * uTime * .0028; float n = texture2D(uNoise, q).r * .50 + texture2D(uNoise, q * 2.3 + .37).g * .30 + texture2D(uNoise, q * 5.1 + .71).b * .20; /* pools of sun a few dozen metres wide between darker ground */ return mix(1., smoothstep(.60, .44, n), uCloud); }
 `;
 export const COMMON = ENC + SMOOTH_SH + /* glsl */`
@@ -42,7 +44,7 @@ uniform float uTime, uGlow, uMist, uHazeAmt, uCloud, uWet, uSnow, uFowOn; unifor
 ${CLOUD_GLSL}
 uniform float uBias, uSh2On; uniform sampler2D uSh2; uniform mat4 uSh2M; uniform vec3 uSunDirW; uniform vec3 uBnc; uniform sampler2D uSky;
 // how much of the sky a point can see: little under trees, between walls and in a gully, all of it above the roofs. See Terrain.sky.
-float skyVis(vec3 p) { vec2 s = texture2D(uSky, mapUv(p.xz)).rg; float e = max(abs(p.x), abs(p.z)); return mix(mix(s.r, 1., clamp((p.y - (s.g * 48. - 10.)) / 13., 0., 1.)), 1., smoothstep(${(HALF - 6).toFixed(1)}, ${(HALF + 6).toFixed(1)}, e)); }
+float skyVis(vec3 p) { vec2 s = texture2D(uSky, mapUv(p.xz)).rg; float e = max(abs(p.x), abs(p.z)); return mix(mix(s.r, 1., clamp((p.y - (s.g * 48. - 10.)) / 13., 0., 1.)), 1., smoothstep(uHalf - 6., uHalf + 6., e)); }
 /* the bank of cloud over land nobody has seen. It lies between us and the ground, so its pattern must not climb up trees and roofs: that would draw their outline into the dark. Billows drift at two speeds, and the side towards the light is paler. Returns its colour, and how dense it is there. No slopes are asked for: it is looked up inside branches */
 vec2 below(vec3 p, float h){ return p.xz - vec2(${(CAM_DIR.x / CAM_DIR.y).toFixed(5)}, ${(CAM_DIR.z / CAM_DIR.y).toFixed(5)}) * h; }
 float bank(vec2 q){ return textureLod(uNoise, q * .0058 + uTime * .0040, 0.).r * .62 + textureLod(uNoise, q * .0171 - vec2(.0052, -.0034) * uTime, 0.).g * .38; }

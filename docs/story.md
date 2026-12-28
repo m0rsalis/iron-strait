@@ -42,14 +42,18 @@ What the setup screen tells about each place. The formations are invented and ca
 | 20 October | Kurudere | NATO's 19th Battle Group; a Pact motor rifle brigade |
 | 21 October | Grauwald | NATO's 7th Battle Group; Pact tanks |
 | 21 October | Bir Tamar | NATO's 24th Desert Group; Pact columns from Libya |
+| 21 October | Ravnsøy | NATO's 14th Battle Group; the Pact's 63rd Naval Brigade |
 | 22 October | Kaldvik Pass | NATO's 101st Battle Group; the Pact's 45th Motor Rifle Division |
 | 22 October | Hudson Point | NATO's 77th Battle Group; the Pact's 336th Naval Brigade, fresh by submarine |
 | 22 October | Val Brenada | NATO's 3rd Alpine Battle Group; the Pact force from Tarvisio |
+| 22 October | Solling | NATO's 11th Battle Group and whoever was near; the Pact's 94th Motor Rifle Division |
 | 23 October | Hohenfeld | NATO's 35th Armoured Battle Group; the Pact's 20th Tank Division |
 | 23 October | Altmark | NATO's 2nd Armoured Battle Group; the Pact's 3rd Shock Group |
 | 23 October | Demirhan | everything NATO has within a day's drive; the Pact's 75th Tank Group |
+| 23 October | Valdemar Bay | NATO's 6th Coastal Battle Group; two Pact divisions from a convoy |
 | 24 October | Varnholm in Sun | NATO's 12th Battle Group; the Pact's 6th Air Assault Brigade |
 | 24 October | Hudson Point at Dusk | as on the 22nd |
+| 24 October | Donauried | NATO's 28th Armoured Battle Group; the Pact force from Ingolstadt |
 | 24 October | Wildenjoch | NATO's 4th Mountain Battle Group; the Pact's 8th Mountain Brigade |
 | 24 October | Kilometre 41 | NATO's 82nd Air Landing Group; a Pact tank regiment on its way west |
 | 24 October | Krasny Val | NATO troops on the points; the Pact's 4th Guards Tank Group |
@@ -125,7 +129,15 @@ Every map has its twin half, so each thing named once below exists on both sides
 
 **Bir Tamar** (Western Desert, Egypt; 28.3 N, 25.6 E). Long Drink / Kolodets, well. A lake with date palms and two old forts on the track from Libya to the Nile. There is no other sweet water for three days' drive. Egypt has asked everybody to leave.
 
-### Six places that are not built yet
+**Valdemar Bay** (south coast of Zealand, Denmark; 55.1 N, 12.1 E). Eight players, 768 metres across. Harbour Dues / Nevod, seine net. A bay with a ferry island in the middle that stores fuel. A Pact convoy sheltered there from a storm. Bases in the four corners and on the four sides, all of them at the water.
+
+**Ravnsøy** (Troms, Norway; 70.2 N, 19 E). Six players, 768 metres across. Bird Count / Gnezdo, nest. An island with six headlands and six bays, west of the front at Lyngen. A small island with stores lies in the mouth of every bay. Both sides want the sound for their submarines.
+
+**Donauried** (Swabia, West Germany; 48.65 N, 10.7 E). Six players, 768 metres across. Wet Feet / Brod, ford. Meadows and stubble on the upper Danube, upstream of the crossing at Ingolstadt. A town and two causeways lead across the river.
+
+**Solling** (Weser uplands, West Germany; 51.72 N, 9.6 E). Eight players, 768 metres across. Timber Sale / Lesnik, forester. Woods and steep hills west of Göttingen, on the way to the Weser. A small town in the middle and four villages around it.
+
+### The Alps, Turkey and Moscow
 
 **Wildenjoch** (Tyrol, Austria; 47.2 N, 12.2 E). Four players. `Alps · first snow`. Snow Chains / Lavina, avalanche. The shortest way from the Inn to the south. *Ground:* one valley from west to east, meadows with a thin cover of snow, dark larch and spruce, grey cliffs 15 to 25 metres high along both sides that nothing on the ground can climb. The saddle in the middle is the highest point of the valley floor. An inn, a chapel and four farmhouses stand on it. A stream runs down from the saddle to each end. Two bases lie at the west end, one on each side of the stream with a small bridge between them, and two at the east end. Allies share an end because that is how each column drove in. The main road crosses the saddle. A narrow ledge road runs above it, halfway up the northern cliff on one half and the southern on the other, with one ramp at each end. A gully with a forest track runs below on the opposite side. Supplies: one site by each base, one on each half of the ledge, two at the saddle.
 

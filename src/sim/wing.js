@@ -38,7 +38,7 @@ export const wings = {
   // The way between two places where no pavement leads: round buildings, trees in the way are felled once and for all. If there is none (the player has walled the planes in)
   // it goes straight there: a plane that never comes back would be worse
   cross(a, b) {
-    const bl = this.block, p = astar(N, cellOf(a.x), cellOf(a.z), cellOf(b.x), cellOf(b.z), (i) => bl[i] === 2 ? 6 : this.passable(i, false) ? bl[i] && bl[i] !== PAVE ? 4 : 1 : 0, 21000, .9); if (!p || p.partial) return [b];
+    const bl = this.block, p = astar(N, cellOf(a.x), cellOf(a.z), cellOf(b.x), cellOf(b.z), (i) => bl[i] === 2 ? 6 : this.passable(i, false) ? bl[i] && bl[i] !== PAVE ? 4 : 1 : 0, N * N, .9); if (!p || p.partial) return [b];
     for (const i of p) for (const k of [i, i + 1, i - 1, i + N, i - N]) if (bl[k] === 2 && k > N && k < N * N - N) { bl[k] = 0; (this.fellHp ??= new Uint8Array(N * N))[k] = 150; this.ev('fell', { k, x: cellPos(k % N), z: cellPos((k / N) | 0) }); }
     const l = p.map((i) => ({ x: cellPos(i % N), z: cellPos(i / N | 0) })), out = []; l[l.length - 1] = b; let i = 0; while (i < l.length) { let j = Math.min(l.length - 1, i + 14); while (j > i && !this.clear(a, l[j], false)) j--; out.push(l[j]); a = l[j]; i = j + 1; } return out;
   },

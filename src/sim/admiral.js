@@ -2,7 +2,7 @@
 // Methods of AI, kept in a file of their own.
 import { hyp } from './dm.js';
 import { UNITS, BUILDINGS, WEAPONS } from './data.js';
-import { N } from './map.js';
+import { N, HALF } from './map.js';
 import { cellOf } from './world.js';
 const p_ = (a) => a.p.count._hangar; // one is being built
 const val = (u) => u.d.cost * (.3 + .7 * u.hp / u.mhp);
@@ -17,7 +17,7 @@ export const admiral = {
   get sea() { if (this.sea_ !== undefined) return this.sea_; const w = this.w; let n = 0; for (const r of w.seas) if (w.open[r]) n++; return this.sea_ = n / N / N; },
   // How the money is shared out: ships, aircraft; the rest is for the ground. Between islands most of it swims or flies. Where one can also march the
   // land decides, so there the fleet starts small and grows with what the enemy sends by sea
-  get shares() { if (this.isle) return { ship: .44, air: .27 }; const wet = this.w.navy && this.fronts; return { ship: wet ? Math.min(.36, .02 + this.sea * .35 + (this.seaV || 0) / 26000) : 0, air: Math.min(.30, .18 + (this.airV || 0) / 60000) }; },
+  get shares() { if (this.isle) return { ship: .5, air: .3 }; const wet = this.w.navy && this.fronts; return { ship: wet ? Math.min(.36, .02 + this.sea * .35 + (this.seaV || 0) / 26000) : 0, air: Math.min(.30, .18 + (this.airV || 0) / 60000) }; },
   // the most enemy ships and aircraft seen at one time, in money; forgotten slowly
   watch() { let s = 0, a = 0; for (const u of this.enemySeen()) if (u.d.cls === 'ship') s += u.d.cost; else if (u.d.alt) a += u.d.cost; this.seaV = Math.max(s, (this.seaV || 0) * .985); this.airV = Math.max(a, (this.airV || 0) * .985); },
   // what stands and what is being made, by kind, and how far ships and aircraft are behind their share: 1 is nothing at all, 0 is enough
@@ -26,7 +26,7 @@ export const admiral = {
     const all = Math.max(v.ship + v.air + v.land, [6000, 9000, 12000, 14000][this.lv]), S = this.shares, lack = (k) => S[k] ? Math.max(0, 1 - v[k] / (all * S[k])) : 0; return { ...v, all, lack: { ship: lack('ship'), air: lack('air') } };
   },
   // Troops that cannot walk to anybody: enough to hold the island, and as many as the landing craft can take. More would only stand about
-  landFull(mine) { if (!this.isle) return false; const home = this.landOf(this.p.start); let v = 0, n = 0; for (const u of mine) if (u.d.bay) n++; else if ((u.d.cls === 'veh' || u.d.cls === 'inf') && !u.d.harv && !u.d.deploy && !u.inside && this.landOf(u) === home) v += u.d.cost / (u.d.squad || 1); return v > [3500, 4500, 5500, 6500][this.lv] + n * 4200; },
+  landFull(mine) { if (!this.isle) return false; const home = this.landOf(this.p.start); let v = 0, n = 0; for (const u of mine) if (u.d.bay) n++; else if ((u.d.cls === 'veh' || u.d.cls === 'inf') && !u.d.harv && !u.d.deploy && !u.inside && this.landOf(u) === home) v += u.d.cost / (u.d.squad || 1); return v > [4500, 5500, 6500, 8000][this.lv] + n * 6500; },
   // the next building that a fleet or an air force needs
   wantSea(c, T, safe) {
     const lv = this.lv, isle = this.isle, w = this.w, p = this.p; if (w.navy && this.fronts) { if (!c.yard && T > (isle ? [330, 210, 150, 120] : [800, 460, 340, 270])[lv]) return 'yard'; if (lv >= 2 && c.yard === 1 && isle && T > 420 && p.credits > 2600) return 'yard'; }
@@ -99,7 +99,7 @@ export const admiral = {
     if (!ships.length) return end(40); const war = mine.filter((u) => u.d.cls === 'ship' && u.d.w.length && !u.d.carry && !u.d.lays && !u.back), off = hyp(I.at.x - I.at.lx, I.at.z - I.at.lz) || 1, send = (l, x, z) => { /* off the coast, where their guns reach the beach and the guns on land do not reach them */ const c = w.freeNear(x + (I.at.x - I.at.lx) / off * 34, z + (I.at.z - I.at.lz) / off * 34, 'frigate', 30, false); this.cmd(l, { t: 'amove', x: c.x, z: c.z }); };
     if (I.st === 'load') { if (men.every((u) => u.inside) || T - I.t > 75) { const full = ships.filter((s) => s.cargo.length); if (!full.length) return end(30); I.st = 'go'; I.t = T; I.ships = full.map((s) => s.id); this.fleetOut ||= 1; if (war.length) send(war, I.at.x, I.at.z); } return; }
     // the craft put to sea when the first warships are there, or when waiting any longer makes no sense
-    if (I.st === 'go') { if (war.length && T - I.t < [20, 50, 80, 80][lv] && war.filter((u) => hyp(u.x - I.at.x, u.z - I.at.z) < 75).length < Math.min(2, war.length)) return; I.st = 'sea'; I.t = T; const dx = I.at.lx - I.at.x, dz = I.at.lz - I.at.z, l = hyp(dx, dz) || 1; ships.forEach((s, i) => { const o = (i - (ships.length - 1) / 2) * 13; this.cmd([s], { t: 'unload', x: Math.max(-280, Math.min(280, I.at.lx - dz / l * o)), z: Math.max(-280, Math.min(280, I.at.lz + dx / l * o)) }); }); return; }
+    if (I.st === 'go') { if (war.length && T - I.t < [20, 50, 80, 80][lv] && war.filter((u) => hyp(u.x - I.at.x, u.z - I.at.z) < 75).length < Math.min(2, war.length)) return; I.st = 'sea'; I.t = T; const dx = I.at.lx - I.at.x, dz = I.at.lz - I.at.z, l = hyp(dx, dz) || 1; ships.forEach((s, i) => { const o = (i - (ships.length - 1) / 2) * 13; this.cmd([s], { t: 'unload', x: Math.max(8 - HALF, Math.min(HALF - 8, I.at.lx - dz / l * o)), z: Math.max(8 - HALF, Math.min(HALF - 8, I.at.lz + dx / l * o)) }); }); return; }
     if (I.st === 'sea' && (ships.every((s) => !s.cargo.length) || T - I.t > 150)) { const y = this.blds.find((b) => b.type === 'yard'); for (const s of ships) if (!s.cargo.length) { const c = w.freeNear(y?.x ?? this.p.start.x, y?.z ?? this.p.start.z, 'lander', 45); this.cmd([s], { t: 'move', x: c.x, z: c.z }); } end((isle ? [90, 50, 25, 12] : [240, 180, 120, 90])[lv]); }
   },
 };

@@ -1,10 +1,10 @@
 // Everything a player can do, as plain data. The interface, the network and the replay of a match all go through exec(), so what comes
 // from another computer is held to the same rules as a click. Nothing here trusts its input.
 import { UNITS, BUILDINGS, POWERS } from './data.js';
-import { N, HALF } from './map.js';
+import { N, HALF, fit } from './map.js';
 import { tabOf } from './world.js';
 const own = (o, k) => typeof k === 'string' && Object.hasOwn(o, k), int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, id = (v) => int(v, 1, 1e9), at = (v) => typeof v === 'number' && v >= -HALF && v <= HALF, cell = (v) => int(v, 0, N - 1), flag = (v) => v === undefined || typeof v === 'boolean' || v === 0 || v === 1;
-const ORDERS = { move: 1, amove: 1, attack: 0, enter: 0, man: 0, harvest: 2, stop: 2, guard: 2, scatter: 2, deploy: 2, unload: 3, rearm: 2, shell: 1, fire: 1, lay: 1, sweep: 0, aid: 0 }; // 1: needs a place, 0: needs a target, 3: may have a place
+const ORDERS = { move: 1, amove: 1, attack: 0, enter: 0, man: 0, dig: 2, harvest: 2, stop: 2, guard: 2, scatter: 2, deploy: 2, unload: 3, rearm: 2, shell: 1, fire: 1, lay: 1, sweep: 0, aid: 0 }; // 1: needs a place, 0: needs a target, 3: may have a place
 const order = (o) => { if (!o || typeof o !== 'object' || !own(ORDERS, o.t) || !flag(o.queue)) return null; const k = ORDERS[o.t], r = { t: o.t }; if (k === 1 || k === 3 && o.x !== undefined) { if (!at(o.x) || !at(o.z)) return null; r.x = o.x; r.z = o.z; } if (k === 0) { if (!id(o.id)) return null; r.id = o.id; } if (o.node !== undefined) { if (!int(o.node, 0, 1e9)) return null; r.node = o.node; } if (o.queue) r.queue = true; return r; };
 // the arguments each command takes; every check returns the cleaned value or undefined
 const C = {
@@ -14,10 +14,10 @@ const C = {
   sell: (i) => id(i) ? [i] : null, fix: (i, v) => id(i) && typeof v === 'boolean' ? [i, v] : null, rally: (i, x, z) => id(i) && at(x) && at(z) ? [i, x, z] : null, prime: (i) => id(i) ? [i] : null, out: (i) => id(i) ? [i] : null,
   power: (k, x, z) => own(POWERS, k) && at(x) && at(z) ? [k, x, z] : null, quit: () => [],
 };
-// a cleaned copy of a command, or null if it is not one
-export function check(c) { if (!Array.isArray(c) || !own(C, c[0]) || c.length > 5) return null; const a = C[c[0]](...c.slice(1)); return a && [c[0], ...a]; }
+// a cleaned copy of a command, or null if it is not one. w: the match it is meant for; a server runs several at once, on maps of different sizes
+export function check(c, w) { if (w) fit(w.map.N); if (!Array.isArray(c) || !own(C, c[0]) || c.length > 5) return null; const a = C[c[0]](...c.slice(1)); return a && [c[0], ...a]; }
 export function exec(w, pid, c) {
-  c = check(c); const p = w.players[pid]; if (!c || !p || !p.alive || w.camp && c[0] !== 'quit') return false; /* nobody gives orders before the troops have arrived */ const [k, a, b, d, f] = c, mine = () => { const e = w.ents.get(a); return e && !e.dead && e.kind === 'b' && e.p === pid ? e : null; }; let e;
+  c = check(c, w); const p = w.players[pid]; if (!c || !p || !p.alive || w.camp && c[0] !== 'quit') return false; /* nobody gives orders before the troops have arrived */ const [k, a, b, d, f] = c, mine = () => { const e = w.ents.get(a); return e && !e.dead && e.kind === 'b' && e.p === pid ? e : null; }; let e;
   switch (k) {
     case 'order': w.command(pid, a, b); return true;
     case 'make': return !!w.startProd(pid, a, b);

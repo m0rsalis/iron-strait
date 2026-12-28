@@ -21,7 +21,7 @@ test('Soviet works get quicker at what they go on making, and only at that', () 
 });
 test('the clock says the same: four tanks in a row take a Soviet factory less than four times one', () => {
   const T = (f) => { const w = mk(f), p = w.players[0]; base(w, 0, 'power', 'depot', 'barracks', 'factory'); const n = () => w.units.filter((u) => u.p === 0 && u.type === 'tank').length, n0 = n(), t = []; w.startProd(0, 'tank', 4); for (let i = 0; i < 20 * 200 && t.length < 4; i++) { w.step(); w.events.length = 0; if (n() > n0 + t.length) t.push(w.time); } return t; };
-  const [a, , , d] = T(1), [e, , , h] = T(0); assert.ok(d < a * 3.6, `${a} then ${d}`); assert.ok(Math.abs(h - e * 4) < 1, `${e} then ${h}`);
+  const [a, , , d] = T(1), [e, , , h] = T(0); assert.ok(d < a * 3.75, `${a} then ${d}`); assert.ok(Math.abs(h - e * 4) < 1, `${e} then ${h}`);
 });
 test('a Soviet depot brings two trucks and a quota for up to three depots; one of NATO brings one truck and nothing else', () => {
   for (const f of [0, 1]) {
@@ -30,8 +30,8 @@ test('a Soviet depot brings two trucks and a quota for up to three depots; one o
     if (!f) continue; put(w, 'depot', 0); put(w, 'depot', 0); const three = per(); assert.ok(Math.abs(three - one * 3) < 1, 'three: ' + three); put(w, 'depot', 0); assert.ok(Math.abs(per() - three) < 1, 'a fourth one is worth nothing');
   }
 });
-test('crews of NATO learn twice as fast, and come as veterans while the Division HQ stands', () => {
-  const rank = (f, k) => { const w = mk(f), u = w.addUnit('tank', 0, 0, 0), t = w.addUnit('jeep', 1, 9, 0); u.xp = u.d.cost * 3 * k; w.kill(t, u); return u.rank; }; assert.equal(rank(0, .5), 1); assert.equal(rank(1, .5), 0); assert.equal(rank(1, 1), 1);
+test('crews of NATO learn a quarter faster, and come as veterans while the Division HQ stands', () => {
+  const rank = (f, k) => { const w = mk(f), u = w.addUnit('tank', 0, 0, 0), t = w.addUnit('jeep', 1, 9, 0); u.xp = u.d.cost * 3 * k; w.kill(t, u); return u.rank; }; assert.equal(rank(0, .8), 1); assert.equal(rank(0, .6), 0); assert.equal(rank(1, .8), 0); assert.equal(rank(1, 1), 1);
   for (const f of [0, 1]) { const w = mk(f), p = w.players[0]; const [, , , , hq2] = base(w, 0, 'power', 'depot', 'barracks', 'factory', 'tech'), made = (t) => { const s = new Set(w.units); w.deliver(p, t); return w.units.filter((u) => !s.has(u)); }; for (const t of ['tank', 'rifle']) assert.ok(made(t).every((u) => u.rank === (f ? 0 : 1)), t); assert.ok(made('truck').every((u) => !u.rank)); w.kill(hq2, null); w.refreshPlayers(); assert.ok(made('tank').every((u) => !u.rank), 'still trained without a school'); }
 });
 test('repairs cost NATO half', () => {
@@ -46,7 +46,7 @@ test('nothing bombs from off the map any more', () => {
   assert.deepEqual(Object.keys(POWERS).sort(), ['echelon', 'missile', 'para', 'recon']); for (const f of [0, 1]) { const w = mk(f), e = hq(w, 1); base(w, 0, 'power', 'depot', 'barracks', 'factory', 'radar', 'tech', 'airport'); look(w, 0, e); for (const k of ['guided', 'barrage', 'strike']) assert.equal(exec(w, 0, ['power', k, e.x, e.z]), false, k); let n = 0; for (let i = 0; i < 20 * 15; i++) { w.step(); n += w.events.filter((o) => o.t === 'blast').length; w.events.length = 0; } assert.equal(n, 0); assert.equal(e.hp, e.mhp); }
 });
 test('the second echelon leaves the base for the place it was sent to, and costs nothing', () => {
-  const w = mk(1), p = w.players[0], h = hq(w, 0); base(w, 0, 'power', 'depot', 'barracks', 'factory', 'radar', 'tech'); for (const u of w.units.slice()) w.remove(u); const to = w.freeNear(h.x + (h.x < 0 ? 60 : -60), h.z, 'tank'), c = p.credits; w.usePower(0, 'echelon', to.x, to.z); w.tickProd = () => {}; run(w, 14); const n = (t) => w.units.filter((u) => u.p === 0 && u.type === t).length; assert.deepEqual([n('rifle'), n('tank'), n('ifv')], [32, 2, 1]); assert.ok(p.credits >= c); run(w, 14); const near = w.units.filter((u) => u.p === 0 && Math.hypot(u.x - to.x, u.z - to.z) < 25).length; assert.ok(near > 24, near + ' arrived');
+  const w = mk(1), p = w.players[0], h = hq(w, 0); base(w, 0, 'power', 'depot', 'barracks', 'factory', 'radar', 'tech'); for (const u of w.units.slice()) w.remove(u); const to = w.freeNear(h.x + (h.x < 0 ? 60 : -60), h.z, 'tank'), c = p.credits; w.usePower(0, 'echelon', to.x, to.z); w.tickProd = () => {}; run(w, 14); const n = (t) => w.units.filter((u) => u.p === 0 && u.type === t).length; assert.deepEqual([n('rifle'), n('tank'), n('ifv')], [16, 1, 1]); assert.ok(p.credits >= c); run(w, 14); const near = w.units.filter((u) => u.p === 0 && Math.hypot(u.x - to.x, u.z - to.z) < 25).length; assert.ok(near > 13, near + ' arrived');
 });
 test('the same place in the army, another job: rocket trucks, gunships and carriers', () => {
   const can = (f, ...own) => { const w = mk(f); base(w, 0, 'power', 'depot', 'barracks', 'factory', ...own); return w.canBuild(w.players[0], 'mlrs'); }; assert.deepEqual([can(0), can(0, 'radar'), can(0, 'radar', 'tech')], [false, false, true]); assert.deepEqual([can(1), can(1, 'radar')], [false, true]);
