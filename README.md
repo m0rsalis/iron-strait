@@ -18,7 +18,7 @@ You build a base, send out the supply trucks, raise an army and break the other 
 
 You command infantry squads, tanks, helicopters, planes and ships. You can dig trenches, put up walls and barbed wire, occupy houses and flatten whatever is in the way.
 
-There are twenty-two maps. They include:
+There are twenty-six maps, for two to eight players. They include:
 
 - Varnholm, a farming island at the mouth of the Strait, once in drizzle and once in the sun
 - Severny Mys, an arctic cape with a radar that finds every convoy
@@ -28,6 +28,8 @@ There are twenty-two maps. They include:
 - Valdemar Bay, where eight bases share one shore and want the island in the middle
 - Altmark, a river valley at night, lit by headlights and burning wrecks
 - Bir Tamar, a desert with high dunes and one oasis, where six can play
+- Ain Zaghra, a caravan town in the same desert with a spring on either side, for four
+- Rothenfurt, Hexenklippen and Qaret Salma, three smaller maps for two: a bridge with two fords, a moor between crags, and two desert wells
 - Donauried, open meadows on both banks of the Danube, for six
 - Solling, eight bases in rainy hills and woods around one small town
 - Wildenjoch and Val Brenada, a pass and a river valley in the Alps between walls of rock

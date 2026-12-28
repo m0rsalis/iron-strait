@@ -1,5 +1,5 @@
 // The landscapes that are laid out by hand (alps.js and its like): nobody is shut in, nobody has an advantage, and the ways across work
-import test from 'node:test'; import assert from 'node:assert/strict'; import { MAPS, OWN, generateMap, seatsOf, N, HN, HALF, fit } from '../src/sim/map.js'; import { seat } from '../src/sim/match.js'; import { onBridge } from '../src/sim/lay.js';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { MAPS, OWN, generateMap, seatsOf, N, HN, HALF, fit } from '../src/sim/map.js'; import { seat } from '../src/sim/match.js'; import { onBridge } from '../src/sim/lay.js'; import { tiles } from '../src/render/size.js';
 const L = MAPS.filter((m) => OWN[m.lay]).map((d) => [d, generateMap(d)]), cell = (v) => Math.floor((v + HALF) / 4), at = (x, z) => cell(z) * N + cell(x);
 const flood = (g, from, ok) => { const seen = new Uint8Array(N * N), q = [from]; seen[from] = 1; while (q.length) { const i = q.pop(); for (const d of [1, -1, N, -N]) if (!seen[i + d] && ok(g.block[i + d])) { seen[i + d] = 1; q.push(i + d); } } return seen; };
 
@@ -19,5 +19,9 @@ test('bridges carry a tank from end to end, and beside them is water or a drop',
 });
 
 test('two or three teams get bases next to each other', () => {
-  for (const [d, g] of L) { fit(g.N); const n = seatsOf(d), S = g.starts, D = (a, b) => Math.hypot(S[a].x - S[b].x, S[a].z - S[b].z); assert.equal(S.length, n); for (const t of [2, 3]) { if (n % t) continue; const teams = Array.from({ length: n }, (_, i) => i % t), s = seat(S, teams, () => .5); for (let i = 0; i < n; i++) { const own = Math.min(...teams.flatMap((q, j) => (j !== i && q === teams[i] ? [D(s[i], s[j])] : []))), near = S.map((_, k) => k).filter((k) => k !== s[i]).map((k) => D(s[i], k)).sort((a, b) => a - b); assert.ok(own <= near[Math.min(2, near.length - 1)] + 1, `${d.id}, ${t} teams: an ally ${own | 0} m away, neighbours at ${near.map((v) => v | 0)}`); } } }
+  for (const [d, g] of L) { fit(g.N); const n = seatsOf(d), S = g.starts, D = (a, b) => Math.hypot(S[a].x - S[b].x, S[a].z - S[b].z); assert.equal(S.length, n); for (const t of [2, 3]) { if (n % t || n === t) continue; /* with one base for each there are no allies */ const teams = Array.from({ length: n }, (_, i) => i % t), s = seat(S, teams, () => .5); for (let i = 0; i < n; i++) { const own = Math.min(...teams.flatMap((q, j) => (j !== i && q === teams[i] ? [D(s[i], s[j])] : []))), near = S.map((_, k) => k).filter((k) => k !== s[i]).map((k) => D(s[i], k)).sort((a, b) => a - b); assert.ok(own <= near[Math.min(2, near.length - 1)] + 1, `${d.id}, ${t} teams: an ally ${own | 0} m away, neighbours at ${near.map((v) => v | 0)}`); } } }
+});
+
+test('the ground of every map can be cut into whole tiles, or it is not drawn at all', () => {
+  for (const d of MAPS) { const n = 2 * (d.size || 144), c = tiles(n); assert.ok(c && Number.isInteger(n / c), `${d.id}: ${n} squares`); assert.ok(n / c <= 40, `${d.id}: tiles of ${n / c}`); }
 });
