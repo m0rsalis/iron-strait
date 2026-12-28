@@ -14,3 +14,4 @@ test('a downpour turns dust into dark grey spray and leaves drier maps alone', (
 test('a rainy day is lit as a day: smoke gets no extra light of the night, lamps burn at part of their strength', () => {
   const L = LOOK.rain; assert.ok(boost(L.night, L.amb[1]) < .1, 'boost ' + boost(L.night, L.amb[1])); assert.ok(L.night > .55 && L.night < .8, 'night ' + L.night); assert.ok(boost(LOOK.night.night, LOOK.night.amb[1]) > 5);
 });
+test('dusk is darker than a rainy day and not yet night', () => { assert.ok(LOOK.dusk.night > LOOK.rain.night && LOOK.dusk.night < .85, 'night ' + LOOK.dusk.night); });
