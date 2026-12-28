@@ -20,10 +20,11 @@ export const facing = {
     for (const e of this.blds) if (this.enemy(u.p, e.p) && (e.d.wp.length && bites(e.d) || e.inside.some((i) => { const m = this.ents.get(i); return m && bites(m.d); }))) { const d = sq(e.x - u.x) + sq(e.z - u.z); if (d < bd && d < FLANK.see * FLANK.see && this.visible(u.p, e)) { b = e; bd = d; } }
     if (b) return b; const t = this.ents.get(u.tgt); if (t && !flying(t)) return t; const s = this.time - (u.lastHit ?? -99) < 5 && this.ents.get(u.lastBy); return s && !flying(s) ? s : null;
   },
-  // every tick for a vehicle that stands. Guns without a turret aim with the hull and are not touched while they do
+  // every tick for a vehicle that stands. Guns without a turret aim with the hull and are not touched while they do. Artillery with its spades in the ground (u.dep)
+  // cannot turn at all, and what the player has told it goes before the danger: it is about to dig in that way
   front(u) {
-    if (u.d.cls !== 'veh' || !u.d.turret || u.d.still || u.moving || u.path || u.wantPath || u.pit) return; if ((this.tick + u.id) % 10 === 0) u.dng = this.danger(u)?.id || 0;
-    const e = u.dng && this.ents.get(u.dng); let a = e ? atan2(e.x - u.x, e.z - u.z) : u.front; if (a === undefined || a === null) return; if (e && u.front != null && Math.abs(angDiff(u.front, a)) < FLANK.keep) a = u.front; // it was told to look that way, and that still covers it
+    if (u.d.cls !== 'veh' || !u.d.turret || u.d.still && !u.d.dep || u.dep > 0 || u.moving || u.path || u.wantPath || u.pit) return; if ((this.tick + u.id) % 10 === 0) u.dng = this.danger(u)?.id || 0;
+    const e = u.dng && !(u.d.dep && u.front != null) && this.ents.get(u.dng); let a = e ? atan2(e.x - u.x, e.z - u.z) : u.front; if (a === undefined || a === null) return; if (e && u.front != null && Math.abs(angDiff(u.front, a)) < FLANK.keep) a = u.front; // it was told to look that way, and that still covers it
     if (Math.abs(angDiff(u.hd, a)) > .05) u.hd = turnTo(u.hd, a, u.d.turn * FLANK.turn * DT);
   },
 };

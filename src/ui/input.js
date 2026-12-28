@@ -66,6 +66,12 @@ export class Input {
   storms(u, t) { return !this.aim && t.kind === 'b' && this.g.world.taking(u, t) && !!STORM.hand[u.type]; }
   // soldiers and nothing that would unload or unfold: then B is the spade
   diggers() { const l = this.mine(); return l.some((u) => u.d.cls === 'inf') && !l.some((u) => u.cargo?.length || u.d.deploy); }
+  // artillery that has to be set up. Soldiers who came along dig in on the same key, unless they are the mortar crews themselves
+  guns() { return this.mine().filter((u) => u.d.dep); }
+  // what the key B does with whoever is selected
+  keyB() { const l = this.mine(); return l.some((u) => u.d.setup) ? 'shell' : l.some((u) => u.d.lays) ? 'lay' : l.some((u) => u.d.dep) && !l.some((u) => u.cargo?.length || u.d.deploy) ? 'guns' : this.diggers() ? 'dig' : 'deploy'; }
+  // all of them set up if one is not yet, otherwise all pack up
+  emplace() { const { audio, world: w } = this.g, l = this.guns(); if (!l.length) return; this.g.act(['order', l.map((u) => u.id), { t: 'deploy', on: l.some((u) => !w.setUp(u)) }]); audio.ack(l[0], 'm'); }
   cmd(t) { const { audio } = this.g, us = this.mine(); if (!us.length) return; this.g.act(['order', us.map((u) => u.id), { t }]); audio.ack(us[0], 'm'); }
   fireMode(x, z, shift) {
     const { world: w, me, audio, hud } = this.g, m = this.mode; if (!m) return; x = inMap(x); z = inMap(z); if (m.k === 'amove') { const us = this.mine(); if (us.length) this.g.act(['order', us.map((u) => u.id), { t: 'amove', x, z, queue: !!shift, ...(this.a === undefined ? {} : { a: this.a }) }]); this.ask(us, x, z, 0xff8a4a); if (us[0]) audio.ack(us[0], 'a'); this.marks.push({ x, z, t: 0, c: 0xff8a4a, r: 2.4 }); if (!shift) this.setMode(null); }
@@ -128,7 +134,7 @@ export class Input {
     const dg = /^Digit([1-9])$/.exec(c); if (dg) { const k = dg[1]; if (e.shiftKey || e.ctrlKey) { const l = this.mine(); for (const q in this.groups) l.forEach((u) => this.groups[q].delete(u.id)); this.groups[k] = new Set(l.map((u) => u.id)); g.audio.click(.6, 1.4); } else { const l = [...(this.groups[k] || [])].map((i) => w.ents.get(i)).filter((u) => u && !u.inside); if (!l.length) return; this.set(l); g.audio.ack(l[0], 's'); const now = performance.now(); if (this.lk === k && now - this.lt < 400) g.eng.show(l.reduce((a, u) => a + u.x, 0) / l.length, l.reduce((a, u) => a + u.z, 0) / l.length); this.lk = k; this.lt = now; } return; }
     switch (c) {
       case 'KeyC': if (this.mine().some((u) => u.d.w.length)) this.setMode({ k: 'amove' }); break; case 'KeyN': g.hud.refill(); break; case 'KeyV': this.cmd('stop'); break; case 'KeyG': this.cmd('guard'); break; case 'KeyX': this.cmd('scatter'); break;
-      case 'KeyB': { const b = this.selected()[0]; if (b?.kind === 'b' && b.p === g.me.id && b.inside.length) this.evacuate(b); else if (this.mine().some((u) => u.d.setup)) this.toggle('shell'); else if (this.mine().some((u) => u.d.lays)) this.toggle('lay'); else this.cmd(this.diggers() ? 'dig' : 'deploy'); break; } case 'KeyF': { const l = w.units.filter((u) => u.p === g.me.id && u.d.w.length && !u.inside && u.ph !== 'dock' && (e.shiftKey || this.onScreen(u))); if (l.length) this.set(l); break; }
+      case 'KeyB': { const b = this.selected()[0]; if (b?.kind === 'b' && b.p === g.me.id && b.inside.length) this.evacuate(b); else { const k = this.keyB(); if (k === 'shell' || k === 'lay') this.toggle(k); else if (k === 'guns') { this.emplace(); const men = this.mine().filter((u) => u.d.cls === 'inf' && !u.d.dep); if (men.length) this.g.act(['order', men.map((u) => u.id), { t: 'dig' }]); } else this.cmd(k); } break; } case 'KeyF': { const l = w.units.filter((u) => u.p === g.me.id && u.d.w.length && !u.inside && u.ph !== 'dock' && (e.shiftKey || this.onScreen(u))); if (l.length) this.set(l); break; }
       case 'KeyK': this.toggle('repair'); break; case 'KeyL': this.toggle('sell'); break; case 'KeyH': { const b = w.blds.find((q) => q.p === g.me.id && q.type === 'hq') || w.blds.find((q) => q.p === g.me.id && !q.d.neutral); if (b) g.eng.show(b.x, b.z); break; } case 'Space': if (this.lastEv) g.eng.show(this.lastEv.x, this.lastEv.z); break;
       case 'Equal': case 'NumpadAdd': g.setSpeed(1); break; case 'Minus': case 'NumpadSubtract': g.setSpeed(-1); break;
     }

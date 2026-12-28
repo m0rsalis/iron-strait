@@ -181,6 +181,9 @@ export class Audio {
         else if (e.d.cls !== 'inf') { const small = e.type === 'jeep' || e.type === 'truck'; G('kill', { rate: small ? 1.12 : .97, vol: small ? .85 : 1 }); G('rebound', { delay: e.d.alt ? 1.1 : .8 + Math.random() * .4, vary: .2, vol: e.d.alt ? 1.6 : 1 }); G('ignite', { delay: .25, vary: .2 }); if (e.d.alt) G('expm', { delay: 1.05 }); this.burn(e.x, e.z, 38, .7); } break; }
       case 'burn': this.burn(o.x, o.z, o.T, .7); break;
       case 'board': case 'unboard': if (vis(o.e)) this.fx('rebound', o.e.x, o.e.z, { vol: .16, rate: 1.7, vary: .2 }); break;
+      // spades and jacks going down or coming up, and the clank with which they lock
+      case 'rig': if (vis(o.e) && o.e.d.cls === 'veh') { this.fx('rebound', o.e.x, o.e.z, { vol: .3, rate: 1.25, vary: .15 }); this.fx('hitmetal', o.e.x, o.e.z, { vol: .14, rate: .9, delay: .5, vary: .2 }); } break;
+      case 'rigged': if (vis(o.e)) { const v = o.e.d.cls === 'veh'; this.fx('hitmetal', o.e.x, o.e.z, { vol: v ? .3 : .12, rate: v ? .62 : 1.1, vary: .1 }); if (v) this.fx('hitdirt', o.e.x, o.e.z, { vol: .5, rate: .7 }); } break;
       case 'placed': if (!o.instant && vis(o.e)) { this.fx('debris', o.e.x, o.e.z, { vol: 1, rate: .85 }); this.fx('rebound', o.e.x, o.e.z, { vol: .5, rate: .7, delay: .15 }); } break;
       case 'sold': if (vis(o.e)) this.fx('collapse', o.e.x, o.e.z, { vol: .5, rate: 1.25 }); break;
       case 'flares': if (vis(o.e)) for (let i = 0; i < 4; i++) this.fx('launch', o.e.x, o.e.z, { vol: .16, rate: 1.8 - i * .1, delay: i * .11 }); break;

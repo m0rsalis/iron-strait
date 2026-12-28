@@ -5,6 +5,7 @@ import { CELL, DT, UNITS, BUILDINGS, WEAPONS, WARHEAD, NATIONS, DOCTRINE, laid, 
 import { N, HALF } from './map.js';
 import { cellOf, cellPos, lineCells, runOf, FACE, armorOf } from './world.js';
 import { admiral } from './admiral.js';
+import { gunner } from './gunner.js';
 
 const CFG = [
   { econ: 4.5, army: 5, trucks: 3, depots: 1, wave: 3400, waveMax: 8000, grow: 1.1, def: 1, factories: 1, first: 330, idle: .5, react: 6 },
@@ -17,15 +18,15 @@ const CFG = [
 // its strength a vehicle drives home for repairs; like: what it prefers to build; trucks and per: how many of them, as a share and for each depot; run: how readily it goes on with what is in the works already
 const PLAN = [
   { trucks: 1.15, per: 4, tech: .85, first: 1, wave: 1, mass: 1, halls: 1, inf: 1.2, back: .4, lose: 2.1, fix: .42, like: { heavy: 1.5, td: 1.3, arty: 1.3, spaa: 1 }, run: 0 },
-  { trucks: 1.4, per: 5, tech: 1.2, first: 1, wave: .9, mass: 1.15, halls: 1, inf: 1.35, back: .32, lose: 2.3, fix: .34, like: { tank: 1.4, ifv: 1.3, mlrs: 1.6 }, run: .55 },
+  { trucks: 1.4, per: 5, tech: 1.2, first: 1, wave: .9, mass: 1.15, halls: 1, inf: 1.35, back: .32, lose: 2.3, fix: .34, like: { tank: 1.4, ifv: 1.3, mlrs: .8 }, run: .55 }, // few Grads: since they have to set up, money that goes into tanks does more
 ];
 // How it uses an advantage, by level (see weigh). push: so many times stronger than the enemy it has to think itself before it goes all in; gap: seconds between the troops it then sends after each other;
 // least: how many of them have to be together, as a share of the first attack; hold: for so long after an attack it rather gathers strength than run against defences it knows to be too strong; sure: it sends them only if, with those already out there, they are so many times stronger than the enemy; join: they wait for each other on the way and fall back on those who follow
 const PRESS = [{ push: 3.6, gap: 80, least: .8, hold: 0, sure: 1.5 }, { push: 2.4, gap: 50, least: .55, hold: 0, sure: 1.3, join: 1 }, { push: 1.5, gap: 28, least: .5, hold: 260, sure: 1.1, join: 1 }, { push: 1.3, gap: 18, least: .35, hold: 240, sure: 1.1, join: 1 }];
 const heads = (l) => l.reduce((a, u) => a + 1 / (u.d.squad || 1), 0); // a squad counts as one
-const howitzer = (u) => !u.d.alt && WEAPONS[u.d.w[0]]?.p === 'arc' && WEAPONS[u.d.w[0]].range > 70; // reaches further than guns in concrete
+export const howitzer = (u) => !u.d.alt && WEAPONS[u.d.w[0]]?.p === 'arc' && WEAPONS[u.d.w[0]].range > 70; // reaches further than guns in concrete
 const gunship = (d) => !!d.alt && !d.role && !!d.ammo; // helicopters that fight, and the jet that hovers
-const val = (u) => u.d.cost * (.3 + .7 * u.hp / u.mhp);
+export const val = (u) => u.d.cost * (.3 + .7 * u.hp / u.mhp);
 const worth = (u) => val(u) / (u.d.squad || 1); // the same for one man of a squad: whoever counts eight riflemen as eight tanks thinks himself strong
 
 // what it is worth to hit
@@ -111,11 +112,11 @@ export class AI {
     const c = this.p.count, m = this.c.counter ? this.mix() : { heavy: 1, light: 1, inf: 1 }; const n = (t) => mine.filter((u) => u.type === t).length;
     if (!n('jeep') && this.w.time < 240 && this.lv >= 1) return 'jeep';
     // what only this army has gets a share of its own: the weights below grow with every enemy seen and would drown it
-    const q = this.own, most = { arv: 1, tos: 2, dana: 3 }[q]; if (most && n(q) < most && this.w.canBuild(this.p, q) && this.w.rnd() < .2) return q; if (c.tech && n('scud') < [0, 1, 1, 2][this.lv] && this.p.credits > 5000 && this.known().length > 2 && this.w.rnd() < .25) return 'scud'; if (c.radar && n('mlay') < [0, 1, 1, 2][this.lv] && this.w.time > 300 && this.w.rnd() < .2) return 'mlay'; if (this.lv >= 1 && this.w.time > 360) { if (c.repair && this.own !== 'arv' && n('fixer') < [0, 1, 1, 2][this.lv] && this.w.rnd() < .15) return 'fixer'; if (c.hospital && n('ambu') < [0, 0, 1, 1][this.lv] && this.w.rnd() < .12) return 'ambu'; }
+    const q = this.own, most = { arv: 1, tos: 1, dana: 2 }[q] /* guns that have to set up are worth less than they were */; if (most && n(q) < most && this.w.canBuild(this.p, q) && this.w.rnd() < .2) return q; if (c.tech && n('scud') < [0, 1, 1, 2][this.lv] && this.p.credits > 5000 && this.known().length > 2 && this.w.rnd() < .25) return 'scud'; if (c.radar && n('mlay') < [0, 1, 1, 2][this.lv] && this.w.time > 300 && this.w.rnd() < .2) return 'mlay'; if (this.lv >= 1 && this.w.time > 360) { if (c.repair && this.own !== 'arv' && n('fixer') < [0, 1, 1, 2][this.lv] && this.w.rnd() < .15) return 'fixer'; if (c.hospital && n('ambu') < [0, 0, 1, 1][this.lv] && this.w.rnd() < .12) return 'ambu'; }
     // against somebody who sits behind his guns, artillery before anything else
     if (this.lv >= 2 && this.stone && mine.filter(howitzer).length < 6 && this.w.rnd() < .7) { const l = ['mlrs', this.own, 'arty'].filter((t) => ['mlrs', 'dana', 'arty'].includes(t) && this.w.canBuild(this.p, t)).sort((a, b) => n(a) - n(b)); if (l.length) return l[0]; }
     // the works get quicker at what they go on making
-    const on = this.plan.run && this.p.line.veh; if (on && on.n < DOCTRINE[this.p.faction].most + 3 && this.plan.like[on.type] && this.w.canBuild(this.p, on.type) && (on.type !== 'mlrs' || n('mlrs') < 3) && this.w.rnd() < this.plan.run) return on.type;
+    const on = this.plan.run && this.p.line.veh; if (on && on.n < DOCTRINE[this.p.faction].most + 3 && this.plan.like[on.type] && this.w.canBuild(this.p, on.type) && (on.type !== 'mlrs' || n('mlrs') < 2) && this.w.rnd() < this.plan.run) return on.type;
     const conc = this.known().filter((k) => BUILDINGS[k.type].wp.length).length, siege = 1 + Math.min(1.4, conc * .2), tubes = 3 + (this.lv >= 2 ? Math.min(3, conc >> 2) : 0); /* against many guns in concrete: what reaches further than they do */ const o = { tank: 1.5 + m.light + m.heavy * .8, ifv: .8 + m.inf * .9 + m.light * .3 }; if (c.radar && this.lv >= 1 && n('arty') < tubes) o.arty = .7 * siege; if (n('mlrs') < tubes && this.w.canBuild(this.p, 'mlrs')) o.mlrs = .7 * siege; const sky = Math.min(4, Math.floor((this.airV || 0) / 2500)); if (c.radar && this.enemyAir() && n('spaa') < 3 + sky) o.spaa = 2.2 + sky * .8; else if (c.radar && this.lv >= 2 && !n('spaa')) o.spaa = .5; if (c.radar && n('td') < [1, 2, 3, 3][this.lv]) o.td = .3 + m.heavy * .35; if (c.tech && this.p.credits > 2600) o.heavy = 1.2 + m.heavy * .9 + m.light * .4; for (const k in this.plan.like) if (o[k]) o[k] *= this.plan.like[k]; return this.pick(o);
   }
   // Would a building here close a gap? The free squares around it must form one stretch; two stretches with something solid between them may be
@@ -215,7 +216,7 @@ export class AI {
     for (const u of pool) { if (!u.sq || seen.has(u.sq) || u.order.t !== 'idle' || u.tgt || u.lastHit > T - 10) continue; seen.add(u.sq); if (w.short(u) < u.d.squad * .25) continue; const b = w.recruits(this.p.id, u.x, u.z); if (b && hyp(b.x - u.x, b.z - u.z) < 90) { this.cmd(w.mates(u).filter((m) => !m.inside), { t: 'refill' }); return; } }
   }
   foxholes(pool, hq) {
-    const w = this.w, T = w.time, most = [0, 12, 24, 32][this.lv]; if (T < (this.foxT || 150) || !most) return; this.foxT = T + 14; const men = pool.filter((u) => u.d.cls === 'inf' && !u.d.eng && u.order.t === 'idle' && !u.hold && !u.path && !u.tgt && hyp(u.x - hq.x, u.z - hq.z) > 26); if (!men.length || (this.mine || pool).reduce((n, u) => n + (u.hole ? 1 : 0), 0) >= most) return;
+    const w = this.w, T = w.time, most = [0, 12, 24, 32][this.lv]; if (T < (this.foxT || 150) || !most) return; this.foxT = T + 14; const men = pool.filter((u) => u.d.cls === 'inf' && !u.d.eng && !u.d.dep && u.order.t === 'idle' && !u.hold && !u.path && !u.tgt && hyp(u.x - hq.x, u.z - hq.z) > 26); if (!men.length || (this.mine || pool).reduce((n, u) => n + (u.hole ? 1 : 0), 0) >= most) return;
     const u = men[Math.floor(w.rnd() * men.length)], sq = u.sq ? men.filter((q) => q.sq === u.sq) : [u]; if (sq.length > 1) this.cmd(sq, { t: 'dig' });
   }
   // who holds the earthworks: soldiers for every line, one tank for every position. They stay there; the attack goes on without them.
@@ -235,10 +236,10 @@ export class AI {
     // defend
     if (this.threat && T - this.threat.t < 12) {
       const near = this.enemySeen().filter((e) => hyp(e.x - this.threat.x, e.z - this.threat.z) < 45), ev = near.reduce((a, u) => a + val(u), 0); this.threatV = ev;
-      if (this.threat.fresh || near.length) { this.threat.fresh = false; const resp = pool.filter((u) => u.order.t !== 'attack' && !(u.fox && hyp(u.x - this.threat.x, u.z - this.threat.z) < 40) && hyp(u.x - this.threat.x, u.z - this.threat.z) > 14); if (resp.length) this.cmd(resp, { t: 'amove', x: this.threat.x, z: this.threat.z });
+      if (this.threat.fresh || near.length) { this.threat.fresh = false; const resp = pool.filter((u) => u.order.t !== 'attack' && !this.covers(u, this.threat) && !(u.fox && hyp(u.x - this.threat.x, u.z - this.threat.z) < 40) && hyp(u.x - this.threat.x, u.z - this.threat.z) > 14); if (resp.length) this.cmd(resp, { t: 'amove', x: this.threat.x, z: this.threat.z });
         const pv = pool.reduce((a, u) => a + val(u), 0); if (this.lv >= 1 && ev > pv * 1.2 && ev > 2600) for (const s of this.squads) if (s.kind === 'main' && s.state !== 'back' && hyp(s.x - hq.x, s.z - hq.z) < 130) s.state = 'back'; }
     } else if (this.lv >= 1 && this.rescue(pool)) { /* on the way to a friend */ } else { const far = pool.filter((u) => u.order.t === 'idle' && !u.hold && hyp(u.x - post.x, u.z - post.z) > 26); if (far.length) this.cmd(far, { t: 'amove', x: post.x, z: post.z }); }
-    this.storms(mine); this.refits(pool); this.foxholes(pool, hq); this.strikes(mine); this.rockets(mine); this.layers(mine); this.helpers(mine); if (w.navy) this.fleetOps(mine); if (w.navy && (this.isle || this.fronts)) { this.invade(mine, pool); if (this.inv) pool = pool.filter((u) => !this.inv.ids.includes(u.id)); }
+    this.storms(mine); this.refits(pool); this.foxholes(pool, hq); if (this.lv >= 2) this.answer(mine); this.strikes(mine); this.rockets(mine); this.layers(mine); this.helpers(mine); if (w.navy) this.fleetOps(mine); if (w.navy && (this.isle || this.fronts)) { this.invade(mine, pool); if (this.inv) pool = pool.filter((u) => !this.inv.ids.includes(u.id)); }
     // launch attacks
     const v = pool.reduce((a, u) => a + val(u), 0), L = PRESS[this.lv], press = this.weigh(fighters), calm = !(this.threat && T - this.threat.t < 12) || press && this.threatV < v * .5; /* a few shots at the base do not keep a much stronger army at home */
     const since = T - Math.max(this.lastWave, this.c.first), quiet = this.threat ? T - this.threat.t : 999, blow = this.lv >= 2 && quiet > 12 && quiet < 50 && since > 90, /* an attack has just broken on the defences: whoever sent it has little left, so go after him now */ need = this.wave * (blow ? .55 : 1) * (T > 900 && !blow ? 1.3 : 1) * Math.max(.65, 1 - Math.max(0, since - 220) / 400), here = pool.reduce((a, u) => a + worth(u), 0), out = this.squads.reduce((a, s) => a + (s.kind === 'main' && s.state === 'go' ? this.might(s) : 0), 0), weak = !blow && since < L.hold && (here < Math.min(this.foe, this.c.waveMax) || this.stone && pool.filter(howitzer).length < 3); /* one wave after another into guns that are stronger than each of them only wastes what together would be enough */
@@ -317,10 +318,11 @@ export class AI {
   // Guns in concrete reach further than tanks, and artillery reaches further than those guns: the column halts outside, and its artillery takes them one after another, the nearest first. It shells
   // what is known to be there, seen or not, for about as long as it should take. Not for ever, or the enemy would have time to build new ones
   siege(s, us) {
-    const w = this.w, T = w.time, tube = (u) => WEAPONS[u.d.w[0]], tubes = us.filter(howitzer); if (!tubes.length || T > (s.till ?? T)) return false; if (this.press && this.might(s) > this.foe * 2) return false; /* no time to lose: he is building new ones */ const shot = this.shot ||= {}; let g = null, d = 98;
-    for (const k of this.known()) { const l = BUILDINGS[k.type].wp; if (!l.length || shot[k.id] > T || !l.some((i) => WEAPONS[i].g) || l.some((i) => WEAPONS[i].range > 80)) continue; const q = hyp(k.x - s.x, k.z - s.z); if (q < d) { d = q; g = k; } } if (!g) return false; s.till ??= (s.from = T) + 210;
-    if (s.gun !== g.id) { s.gun = g.id; s.gunT = T; s.halt = -99; s.till = Math.min(s.from + 420, Math.max(s.till, T + 100)); } if (T - s.gunT > Math.min(110, 18 + BUILDINGS[g.type].hp / tubes.reduce((a, u) => { const q = tube(u); return a + q.dmg * q.burst / q.cd * WARHEAD[q.wh].bldg * .5; }, 0))) shot[g.id] = T + 150;
-    if (T - (s.halt ?? -99) > 15) { s.halt = T; const f = Math.max(92, d) / (d || 1), c = w.freeNear(g.x + (s.x - g.x) * f, g.z + (s.z - g.z) * f, 'tank', 14, false), l = us.filter((u) => !tubes.includes(u) && (d < 80 || !u.tgt)); if (l.length) this.cmd(l, { t: d < 80 ? 'move' : 'amove', x: c.x, z: c.z }); } const l = tubes.filter((u) => u.order.t !== 'fire' || u.order.x !== g.x || u.order.z !== g.z); if (l.length) this.cmd(l, { t: 'fire', x: g.x, z: g.z }); s.ord = -99; return true; }
+    const w = this.w, T = w.time, tube = (u) => WEAPONS[u.d.w[0]], tubes = us.filter(howitzer), men = us.filter((u) => !u.d.dep); if (!tubes.length || !men.length || T > (s.till ?? T)) return false; if (this.press && this.might(s) > this.foe * 2) return false; /* no time to lose: he is building new ones */ const shot = this.shot ||= {}; let g = null, d = s.gun ? 114 : 98; /* once it has halted, a step back does not start it again */
+    for (const k of this.known()) { const l = BUILDINGS[k.type].wp; if (!l.length || shot[k.id] > T || !l.some((i) => WEAPONS[i].g) || l.some((i) => WEAPONS[i].range > 80)) continue; const q = hyp(k.x - s.x, k.z - s.z); if (q < d) { d = q; g = k; } } if (!g) return false; s.till ??= (s.from = T) + 300;
+    if (s.gun !== g.id) { s.gun = g.id; s.gunT = T; s.halt = -99; s.till = Math.min(s.from + 540, Math.max(s.till, T + 150)); } if (T - s.gunT > Math.min(170, 34 /* until it is in place and dug in */ + BUILDINGS[g.type].hp / tubes.reduce((a, u) => { const q = tube(u); return a + q.dmg * q.burst / q.cd * WARHEAD[q.wh].bldg * .5; }, 0))) shot[g.id] = T + 420; /* nobody saw whether it is gone. Once is enough: the column goes on */
+    // the column waits out of reach of whatever stands there, beside its own artillery
+    if (T - (s.halt ?? -99) > 15) { s.halt = T; const H = Math.max(60, ...this.known().filter((k) => hyp(k.x - g.x, k.z - g.z) < 40).flatMap((k) => BUILDINGS[k.type].wp.filter((i) => WEAPONS[i].g && WEAPONS[i].range <= 80).map((i) => WEAPONS[i].range + 24))), f = Math.max(H, d) / (d || 1), c = w.freeNear(g.x + (s.x - g.x) * f, g.z + (s.z - g.z) * f, 'tank', 14, false), l = men.filter((u) => d < H || !u.tgt); if (l.length) this.cmd(l, { t: d < H ? 'move' : 'amove', x: c.x, z: c.z }); } const l = tubes.filter((u) => u.order.t !== 'fire' || u.order.x !== g.x || u.order.z !== g.z); if (l.length) this.cmd(l, { t: 'fire', x: g.x, z: g.z }); s.ord = -99; return true; }
   // the middle of a body of troops without those who are far off, and how far from it most of them are
   bulk(us) {
     const mid = (l) => [l.reduce((a, u) => a + u.x, 0) / l.length, l.reduce((a, u) => a + u.z, 0) / l.length]; let l = us, [x, z] = mid(l); for (let i = 0; i < 3 && l.length > 3; i++) { l = us.map((u) => [hyp(u.x - x, u.z - z), u]).sort((a, b) => a[0] - b[0] || a[1].id - b[1].id).slice(0, Math.ceil(us.length * .7)).map((q) => q[1]); [x, z] = mid(l); }
@@ -332,28 +334,29 @@ export class AI {
     for (const l of by.values()) { let c = null, bd = 45; for (const q of cars) { const d = hyp(q.x - l[0].x, q.z - l[0].z); if (left.get(q) >= l.length && d < bd) { bd = d; c = q; } } if (!c) continue; left.set(c, left.get(c) - l.length); used.add(c); this.cmd(l, { t: 'enter', id: c.id }); } if (!used.size) return false; s.mnt = T; this.cmd([...used], { t: 'stop' }); return true;
   }
   runSquad(s, post) {
-    const w = this.w, T = w.time, all = s.ids.map((i) => w.ents.get(i)).filter((u) => u && !u.inside), [mx, mz, wide] = this.bulk(all), us = s.kind === 'main' && s.state === 'go' && all.length > 4 ? all.filter((u) => hyp(u.x - mx, u.z - mz) < 130) : all; /* who has taken quite another way goes home and comes with the next attack: a column that waits for him turns round again and again */ if (us.length < all.length) this.cmd(all.filter((u) => !us.includes(u)), { t: 'move', x: post.x, z: post.z }); const up = s.ids.map((i) => w.ents.get(i)).filter((u) => u?.ride && !u.dead); /* on the tanks of the group */ s.ids = us.concat(up).map((u) => u.id); if (!us.length) { this.squads.splice(this.squads.indexOf(s), 1); return; }
-    s.x = mx; s.z = mz; const v = us.concat(up).reduce((a, u) => a + val(u), 0);
+    const w = this.w, T = w.time, all = s.ids.map((i) => w.ents.get(i)).filter((u) => u && !u.inside), led = this.lv >= 1 && all.some((u) => !u.d.dep), [mx, mz, wide] = this.bulk(led ? all.filter((u) => !u.d.dep) : all), us = s.kind === 'main' && s.state === 'go' && all.length > 4 ? all.filter((u) => hyp(u.x - mx, u.z - mz) < (led && u.d.dep ? 210 : 130)) : all; /* who has taken quite another way goes home and comes with the next attack: a column that waits for him turns round again and again */ if (us.length < all.length) this.cmd(all.filter((u) => !us.includes(u)), { t: 'move', x: post.x, z: post.z }); const up = s.ids.map((i) => w.ents.get(i)).filter((u) => u?.ride && !u.dead); /* on the tanks of the group */ s.ids = us.concat(up).map((u) => u.id); if (!us.length) { this.squads.splice(this.squads.indexOf(s), 1); return; }
+    s.x = mx; s.z = mz; const v = us.concat(up).reduce((a, u) => a + val(u), 0), men = led ? us.filter((u) => !u.d.dep) : us, guns = led ? us.filter((u) => u.d.dep) : []; if (this.lv >= 1 && !led && s.kind === 'main') s.state = 'back'; /* guns alone take nothing */
     const foes = this.enemySeen().filter((e) => hyp(e.x - s.x, e.z - s.z) < 55), fv = foes.reduce((a, u) => a + (u.d.w.length ? val(u) : 0), 0) + this.known().filter((k) => BUILDINGS[k.type].wp.length && hyp(k.x - s.x, k.z - s.z) < 45).reduce((a, k) => a + BUILDINGS[k.type].cost, 0);
     let hand = v; for (const u of w.units) if (u.p !== this.p.id && u.d.w.length && !u.inside && w.players[u.p].team === this.p.team && hyp(u.x - s.x, u.z - s.z) < 55) hand += val(u); /* with those of an ally who are here as well */
     if (s.kind === 'air') { if (us.every((u) => u.order.t === 'rearm' || u.ammo <= 1)) { this.squads.splice(this.squads.indexOf(s), 1); return; } }
     // all in: whoever is ahead waits out of reach of the guns for those who follow, and they go in as one
     let next = null; if (this.press && s.kind === 'main' && PRESS[this.lv].join) {
       const by = (o) => hyp(o.x - s.x, o.z - s.z), go = this.squads.filter((o) => o !== s && o.kind === 'main' && o.state === 'go' && o.ids.length), o = go.find((o) => by(o) < 45); if (o) { o.ids.push(...s.ids); o.v0 = v + o.ids.reduce((a, i) => { const u = w.ents.get(i); return a + (u && !s.ids.includes(i) ? val(u) : 0); }, 0); o.ord = -99; this.squads.splice(this.squads.indexOf(s), 1); return; }
-      const d = hyp(s.x - s.t.x, s.z - s.t.z); next = go.filter((o) => by(o) < 330 && hyp(o.x - s.t.x, o.z - s.t.z) > d).sort((a, b) => by(a) - by(b))[0]; if (next && s.state === 'go' && !foes.length && d > 95 && d < 210 && this.might(s) < this.foe * 1.2 && T - (s.wait ??= T) < 60) { if (!s.held) { s.held = 1; const c = w.freeNear(s.x, s.z, 'tank', 14, false); this.cmd(us, { t: 'amove', x: c.x, z: c.z }); } return; }
+      const d = hyp(s.x - s.t.x, s.z - s.t.z); next = go.filter((o) => by(o) < 330 && hyp(o.x - s.t.x, o.z - s.t.z) > d).sort((a, b) => by(a) - by(b))[0]; if (next && s.state === 'go' && !foes.length && d > 95 && d < 210 && this.might(s) < this.foe * 1.2 && T - (s.wait ??= T) < 60) { if (!s.held) { s.held = 1; const c = w.freeNear(s.x, s.z, 'tank', 14, false); this.cmd(men, { t: 'amove', x: c.x, z: c.z }); } this.battery(s, guns); return; }
     }
     if (s.state === 'go' && this.mount(s, us, foes)) return;
     if (s.state === 'go') {
       if (this.c.retreat && !this.isle && s.kind !== 'air' && ((v < s.v0 * this.plan.back * Math.max(.3, 1 - Math.max(0, T - 720) / 900) && fv > hand) || (fv > hand * (s.kind === 'harass' ? 1.1 : this.plan.lose + Math.max(0, T - 720) / 600) && T - s.born > 8))) { if (!next) s.state = 'back'; else if (T - s.ord > 5) { s.ord = T; this.cmd(us, { t: 'move', x: next.x, z: next.z }); } }
-      else if (this.lv >= 2 && s.kind === 'main' && this.siege(s, us)) return; else {
+      else if (this.lv >= 2 && s.kind === 'main' && this.siege(s, us)) this.battery(s, guns.filter((u) => !howitzer(u))); else {
+        this.battery(s, guns);
         // keep the column together before contact
         const dT = hyp(s.x - s.t.x, s.z - s.t.z);
         const gone = s.t.id && !w.ents.has(s.t.id) && !this.p.known.has(s.t.id); if (gone || dT < 14 && !foes.length && T - s.ord > 5) { const n = this.target(s.kind, s.x, s.z); if (n) { s.t = n; s.ord = -99; } }
-        const idle = us.filter((u) => u.order.t === 'idle' && !u.tgt); if (T - s.ord > (this.lv >= 2 ? 9 : 16) || idle.length > us.length * .4) {
+        const idle = men.filter((u) => u.order.t === 'idle' && !u.tgt); if (T - s.ord > (this.lv >= 2 ? 9 : 16) || idle.length > men.length * .4) {
           s.ord = T; const te = s.t.id && w.ents.get(s.t.id);
-          if (te && w.visible(this.p.id, te) && (s.kind === 'air' || this.press && s.kind === 'main' && fv < v * .35 && dT < 60)) this.cmd(us.filter((u) => u.order.t !== 'rearm'), { t: 'attack', id: te.id }); /* nobody is left to defend it: all of them on this one */
-          else if (this.lv >= 1 && s.kind === 'main' && wide > 40 && dT > 100 && !foes.length && !s.reg && (s.regs || 0) < 4) { s.reg = T; s.regs = (s.regs || 0) + 1; const c = w.freeNear(s.x, s.z, 'tank', 14, false); this.cmd(us, { t: 'amove', x: c.x, z: c.z }); }
-          else { s.reg = 0; this.cmd(us.filter((u) => u.order.t !== 'rearm' && !u.tgt), { t: 'amove', x: s.t.x, z: s.t.z }); }
+          if (te && w.visible(this.p.id, te) && (s.kind === 'air' || this.press && s.kind === 'main' && fv < v * .35 && dT < 60)) this.cmd(men.filter((u) => u.order.t !== 'rearm'), { t: 'attack', id: te.id }); /* nobody is left to defend it: all of them on this one */
+          else if (this.lv >= 1 && s.kind === 'main' && wide > 40 && dT > 100 && !foes.length && !s.reg && (s.regs || 0) < 4) { s.reg = T; s.regs = (s.regs || 0) + 1; const c = w.freeNear(s.x, s.z, 'tank', 14, false); this.cmd(men, { t: 'amove', x: c.x, z: c.z }); }
+          else { s.reg = 0; this.cmd(men.filter((u) => u.order.t !== 'rearm' && !u.tgt), { t: 'amove', x: s.t.x, z: s.t.z }); }
         }
       }
     }
@@ -408,4 +411,4 @@ export class AI {
     if (rdy('para')) { const t = k.find((b) => b.type === 'depot' || b.type === 'power'); if (t) w.usePower(p.id, 'para', t.x, t.z + 16); }
   }
 }
-for (const [k, d] of Object.entries(Object.getOwnPropertyDescriptors(admiral))) Object.defineProperty(AI.prototype, k, d);
+for (const m of [admiral, gunner]) for (const [k, d] of Object.entries(Object.getOwnPropertyDescriptors(m))) Object.defineProperty(AI.prototype, k, d);

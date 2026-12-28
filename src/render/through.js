@@ -19,7 +19,7 @@ export class Through {
       // faces of a tank lie over it: the first one moves the depth of the landscape back a little, and the next is no longer behind that. The mark of the landscape in alpha stays
       depthTest: true, depthFunc: THREE.GreaterDepth, depthWrite: true, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
       vertexShader: `${inf ? INF_PARS : SWAY_PARS} attribute vec4 aData; attribute vec3 aTeam; varying vec3 vT; varying float vF;
-        void main(){ vec3 transformed = position, vNf = normal; ${inf ? INF_VERT : 'transformed = swP(transformed); vNf = swN(vNf, position.y);'} vec3 n = normalize(mat3(viewMatrix) * mat3(instanceMatrix) * vNf); vF = 1. - abs(n.z); vT = aTeam;
+        void main(){ vec3 transformed = position, vNf = normal; ${inf ? INF_VERT : 'transformed = swP(transformed); vNf = swN(vNf, position);'} vec3 n = normalize(mat3(viewMatrix) * mat3(instanceMatrix) * vNf); vF = 1. - abs(n.z); vT = aTeam;
           gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(transformed, 1.); if (${inf ? 'aAnim.w > .01' : 'aData.x > .72'}) gl_Position = vec4(2., 2., 2., 1.); /* the dead and the burnt out are nobody's any more */ }`,
       fragmentShader: `precision highp float; precision highp int; ${COMMON} uniform highp sampler2D tZ; uniform sampler2D tI; uniform vec2 uO; uniform float uK2; varying vec3 vT; varying float vF;
         void main(){ ivec2 p = ivec2(floor(gl_FragCoord.xy) + uO), t = ivec2(floor(vec2(p) / ${TILE.toFixed(1)})); vec4 s = texelFetch(tI, t & ${MAP - 1}, 0); if (s.a < .5) discard;

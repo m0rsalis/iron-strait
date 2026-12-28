@@ -185,7 +185,7 @@ export class Dressing {
   pose(p, M) { q.setFromAxisAngle(Y, p.ry); if (p.tl) q.multiply(q2.setFromAxisAngle(ax.set(0, 0, 1), p.tl)); if (p.lean) q.multiply(q2.setFromAxisAngle(ax.set(.6, 0, .8), p.lean)); one.set(p.s, p.s, p.s); let y = p.y + (p.lift || 0); if (p.t) { const k = p.t * p.t; if (p.f === 1) { q.premultiply(q2.setFromAxisAngle(ax.set(Math.cos(p.dir), 0, -Math.sin(p.dir)), k * 1.5)); y += .08 * k; } else { one.y *= 1 - k * .72; one.x *= 1 + k * .3; one.z *= 1 + k * .3; } } return M.compose(v.set(p.x, y, p.z), q, one); }
   // everything of a region that stands still, handed over when its tiles are drawn (see plate.js)
   still(test) {
-    const E = this.en; for (const h of this.hulks) if (test(sx(h.x, h.z), sy(h.x, h.M.elements[13], h.z), 6)) { const m = model(h.type, h.f); m.parts.forEach((p, i) => { if (p.load || p.spin === 'rotor') return; E.batch(h.type, h.f, i, false, 1).add(p.pivot ? E.partM(h, p, p.spin === 'tur' ? h.tur : 0, m4) : h.M, .97, 0, 0, 0, E.neutral); }); }
+    const E = this.en; for (const h of this.hulks) if (test(sx(h.x, h.z), sy(h.x, h.M.elements[13], h.z), 6)) { const m = model(h.type, h.f); m.parts.forEach((p, i) => { if (p.load || p.spin === 'rotor' || p.spin === 'rig') return; E.batch(h.type, h.f, i, false, 1).add(p.pivot ? E.partM(h, p, p.spin === 'tur' ? h.tur : 0, m4) : h.M, .97, 0, 0, 0, E.neutral); }); }
     for (const p of this.items) { if (p.gone || p.live) continue; if (p.X === undefined) { p.X = sx(p.x, p.z); p.Y = sy(p.x, p.y, p.z); } if (test(p.X, p.Y, p.r + 8)) this.batch(p, 1).add(p.M ||= this.pose(p, new THREE.Matrix4()), p.d, 1, 12, 0, E.neutral); }
     for (const n in this.bat) if (this.bat[n].still) this.bat[n].flush();
   }

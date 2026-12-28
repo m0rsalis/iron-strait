@@ -2,7 +2,7 @@
 // Vehicles return { parts: [{ geo, spin?, pivot? }], muzzle, h }. spin: 'tur' | 'rotor' | 'tail' | 'dish'
 import * as THREE from 'three';
 import { Kit, mat } from './kit.js';
-import { BUILDINGS, UNITS } from '../sim/data.js';
+import { BUILDINGS, UNITS } from '../sim/data.js'; import { rig } from './battery.js';
 const rgb = (r, g, b) => new THREE.Color(r, g, b);
 const M = {
   camo: mat(0, rgb(.1, .1, .1), .78, .12, 1), steel: mat(1, rgb(.42, .41, .40), .6, .75), dark: mat(0, rgb(.022, .022, .024), .7, .2), black: mat(0, rgb(.012, .012, .013), .55, .3), rubber: mat(0, rgb(.020, .019, .018), 1.05), track: mat(0, rgb(.1, .1, .1), .8, 0, 5),
@@ -169,7 +169,7 @@ const simple = (type, fac) => INF.includes(type) ? soldier(type, fac) : (V[type]
 // (the paint of an army is a matter of the material). Neutral houses use the same number for their variant and are left alone.
 const FLAGGED = new Set(['boat', 'lander', 'sub', 'frigate', 'cruiser', 'truck', 'mcv', 'heli', 'lift', 'fighter', 'cas', 'bomber', 'stealth', 'harrier', 'hoplite', 'tank', 'ifv', 'jeep', 'spaa', 'arty', 'mlrs', 'heavy', 'apc', 'td', 'tos', 'dana', 'arv', 'scud', 'mlay', 'sweep', 'fixer', 'ambu']);
 export const kin = (type, fac) => FLAGGED.has(type) || BUILDINGS[type]?.neutral || !(UNITS[type] || BUILDINGS[type]) ? fac : fac & 1;
-export function model(type, fac) { fac = kin(type, fac); const key = type + fac; if (cache[key]) return cache[key]; const m = detail?.(type, fac, simple) || simple(type, fac & 1); m.isB = !!B[type] || !!BUILDINGS[type] || type === 'ruin' || type === 'slab'; return (cache[key] = m); }
+export function model(type, fac) { fac = kin(type, fac); const key = type + fac; if (cache[key]) return cache[key]; const m = detail?.(type, fac, simple) || simple(type, fac & 1); m.parts.push(...rig(type, fac, M)); m.isB = !!B[type] || !!BUILDINGS[type] || type === 'ruin' || type === 'slab'; return (cache[key] = m); }
 export const lib = { cloth, round, M, rgb, win, wheel, mg, jerry, hatch, antenna, gable, gableWall, bags, drums, cratesP, ac, lampP, flag, fence, stack, slab, door };
 export const EXTRA = ['jet', 'plane', 'missile', 'bombs', 'bigmissile', 'chute'];
 // main colour, blotches, second blotches, dust, for every army: sides 0 and 1, then the next army of each

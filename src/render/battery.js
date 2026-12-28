@@ -1,0 +1,57 @@
+// What a gun sets up around itself before it fires: spades or jacks in the ground, the barrel or launcher raised, crates and crew out, and a net on
+// poles beside it. All of it follows one number, how far the gun is set up (0 to 1, see sim/deploy.js), so packing up is the same in reverse.
+import * as THREE from 'three'; import { Kit, mat } from './kit.js'; import { CAM_DIR } from './globals.js';
+const rgb = (r, g, b) => new THREE.Color(r, g, b), K = (fn) => { const k = new Kit(); fn(k); return k.geo(); }, step = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
+const EARTH = [mat(6, rgb(.120, .078, .044), 1.2), mat(6, rgb(.155, .102, .058), 1.2)], SCRAP = [[.036, .046, .022], [.105, .092, .052]].map((c) => mat(6, rgb(...c), 1.15, 0, 6)), POLE = mat(1, rgb(.10, .105, .07), .7, .3);
+// w: half the width of the hull, z: its two ends, back: what holds the tail, lift: how far the barrel or launcher rises (radians), hinge: [height, length] it turns about, seen from the pivot of the turret; box: the whole launcher tips up, not just a barrel
+export const RIG = {
+  arty: [{ w: 1.72, z: [-3.07, 3.0], spade: [1.15, .85], lift: .52, hinge: [2.08] }, { w: 1.62, z: [-3.55, 3.5], spade: [1.05, .85], lift: .52, hinge: [2.0] }],
+  mlrs: [{ w: 1.9, z: [-3.6, 3.5], jacks: [-3.1, 2.75], lift: .50, hinge: [1.42, -1.7], box: 1, ram: [1.0, .9] }, { w: 1.45, z: [-3.8, 3.6], jacks: [-3.3], spade: [.8, .95], lift: .56, hinge: [1.55, -1.0], box: 1, ram: [.7, 1.1] }],
+  tos: [null, { w: 1.78, z: [-3.65, 3.5], spade: [1.2, .95], jacks: [2.9], lift: .40, hinge: [1.75, -1.9], box: 1, ram: [1.0, .8] }],
+  dana: [null, { w: 1.6, z: [-4.45, 4.5], jacks: [-3.05, .35], spade: [1.0, .8], lift: .56, hinge: [2.95] }]
+};
+export const rigOf = (t, f) => RIG[t]?.[f & 1];
+// how high the barrel stands: only once the supports are down, and down again before they come up
+export const raised = (q, k) => q.lift ? q.lift * step(.30, .72, k) : 0;
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const heap = (k, x, z, r, n) => { k.sphere(r * 1.25, x, -.06, z, EARTH[0], 12, 1, .26); for (let i = 0; i < n; i++) { const a = rnd() * 6.28, d = r * Math.sqrt(rnd()), q = .05 + rnd() * .09; k.box(q * 2.2, q * 1.3, q * 1.7, x + Math.cos(a) * d * 1.7, .24 * (1 - d / r) + (rnd() - .5) * .06, z + Math.sin(a) * d * 1.25, EARTH[i & 1], { b: q * .5, t: [.7, .7] }); } };
+const box = (k, M, x, y, z, a, w = 1.05, m = M.crate) => k.at(x, y, z, a, () => { k.box(w, .40, .52, 0, 0, 0, m, { b: .03 }); for (const s of [-.32, .32]) k.box(.09, .43, .56, s * w, -.005, 0, M.woodD, { b: .01 }); });
+// Garnish on a net: small scraps of cloth over a mesh, with gaps the ground shows through. It hangs from its poles and slopes to the pegs on the far side
+function net(W, L, M) {
+  const P = [[0, .06], [0, .5], [0, .94], [.62, .02], [.62, .5], [.62, .98]] , C = [M.camo, M.camo, M.camo, ...SCRAP] /* mostly the paint of the army, so it is sandy in the desert */, y = (u, v) => { let near = 9; for (const [a, b] of P) near = Math.min(near, Math.hypot((u - a) * W, (v - b) * L)); return (u < .62 ? mix(2.30, 2.45, u / .62) : mix(2.45, 1.25, ((u - .62) / .38) ** 1.4)) - Math.min(.34, near * near * .13); };
+  return K((k) => { const nu = Math.round(W / .235), nv = Math.round(L / .235), at = (u, v) => new THREE.Vector3(u * W, y(u, v), (v - .5) * L); for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const rim = i === nu - 1 || !j || j === nv - 1; if (rnd() < (rim ? .42 : .13)) continue; const u = (i + .5 + (rnd() - .5) * .4) / nu, v = (j + .5 + (rnd() - .5) * .4) / nv, a = rnd() * 6.28, r = .5 + rnd() * .34, m = C[Math.floor(rnd() * 5)], q = [0, 1, 2, 3].map((n) => { const b = a - n * 1.571, p = at(Math.max(0, u + Math.cos(b) * r / nu * 1.25), v + Math.sin(b) * r / nv * 1.25); p.y += (rnd() - .5) * .13; return p; }), up = new THREE.Vector3().crossVectors(q[1].clone().sub(q[0]), q[2].clone().sub(q[0])).y > 0; if (!up) q.reverse(); k.quad(...q, m); }
+    for (const [a, b] of P) { const p = at(a, b); k.cyl(.045, .038, p.y + .10, p.x, (p.y + .10) / 2, p.z, 'y', POLE, 6); k.cyl(.17, .17, .035, p.x, p.y + .05, p.z, 'y', POLE, 8); }
+    for (const v of [.04, .5, .96]) { const p = at(1, v), e = new THREE.Vector3(p.x + .55, .02, p.z), d = e.clone().sub(p), n = d.length(); k.at((p.x + e.x) / 2, (p.y + e.y) / 2, p.z, Math.PI / 2, () => k.cyl(.012, .012, n, 0, 0, 0, 'z', POLE, 4), Math.atan2(-d.y, d.x)); k.cyl(.03, .02, .26, e.x, .10, e.z, 'y', POLE, 5); } });
+}
+// pose(k, M): where the part stands at k, in the frame of the hull (camp: of the side of the hull the net is on, tur: of the turret). from: below this it is not drawn at all
+export function rig(type, f, M) {
+  const q = rigOf(type, f), out = [], add = (geo, from, pose, o) => out.push({ geo, spin: 'rig', from, pose, ...o }), v = new THREE.Vector3(); if (!q) return out; seed = 7 + type.length * 31 + (f & 1) * 5;
+  const [z0, z1] = q.z, S = q.spade;
+  if (S) { // two arms with a blade each: folded up against the tail on the road, swung down and driven in
+    const [x, len] = S, y = .78, z = z0 + .12; for (const s of [-1, 1]) add(K((k) => { k.box(.20, .20, len, s * x, -.10, -len / 2, M.camo, { b: .03 }); k.cyl(.13, .13, .34, s * x, 0, 0, 'x', M.dark, 10); k.at(s * x, -.02, -len, 0, () => { k.box(.98, .66, .09, 0, -.36, 0, M.camo, { b: .02 }); k.box(1.02, .10, .14, 0, .27, 0, M.steel, { b: .02 }); for (const e of [-.30, .30]) k.box(.07, .50, .16, e, -.26, .10, M.dark, { b: .01 }); }, .42); k.cyl(.045, .045, len * .8, s * (x - .22), .12, -len * .42, 'z', M.steel, 7); }), 0, (k, A) => { A.makeRotationX(mix(1.45, -.52, step(0, .28, k))).setPosition(0, y, z); }, { road: 1 });
+    add(K((k) => { for (const s of [-1, 1]) heap(k, s * x, z0 - len * .80, .56, 22); }), .22, (k, A) => A.makeScale(1, step(.22, .34, k), 1)); }
+  if (q.jacks) { // arms slide out sideways, then the feet come down on timber
+    const X = q.w + .42; add(K((k) => { for (const z of q.jacks) for (const s of [-1, 1]) { k.box(1.0, .17, .20, s * (X - .42), .70, z, M.camo, { b: .02 }); k.box(.24, .34, .26, s * X, .62, z, M.camo, { b: .03 }); } }), .02, (k, A) => A.makeScale(mix(.62, 1, step(0, .16, k)), 1, 1));
+    add(K((k) => { for (const z of q.jacks) for (const s of [-1, 1]) { k.cyl(.065, .065, .72, s * X, .44, z, 'y', M.steel, 10); k.cyl(.25, .21, .08, s * X, .13, z, 'y', M.dark, 12); } }), .12, (k, A) => A.makeTranslation(0, mix(.42, 0, step(.12, .28, k)), 0));
+    add(K((k) => { for (const z of q.jacks) for (const s of [-1, 1]) for (const e of [-.21, 0, .21]) k.box(.74, .10, .19, s * X, -.01, z + e, e ? M.wood : M.woodD, { b: .02 }); }), .10, (k, A) => { const s = step(.10, .16, k); A.makeScale(1, s, 1); }); }
+  if (q.box) { // rams push the launcher up; they grow with it
+    const [x, z] = q.ram, [hy, hz] = q.hinge, r = z - hz; add(K((k) => { for (const s of [-1, 1]) { k.cyl(.10, .10, .55, s * x, .275, 0, 'y', M.camo, 10); k.cyl(.06, .06, .5, s * x, .75, 0, 'y', M.steel, 10); } }), .32, (k, A) => { const a = raised(q, k), y = Math.sin(a) * r, dz = (1 - Math.cos(a)) * r; A.makeRotationX(-Math.atan2(dz, y + .3)).scale(v.set(1, Math.max(.1, y + .22), 1)).setPosition(0, hy - .12, z); }, { tur: 1 });
+    add(K((k) => { k.box(x * 2 + .5, .22, r + 1.0, 0, hy - .30, hz + r / 2, M.camo, { b: .04 }); k.cyl(.12, .12, x * 2 + .5, 0, hy - .05, hz, 'x', M.dark, 10); }), .32, (k, A) => A.identity(), { tur: 1 }); }
+  // the camp: the net on one side, the ammunition on the other
+  const L = Math.min(6.6, z1 - z0 + .3), mid = (z0 + z1) / 2 - .2; add(net(3.7, L, M), .52, (k, A) => { const s = step(.52, .96, k); A.makeScale(mix(.05, 1, s), mix(.42, 1, step(.52, .8, k)), mix(.9, 1, s)).setPosition(q.w + .16, 0, mid); }, { camp: 1, net: 1 });
+  add(K((k) => { const x = -q.w - 1.5; box(k, M, x, 0, -.95, 1.5, 1.25); box(k, M, x - .62, 0, -.90, 1.62, 1.25); box(k, M, x - .28, .40, -.92, 1.45, 1.25); box(k, M, x - .1, 0, .75, 1.2, 1.25, M.olive); if (q.box) for (let i = 0; i < 3; i++) { k.cyl(.105, .105, 2.0, x - .75 + i * .25, .26, 2.05, 'z', M.olive, 10); k.cyl(.105, .02, .32, x - .75 + i * .25, .26, 3.2, 'z', M.steel, 10); if (!i) for (const z of [1.4, 2.7]) k.box(.95, .14, .12, x - .5, 0, z, M.woodD, { b: .02 }); } else for (let i = 0; i < 6; i++) { const a = x - .75 + (i % 3) * .27, b = 1.75 + (i / 3 | 0) * .3; k.cyl(.095, .095, .46, a, .23, b, 'y', M.olive, 10); k.cyl(.095, .025, .26, a, .59, b, 'y', i % 3 === 1 ? M.brass : M.olive, 10); } k.box(.42, .30, .26, x + .55, 0, .5, M.olive, { b: .03 }); }), .30, (k, A) => { const s = step(.30, .55, k); A.makeScale(mix(.3, 1, s), s, mix(.6, 1, s)).setPosition(mix(q.w * .6, 0, s) , 0, mid); }, { camp: 1 });
+  // once it all stands still, every group that moves together is one piece: a third of the draw calls
+  const all = out.slice(); for (const o of [{}, { camp: 1 }, { tur: 1 }]) { const l = all.filter((p) => !p.camp === !o.camp && !p.tur === !o.tur); if (l.length) add(join(l), 0, (k, A) => A.identity(), { ...o, whole: 1 }); }
+  return out;
+}
+function join(l) { const g = l.map((p) => { const A = new THREE.Matrix4(); p.pose(1, A); return p.geo.clone().applyMatrix4(A); }), out = new THREE.BufferGeometry(); for (const k of Object.keys(g[0].attributes)) { const z = g[0].attributes[k].itemSize, a = new Float32Array(g.reduce((n, q) => n + q.attributes[k].array.length, 0)); let i = 0; for (const q of g) { a.set(q.attributes[k].array, i); i += q.attributes[k].array.length; } out.setAttribute(k, new THREE.BufferAttribute(a, z)); } return out; }
+// Which side the net goes to: the free one, and of two free ones the one behind the gun as the player looks at it. Returns [turned round or not, how wide it can be]
+export function berth(e, w, M, q) {
+  const m = M.elements, far = m[0] * CAM_DIR.x + m[2] * CAM_DIR.z > 0 ? -1 : 1, room = (s) => { let n = 0; for (const o of w.units) if (o !== e && !o.dead && !o.inside && !o.d.alt && o.d.cls !== 'inf') { const x = o.x - e.x, z = o.z - e.z; if (Math.abs(x) + Math.abs(z) > 16) continue; const a = s * (x * m[0] + z * m[2]) / 1.2, b = (x * m[8] + z * m[10]) / 1.2; if (a > 1.5 && a < 7.2 && Math.abs(b) < 5.5) n += 4; } for (const a of [3.2, 5.4]) for (const b of [-2.4, 0, 2.4]) if (w.block[Math.floor((e.z + s * a * m[2] + b * m[10] + w.map.HALF) / 4) * w.map.N + Math.floor((e.x + s * a * m[0] + b * m[8] + w.map.HALF) / 4)]) n++; return n; };
+  const a = room(far), b = room(-far), s = b < a ? -far : far; return [s < 0 ? Math.PI : 0, Math.min(a, b) > 1 ? .5 : 1];
+}
+// where the two men of the crew are at k, T seconds into the match: [x, z, heading, kneeling, moving, metres walked] in the frame of the camp
+export function crew(q, k, T, id, busy) {
+  const x = -q.w, out = step(.22, .52, k), mid = (q.z[0] + q.z[1]) / 2 - .2, w = k < 1 && k < .52; const door = [x - .2, q.z[0] + 1.0], ammo = [x - .75, mid - .2], look = [x - 1.0, mid + 3.3]; const go = (a, b, t, turn = 0) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, Math.atan2(b[0] - a[0], b[1] - a[1]) + turn, 0, 1, Math.hypot(b[0] - a[0], b[1] - a[1]) * t]; if (w) return [go(door, ammo, out), go(door, look, out)];
+  const t = (T + id * 1.7) % 11, a = !busy ? [...ammo, -1.6, 1, 0, 0] : t < 3.4 ? [...ammo, -1.6, 1, 0, 0] : t < 5.2 ? go(ammo, door, (t - 3.4) / 1.8) : t < 8 ? [...door, 1.57, 0, 0, 0] : t < 9.8 ? go(door, ammo, (t - 8) / 1.8) : [...ammo, -1.6, 1, 0, 0]; return [a, [...look, null, 0, 0, 0]];
+}
