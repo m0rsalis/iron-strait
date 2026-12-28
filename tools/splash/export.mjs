@@ -1,0 +1,9 @@
+// Models of the game as plain arrays, for the pictures that are rendered in Blender (see scene.py).
+// usage: node export.mjs <outDir> type:army ...      army: the side (0 or 1) plus twice the number of the army
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'; import { setReal } from '../../src/render/real.js'; import { model, palette } from '../../src/render/models.js';
+const P = new URL('../../public/models/', import.meta.url), J = (n) => JSON.parse(readFileSync(new URL(n + '.json', P))), B = (n) => { const b = readFileSync(new URL(n + '.bin', P)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
+setReal(J('real').models, B('real'), J('hero').models, B('hero'), 0, J('bld').models, B('bld'), 1000, 0);
+const [out, ...want] = process.argv.slice(2); mkdirSync(out, { recursive: true });
+for (const w of want) { const [t, f] = w.split(':'), m = model(t, +f), parts = [], bufs = []; let at = 0; const put = (a) => { const b = Buffer.from(a.buffer, a.byteOffset, a.byteLength), r = [at, a.length]; bufs.push(b); at += b.length; return r; };
+  for (const p of m.parts) { if (p.shape > 0) continue; const g = p.geo, a = g.attributes, n = a.position.count, d = g.userData.draw?.[0] || [0, g.index ? g.index.count : n], ix = g.index ? Uint32Array.from(g.index.array.subarray(d[0], d[0] + d[1])) : Uint32Array.from({ length: n }, (_, i) => i), F = (k, z) => put(a[k] ? Float32Array.from(a[k].array) : new Float32Array(n * z)); parts.push({ spin: p.spin || (p.load ? 'load' : ''), pivot: p.pivot || [0, 0, 0], n, ix: put(ix), pos: F('position', 3), nor: F('normal', 3), col: F('aCol', 3), mat: F('aMat', 4), edge: F('aEdge', 1), uv: F('aUv', 3) }); }
+  writeFileSync(`${out}/${t}${f}.bin`, Buffer.concat(bufs)); writeFileSync(`${out}/${t}${f}.json`, JSON.stringify({ parts, paint: palette(+f, 'temperate').map((v) => v.toArray()) })); console.log(w, parts.map((p) => (p.spin || 'hull') + ' ' + p.ix[1] / 3).join(', ')); }
