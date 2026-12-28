@@ -1,7 +1,7 @@
 // A match as text, to be carried on later: everything the world is made of, with every reference kept, so that a match that has been put away and
 // taken out again goes on exactly as it would have. What a player's own version of the game brings along anyway (units, weapons, the map before the
 // first shot) is named, not copied: a match that was saved before an update goes on under the new rules.
-import * as DATA from './data.js'; import { MAPS, generateMap, mulberry } from './map.js'; import { World } from './world.js'; import { AI } from './ai.js';
+import * as DATA from './data.js'; import { MAPS, generateMap, mulberry } from './map.js'; import { World, lineOf } from './world.js'; import { AI } from './ai.js';
 const CLASS = { World, AI }, TYPED = { Uint8Array, Int8Array, Int16Array, Uint16Array, Int32Array, Uint32Array, Float32Array, Float64Array }, num = (v) => typeof v === 'number' && (!Number.isFinite(v) || Object.is(v, -0));
 // everything of the game's own data by its name: 'U.tank.1', 'WEAPONS.gun', 'M.3'
 let names = null; function known() {
@@ -32,4 +32,4 @@ export function thaw(text, old) {
   const w = made.find((o) => o instanceof World); w.rnd = mulberry(s.rnd); if (old) renew(w); return w;
 }
 const fill = (o, f) => { for (const k of Object.keys(f)) if (!(k in o)) o[k] = f[k]; };
-function renew(w) { const f = new World({ ...w.cfg, seed: 1 }), one = {}; fill(w, f); w.dirtyPlayers = true; /* buildings may unlock what there was not before */ w.players.forEach((p, i) => { fill(p, f.players[i]); fill(p.powers, f.players[i].powers); for (const k in p.powers) if (!(k in f.players[i].powers)) delete p.powers[k]; /* the other side's */ fill(p.q, f.players[i].q); }); for (const u of w.units) { const k = u.type + u.p; fill(u, one[k] ||= f.addUnit(u.type, u.p, 0, 0)); } for (const b of w.blds) if (b.p >= 0) { const k = b.type + b.p; fill(b, one[k] ||= f.addBuilding(b.type, b.p, 40, 40, true)); } }
+function renew(w) { const f = new World({ ...w.cfg, seed: 1 }), one = {}; fill(w, f); w.dirtyPlayers = true; /* buildings may unlock what there was not before */ w.players.forEach((p, i) => { fill(p, f.players[i]); fill(p.powers, f.players[i].powers); for (const k in p.powers) if (!(k in f.players[i].powers)) delete p.powers[k]; /* the other side's */ fill(p.q, f.players[i].q); /* planes once waited behind the helicopters */ for (const k of Object.keys(p.q)) { const away = p.q[k].filter((o) => lineOf(o.type) !== k); if (away.length) { p.q[k] = p.q[k].filter((o) => lineOf(o.type) === k); for (const o of away) p.q[lineOf(o.type)].push(o); } } }); for (const u of w.units) { const k = u.type + u.p; fill(u, one[k] ||= f.addUnit(u.type, u.p, 0, 0)); } for (const b of w.blds) if (b.p >= 0) { const k = b.type + b.p; fill(b, one[k] ||= f.addBuilding(b.type, b.p, 40, 40, true)); } }

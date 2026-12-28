@@ -2,7 +2,7 @@
 // from another computer is held to the same rules as a click. Nothing here trusts its input.
 import { UNITS, BUILDINGS, POWERS } from './data.js';
 import { N, HALF, fit } from './map.js';
-import { tabOf } from './world.js';
+import { lineOf } from './world.js';
 const own = (o, k) => typeof k === 'string' && Object.hasOwn(o, k), int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, id = (v) => int(v, 1, 1e9), at = (v) => typeof v === 'number' && v >= -HALF && v <= HALF, cell = (v) => int(v, 0, N - 1), flag = (v) => v === undefined || typeof v === 'boolean' || v === 0 || v === 1;
 const ORDERS = { move: 1, amove: 1, attack: 0, enter: 0, man: 0, dig: 2, refill: 2, harvest: 2, stop: 2, guard: 2, scatter: 2, deploy: 2, unload: 3, rearm: 2, shell: 1, fire: 1, lay: 1, sweep: 0, aid: 0 }; // 1: needs a place, 0: needs a target, 3: may have a place
 const order = (o) => { if (!o || typeof o !== 'object' || !own(ORDERS, o.t) || !flag(o.queue)) return null; const k = ORDERS[o.t], r = { t: o.t }; if (k === 1 || k === 3 && o.x !== undefined) { if (!at(o.x) || !at(o.z)) return null; r.x = o.x; r.z = o.z; } if (k === 0) { if (!id(o.id)) return null; r.id = o.id; } if (o.a !== undefined && (o.t === 'move' || o.t === 'amove')) { if (typeof o.a !== 'number' || !(Math.abs(o.a) <= 7)) return null; r.a = o.a; } if (o.node !== undefined) { if (!int(o.node, 0, 1e9)) return null; r.node = o.node; } if (o.t === 'deploy' && o.on !== undefined) { if (!flag(o.on)) return null; r.on = !!o.on; } if (o.queue) r.queue = true; return r; };
@@ -21,7 +21,7 @@ export function exec(w, pid, c) {
   switch (k) {
     case 'order': w.command(pid, a, b); return true;
     case 'make': return !!w.startProd(pid, a, b);
-    case 'hold': { const it = p.q[tabOf(a)].find((i) => i.type === a && !i.done && !!i.hold !== b); if (!it || it.done) return false; it.hold = b; return true; }
+    case 'hold': { const it = p.q[lineOf(a)].find((i) => i.type === a && !i.done && !!i.hold !== b); if (!it || it.done) return false; it.hold = b; return true; }
     case 'cancel': w.cancelProd(pid, a); return true;
     case 'place': return !!w.place(pid, a, b, d, f);
     case 'dig': return w.dig(pid, a, b);

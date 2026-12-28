@@ -22,7 +22,7 @@ export const admiral = {
   watch() { let s = 0, a = 0; for (const u of this.enemySeen()) if (u.d.cls === 'ship') s += u.d.cost; else if (u.d.alt) a += u.d.cost; this.seaV = Math.max(s, (this.seaV || 0) * .985); this.airV = Math.max(a, (this.airV || 0) * .985); },
   // what stands and what is being made, by kind, and how far ships and aircraft are behind their share: 1 is nothing at all, 0 is enough
   force(mine) {
-    const v = { ship: 0, air: 0, land: 0 }, add = (d, k) => { if (!d.harv && !d.deploy) v[d.cls === 'ship' ? 'ship' : d.alt ? 'air' : 'land'] += d.cost * k / (d.squad || 1); }; for (const u of mine) add(u.d, 1); for (const k of ['inf', 'veh', 'air', 'ship']) for (const i of this.p.q[k]) if (UNITS[i.type]) add(UNITS[i.type], UNITS[i.type].squad || 1);
+    const v = { ship: 0, air: 0, land: 0 }, add = (d, k) => { if (!d.harv && !d.deploy) v[d.cls === 'ship' ? 'ship' : d.alt ? 'air' : 'land'] += d.cost * k / (d.squad || 1); }; for (const u of mine) add(u.d, 1); for (const k of ['inf', 'veh', 'air', 'jet', 'ship']) for (const i of this.p.q[k]) if (UNITS[i.type]) add(UNITS[i.type], UNITS[i.type].squad || 1);
     const all = Math.max(v.ship + v.air + v.land, [6000, 9000, 12000, 14000][this.lv]), S = this.shares, lack = (k) => S[k] ? Math.max(0, 1 - v[k] / (all * S[k])) : 0; return { ...v, all, lack: { ship: lack('ship'), air: lack('air') } };
   },
   // Troops that cannot walk to anybody: enough to hold the island, and as many as the landing craft can take. More would only stand about
@@ -35,7 +35,7 @@ export const admiral = {
     if (safe && lv >= 1 && c.radar && !c.airport && T > (isle ? [0, 380, 280, 230] : this.jets ? [0, 430, 330, 280] : [0, 660, 540, 460])[lv] && this.p.credits > (this.jets || isle ? 900 : 1600)) return 'airport'; return null;
   },
   buildSea(mine, F = this.force(mine)) {
-    const w = this.w, p = this.p, c = p.count, q = p.q, lv = this.lv, n = (t) => mine.filter((u) => u.type === t).length + q.ship.concat(q.air).filter((i) => i.type === t).length, make = (t, max, over = 1100) => n(t) < max && p.credits > over && w.canBuild(p, t) && w.startProd(p.id, t);
+    const w = this.w, p = this.p, c = p.count, q = p.q, lv = this.lv, n = (t) => mine.filter((u) => u.type === t).length + q.ship.concat(q.air, q.jet).filter((i) => i.type === t).length, make = (t, max, over = 1100) => n(t) < max && p.credits > over && w.canBuild(p, t) && w.startProd(p.id, t);
     // the kind of which there are fewest for its weight comes next
     const next = (o) => { let b = null, bs = 1e9; for (const t in o) { if (!(o[t] > 0) || !w.canBuild(p, t)) continue; const s = (n(t) + .5) / o[t]; if (s < bs) { bs = s; b = t; } } return b; };
     if (c.yard && q.ship.length < (c.yard > 1 && p.credits > 3000 ? 2 : 1)) {
@@ -43,8 +43,8 @@ export const admiral = {
       if (w.time > 200 && n('boat') + n('frigate') > (this.isle ? 0 : 1) && make('lander', this.isle ? [1, 2, 3, 4][lv] : this.sea > .1 && w.time > 560 ? [0, 1, 2, 2][lv] : 0, this.isle ? 700 : 2000)) return;
       if (F.lack.ship > 0 || p.credits > 5000 && F.ship < F.all * .55) { const t = next({ boat: n('boat') < 2 ? 4 : 2.6, frigate: lv ? 2.4 + subs * .8 : 1, sub: lv ? 1.6 + big * .5 : 0, cruiser: lv && p.credits > 1500 ? 1.3 : 0, sweep: lv && n('sweep') < 1 && F.ship > 5000 ? 1 : 0 }); if (t && p.credits > (F.lack.ship > .4 ? 450 : 1300)) w.startProd(p.id, t); }
     }
-    if (c.airport && c.runway && c.hangar && q.air.length < 1) {
-      const air = this.enemyAir(), over = F.lack.air > .4 ? 500 : 1000, room = w.bays(p) - q.air.filter((i) => UNITS[i.type]?.role).length; if (this.own === 'stealth' && c.tech && room > 0 && !n('stealth') && make('stealth', [0, 1, 1, 1][lv], 700)) return; /* what only this army has comes before the interceptors, or they take every bay */ if (air && make('fighter', 2 + Math.min(3, Math.floor((this.airV || 0) / 3000)), 600) || room < 1) return; if (this.own === 'stealth' && c.tech && make('stealth', [0, 1, 1, 2][lv], 1600)) return;
+    if (c.airport && c.runway && c.hangar && q.jet.length < 1) {
+      const air = this.enemyAir(), over = F.lack.air > .4 ? 500 : 1000, room = w.bays(p) - q.jet.length; if (this.own === 'stealth' && c.tech && room > 0 && !n('stealth') && make('stealth', [0, 1, 1, 1][lv], 700)) return; /* what only this army has comes before the interceptors, or they take every bay */ if (air && make('fighter', 2 + Math.min(3, Math.floor((this.airV || 0) / 3000)), 600) || room < 1) return; if (this.own === 'stealth' && c.tech && make('stealth', [0, 1, 1, 2][lv], 1600)) return;
       if (F.lack.air > 0 || p.credits > 4000) { const t = next({ cas: 2, bomber: lv ? 1.5 : 0, fighter: .8 }); if (t && p.credits > over) w.startProd(p.id, t); }
     }
   },
