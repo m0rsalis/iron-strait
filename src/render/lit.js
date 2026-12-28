@@ -29,6 +29,7 @@ export class Lit {
 }
 // how much more sky light smoke gets by night (night: 0..1, sky: its green part). The ground under the moon is lit far more than the bare sky colour says, and
 // smoke has to keep up with it: the darker the sky, the more
-export const boost = (night, sky) => Math.max(0, Math.min(1, night)) * Math.min(12, 1.1 / Math.max(.01, sky));
+// It sets in when it really gets dark: on a rainy day with a few lamps on (night .6) it made all dust bright yellow.
+export const boost = (night, sky) => { const q = Math.max(0, Math.min(1, (night - .6) / .4)); return q * q * (3 - 2 * q) * Math.min(12, 1.1 / Math.max(.01, sky)); };
 // GLSL: the light at a place on the ground
 export const LIT = `uniform sampler2D uLit; uniform vec3 uLitB; vec3 litAt(vec2 p) { vec3 c = texture2D(uLit, (p - uLitB.xy) * uLitB.z).rgb; return c * c * ${TOP.toFixed(1)}; }\n// moonlight on smoke, nearly without its blue: next to ground in lamp light it would look like ink. n: uLitN\nvec3 moon(vec3 c, float n) { return mix(c, dot(c, vec3(.30, .55, .15)) * vec3(1.10, 1., .86), .85 * min(1., n * .3)); }\n`;

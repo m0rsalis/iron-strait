@@ -56,8 +56,8 @@ export const LOOK = {
   alps: { key: 1.18, pen: .040, sun: [-.70, .50, .40], col: 0xffdcb0, int: 9.2, env: 1.42, glow: .45, haze: 0x86a0b6, hz: .00009, mist: 0, cloud: .16, wet: .16, snow: .20, rain: 0, exp: 1.42, lift: [1, 1, 1], shaft: .006, halo: .0018, sat: 1.06, con: .44, clar: .16, toe: .004, shad: [.93, .98, 1.08], high: [1.04, 1, .94], dirt: [.25, .22, .175], amb: [.23, .28, .34], sunC: [1.12, .98, .80], night: .12 },
   // a clear night with a high moon: enough of it to tell a wood from a field, everything else comes from lamps, headlights and fires
   night: { key: 1.7, pen: .040, sun: [-.60, .62, .44], col: 0xb4c8e8, int: 2.9, env: .62, glow: 2.0, haze: 0x0b1016, hz: .00010, mist: 0, cloud: .30, wet: .5, snow: 0, rain: 0, exp: 1.84, lift: [1, 1, 1], shaft: 0, halo: .0050, sat: .88, con: .40, clar: .16, toe: .004, shad: [.95, .99, 1.06], high: [1.04, 1, .94], dirt: [.045, .036, .026], amb: [.056, .060, .066], sunC: [.21, .22, .24], night: 1.3, lamp: 3.4 },
-  // downpour in failing light: everything shines, lamps carry the picture
-  rain: { key: 1.45, pen: .10, sun: [-.55, .60, .44], col: 0xcbd6dd, int: 5.4, env: .80, glow: .9, haze: 0x26323c, hz: .00018, mist: 0, cloud: .40, wet: 1, snow: 0, rain: 1, exp: 1.66, lift: [1, 1, 1], shaft: .010, halo: .0042, sat: .98, con: .52, clar: .16, toe: .004, shad: [.94, .99, 1.05], high: [1.03, 1, .95], dirt: [.12, .098, .072], amb: [.185, .205, .225], sunC: [.56, .60, .64], night: 1.25, storm: 22 },
+  // downpour on a grey day: everything is soaked, lamps are lit but do not carry the picture. With the strength they have in the dark, every road looked as if the sun lay on it
+  rain: { key: 1.45, pen: .10, sun: [-.55, .60, .44], col: 0xcbd6dd, int: 5.4, env: .80, glow: .9, haze: 0x26323c, hz: .00018, mist: 0, cloud: .40, wet: 1, snow: 0, rain: 1, exp: 1.66, lift: [1, 1, 1], shaft: .010, halo: .0042, sat: .98, con: .52, clar: .16, toe: .004, shad: [.94, .99, 1.05], high: [1.03, 1, .95], dirt: [.12, .098, .072], amb: [.185, .205, .225], sunC: [.56, .60, .64], night: .62, storm: 22 },
 };
 // the light on the other side of the clock
 export const otherLook = (theme, L, city) => {
