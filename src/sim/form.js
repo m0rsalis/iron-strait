@@ -2,68 +2,42 @@
 // beside and behind the middle of that way: armour in front in a shallow wedge, soldiers in the gaps just behind it, light vehicles on the flanks and in the
 // second line, guns, repair and anti-air at the back. Nobody waits for the others before setting off. Whoever is ahead of its place goes slower,
 // whoever is behind hurries a little. Where the ground leaves no room the places draw together until one drives behind the other, and open again after it.
-import { hyp, sq, atan2 } from './dm.js';
-import { WEAPONS, PAVE } from './data.js';
+import { hyp, sq, atan2, sin, cos } from './dm.js';
+import { PAVE } from './data.js'; import { places, rowOf, DEEP, LANE } from './lines.js';
 import { N } from './map.js';
 import { cellOf, turnTo, angDiff, DITCH, WIRE } from './world.js';
 
 const STEP = 4;             // metres between two points of the way
-const WIDE = 11, DEEP = 13; // from one vehicle to the next: a tank is drawn nine metres long and four and a half wide
-const FILE = 6, LANE = 5.6; // squads among themselves; what one column of vehicles needs in a narrow place
 const FOLD = .72;           // with less than this share of its width a group goes in columns
 const LOST = 45;            // whoever is that far behind catches up alone, nobody waits for him
 const EVERY = 4;            // ticks between two looks at a formation
-// 0 armour, 1 light vehicles, 2 soldiers, 3 what belongs behind the others
-const rowOf = (d) => d.lays || d.aid || d.mend || d.deploy || d.setup || d.still && d.w.some((k) => WEAPONS[k].p === 'arc') || d.w.length && d.w.every((k) => k === 'flak' || k === 'manpad') ? 3 : d.cls === 'inf' ? 2 : d.crush ? 0 : 1;
 export const marches = (u) => (u.d.cls === 'inf' || u.d.cls === 'veh') && !u.d.harv;
-const split = (l, most) => { const k = Math.ceil(l.length / most), r = []; for (let i = 0, a = 0; i < k; i++) { const n = Math.ceil((l.length - a) / (k - i)); r.push(l.slice(a, a + n)); a += n; } return r; };
-
-// Places for a group. Each of G: { k: its row, f: how far ahead it is now, s: how far to the left or right }. Gives each l (to the side) and b (behind the point)
-export function places(G) {
-  const by = (k) => G.filter((g) => g.k === k).sort((p, q) => q.f - p.f || p.i - q.i), H = by(0), I = by(2), B = by(3); let L = by(1); const cars = G.reduce((n, g) => n + (g.car ? 1 : 0), 0);
-  const rows = [], gaps = [], put = (l, b, w, n = l.length) => { l.sort((p, q) => p.s - q.s || p.i - q.i).forEach((g, i) => { g.l = (i - (n - 1) / 2) * w; g.b = b; }); };
-  const cols = Math.max(Math.min(5, H.length || L.length), Math.min(6, Math.round(Math.sqrt(cars + I.length * .5) * 1.35)), 2); let b = 0;
-  // every line stands in the gaps of the one before, so that its vehicles can get past those that are still in front of them
-  let odd = 0; const step = (l) => { const s = rows.length && l.length % 2 === odd ? WIDE / 2 : 0; if (s) for (const g of l) g.l += s * side; if (s) side = -side; return s; }; let side = 1;
-  const line = (l) => { put(l, b, WIDE); const s = step(l) * -side; odd = (l.length + (s ? 1 : 0)) % 2; for (let i = 0; i <= l.length; i++) gaps.push({ l: (i - l.length / 2) * WIDE + s, b: b + FILE + .5, r: rows.length }); rows.push(l); b += DEEP; };
-  for (const l of split(H, cols)) line(l);
-  // two light ones watch the flanks of the armour
-  if (H.length && L.length > 1) { const n = rows[0].length, F = L.slice(0, 2).sort((p, q) => p.s - q.s || p.i - q.i); L = L.slice(2); F.forEach((g, i) => { g.l = (i ? 1 : -1) * (n + 1) / 2 * WIDE; g.b = 5; }); }
-  for (const l of split(L, cols)) line(l);
-  // soldiers: the gaps behind the first line, from the middle outwards, then those behind the next
-  gaps.sort((p, q) => p.r - q.r || Math.abs(p.l) - Math.abs(q.l) || p.l - q.l); const at = gaps.slice(0, I.length), left = I.slice(at.length);
-  for (let i = 0; i < at.length;) { let j = i; while (j < at.length && at[j].r === at[i].r) j++; const g = at.slice(i, j).sort((p, q) => p.l - q.l), l = I.slice(i, j).sort((p, q) => p.s - q.s || p.i - q.i); l.forEach((q, n) => { q.l = g[n].l; q.b = g[n].b; }); i = j; }
-  if (at.length && gaps[at.length - 1].r === rows.length - 1) b += 1.5;
-  for (const l of split(left, Math.max(3, cols))) { put(l, b, FILE + 1.5); b += FILE + 1.5; }
-  for (const g of G) if (g.k < 3) g.b += Math.abs(g.l) * .2; // the point of the wedge
-  if (rows.length || left.length) b += 1; for (const l of split(B, cols)) { if (l.some((g) => g.car)) { put(l, b, WIDE); step(l); odd = 1 - odd; } else put(l, b, FILE + 1.5); b += DEEP; }
-  return G;
-}
-
 export const forming = {
   // Orders for a group. False if these do not make a formation: a single unit or squad, or no way there; then command() sends them as it always did
   formUp(pid, us, o, give) {
     const by = new Map(); for (const u of us) { const k = u.sq || -u.id, l = by.get(k); if (l) l.push(u); else by.set(k, [u]); } if (by.size < 2) return false;
     // told the same again: they are on their way already
-    const f0 = us[0].order.f, was = !o.queue && f0 && this.forms.get(f0); if (was && was.t === o.t && sq(was.x - o.x) + sq(was.z - o.z) < 4 && us.every((u) => u.order.f === f0 && !u.queue.length)) return true;
+    const f0 = us[0].order.f, was = !o.queue && f0 && this.forms.get(f0); if (was && was.t === o.t && sq(was.x - o.x) + sq(was.z - o.z) < 4 && was.a === o.a && us.every((u) => u.order.f === f0 && !u.queue.length)) return true;
     const from = (u) => { if (!o.queue || u.order.t === 'idle') return u; for (let i = u.queue.length - 1; i >= -1; i--) { const q = i < 0 ? u.order : u.queue[i]; if (q.x !== undefined) return q; } return u; };
     const mid = (k) => { const l = us.map((u) => from(u)[k]).sort((a, b) => a - b); return l[l.length >> 1]; }, mx = mid('x'), mz = mid('z'), cars = us.filter((u) => u.d.cls === 'veh'), foot = !cars.length;
     let lead = null, bd = 1e9; for (const u of foot ? us : cars) { const p = from(u), d = sq(p.x - mx) + sq(p.z - mz); if (d < bd) { bd = d; lead = u; } }
     const a = from(lead), g = { id: 0, d: lead.d, p: pid, x: a.x, z: a.z, gx: o.x, gz: o.z, wide: Math.min(2.4, .4 + (foot ? 0 : cars.length * .15)) }; this.solvePath(g); if (!g.path?.length || g.walled) return false; const e = g.path[g.path.length - 1]; if (sq(e.x - g.gx) + sq(e.z - g.gz) > 4) return false;
-    const F = { id: ++this.formN, p: pid, t: o.t, x: o.x, z: o.z, foot, mem: [], at: [], V: 0 }, pts = [{ x: a.x, z: a.z }, ...g.path], cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + hyp(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z)); const L = F.L = cum[cum.length - 1];
+    const F = { id: ++this.formN, p: pid, t: o.t, x: o.x, z: o.z, a: o.a, foot, mem: [], at: [], V: 0 }, pts = [{ x: a.x, z: a.z }, ...g.path], cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + hyp(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z)); const L = F.L = cum[cum.length - 1];
     // which way it goes at first: over the first twenty metres, or the way they look if it is only a step
     let hx = o.x - mx, hz = o.z - mz; if (L > 6) { const s = Math.min(20, L); let i = 1; while (i < pts.length - 1 && cum[i] < s) i++; const k = (s - cum[i - 1]) / (cum[i] - cum[i - 1] || 1); hx = pts[i - 1].x + (pts[i].x - pts[i - 1].x) * k - a.x; hz = pts[i - 1].z + (pts[i].z - pts[i - 1].z) * k - a.z; } { const h = hyp(hx, hz); if (h > .01) { hx /= h; hz /= h; } else { hx = 0; hz = 1; } }
     let i = 0; const G = [...by.values()].map((m) => { let x = 0, z = 0; for (const u of m) { const p = from(u); x += p.x; z += p.z; } x = x / m.length - a.x; z = z / m.length - a.z; return { m, i: i++, k: rowOf(m[0].d), car: m[0].d.cls === 'veh', f: x * hx + z * hz, s: x * hz - z * hx }; }); places(G);
     const wide = Math.max(...G.map((q) => q.l)) - Math.min(...G.map((q) => q.l)), shift = (Math.max(...G.map((q) => q.l)) + Math.min(...G.map((q) => q.l))) / 2; for (const q of G) q.l -= shift; F.wide = wide; this.survey(F, pts, cum, hx, hz, Math.max(...G.map((q) => q.b)) + 12);
     // everybody's place at the end, from the front to the back. Where it is narrow they stand further apart in depth instead
     const own = this.nodes.map((n) => ({ x: n.x, z: n.z, car: true })) /* nobody parks in the supply crates */, cells = new Set(); G.sort((p, q) => p.b - q.b || p.i - q.i);
+    // The player has said which way to look: the places at the end are laid out along that direction. Whoever comes from the left stays on the left, or half of them would have to change sides
+    const turned = o.a !== undefined, tx = turned ? sin(o.a) : 0, tz = turned ? cos(o.a) : 0, T = F.X.length - 1, over = turned && F.B[T] * tz + F.A[T] * tx < 0 ? -1 : 1, put = (b, l, e) => { if (!turned) return this.placeAt(F, L - b, l, e); const s = (l + e) * over; return { x: o.x + tz * s - tx * b, z: o.z - tx * s - tz * b, a: o.a }; };
     for (const q of G) {
-      let P; for (let n = 0; n < 60; n++, q.b += 2) { P = this.placeAt(F, L - q.b, q.l, 0); if (!own.some((w) => sq(w.x - P.x) + sq(w.z - P.z) < (q.car && w.car ? 64 : q.car || w.car ? 27 : 30))) break; } own.push({ x: P.x, z: P.z, car: q.car }); F.at.push([P.x, P.z, q.car ? 1 : 0]);
+      let P; for (let n = 0; n < 60; n++, q.b += 2) { P = put(q.b, q.l, 0); if (!own.some((w) => sq(w.x - P.x) + sq(w.z - P.z) < (q.car && w.car ? 64 : q.car || w.car ? 27 : 30))) break; } own.push({ x: P.x, z: P.z, car: q.car }); F.at.push([P.x, P.z, q.car ? 1 : 0]);
       // the men of a squad keep loose ranks inside its place: nobody stands exactly in line
       const n = q.m.length, c = Math.min(n, 3), side = (u) => { const p = from(u); return p.x * hz - p.z * hx; }; if (n > 1) q.m.sort((x, y) => side(x) - side(y) || x.id - y.id);
-      q.m.forEach((u, k) => { const h = k / c | 0, w = Math.min(c, n - h * c), dl = n > 1 ? (k % c - (w - 1) / 2) * 2.1 + (u.id * 7 % 11 - 5) * .09 : 0, db = n > 1 ? h * 2.1 + (u.id * 5 % 9 - 4) * .13 : 0; let s = this.placeAt(F, L - q.b - db, q.l, dl);
-        for (let f = .75; f >= 0 && !this.passAt(s.x, s.z, u); f -= .25) s = this.placeAt(F, L - q.b - db, q.l * f, dl * f); if (!this.passAt(s.x, s.z, u)) { const c = this.freeNear(s.x, s.z, u.type, 10, false); s = { ...s, x: c.x, z: c.z }; } while (cells.has((s.x | 0) + ',' + (s.z | 0))) s.x += 2; cells.add((s.x | 0) + ',' + (s.z | 0));
-        F.mem.push({ id: u.id, l: q.l, e: dl, b: q.b + db, k: F.M }); give(u, { t: u.d.w.length ? o.t : 'move', x: s.x, z: s.z, cap: 0, f: F.id, a: s.a }); });
+      q.m.forEach((u, k) => { const h = k / c | 0, w = Math.min(c, n - h * c), dl = n > 1 ? (k % c - (w - 1) / 2) * 2.1 + (u.id * 7 % 11 - 5) * .09 : 0, db = n > 1 ? h * 2.1 + (u.id * 5 % 9 - 4) * .13 : 0; let s = put(q.b + db, q.l, dl);
+        for (let f = .75; f >= 0 && !this.passAt(s.x, s.z, u); f -= .25) s = put(q.b + db, q.l * f, dl * f); if (!this.passAt(s.x, s.z, u)) { const c = this.freeNear(s.x, s.z, u.type, 10, false); s = { ...s, x: c.x, z: c.z }; } while (cells.has((s.x | 0) + ',' + (s.z | 0))) s.x += 2; cells.add((s.x | 0) + ',' + (s.z | 0));
+        F.mem.push({ id: u.id, l: q.l, e: dl, b: q.b + db, k: F.M }); give(u, { t: u.d.w.length ? o.t : 'move', x: s.x, z: s.z, cap: 0, f: F.id, a: s.a, ...(turned ? { fix: 1 } : {}) }); });
     }
     this.forms.set(F.id, F); return true;
   },
@@ -106,7 +80,7 @@ export const forming = {
     for (const [m, u] of on) {
       const o = u.order, inf = u.d.cls === 'inf', lag = R - m.p - m.b; o.cap = V * (F.near[m.k] && lag > (inf ? -12 : -30) ? 2 : Math.max(this.laneAt(F, m.k, m.l) < 0 ? .35 : 1, Math.min(1.25, 1 + lag * .07))); // in a narrow place nobody is held back: the others could not get past, and the sooner the first are through, the less they wait
       const X = u.x - F.X[m.k], Z = u.z - F.Z[m.k], off = Math.abs(X * F.B[m.k] - Z * F.A[m.k] - this.sideAt(F, m.k, m.l, m.e)), s = m.p + (inf ? 6 : 10) + Math.min(24, off * .8);
-      if (s >= F.L - m.b) { o.f = 0; o.cap = V; o.go = 1; u.path = null; u.wantPath = false; if (this.straight(u, o.x, o.z)) { u.path = [{ x: o.x, z: o.z }]; u.pi = 0; u.gx = o.x; u.gz = o.z; u.linger = 0; } else this.requestPath(u, o.x, o.z); continue; }
+      if (s >= F.L - m.b - (o.fix ? 12 : 0)) { o.f = 0; o.cap = V; o.go = 1; u.path = null; u.wantPath = false; if (this.straight(u, o.x, o.z)) { u.path = [{ x: o.x, z: o.z }]; u.pi = 0; u.gx = o.x; u.gz = o.z; u.linger = 0; } else this.requestPath(u, o.x, o.z); continue; }
       const P = this.placeAt(F, s, m.l, m.e), Q = this.placeAt(F, Math.min(F.L - m.b, s + 6), m.l, m.e); o.ax = P.x; o.az = P.z; o.bx = Q.x; o.bz = Q.z; o.n = 1;
     }
   },

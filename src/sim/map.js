@@ -43,6 +43,8 @@ export const MAPS = [
 export const OWN = { wildenjoch, brenada, kurudere, demirhan, kilometre, rothenfurt, klippen };
 // how many sides a map has room for
 export const seatsOf = (m) => m.seats || 4;
+// in what order they are offered: the fewest players first
+export const ORDER = MAPS.map((m, i) => i).sort((a, b) => seatsOf(MAPS[a]) - seatsOf(MAPS[b]) || a - b);
 // Other ways to lay out dry land. river: its middle runs along the diagonal and swings to either side of it
 const swing = (u) => 26 * sin(u / 70);
 const LAYS = { donauried, solling,

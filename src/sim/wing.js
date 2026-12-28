@@ -46,6 +46,8 @@ export const wings = {
   park(u, b) { const q = this.stand(b, u.bay); u.x = q.x; u.z = q.z; u.y = this.h(q.x, q.z); u.alt = 0; u.hd = atan2(...FACE[b.face || 0]); u.rail = u.next = null; u.s = 0; u.spd = 0; u.moving = false; u.bank = 0; u.pitch = 0; this.hashMove(u); },
   // Several planes sent on one task take off one after the other, circle over their airport until the last of them is up, and go in together.
   // The group is shared by its members: ids, the middle of the circle, the pace of the slowest, and go: when it left
+  // A new order starts from here: no attack run of the old one is flown to its end
+  fresh(u) { u.pass = 0; u.job = 0; u.tgt = 0; },
   muster(us) {
     const l = us.filter((u) => u.d.role && u.order.t !== 'idle' && u.order.t !== 'rearm' && u.hp > u.mhp * .5), home = l.map((u) => this.ents.get(u.base)).filter((b) => b && !b.dead); if (l.length < 2 || !home.length) return;
     const o = l[0].order, e = o.id && this.ents.get(o.id), tx = e?.x ?? o.x ?? 0, tz = e?.z ?? o.z ?? 0; let b = home[0], bd = 1e9; for (const q of home) { const d = hyp(q.x - tx, q.z - tz); if (d < bd) { bd = d; b = q; } }
@@ -119,9 +121,10 @@ export const wings = {
   patrol(u, o, scan) {
     this.salvo(u); let t = o.id && this.ents.get(o.id); if (t && (!this.visible(u.p, t) || !flying(t) || !this.enemy(u.p, t.p))) t = null; const x = o.t === 'attack' ? (this.ents.get(o.id)?.x ?? o.x) : o.x, z = o.t === 'attack' ? (this.ents.get(o.id)?.z ?? o.z) : o.z;
     if (o.t === 'attack' && !t) { if (!o.id || !this.ents.has(o.id) || o.auto || !this.visible(u.p, this.ents.get(o.id))) { const q = this.quarry(u, u.x, u.z, 80); if (q) { this.setOrder(u, { t: 'attack', id: q.id, auto: o.auto }); return; } return this.nextOrder(u); } }
-    if (!t) { if (scan) u.tgt = this.quarry(u, u.x, u.z, 72)?.id || this.quarry(u, x, z, 72)?.id || 0; t = this.ents.get(u.tgt); if (t && (!flying(t) || !this.visible(u.p, t))) t = null; }
-    if (!t) { const d = hyp(x - u.x, z - u.z), a = atan2(x - u.x, z - u.z); return this.wing(u, d > 40 ? a : a + PI2 * Math.max(0, Math.min(1.25, (46 - d) / 26)), u.d.alt, u.d.speed * (d > 60 ? 1 : .8), d > 60 ? .30 : .16); }
-    const d = hyp(t.x - u.x, t.z - u.z), a = atan2(t.x + sin(t.hd) * t.spd * .5 - u.x, t.z + cos(t.hd) * t.spd * .5 - u.z), off = Math.abs(angDiff(u.hd, a)); this.wing(u, d < 16 ? u.hd : a, Math.max(10, t.alt + 2), u.d.speed * (d < 45 && t.spd < 20 ? .8 : 1), d > 55 ? .28 : 0); if (d < this.range(u, WEAPONS.aam) && off < .7 && u.cd[0] <= 0 && !u.burst && u.ammo > 0) this.loose(u, 0, t);
+    // sent to a place it goes there first: only from there does it look around for something to chase
+    if (o.t === 'move' && !o.there) { if (hyp(x - u.x, z - u.z) < 50) o.there = 1; u.tgt = 0; } else if (!t) { if (scan) u.tgt = this.quarry(u, u.x, u.z, 72)?.id || this.quarry(u, x, z, 72)?.id || 0; t = this.ents.get(u.tgt); if (t && (!flying(t) || !this.visible(u.p, t))) t = null; }
+    if (!t) { const d = hyp(x - u.x, z - u.z), a = atan2(x - u.x, z - u.z); const side = angDiff(u.hd, a); /* over the place first, then round it, with the place on the side where it lies: the plane turns to where one clicked and no other way */ if (d > 60) o.way = 0; else if (!o.way && (d < 12 || Math.abs(side) > 1.2)) o.way = side > 0 ? -1 : 1; return this.wing(u, d > 40 || !o.way ? a : a + o.way * PI2 * Math.max(0, Math.min(1.25, (46 - d) / 26)), u.d.alt, u.d.speed * (d > 60 ? 1 : .8), d > 60 ? .30 : .16); }
+    const d = hyp(t.x - u.x, t.z - u.z), a = atan2(t.x + sin(t.hd) * t.spd * .5 - u.x, t.z + cos(t.hd) * t.spd * .5 - u.z), off = Math.abs(angDiff(u.hd, a)); this.wing(u, d < 16 ? u.hd : a, Math.max(10, t.alt + 2), u.d.speed * (d < 45 && t.spd < 20 ? .8 : 1), d > 55 ? .28 : 0); if (d < this.range(u, WEAPONS.aam) && off < .9 && u.cd[0] <= 0 && !u.burst && u.ammo > 0) this.loose(u, 0, t);
   },
   // attack runs: in, over the target, out again and round
   strafe(u, o, scan) {

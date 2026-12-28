@@ -60,7 +60,7 @@ export const WEAPONS = {
   mgT:    W({ p: 'hitscan', wh: 'hmg', dmg: 22, cd: .85, burst: 5, gap: .08, range: 42, snd: 'mg', a: 1 }),
   fort:   W({ p: 'arc', wh: 'he', dmg: 221, cd: 7, burst: 2, gap: .4, range: 104, min: 20, speed: 52, splash: 6.8, spread: 3.2, snd: 'howitzer' }),
   // aircraft
-  aam:    W({ p: 'missile', wh: 'sam', dmg: 170, cd: 1.7, range: 66, speed: 120, g: 0, a: 1, snd: 'launch' }),
+  aam:    W({ p: 'missile', wh: 'sam', dmg: 310, cd: 1.5, range: 76, speed: 135, sharp: .55, g: 0, a: 1, snd: 'launch' }),
   gau:    W({ p: 'hitscan', wh: 'gau', dmg: 36, cd: 1.1, burst: 14, gap: .045, range: 48, snd: 'flak', prio: 'veh' }),
   agm:    W({ p: 'missile', wh: 'heat', dmg: 210, cd: 2.4, range: 60, speed: 75, splash: 3, snd: 'launch', prio: 'veh' }),
   // the hovering jet: a light missile for vehicles and buildings, and a cannon for everything else. use: how much of the ammunition one shot takes; hard: never at soldiers
@@ -113,7 +113,7 @@ export const UNITS = {
 // Planes. They live in hangars, two to each, and need a runway. An order sends one out; when its bombs are dropped, its fuel is low or the job is done, it comes home and docks.
 // role: cap hunts aircraft, cas attacks what moves, bomb drops a stick of bombs. fuel: seconds in the air
 Object.assign(UNITS, {
-  fighter: U({ cls: 'air', flares: 3, loc: 'air', armor: 'air', hp: 450, cost: 1900, speed: 44, r: 3, turn: 1.45, w: ['aam'], ammo: 6, alt: 21, role: 'cap', fuel: 60, sight: 80, name: ['F-16 Falcon', 'MiG-29 Fulcrum'], tip: 'Fighter. Send it at an aircraft, or to a place to patrol there. It takes off by itself when enemy aircraft come near its hangar.' }),
+  fighter: U({ cls: 'air', flares: 3, loc: 'air', armor: 'air', hp: 450, cost: 1900, speed: 44, r: 3, turn: 1.45, w: ['aam'], ammo: 6, alt: 21, role: 'cap', fuel: 60, sight: 92, name: ['F-16 Falcon', 'MiG-29 Fulcrum'], tip: 'Fighter. Send it at an aircraft, or to a place to patrol there. It takes off by itself when enemy aircraft come near its hangar.' }),
   cas:    U({ cls: 'air', flares: 5, loc: 'air', armor: 'air', hp: 750, cost: 2600, speed: 32, r: 3, turn: 1.25, w: ['gau', 'agm'], ammo: 6, alt: 17, role: 'cas', fuel: 70, sight: 74, name: ['A-10 Warthog', 'Su-25 Frogfoot'], tip: 'Ground attack. Cannon and missiles against vehicles, in several passes. Then it flies home to rearm.' }),
   bomber: U({ cls: 'air', flares: 4, loc: 'air', armor: 'air', hp: 620, cost: 3200, speed: 38, r: 3.4, turn: 1.1, w: ['bomb'], ammo: 8, alt: 23, role: 'bomb', fuel: 80, sight: 62, req: ['tech'], name: ['F-111 Aardvark', 'Su-24 Fencer'], tip: 'Drops eight bombs in one run over a building or a place on the ground.' }),
   // Ships. deep: how many squares of deep water a hull needs around it. sonar: finds submarines that near. size: places taken in a landing craft

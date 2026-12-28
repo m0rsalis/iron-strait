@@ -123,8 +123,13 @@ add('turb_idle', L5, lambda i, r: voice(lay('taj_jet', 15.2, L5, 1.2, 1.0, f=lam
 add('turb_load', L5, lambda i, r: voice(lay('taj_jet', 14.6, L5, 1.2, .9, f=lambda x: sat(unit(hp(x, 110)), 1.6)) * 1.0 + lay('heli', 50, L5, 1, 1.3, f=lambda x: hp(x, 1100)) * .4 + lay('chief_drive', 70, L5, 1, .9, f=lambda x: bp(x, 40, 300)) * .6, whine(L5, [(1010, .5), (2020, .30), (3030, .15), (5050, .14)], r), .17, .5, 1.3))
 add('wheels', L5, lambda i, r: lay('truck', 1.4, L5, .3, .85, 2, f=lambda x: bp(x, 260, 7000)) * .7 + grains(L5, r, [hp(unit(shot('dirt', .8, .25, 1)), 200), hp(unit(shot('slide', .4, .2, 1)), 700), hp(unit(shot('bricks', .3, .2, 1)), 500)], 60, 1.0, (.8, 1.6)))
 def tracks(i, r):
-    heavy = i == 0; m = [hp(unit(q), 260) for q in metal()]; a = lay('chief_drive', 88, L5, 1, .95, f=lambda x: hp(x, 190)) if heavy else lay('war_int', 74, L5, 1, 1.05, f=lambda x: hp(x, 260))
-    return a * .7 + lay('chain', 30, L5, 1, .8 if heavy else 1.15, f=lambda x: hp(x, 900)) * .5 + grains(L5, r, m, 58 if heavy else 72, 1.5 if heavy else 1.0, (.7, 1.1) if heavy else (1.1, 1.7), reg=.75)
+    # Tonnes of steel laid down link by link: every link is a dull blow with some iron in it, and the road wheels grind over them. Nothing above 3.5 kHz:
+    # thin bright ticks sound like cutlery in a drawer
+    heavy = i == 0; t = np.arange(int(.22 * SR)) / SR
+    def link(q, f): thud = (np.sin(2 * np.pi * f * t * (1 + .35 * np.exp(-t / .012))) * np.exp(-t / .045))[:, None]; iron = decay(bp(unit(q), 260, 2600, 2), .07)[:len(t)]; iron = np.pad(iron, ((0, len(t) - len(iron)), (0, 0))); return unit(thud * .55 + unit(iron) * 1.0)
+    m = [link(q[:, :1], f) for q, f in zip(metal(), (128, 142, 120, 135, 150, 131) if heavy else (168, 186, 160, 178, 196, 172))]
+    a = lay('chief_drive', 88, L5, 1, .85, f=lambda x: bp(x, 130, 1500, 2)) if heavy else lay('war_int', 74, L5, 1, .95, f=lambda x: bp(x, 150, 1900, 2)); g = lay('sherm', 150, L5, 1, .70 if heavy else .92, f=lambda x: sat(unit(bp(x, 260, 3000, 2)), 1.5))
+    return cycl(lp, a / rms(a) * .6 + g / rms(g) * .6 + (lambda k: k / rms(k))(grains(L5, r, m, 60 if heavy else 80, 1.0, (.92, 1.08), reg=.9)) * .75, 3500, 2)
 add('trk_heavy trk_light', L5, tracks)
 def squeal(i, r):
     a = lay('taj_drive', 5.4, 6, .6, .92, f=lambda x: bp(x, 780, 5200, 4), fl=False); b = lay('scrape', 17.4, 6, .5, .62, f=lambda x: bp(x, 500, 3600, 3), fl=False); c = lay('scrape', 2.9, 6, .4, .5, f=lambda x: bp(x, 500, 3000, 3), fl=False); return a * .5 + b * .55 + np.roll(c, 2 * SR, 0) * .4
