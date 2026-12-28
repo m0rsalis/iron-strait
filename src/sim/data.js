@@ -186,8 +186,8 @@ export const DOCTRINE = [
 
 // What an army eats. Fighting units worth up to `free` cost nothing to keep; above that every further `per` of worth takes the whole income once over, but never more than the share `most`
 export const KEEP = { free: 25000, per: 80000, most: .4 };
-// How fast one supply dump can be loaded from: at so much a second for a single truck, and never faster than `dump` for all of them together. Two trucks load at full speed, a third one makes them all wait
-export const LOAD = { truck: 38, dump: 76, crowd: 3 };
+// How fast one supply dump can be loaded from: at so much a second for a single truck, and never faster than `dump` for all of them together. Two trucks load at full speed, a third one makes them all wait. Where strongpoints pay as well, everything at a dump goes slower by `held`
+export const LOAD = { truck: 38, dump: 76, crowd: 3, held: .8 };
 // Soldiers in a house: how much further they shoot, how much harder they hit, and how much of a hit the sandbagged house lets through (not of flames)
 // how much harder a unit hits with each stripe
 export const FORCE = [1, 1.12, 1.3]; export const TWIN = .65; // what each of an elite crew's two quick shots does

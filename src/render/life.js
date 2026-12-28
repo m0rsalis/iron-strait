@@ -8,7 +8,7 @@ import { DEPTH, DGL } from './fx.js';
 import { held, isHeld } from './fit.js';
 import { model } from './models.js';
 import { heightAt, mulberry, N, HALF } from '../sim/map.js';
-import { CELL } from '../sim/data.js';
+import { CELL, COLORS } from '../sim/data.js';
 
 // ---- chimneys ---- where they stand comes with the model (marks, written by tools/models/bld.mjs)
 // what comes out: brightness, thickness, width at the end, climb in m/s
@@ -84,6 +84,8 @@ export class Life {
       const col = en.color(b), kind = b.p < 0 || b.d.neutral ? 0 : 4 + en.facOf(b), big = b.type === 'hq' || b.type === 'yard' ? 2.1 : 1.45; for (const [x, y, z] of isHeld(b) && held(b.type, lk.f)?.flags || m.flags || []) put(L, nl++, [b.x + x * c + z * q, b.y + y * up, b.z + z * c - x * q, big], [b.id % 7 + x, kind, 0, 0], b.p < 0 ? [.40, .40, .37, 0] : [col.r, col.g, col.b, 0]);
       if (top && w.map.city && (b.type === 'high' || b.type === 'office') && b.id % 2) put(L, nl++, [top[0] + 1.2, top[3] + 4.6, top[2] + 1.2, 2.1], [b.id % 7, 3, 1, 0], [1, 1, 1, 0]);
     }
+    // the flag of a strongpoint climbs its pole while soldiers raise it
+    for (const o of w.points || []) if (en.inView(o.x, o.z, 14)) { const q = o.p >= 0 ? w.players[o.p] : null, c = new THREE.Color(q ? COLORS[q.color] : 0), at = o.p >= 0 ? .35 + .65 * o.up : 0; if (q) put(L, nl++, [o.x, o.y + 2.6 + 8.0 * at, o.z, 2.3], [o.id * 1.7, 4 + q.faction + 2 * (q.nat || 0), 0, 0], [c.r, c.g, c.b, 0]); }
     this.steam.forEach((s, i) => { if (en.inView(s.x, s.z, 14)) S.add(s.x, heightAt(w.map.H, s.x, s.z) + .1, s.z, .45, [.78, .24, 3.6, 1.7], i + 5); }); S.end(); this.show(F, Math.min(nf, F.userData.at[0].count)); this.show(C, Math.min(nc, C.userData.at[0].count)); this.show(L, Math.min(nl, L.userData.at[0].count));
   }
   update(dt) { if ((this.list -= dt) <= 0) { this.list = .3; this.chimneys(); } }

@@ -10,7 +10,7 @@ import { sapping } from './mines.js';
 import { helping } from './aid.js';
 import { paving } from './pave.js'; import { spade } from './spade.js'; import { posture } from './posture.js'; import { refill } from './refill.js'; import { storm } from './storm.js'; import { riding, RIDE } from './riding.js'; import { topgun } from './topgun.js'; import { facing } from './facing.js'; import { works, DITCH, WIRE, BAGS, FACE } from './works.js'; export { DITCH, WIRE, FACE, lineCells, runOf } from './works.js';
 import { sky } from './ballistic.js';
-import { sides } from './sides.js';
+import { sides } from './sides.js'; import { ground } from './ground.js';
 import { aimed } from './aimed.js'; import { emplacing, DEP } from './deploy.js';
 import { forming, marches } from './form.js';
 
@@ -71,6 +71,7 @@ export class World {
       stats: { built: 0, lost: 0, kills: 0, razed: 0, earned: 0, spent: 0 },
     }));
     for (const n of this.map.neutral) { const b = this.addBuilding(n.t, -1, n.cx, n.cz, true); b.rot = n.rot; b.face = n.face; }
+    this.layPoints();
     this.go = 0; this.camp = null; if (cfg.arrive) this.arrivals(); else for (const p of this.players) this.setupStart(p); // go: when the players take over, see arrive.js
     this.updateVision(); this.refreshPlayers();
   }
@@ -637,7 +638,7 @@ export class World {
     if (u.walled && !u.wantPath && !o.home && o.node != null) { (p.shut ??= {})[o.node] = this.time + 60; u.walled = false; u.path = null; o.node = o.at = null; } // no way leads there: nobody tries again for a minute
     if (u.load < u.d.harv && !o.home) {
       let n = o.node != null ? this.nodes[o.node] : null; if (!n || n.amt <= 1) { n = this.bestNode(u); o.node = n ? n.id : null; if (!n) { if (u.load > 0) o.home = true; return; } }
-      const d = hyp(n.x - u.x, n.z - u.z); if (d < 26 && o.at !== n.id) { o.at = n.id; o.bay = this.bay(u, n); if (o.bay >= 0) { u.path = null; const a = o.bay * Math.PI / 4; this.requestPath(u, n.x + cos(a) * 8.2, n.z + sin(a) * 8.2); } } if (d < 10.5) { /* loads while it pulls in, so finding its place costs nothing */ if (!(o.bay >= 0) || !u.path && !u.wantPath || sq(n.x + cos(o.bay * Math.PI / 4) * 8.2 - u.x) + sq(n.z + sin(o.bay * Math.PI / 4) * 8.2 - u.z) < 1) { u.path = null; u.hd = turnTo(u.hd, atan2(n.x - u.x, n.z - u.z), u.d.turn * .5 * DT); /* nose to the pile, side by side */ } const a = Math.min(Math.min(LOAD.truck, LOAD.dump / Math.max(1, n.busy || 0)) * (u.d.haul || 1) * DT, n.amt, u.d.harv - u.load); u.load += a; n.amt -= a; u.loading = true; if (u.load >= u.d.harv - .01) { o.home = true; u.loading = false; } } else { u.loading = false; if (!u.path && !u.wantPath) { const a = o.at === n.id && o.bay >= 0 ? o.bay * Math.PI / 4 : u.id * 2.4; this.requestPath(u, n.x + cos(a) * 8.2, n.z + sin(a) * 8.2); } }
+      const d = hyp(n.x - u.x, n.z - u.z); if (d < 26 && o.at !== n.id) { o.at = n.id; o.bay = this.bay(u, n); if (o.bay >= 0) { u.path = null; const a = o.bay * Math.PI / 4; this.requestPath(u, n.x + cos(a) * 8.2, n.z + sin(a) * 8.2); } } if (d < 10.5) { /* loads while it pulls in, so finding its place costs nothing */ if (!(o.bay >= 0) || !u.path && !u.wantPath || sq(n.x + cos(o.bay * Math.PI / 4) * 8.2 - u.x) + sq(n.z + sin(o.bay * Math.PI / 4) * 8.2 - u.z) < 1) { u.path = null; u.hd = turnTo(u.hd, atan2(n.x - u.x, n.z - u.z), u.d.turn * .5 * DT); /* nose to the pile, side by side */ } const a = Math.min(Math.min(LOAD.truck, LOAD.dump / Math.max(1, n.busy || 0)) * (this.points.length ? LOAD.held : 1) * (u.d.haul || 1) * DT, n.amt, u.d.harv - u.load); u.load += a; n.amt -= a; u.loading = true; if (u.load >= u.d.harv - .01) { o.home = true; u.loading = false; } } else { u.loading = false; if (!u.path && !u.wantPath) { const a = o.at === n.id && o.bay >= 0 ? o.bay * Math.PI / 4 : u.id * 2.4; this.requestPath(u, n.x + cos(a) * 8.2, n.z + sin(a) * 8.2); } }
     } else {
       o.home = true; o.at = null; let dp = this.ents.get(o.dep); if (!dp || dp.p !== u.p) { let bd = 1e9; dp = null; for (const b of this.blds) if (b.p === u.p && b.type === 'depot' && b.build >= 1) { const d = hyp(b.x - u.x, b.z - u.z); if (d < bd) { bd = d; dp = b; } } o.dep = dp?.id; if (!dp) return; u.path = null; }
       const d = this.distTo(u, dp); if (d < 5 || d < 10 && (!u.path || u.stuck > .5) /* others stand in front: it unloads from where it is and makes way */) { u.path = null; const a = Math.min(130 * DT, u.load); u.load -= a; this.earn(p, a); if (u.load <= .01) { u.load = 0; o.home = false; o.dep = 0; } } else if (!u.path && !u.wantPath) { const c = this.freeNear(dp.x + ((u.id % 3) - 1) * 4, dp.z + dp.d.h * 2 + 2, u.type, 6, false); this.requestPath(u, c.x, c.z); }
@@ -688,10 +689,10 @@ export class World {
     this.tickForms(); for (const p of this.players) if (p.alive) { if (this.tick % 20 === 7) p.keep = this.upkeep(p); this.tickProd(p); for (const k in p.powers) { const o = p.powers[k]; if (o.ok && o.t > 0 && this.powered(p)) { o.t -= DT; if (o.t <= 0) { o.t = 0; this.ev('powerReady', { p: p.id, k }); } } } }
     for (const b of this.blds.slice()) if (!b.dead) this.tickBuilding(b); for (const u of this.units.slice()) if (!u.dead) this.tickUnit(u); this.tickProjs(); this.tickBms(); this.tickFires(); this.tickBlaze(); if (this.tick % 10 === 3) { this.spotMines(); this.spotSly(); this.listen(); }
     if (this.tick % 5 === 2) { for (const n of this.nodes) n.busy = 0; for (const u of this.units) if (u.loading && u.order.t === 'harvest' && !u.order.home && u.order.node != null) this.nodes[u.order.node].busy++; }
-    for (const n of this.nodes) if (n.amt < n.max) n.amt = Math.min(n.max, n.amt + (this.map.starts.length > 4 ? 8 : 7) * DT); // convoys slowly restock every site
+    for (const n of this.nodes) if (n.amt < n.max) n.amt = Math.min(n.max, n.amt + (this.points.length ? 3.5 : 7) * DT); // convoys slowly restock every site
     if (this.dirtyPlayers) this.refreshPlayers(); if (this.tick % 5 === 0) this.updateVision();
     for (const p of this.players) if (p.ai && p.alive && !this.over && !this.camp) p.ai.step();
-    if (this.tick % 20 === 0) this.checkEnd();
+    if (this.tick % 5 === 3 && !this.camp && !this.over) this.tickPoints(); if (this.tick % 20 === 0) this.checkEnd();
   }
   checkEnd() {
     if (this.over || this.alone) return;
@@ -702,4 +703,4 @@ export class World {
   sum() { let h = this.tick | 0; const add = (v) => { F[0] = v; h = Math.imul(h ^ I[0], 0x9e3779b1); h = Math.imul(h ^ I[1] ^ h >>> 15, 0x85ebca6b); }; for (const u of this.units) { add(u.id); add(u.x); add(u.z); add(u.hp); add(u.hd); } for (const b of this.blds) { add(b.id); add(b.hp); add(b.p); add(b.build); } for (const p of this.players) add(p.credits); for (const n of this.nodes) add(n.amt); add(this.projs.length); add(this.bms.length); return h >>> 0; }
   surrender(pid) { if (this.camp && this.players[pid].alive) { this.players[pid].alive = false; this.ev('defeat', { p: pid }); } for (const b of this.blds.slice()) if (b.p === pid) { if (b.d.neutral) { this.eject(b); b.p = -1; } else this.kill(b, null); } for (const u of this.units.slice()) if (u.p === pid) this.kill(u, null); if (this.alone && !this.over) { this.players[pid].alive = false; this.over = { team: -1, t: this.time }; this.ev('over', { team: -1 }); } this.checkEnd(); }
 }
-for (const part of [arriving, sides, wings, fleet, sky, sapping, helping, works, aimed, paving, spade, posture, refill, storm, forming, riding, topgun, facing, emplacing]) for (const k in part) { if (Object.hasOwn(World.prototype, k)) throw new Error(`two parts of the rules both have ${k}()`); World.prototype[k] = part[k]; } // one of them would quietly win
+for (const part of [arriving, sides, ground, wings, fleet, sky, sapping, helping, works, aimed, paving, spade, posture, refill, storm, forming, riding, topgun, facing, emplacing]) for (const k in part) { if (Object.hasOwn(World.prototype, k)) throw new Error(`two parts of the rules both have ${k}()`); World.prototype[k] = part[k]; } // one of them would quietly win
