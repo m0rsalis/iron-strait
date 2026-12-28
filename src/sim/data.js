@@ -120,6 +120,8 @@ Object.assign(UNITS, {
   // Ships. deep: how many squares of deep water a hull needs around it. sonar: finds submarines that near. size: places taken in a landing craft
   boat:   U({ cls: 'ship', loc: 'sea', armor: 'ship', hp: 640, cost: 1400, speed: 12.5, r: 3.0, turn: 1.7, w: ['bofors', 'ssm'], turret: 3, deep: 1, sonar: 26, sight: 86, name: ['Pegasus Boat', 'Osa Boat'], tip: 'Fast. Its missiles hurt ships and buildings, the gun keeps infantry and helicopters away.' }),
   lander: U({ cls: 'ship', loc: 'sea', armor: 'ship', hp: 1500, cost: 1200, speed: 9.5, r: 3.4, turn: 1.4, w: ['mg'], turret: 5, deep: 1, shoal: 1, carry: 16, bay: 1, sight: 60, name: ['LCU Lander', 'Ondatra Lander'], tip: 'Carries four vehicles or sixteen soldiers. Right-click it to board. Then right-click the shore to land.' }),
+  // An open boat: soldiers only, and everybody sees them sitting on it. It runs its bow up on the sand, and whoever is aboard when it is hit near a beach still gets ashore
+  rhib:   U({ cls: 'ship', loc: 'sea', armor: 'light', hp: 420, cost: 550, speed: 17, r: 2.0, turn: 2.5, w: ['mg'], turret: 5, deep: 1, shoal: 1, carry: 8, bay: 1, open: 1, sight: 60, name: ['Commando RHIB', 'Desant RHIB'], tip: 'A fast open boat for eight soldiers. Right-click it to board, then right-click the shore: it runs up on the sand, puts them off in seconds and clears out. Any machine gun hurts it, so land where nobody is looking.' }),
   sweep:  U({ cls: 'ship', loc: 'sea', armor: 'ship', hp: 1000, cost: 1200, speed: 9, r: 3.2, turn: 1.4, w: ['mg'], turret: 5, deep: 1, sight: 72, lays: 'seamines', rack: 4, finds: 50, req: ['radar'], name: ['Hunt Minesweeper', 'Natya Minesweeper'], tip: 'Lays mines at sea that ships and submarines run into, and fills up at the shipyard. Finds enemy mines and clears them by itself.' }),
   sub:    U({ cls: 'ship', loc: 'sea', armor: 'ship', hp: 1150, cost: 2200, speed: 8, r: 3.5, turn: .95, w: ['torp'], turret: 9, deep: 2, dive: 1, sonar: 40, sight: 74, req: ['radar'], name: ['Sturgeon Sub', 'Kilo Sub'], tip: 'Unseen until it fires. Torpedoes sink any ship. Frigates and other submarines find it.' }),
   frigate: U({ cls: 'ship', loc: 'sea', armor: 'ship', hp: 2100, cost: 2700, speed: 8.6, r: 4.0, turn: .9, w: ['gun76', 'samN', 'asroc'], turret: 1.8, deep: 2, sonar: 56, sight: 88, req: ['radar'], name: ['Perry Frigate', 'Krivak Frigate'], tip: 'Escort. Gun, anti-air missiles and rockets against submarines.' }),
@@ -158,6 +160,7 @@ export const FACTION_MOD = {
   cas: [{ dmg: 1.08 }, { cost: .9, speed: 1.08 }],
   bomber: [{ range: 1, hp: 1.05 }, { cost: .92 }],
   boat: [{ speed: 1.12, cost: 1.05 }, { dmg: 1.08, cost: .92 }],
+  rhib: [{ speed: 1.06 }, { cost: .9 }],
   sub: [{ speed: 1.12 }, { cost: .9 }],
   frigate: [{ range: 1.05 }, { hp: 1.06, cost: .94 }],
   cruiser: [{ range: 1.05 }, { hp: 1.06, cost: .94 }],

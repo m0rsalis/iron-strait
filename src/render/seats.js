@@ -11,13 +11,17 @@ export const SEATS = {
     [[1.25, 1.41, 2.2, L, 'sit'], [-1.24, 2.12, -1.0, R, 'sit', 1], [1.2, 1.48, -2.55, L, 'sit'], [-1.25, 1.41, 2.2, R, 'sit'], [1.2, 2.11, -.55, L, 'sit', 1], [-1.2, 1.48, -2.55, R, 'sit'], [.45, 2.25, -1.8, B, 'sit', 1], [-.4, 2.17, -1.85, B, 'sit', 1]]],
   ifv: [[[1.45, 1.77, 1.5, L, 'sit'], [-1.45, 1.89, -1.7, R, 'sit'], [1.45, 1.9, -2.0, L, 'sit'], [-1.45, 1.77, 1.5, R, 'sit']], [[1.2, 1.71, 1.6, L, 'sit'], [-.9, 1.77, -2.1, R, 'sit'], [.9, 1.77, -2.1, L, 'sit'], [-1.2, 1.74, 1.6, R, 'sit']]],
   apc: [[[1.12, 1.77, 1.35, L, 'sit'], [-1.12, 1.77, -1.4, R, 'sit'], [1.12, 1.77, -1.0, L, 'sit'], [-1.12, 1.77, 1.35, R, 'sit']], [[.95, 1.6, .2, L, 'sit'], [-.95, 1.63, -1.9, R, 'sit'], [.95, 1.63, -1.7, L, 'sit'], [-.95, 1.62, -.5, R, 'sit']]],
+  // on the collar of the open boat, faces to the inside and to the bow
+  rhib: [0, 1].map(() => [[1.17, 1.09, .97, -.75, 'sit'], [-1.17, 1.09, .97, .75, 'sit'], [1.17, 1.09, -1.30, -1.2, 'sit'], [-1.17, 1.09, -1.30, 1.3, 'sit'], [1.17, 1.09, -.16, -1.1, 'sit'], [-1.17, 1.09, -.16, 1.0, 'sit'], [1.17, 1.09, -2.43, -1.35, 'sit'], [-1.17, 1.09, -2.43, 1.2, 'sit']]),
 };
 export const seatOf = (type, f, n) => { const l = (SEATS[type] || SEATS.tank)[f & 1]; return l[(n - 1) % l.length]; };
 // half the width and half the length of a hull, for the way around it
-const HULL = { tank: [[1.95, 3.8], [1.75, 3.5]], heavy: [[1.85, 3.6], [1.75, 3.5]], ifv: [[1.85, 3.5], [1.65, 3.45]], apc: [[1.4, 2.4], [1.45, 3.05]], jeep: [[1.15, 2.5], [1.4, 3.7]] };
+const HULL = { tank: [[1.95, 3.8], [1.75, 3.5]], heavy: [[1.85, 3.6], [1.75, 3.5]], ifv: [[1.85, 3.5], [1.65, 3.45]], apc: [[1.4, 2.4], [1.45, 3.05]], jeep: [[1.15, 2.5], [1.4, 3.7]], rhib: [[1.57, 4.5], [1.57, 4.5]] };
 export const hullOf = (type, f) => (HULL[type] || HULL.jeep)[f & 1];
 // The gunner: [x, y, z of the middle of his hatch, 1 if it turns with the turret, 1 if his gun turns by itself]. The guns of the others belong to the turret itself
-export const HATCH = { tank: [[-.5, 2.38, -.32, 1, 1], [-.6, 2.2, -.05, 1, 1]], heavy: [[.55, 2.44, -.1, 1, 1], [.45, 2.3, -.1, 1, 1]], jeep: [[0, 2.08, -.45, 1, 0], null], apc: [[0, 1.98, -.12, 1, 0], null], arv: [[1.05, 2.62, .1, 1, 0], null] };
+export const HATCH = { tank: [[-.5, 2.38, -.32, 1, 1], [-.6, 2.2, -.05, 1, 1]], heavy: [[.55, 2.44, -.1, 1, 1], [.45, 2.3, -.1, 1, 1]], jeep: [[0, 2.08, -.45, 1, 0], null], apc: [[0, 1.98, -.12, 1, 0], null], arv: [[1.05, 2.62, .1, 1, 0], null], rhib: [0, 1].map(() => [0, 2.21, 2.48, 1, 0, 1]) /* 1: with the gun of a tank's roof */ };
+// who steers a boat: [x, y, z of his boots]
+export const HELM = { rhib: [0, .54, -2.05] };
 export const hatchOf = (type, f) => HATCH[type]?.[f & 1] || null;
 // ---------- the way up. Legs: where to (x, y, z), how long it takes, and what he does meanwhile
 const RUN = 4.8, CROSS = 2.5, UP = .8;
@@ -27,6 +31,10 @@ const around = (l, side, z, [w, len]) => { const a = l[0].to; if (Math.abs(a[0])
 export function wayUp(from, seat, n, hull) {
   const [w, len] = hull, side = Math.abs(from[0]) > w * .8 ? Math.sign(from[0]) : n & 1 ? 1 : -1, z = Math.max(-len + .8, Math.min(len - .9, seat[2])), deck = Math.min(seat[1], 1.6), l = [{ to: from, T: 0 }];
   around(l, side, z, hull); leg(l, [side * (w - .35), deck, z], 'climb', UP, { side, H: deck }); if (flat(l[l.length - 1].to, seat) > .1 || seat[1] - deck > .05) leg(l, [seat[0], seat[1], seat[2]], 'cross', CROSS); return l;
+}
+// into an open boat on the beach: through the shallows to the bow, over the side and aft to his place
+export function wayOver(from, seat, n) {
+  const side = Math.abs(from[0]) > .8 ? Math.sign(from[0]) : n & 1 ? 1 : -1, y = Math.min(from[1], .1), l = [{ to: from, T: 0 }]; leg(l, [side * 1.62, y, 2.7], 'run', 6); leg(l, [side * .72, .54, 1.75], 'climb', UP, { side, H: .54 - y }); leg(l, seat.slice(0, 3), 'cross', CROSS); return l;
 }
 // into a vehicle: up the ramp of a carrier, through the side door of the others
 export function wayIn(from, ramp, hull) {

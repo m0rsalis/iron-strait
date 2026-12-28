@@ -5,6 +5,7 @@ import { N, HN } from './map.js';
 import { astar } from './path.js';
 import { cellOf, cellPos } from './world.js';
 
+const BOW = 3.6; // from the middle of an open boat to its bow
 const LIM = 9; // distances to the shore are counted up to this many squares
 // grid distance to the nearest square that is not set
 function inland(on) { const D = new Uint8Array(N * N); for (let i = 0; i < D.length; i++) D[i] = on[i] ? LIM : 0; for (let r = 1; r < LIM; r++) for (let z = 1; z < N - 1; z++) for (let x = 1; x < N - 1; x++) { const k = z * N + x; if (D[k] !== LIM) continue; let m = LIM; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (D[k + j * N + i] === r - 1) m = r; if (m === r) D[k] = r; } return D; }
@@ -34,25 +35,33 @@ export const fleet = {
   },
   // ---------- landing craft ----------
   room(c) { let n = this.seats(c); for (const id of c.cargo) { const u = this.ents.get(id); if (u) n -= c.d.bay ? sizeOf(u.d) : 1; } return n; },
-  fits(u, c) { return !!this.seats(c) && u !== c && (c.d.bay ? sizeOf(u.d) <= this.room(c) : u.d.cls === 'inf' && this.room(c) > 0); },
+  fits(u, c) { return !!this.seats(c) && u !== c && !(c.d.open && u.d.cls !== 'inf') && (c.d.bay ? sizeOf(u.d) <= this.room(c) : u.d.cls === 'inf' && this.room(c) > 0); },
   // the beach nearest to a place that this ship can reach
   beach(c, x, z, land) { const R = this.shoals[cellOf(c.z) * N + cellOf(c.x)]; let b = null, bd = 1e9; for (const s of this.shore) { if (R && this.shoals[s.k] !== R || !this.wet[s.k] || this.block[s.l] || land && this.lands[s.l] !== land) continue; const d = hyp(s.lx - x, s.lz - z) + hyp(s.x - c.x, s.z - c.z) * .02; if (d < bd) { bd = d; b = s; } } return b; },
+  // near enough to a beach to get off the ship, or to wade ashore from a boat that is hit
+  inReach(c, b = this.beach(c, c.x, c.z)) { return b && hyp(b.lx - c.x, b.lz - c.z) < 22 ? b : null; },
+  // An open boat goes on towards the land until its bow lies on the sand; the middle of it always keeps water under it. True once it is there
+  runUp(u, lx, lz) {
+    if (!u.d.open || hyp(lx - u.x, lz - u.z) < 4) return true; const s = 5 * DT, sx = sin(u.hd), sz = cos(u.hd), x = u.x + sx * s, z = u.z + sz * s; if (!this.floats(cellOf(z) * N + cellOf(x), u.d) || this.h(x, z) > -.3 || this.h(x + sx * BOW, z + sz * BOW) > .15) return true;
+    u.x = x; u.z = z; u.moving = true; this.hashMove(u); return false;
+  },
   // called when units are told to board: the ship comes to the shore where they are
   pickUp(c, u) { if (c.p !== u.p || c === u || !this.fits(u, c) || c.order.t === 'pier' && this.time - c.order.at < 6) return; const b = this.beach(c, u.x, u.z, this.lands[cellOf(u.z) * N + cellOf(u.x)]); if (!b) return; c.queue.length = 0; this.setOrder(c, { t: 'pier', x: b.x, z: b.z, lx: b.lx, lz: b.lz, at: this.time }); },
-  tickPier(u, o) { if (!u.path && !u.wantPath) { if (hyp(u.x - o.x, u.z - o.z) > 5 && (o.tries = (o.tries || 0) + 1) < 6) return this.requestPath(u, o.x, o.z); const a = atan2(o.lx - u.x, o.lz - u.z); o.in = 1; u.px = u.x; if (Math.abs(a - u.hd) > .01) { let d = (a - u.hd) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; u.hd += Math.max(-.6 * DT, Math.min(.6 * DT, d)); } } if (u.think > .3) { let some = false; for (const q of this.units) if (q.p === u.p && q.order.t === 'enter' && q.order.id === u.id) { some = true; break; } if (!some || this.time - o.at > 90) this.nextOrder(u); } },
+  tickPier(u, o) { if (!u.path && !u.wantPath) { if (!o.run && hyp(u.x - o.x, u.z - o.z) > 5 && (o.tries = (o.tries || 0) + 1) < 6) return this.requestPath(u, o.x, o.z); const a = atan2(o.lx - u.x, o.lz - u.z); o.in = 1; u.px = u.x; if (Math.abs(a - u.hd) > .01) { let d = (a - u.hd) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; u.hd += Math.max(-.6 * DT, Math.min(.6 * DT, d)); if (Math.abs(d) < .3) { o.run = 1; o.up ||= this.runUp(u, o.lx, o.lz); } } else { o.run = 1; o.up ||= this.runUp(u, o.lx, o.lz); } } if (u.think > .3) { let some = false; for (const q of this.units) if (q.p === u.p && q.order.t === 'enter' && q.order.id === u.id) { some = true; break; } if (!some || this.time - o.at > 90) this.nextOrder(u); } },
   // a unit walks or drives to the beach and up the ramp
   toPier(u, c, o, scan) {
-    const d = hyp(u.x - c.x, u.z - c.z); if (d < c.d.r + u.d.r + 9 && !c.moving) { if (this.board(u, c)) return; this.nextOrder(u); return; } const p = c.order.t === 'pier' ? c.order : null, x = p ? p.lx : c.x, z = p ? p.lz : c.z; if (d < c.d.r + u.d.r + 5) { u.path = null; return; }
+    const p = c.order.t === 'pier' ? c.order : null, x = p ? p.lx : c.x, z = p ? p.lz : c.z, d = hyp(u.x - c.x, u.z - c.z), there = p?.in && d < 22 && hyp(u.x - x, u.z - z) < 9; /* on the beach it lies at, which is as near as he can walk */
+    if ((d < c.d.r + u.d.r + 9 || there) && !c.moving && !(p && c.d.open && !p.up)) { if (this.board(u, c)) return; this.nextOrder(u); return; } if (d < c.d.r + u.d.r + 5) { u.path = null; return; }
     if (!u.wantPath && (!u.path || scan && hyp((o.gx ?? x) - x, (o.gz ?? z) - z) > 5)) { if (p && hyp(u.x - x, u.z - z) < 9) return; if (!u.path && (o.tries = (o.tries || 0) + 1) > 60) return this.nextOrder(u); o.gx = x; o.gz = z; this.requestPath(u, x + (u.id % 5 - 2) * 1.5, z + (u.id % 3 - 1) * 1.5); }
   },
   // one unit leaves the ship. Without a beach beside it there is only the water
   ashore(c, u, frac) {
-    const b = this.beach(c, c.x, c.z), ok = b && hyp(b.lx - c.x, b.lz - c.z) < 22; if (!ok) { u.x = c.x; u.z = c.z; this.hashAdd(u); u.hp = 0; this.kill(u, null); return null; }
+    const b = this.inReach(c); if (!b) { u.x = c.x; u.z = c.z; this.hashAdd(u); u.hp = 0; this.kill(u, null); return null; }
     const p = this.freeNear(b.lx, b.lz, u.type); u.x = u.px = p.x; u.z = u.pz = p.z; u.y = u.py = this.h(p.x, p.z); const a = atan2(b.lx - b.x, b.lz - b.z); u.hd = u.phd = u.tur = u.ptur = a; u.hp *= frac; this.hashAdd(u); const e = 9 + this.rnd() * 12, s = (this.rnd() - .5) * 16, q = this.freeNear(b.lx + sin(a) * e + cos(a) * s, b.lz + cos(a) * e - sin(a) * s, u.type); this.setOrder(u, { t: u.d.w.length ? 'amove' : 'move', x: q.x, z: q.z }); return u;
   },
   landing(u, o) {
     if (!o.go) { o.go = 1; const b = this.beach(u, o.x ?? u.x, o.z ?? u.z, o.x == null ? 0 : this.lands[cellOf(o.z) * N + cellOf(o.x)]) || this.beach(u, o.x ?? u.x, o.z ?? u.z); if (!b) { this.ev('msg', { p: u.p, s: 'No beach to land on' }); return this.nextOrder(u); } o.bx = b.x; o.bz = b.z; o.a = atan2(b.lx - b.x, b.lz - b.z); this.requestPath(u, b.x, b.z); }
-    if (u.path || u.wantPath) return; if (hyp(o.bx - u.x, o.bz - u.z) > 6 && (o.tries = (o.tries || 0) + 1) < 7) return this.requestPath(u, o.bx, o.bz); let d = (o.a - u.hd) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; u.hd += Math.max(-.8 * DT, Math.min(.8 * DT, d)); if (Math.abs(d) > .5) return;
-    o.w = (o.w ?? .6) - DT; if (o.w <= 0) { const f = this.ents.get(u.cargo[0]); o.w = f?.d.cls === 'veh' ? .9 : .28; this.putOut(u, u.cargo[0]); this.ev('unboard', { e: u }); if (!u.cargo.length) { this.nextOrder(u); const k = this.freeNear(u.x - sin(o.a) * 16, u.z - cos(o.a) * 16, u.type, 14); if (u.order.t === 'idle') this.setOrder(u, { t: 'move', x: k.x, z: k.z }); } }
+    if (u.path || u.wantPath) return; if (!o.run && hyp(o.bx - u.x, o.bz - u.z) > 6 && (o.tries = (o.tries || 0) + 1) < 7) return this.requestPath(u, o.bx, o.bz); let d = (o.a - u.hd) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; u.hd += Math.max(-.8 * DT, Math.min(.8 * DT, d)); if (Math.abs(d) > .5) return; if (!o.up) { o.run = 1; if (!(o.up = this.runUp(u, o.bx + sin(o.a) * 20, o.bz + cos(o.a) * 20))) return; }
+    o.w = (o.w ?? .6) - DT; if (o.w <= 0) { const f = this.ents.get(u.cargo[0]); o.w = f?.d.cls === 'veh' ? .9 : .28; this.putOut(u, u.cargo[0]); this.ev('unboard', { e: u }); if (!u.cargo.length) { this.nextOrder(u); const off = u.d.open ? 34 : 16 /* a small boat does not wait to be shot at */, k = this.freeNear(u.x - sin(o.a) * off, u.z - cos(o.a) * off, u.type, 14); if (u.order.t === 'idle') this.setOrder(u, { t: 'move', x: k.x, z: k.z }); } }
   },
 };
