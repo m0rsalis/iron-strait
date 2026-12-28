@@ -36,27 +36,36 @@ export function kurudere(S) {
   };
 }
 
-// A plain with mountains around it. Spurs of rock part its edge into four bays, two bases in each, and one gap leads out of every bay.
+// A plain with mountains around it, 768 m across. Spurs of rock part its edge into eight bays, one base in each. Four lie in the corners: a gap leads out of
+// them into the plain and a pass into the bay on either side. The other four are open to the plain, with a flat hill in front of them.
 // The river comes in two arms and leaves an island in the middle, on which the caravan inn stands.
 export function demirhan(S) {
-  const { even, fine } = noises(S), L = 84, arm = (z) => (46 + 8 * sin(z / 31)) * smooth(238, 150, Math.abs(z)), HILL = [[106, 0]];
-  const spur = (x, z) => { const a = Math.abs(x), b = Math.abs(z), n = even(x, z, 34, 5) * 16 + fine(x, z, 10) * 5, d = Math.min(b > L ? Math.abs(a - L) : 1e3, a > L ? Math.abs(b - L) : 1e3), e = hyp(a - L, b - L); return Math.min(9.5 + n * .8 - d, e - 31 + n * .5); };
-  const hill = (x, z) => { let d = -99; for (const [a, b] of HILL) for (const s of [1, -1]) d = Math.max(d, 25 - hyp((x - a * s) * .9, z - b * s) + even(x, z, 24, 9) * 13); return d; };
-  const rim = (x, z) => { const a = Math.abs(x), b = Math.abs(z), n = even(x, z, 44, 21) * 44 + fine(x, z, 12) * 7; return Math.max(Math.min(L + 6 - a, b - 206 + n + a * .25), Math.min(L + 6 - b, a - 206 + n + b * .25), Math.max(a, b) - 280 + n * .22); };
-  const deep = (x, z) => Math.max(spur(x, z), rim(x, z)), river = (x, z) => Math.min(Math.abs(x - arm(z)), Math.abs(x + arm(-z))), wide = (z) => 9 + 3 * sin(Math.abs(z) / 17), water = (x, z) => smooth(wide(z), wide(z) - 4, river(x, z) + fine(x, z, 10) * 4);
-  const pool = (x, z) => { let k = 0; for (const [a, b] of [[arm(-112), -112], [-arm(20), -20], [arm(-172), -172]]) for (const s of [1, -1]) k = Math.max(k, smooth(17, 9, hyp(x - a * s, z - b * s))); return k; }, rock = (x, z) => Math.max(deep(x, z), hill(x, z)) > -1 ? 3 : 0;
+  const { even, fine } = noises(S), L = 122, PASS = 236, arm = (z) => 62 + 9 * sin(z / 42) + 22 * smooth(170, 260, Math.abs(z)), HILL = [[172, 0, 34], [0, 172, 27]];
+  // a ridge that winds, thick in one place and thin in another
+  const spur = (x, z) => { const a = Math.abs(x), b = Math.abs(z), far = Math.min(a, b); if (far > L + 60 || Math.max(a, b) < L) return -99; /* the noise below costs time */ const bend = L + even(x, z, 72, 50) * 86, n = even(x, z, 34, 5) * 16 + fine(x, z, 10) * 5, d = Math.min(b > L ? Math.abs(a - bend) : 1e3, a > L ? Math.abs(b - bend) : 1e3), e = hyp(a - L, b - L); return Math.min(10 + n * .8 + even(x, z, 46, 33) * 34 - d, e - 34 + n * .8, Math.abs(Math.max(a, b) - PASS) - 20 + n * .7); };
+  const hill = (x, z) => { let d = -99; for (const [a, b, r] of HILL) for (const s of [1, -1]) d = Math.max(d, r - hyp((x - a * s) * (a ? .9 : 1), (z - b * s) * (b ? .9 : 1)) + even(x, z, 26, 9) * 34); return d; };
+  // the mountains come forward where a spur leaves them and in the corners, and stay back behind the bases
+  const rim = (x, z) => { const a = Math.max(Math.abs(x), Math.abs(z)), t = Math.min(Math.abs(x), Math.abs(z)); if (a < 300) return -99; return Math.max(a - 372 + 38 * smooth(74, 8, Math.abs(t - 142)), hyp(x, z) - 486) + even(x, z, 50, 21) * 30 + fine(x, z, 13) * 6; };
+  const deep = (x, z) => Math.max(spur(x, z), rim(x, z));
+  const river = (x, z) => Math.min(Math.abs(x - arm(z)), Math.abs(x + arm(-z))), wide = (z) => 9 + 3 * sin(Math.abs(z) / 17), water = (x, z) => smooth(wide(z), wide(z) - 4, river(x, z) + fine(x, z, 10) * 4);
+  const pool = (x, z) => { let k = 0; for (const [a, b] of [[arm(-128), -128], [-arm(28), -28], [arm(-226), -226], [-arm(-310), -310]]) for (const s of [1, -1]) k = Math.max(k, smooth(18, 9, hyp(x - a * s, z - b * s))); return k; }, rock = (x, z) => Math.max(deep(x, z), hill(x, z)) > -1 ? 3 : 0;
   const green = (x, z) => Math.max(smooth(24, 10, river(x, z)) * .75, .52 + even(x, z, 42, 14) * 1.3);
   return {
-    seats: 8, base: 46, arid: 1, starts: [[-222, 150], [222, -150], [-150, 222], [150, -222], [-222, -150], [222, 150], [-150, -222], [150, 222]], village: { x: 0, z: 0, r: 26 },
-    nodes: [[-262, 206, 36000], [-206, 262, 36000], [-262, -206, 36000], [-206, -262, 36000], [-132, 54, 32000], [-132, -54, 32000], [4, -70, 32000]], oils: [[-172, 0], [0, -132]], hamlets: [[-4, -34]],
+    seats: 8, base: 46, arid: 1, starts: [[-304, 304], [304, -304], [-304, -304], [304, 304], [-318, 0], [318, 0], [0, 318], [0, -318]], village: { x: 0, z: 0, r: 30 },
+    nodes: [[-252, 346, 36000], [-252, -346, 36000], [-340, -56, 36000], [40, 352, 36000], [-196, 172, 32000], [-172, -196, 32000], [-222, 64, 28000], [-222, -64, 28000], [-32, -240, 28000], [32, -240, 28000], [6, -92, 36000]], oils: [[-232, 0], [0, -214], [-344, 236], [-236, -290]], hamlets: [[-4, -38], [-104, -30]],
     rock, green, sand: (x, z) => Math.max(0, even(x, z, 60, 60)) * .4, flora: flora(rock, green), water, ford: (x, z) => 1 - pool(x, z), deep,
     height: (x, z, calm) => {
-      const a = Math.max(Math.abs(x), Math.abs(z)), d = deep(x, z), q = hill(x, z), out = Math.max(0, a - 292), base = 3.1 + 2.2 * smooth(95, 150, Math.min(Math.abs(x), Math.abs(z))); let h = base + (even(x, z, 30, 20) * 2.6 + fine(x, z, 8) * .7) * (1 - calm);
+      const a = Math.max(Math.abs(x), Math.abs(z)), d = deep(x, z), q = hill(x, z), out = Math.max(0, a - 380), base = 3.1 + 2.2 * smooth(130, 190, Math.min(Math.abs(x), Math.abs(z))); let h = base + (even(x, z, 30, 20) * 2.6 + fine(x, z, 8) * .7) * (1 - calm);
       if (q > 0) h = Math.max(h, base + 9 * (smooth(0, 3.6, q) * .7 + smooth(5, 8, q) * .3)); if (d > 0) h = Math.max(h, base + (12 + even(x, z, 40, 40) * 14) * (smooth(0, 4, d) * .68 + smooth(6, 10, d) * .32) + Math.max(0, d - 12) * .3);
       const w = smooth(wide(z) + 11, wide(z), river(x, z) + fine(x, z, 10) * 4); if (w > 0) h = mix(h, Math.min(h, 1.1), w); const k = water(x, z); if (k > 0) h = pour(Math.max(h * .5, .36), k, 1 - pool(x, z)); return h + (w > 0 ? 0 : out * (.15 + Math.max(0, even(x, z, 80, 60)) * 1.5));
     },
     shut: (x, z) => Math.max(deep(x, z), hill(x, z)) > -5 || pool(x, z) > .1, bridges: [],
-    routes: (s) => { const all = [], add = (...l) => { all.push(...chain(...l), ...chain(...back(l))); }; for (const k of [1, -1]) { const G = P(-90, 90 * k), O = P(-64, 64 * k), C = P(-26, 24 * k), i = k > 0 ? 0 : 4; add(s[i], P(-140, 140 * k), G, O, C); add(s[i + 2], P(-140, 140 * k)); add(O, P(-140, 60 * k)); } add(P(-64, 64), P(-66, 0), P(-64, -64)); add(P(-64, -64), P(0, -98), P(64, -64)); add(P(-26, 24), P(-28, 0), P(-26, -24)); add(P(-26, -24), P(26, -24)); add(P(-140, 60), P(-154, 0), P(-140, -60)); return all; },
-    town: ({ tryPut, close, N }) => { tryPut('han', N / 2 - 2, N / 2 - 2, 0); for (const [t, a, b] of [['mudh', -14, -36], ['mud', 14, -38], ['mudh', 20, -52], ['mud', -22, -50], ['mud', -36, 12], ['mudh', -58, -20], ['mud', -62, 24]]) close(t, a, b, 5); },
+    // from every corner through the gap to the inn and through both passes to the neighbours, from the other four past the hills
+    routes: (s) => {
+      const all = [], add = (...l) => { all.push(...chain(...l), ...chain(...back(l))); }, C = [P(-28, 26), P(-28, -26)];
+      for (const [i, k] of [[0, 1], [2, -1]]) { add(s[i], P(-196, 196 * k), P(-L, L * k), P(-90, 90 * k), C[k > 0 ? 0 : 1]); add(s[i], P(-PASS, L * k), P(-PASS, 70 * k), s[4]); add(s[i], P(-L, PASS * k), P(-52, PASS * k), s[k > 0 ? 6 : 7]); add(P(-90, 90 * k), P(-PASS, 70 * k)); }
+      add(s[4], P(-216, 52), P(-116, 0), C[0]); add(P(-116, 0), P(-90, -90)); add(s[7], P(38, -214), P(34, -120), P(26, -26)); add(P(-90, -90), P(0, -118), P(90, -90)); add(...C, P(28, -26)); return all;
+    },
+    town: ({ tryPut, close, N }) => { tryPut('han', N / 2 - 2, N / 2 - 2, 0); for (const [t, a, b] of [['mudh', -14, -40], ['mud', 14, -42], ['mudh', 22, -58], ['mud', -22, -56], ['mud', -38, 14], ['mudh', -108, -44], ['mud', -92, -40], ['mudh', -118, -26], ['mud', -98, -18]]) close(t, a, b, 5); },
   };
 }
