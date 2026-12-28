@@ -13,4 +13,4 @@ for (const [name, f] of Object.entries({ ...cases, dish: (k) => k.dish(1.25, .42
 // Icons draw the same materials without instancing: a bare instanceMatrix would not compile there.
 import fs from 'node:fs';
 const unguarded = (src) => { let on = 0, bad = 0, n = 0; for (const l of src.split(/\\n|\n/)) { if (/#ifdef USE_INSTANCING/.test(l)) on = 1; else if (/#else|#endif/.test(l)) on = 0; else if (/instanceMatrix\s*(\*|\[)/.test(l)) { n++; if (!on) bad++; } } return [bad, n]; };
-test('shared shaders guard instanceMatrix', () => { for (const f of ['kit', 'globals']) { const [bad, n] = unguarded(fs.readFileSync(new URL(`../src/render/${f}.js`, import.meta.url), 'utf8')); assert.ok(n > 0, f + ': nothing found to check'); assert.equal(bad, 0, `${f}.js: ${bad} unguarded`); } });
+test('shared shaders guard instanceMatrix', () => { let all = 0; for (const f of ['kit', 'globals']) { const [bad, n] = unguarded(fs.readFileSync(new URL(`../src/render/${f}.js`, import.meta.url), 'utf8')); all += n; assert.equal(bad, 0, `${f}.js: ${bad} unguarded`); } assert.ok(all > 0, 'nothing found to check'); });

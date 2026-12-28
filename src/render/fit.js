@@ -1,7 +1,7 @@
 // Things fitted onto finished models: what a hardened crew bolts onto its vehicle, and what soldiers do to a house they hold.
 // Nothing here knows a model in particular. Its surface is read as pictures of depth from five sides, and the pieces are laid onto what is found there.
 import { Vector3 as V3 } from 'three';
-import { Kit } from './kit.js';
+import { Kit } from './kit.js'; import { BONES } from './man.js';
 import { model, lib } from './models.js';
 import { UNITS, BUILDINGS, mayHave } from '../sim/data.js';
 const { M, rgb, flag } = lib, tone = (m, r, g, b) => ({ ...m, c: rgb(r, g, b) });
@@ -53,8 +53,8 @@ const BARREL = { tank: 1, heavy: 1, arty: 1, dana: 1 }, HULLS = { mlay: 1, fixer
 function eliteOf(type, f) {
   const m = model(type, f), d = UNITS[type], out = []; f &= 1; seed = 77 + f * 13 + type.length * 7; const K = (fn, p) => { const k = new Kit(); fn(k, p?.geo); if (k.p.length) out.push({ geo: k.geo(), spin: p?.spin, pivot: p?.pivot, aux: p?.aux, rear: p?.rear }); };
   if (m.inf) return (K((k) => { // plates, a full pack, blackened gear and the colours around the neck
-    k.bone = 0; k.box(.44, .38, .13, 0, 1.05, .135, TILE[2], { b: .04 }); k.box(.40, .40, .10, 0, 1.02, -.17, M.olive, { b: .04 }); for (const q of [-.13, 0, .13]) k.box(.11, .16, .08, q, 1.03, .22, M.dark, { b: .02 }); k.box(.44, .52, .26, 0, 1.04, -.34, BAG[1], { b: .06 }); k.cyl(.10, .10, .52, 0, 1.56, -.32, 'x', M.canvas, 9); k.box(.34, .10, .30, 0, 1.44, -.02, M.team, { b: .04 }); k.box(.12, .30, .04, -.06, 1.16, .205, M.team, { b: .01 }); k.cyl(.012, .008, .8, .15, 1.9, -.36, 'y', M.black, 4);
-    k.bone = 6; for (const q of [-1, 1]) k.box(.15, .13, .20, q * .27, 1.36, 0, M.olive, { b: .05 }); for (const q of [-1, 1]) k.box(.17, .16, .22, q * .27, 1.34, 0, M.team, { b: .05 }); k.bone = 1; k.cyl(.165, .15, .10, .02, 1.86, 0, 'y', M.team, 12); k.box(.05, .07, .02, .07, 1.85, .16, M.brass, { b: 0 }); }), out);
+    k.bone = BONES.chest; k.box(.44, .38, .13, 0, 1.05, .135, TILE[2], { b: .04 }); k.box(.40, .40, .10, 0, 1.02, -.17, M.olive, { b: .04 }); for (const q of [-.13, 0, .13]) k.box(.11, .16, .08, q, 1.03, .22, M.dark, { b: .02 }); k.box(.44, .52, .26, 0, 1.04, -.34, BAG[1], { b: .06 }); k.cyl(.10, .10, .52, 0, 1.56, -.32, 'x', M.canvas, 9); k.box(.34, .10, .30, 0, 1.44, -.02, M.team, { b: .04 }); k.box(.12, .30, .04, -.06, 1.16, .205, M.team, { b: .01 }); k.cyl(.012, .008, .8, .15, 1.9, -.36, 'y', M.black, 4);
+    for (const q of [-1, 1]) { k.bone = q < 0 ? BONES.armR : BONES.armL; k.box(.15, .13, .20, q * .25, 1.36, 0, M.olive, { b: .05 }); k.box(.17, .16, .20, q * .25, 1.30, 0, M.team, { b: .05 }); } k.bone = BONES.head; k.cyl(.165, .15, .10, .02, 1.86, 0, 'y', M.team, 12); k.box(.05, .07, .02, .07, 1.85, .16, M.brass, { b: 0 }); }), out);
   const hull = m.parts.find((p) => !p.spin && !p.load), tur = m.parts.find((p) => p.spin === 'tur'), mz = m.muzzle;
   if (HULLS[type]) {
     const heavy = type === 'tank' || type === 'heavy', track = !['jeep', 'truck', 'mcv', 'td', 'dana', 'fixer', 'ambu'].includes(type) && !((type === 'mlrs' || type === 'scud') && f) && !(type === 'apc' && f);
