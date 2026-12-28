@@ -52,6 +52,12 @@ export function act(e, s, w, dt, mvd, hold, lead) {
   // the weapon follows whoever it is pointed at, up to an aeroplane
   if (t && o[K.aim] > .9) { const dx = t.x - e.x, dz = t.z - e.z, d = Math.sqrt(dx * dx + dz * dz) || 1, up = clamp(Math.atan2((t.y || 0) - e.y + (t.d?.cls === 'inf' ? 0 : .6), d), low ? -.2 : -.4, low ? .35 : 1.15); s.pit = (s.pit || 0) + (up - (s.pit || 0)) * Math.min(1, dt * 7); o[K.gp] -= s.pit; o[K.np] -= s.pit * .8; o[K.bp] -= s.pit * .25; } else s.pit = 0;
   if (hold === 'none') { o[K.aim] = 0; }
+  // A man in a firefight never holds still: after his burst he comes down behind the weapon and looks for the next target, he rises again just before he fires, shifts his weight, and winces when it comes in close
+  const up = key === 'kneel' || key === 'aim', down = up && t && hold !== 'none' && s.shot > .32 && (e.cd?.[0] ?? 0) > .38; s.dk = (s.dk || 0) + ((down ? pin ? 1 : .72 : 0) - (s.dk || 0)) * Math.min(1, dt * (down ? 6 : 10));
+  if (up && t) { const g = Math.sin(T * .9 + h * 11) * .6 + Math.sin(T * 1.7 + h * 23) * .4; o[K.hx] += .08 * g; o[K.br] += .14 * g; o[K.bw] += .06 * Math.sin(T * .6 + h * 17); }
+  if (s.dk > .01) { const q = s.dk, k = key === 'kneel'; o[K.hy] -= (k ? .17 : .29) * q; o[K.hz] -= .09 * q; o[K.bp] += (k ? .40 : .44) * q; o[K.np] -= .16 * q; o[K.nw] += .55 * q * Math.sin(T * 1.3 + h * 19); o[K.gp] += .30 * q; }
+  if (key === 'prone' && t) { const g = Math.sin(T * .8 + h * 13); o[K.hw] += .05 * g; o[K.br] += .07 * g; if (s.shot > .5 && (e.cd?.[0] ?? 0) > .4) o[K.nw] += .35 * Math.sin(T * 1.1 + h * 19); }
+  if (pin && !low && !step) { const f = TAU(T * .83 + h * 5), k = f < .22 ? Math.sin(f / .22 * Math.PI) : 0; o[K.hy] -= .07 * k; o[K.np] += .30 * k; o[K.bp] += .12 * k; }
   settle(s, key, dt, TIME[key] || .35);
   // signals: the one who leads waves them on, points at what he sees, gets them down; everybody has his small habits while he waits
   if (lead) { const oid = e.order?.t + (e.order?.x | 0) + ',' + (e.order?.z | 0); if (s.oid !== undefined && s.oid !== oid && e.order?.t !== 'idle') sign(s, 'go'); s.oid = oid; if (t && s.ts <= dt && !low) sign(s, 'point'); if (pin && !s.pinned) sign(s, 'down'); s.pinned = pin; if (s.wasmv && !mv && !t) sign(s, 'halt'); s.wasmv = mv; }
