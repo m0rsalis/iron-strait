@@ -63,6 +63,9 @@ export const WEAPONS = {
   aam:    W({ p: 'missile', wh: 'sam', dmg: 170, cd: 1.7, range: 66, speed: 120, g: 0, a: 1, snd: 'launch' }),
   gau:    W({ p: 'hitscan', wh: 'gau', dmg: 36, cd: 1.1, burst: 14, gap: .045, range: 48, snd: 'flak', prio: 'veh' }),
   agm:    W({ p: 'missile', wh: 'heat', dmg: 210, cd: 2.4, range: 60, speed: 75, splash: 3, snd: 'launch', prio: 'veh' }),
+  // the hovering jet: a light missile for vehicles and buildings, and a cannon for everything else. use: how much of the ammunition one shot takes; hard: never at soldiers
+  as30:   W({ p: 'missile', wh: 'heat', dmg: 130, cd: 5, range: 42, speed: 75, splash: 2, snd: 'launch', prio: 'veh', use: 2, hard: 1 }),
+  aden:   W({ p: 'hitscan', wh: 'auto', dmg: 8, cd: 2, burst: 8, gap: .07, range: 42, snd: 'flak' }),
   bomb:   W({ p: 'bomb', wh: 'demo', dmg: 300, cd: 9, burst: 8, gap: .13, range: 14, splash: 8, snd: 'howitzer', prio: 'bldg' }),
   // ships
   bofors: W({ p: 'hitscan', wh: 'auto', dmg: 19, cd: .95, burst: 4, gap: .1, range: 40, a: 1, snd: 'flak' }),
@@ -125,7 +128,7 @@ Object.assign(UNITS, {
 // sly: metres from which an enemy sees it at all; a radar or an anti-air battery sees twice as far. mend: metres within which it repairs vehicles
 Object.assign(UNITS, {
   stealth: U({ cls: 'air', flares: 2, loc: 'air', armor: 'air', hp: 420, cost: 4000, speed: 34, r: 3, turn: 1.1, w: ['lgb'], ammo: 2, alt: 22, role: 'bomb', fuel: 90, sight: 62, sly: 26, fac: 0, nat: 0, req: ['tech'], name: ['F-117 Nighthawk', ''], tip: 'Only the United States, which says there is no such aircraft. Guns open fire late or never. Drops two heavy guided bombs on a building.' }),
-  harrier: U({ cls: 'air', flares: 4, loc: 'air', armor: 'air', hp: 600, cost: 2600, speed: 27, r: 2.6, turn: 2.2, w: ['agm', 'gau'], ammo: 5, alt: 14, sight: 78, fac: 0, nat: 1, name: ['Harrier GR.3', ''], tip: 'Only Great Britain. A jet that hovers: needs no runway, only a heliport. Cannon and missiles, and much faster than any helicopter.' }),
+  harrier: U({ cls: 'air', flares: 4, loc: 'air', armor: 'air', hp: 600, cost: 2600, speed: 27, r: 2.6, turn: 2.2, w: ['as30', 'aden'], ammo: 24, alt: 14, sight: 78, fac: 0, nat: 1, name: ['Harrier GR.3', ''], tip: 'Only Great Britain. A jet that hovers: needs no runway, only a heliport. Cannon against soldiers, cannon and missiles against everything else. Stays over the target for about half a minute.' }),
   arv:    U({ cls: 'veh', loc: 'track', armor: 'heavy', hp: 1900, cost: 1500, speed: 7, pull: 3.2, stop: 8, r: 2.2, turn: 1.8, w: ['mg'], turret: 4, mend: 17, fac: 0, nat: 2, req: ['repair'], name: ['Bergepanzer 2', ''], tip: 'Only West Germany. Repairs up to three vehicles that stand around it, in the middle of the field. Keep it behind your tanks.' }),
   tos:    U({ cls: 'veh', loc: 'track', armor: 'heavy', hp: 1700, cost: 3300, speed: 6, pull: 2.6, stop: 7.5, r: 2.4, turn: 1.5, w: ['tos'], turret: 1.3, still: 1, sight: 60, fac: 1, nat: 0, req: ['tech'], name: ['', 'TOS-1 Buratino'], tip: 'Only the Soviet Union. Twelve fire rockets burn everything in a wide circle, woods and all. Short range: bring it close, behind tanks.' }),
   dana:   U({ cls: 'veh', loc: 'wheel', armor: 'light', hp: 800, cost: 2300, speed: 9.5, pull: 4, stop: 10, r: 2.3, turn: 2, w: ['how3'], turret: 1.3, still: 1, fac: 1, nat: 1, req: ['radar'], name: ['', 'DANA vz. 77'], tip: 'Only Czechoslovakia. A howitzer on eight wheels. The autoloader fires three shells in a row. Drive off before the answer comes.' }),
