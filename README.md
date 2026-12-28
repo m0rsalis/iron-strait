@@ -18,14 +18,18 @@ You build a base, send out the supply trucks, raise an army and break the other 
 
 You command infantry squads, tanks, helicopters, planes and ships. You can dig trenches, put up walls and barbed wire, occupy houses and flatten whatever is in the way.
 
-There are eighteen maps. They include:
+There are twenty-two maps. They include:
 
 - Varnholm, a farming island at the mouth of the Strait, once in drizzle and once in the sun
 - Severny Mys, an arctic cape with a radar that finds every convoy
 - Hudson Point, a high-rise city in New York harbour, where a landing planned for two days is in its fourth week
 - The Skerries, a group of islands where every base needs a navy
+- Ravnsøy, a Norwegian island with six headlands and a bay between every two, for six
+- Valdemar Bay, where eight bases share one shore and want the island in the middle
 - Altmark, a river valley at night, lit by headlights and burning wrecks
 - Bir Tamar, a desert with high dunes and one oasis, where six can play
+- Donauried, open meadows on both banks of the Danube, for six
+- Solling, eight bases in rainy hills and woods around one small town
 - Wildenjoch and Val Brenada, a pass and a river valley in the Alps between walls of rock
 - Kurudere, a gorge in eastern Turkey with one old bridge across it
 - Demirhan, a high plain with a caravan inn in the middle, where eight can play

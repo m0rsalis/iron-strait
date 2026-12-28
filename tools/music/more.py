@@ -1,4 +1,4 @@
-"""Eight more short pieces, each in a mood the others leave out. Made like those in shorts.py and rendered by it: python shorts.py <track> <work dir>. All melodies are original;
+"""Seven more short pieces, each in a mood the others leave out. Made like those in shorts.py and rendered by it: python shorts.py <track> <work dir>. All melodies are original;
 the march carries the leitmotif of the menu (1-2-b3 | 2-1-5 | b6-1-b3-2 | 5)."""
 from engine import *
 from shorts import Short, F1, F2, F3, cyc
@@ -41,13 +41,6 @@ def wells(C):
     k = s.sec('mirage', 4, H, b=['o0:16', 'o1:16', 'o0:16', 'o-2:16'], fill=F3, crash=False); b.pad(k, [(52, 59, 64, 68), (53, 60, 65, 69), (52, 59, 64, 68), (50, 57, 62, 65)], .08, cut=700, env=700); b.seq(k, cyc(['n24 n28 n31 n28 n25 n28 n31 n28 n24 n28 n31 n28 n25 n24 n22 n19'], 4), 40, .07, auto=(500, 1700), hall=.4)
     k = s.sec('riff2', 7, D, R, fill=F2); drone(k, 7, .05); b.seq(k, ['n12:4 n16:4 n17:4 n19:4', 'n20:6 n19:2 n17:8', 'n16:2 n17:2 n16:2 n13:2 n12:8', 'n10:6 n13:6 n12:4', 'n24:6 n22:2 n20:4 n19:4', 'n20:4 n17:4 n16:8', 'n13:8 n12:8'], 52, .13, **pipe)
     s.sec('end', 1, HIT, ['o0:16']); return s.out(dict(gl=-17.2, bl=-16.8, drums=dict(tune=2, room=.3, hard=4.)))
-def treeline(C):
-    """ABOVE THE TREE LINE: thin air, a horn across the valley, no hurry. For the quiet stretches. F sharp minor."""
-    s = Short('treeline', 'Above the Tree Line', 70, 42, 23, 35, C); b = s.b; P = [(54, 61, 66, 69), (50, 57, 66, 69), (52, 59, 64, 68), (49, 56, 64, 68)]; horn = dict(hall=.9, dly=.5, sus=.8, dec=.5, cut=640, env=1300, res=.04, att=.06, rel=.4, voices=2, det=5); B = ['o0:16', 'o-4:16', 'o-2:16', 'o-5:16']; A = ['n12:4 n19:4 n24:4 n19:4', 'n8:4 n15:4 n24:4 n15:4', 'n10:4 n17:4 n22:4 n17:4', 'n7:4 n14:4 n22:4 n19:4']
-    k = s.sec('ridge', 4, None, b=B); b.pad(k, P, .07, cut=460, env=300); b.seq(k + 1, ['n12:6 n19:10', '.:16', 'n12:4 n15:4 n19:8'], 42, .115, **horn)
-    k = s.sec('valley', 8, [{'4': 'X.........x.....'}, {'4': 'X...............'}], b=B, crash=False); b.pad(k, cyc(P, 8), .075, cut=600, env=500); b.seq(k, cyc(A, 8), 54, .08, **BELL); b.seq(k + 2, ['n12:6 n14:2 n15:8', 'n14:4 n12:4 n7:8', 'n12:6 n15:2 n19:8', 'n20:6 n19:2 n15:8', 'n17:8 n14:8', 'n14:16'], 42, .115, **horn)
-    k = s.sec('above', 7, [{'K': 'X.......x.......', 'H': '....g.......g...', '4': 'X.........x.....'}], b=['o0:8 o0:8', 'o-4:8 o-4:8', 'o-2:8 o-2:8', 'o-5:8 o-5:8'], crash=False); b.pad(k, cyc(P, 7), .085, cut=900, env=700); b.seq(k, cyc(A, 7), 54, .08, **BELL); b.seq(k, ['n19:12 n17:4', 'n15:8 n20:8', 'n22:12 n17:4', 'n19:16', 'n24:12 n22:4', 'n20:8 n19:8', 'n17:16'], 54, .10, **FAR)
-    k = s.sec('snow', 4, None, b=B[:2] + B[3:] + B[:1], crash=False); b.pad(k, P[:2] + P[3:] + P[:1], .07, cut=440, env=300); b.seq(k, ['n12:6 n19:10', '.:16', 'n19:6 n14:10', 'n12:16'], 42, .13, **horn); s.calm = True; return s.out(dict(bl=-15.5, dl=-22, bass_l=-22, bass=dict(cut=180, env=200, drive=1.4, sus=.8, dec=.6), duck=.1, drums=dict(room=.6, hard=2.)))
 def night(C):
     """NIGHT SHIFT: green screens and cold coffee; a pulse, a clock and somebody else's radio. For the quiet stretches. B minor."""
     s = Short('night', 'Night Shift', 100, 35, 33, 36, C); b = s.b; Q = ['n0 . n0 n12 . n0 n10 . n0 . n0 n7 . n3 n5 .', 'n0 . n0 n12 . n0 n10 . n0 . n0 n15 . n14 n10 .']; C4 = [{'H': 'g...x...g...x...', 'K': 'X.......x.......'}, {'H': 'g...x...g...x.g.', 'K': 'X.......x.....x.'}]; P = [(47, 54, 62), (47, 54, 62), (43, 50, 59), (45, 52, 61)]; B = ['m0:4 .:4 m0:4 .:4', 'm0:4 .:4 m0:4 .:4', 'm-4:4 .:4 m-4:4 .:4', 'm-2:4 .:4 m-2:4 .:4']
@@ -58,14 +51,14 @@ def night(C):
     k = s.sec('watch2', 7, C4, b=B, crash=False); b.seq(k, cyc(Q, 7), 47, .11, auto=(1200, 300)); b.pad(k, cyc(P, 7), .07, cut=600, env=400); b.seq(k, cyc(['n12:12 n14:4', 'n15:8 n14:8', 'n12:8 n10:8', 'n7:16'], 7), 47, .10, **FAR)
     s.sec('off', 1, None, b=['o0:16'], crash=False); s.calm = True; return s.out(dict(bl=-15.2, dl=-20, bass_l=-20, bass=dict(cut=260, env=700, drive=2., sus=.4, dec=.2), duck=.25, drums=dict(room=.3, hard=2.5)))
 def moscow(C):
-    """MOSCOW TIME: a ring road at speed under a bell that counts wrong. C sharp minor."""
-    s = Short('moscow', 'Moscow Time', 140, 37, 48, 37, C); b = s.b; D = [{'K': 'X.xX..X.X.xX..X.', 'S': '....X.......X...', 'H': 'x.x.x.x.x.x.x.x.'}, {'K': 'X.xX..X.X.xX.xxx', 'S': '....X.......X...', 'H': 'x.x.x.x.x.x.x.x.'}]; HT = [{'K': 'X..x......X.....', 'S': '........X.......', 'O': 'x...x...x...x...'}]; R = ['m0 . m0 o3 . m0 m0 o2 . m0 m0 . o0:2 m0 m0', 'm0 . m0 o3 . m0 m0 o5 . m0 o3:2 o2:2 o-1:2', 'm0 . m0 o3 . m0 m0 o2 . m0 m0 . o0:2 m0 m0', 'm-4 . m-4 o0 . m-4 m-4 o-1:2 . m-1 m-1 o2:2 o-1:2']; L = ['n24:4 n19:4 n20:4 n15:4', 'n24:4 n19:4 n14:8', 'n24:4 n19:4 n20:4 n27:4', 'n26:8 n23:8']
+    """MOSCOW TIME: a ring road at night under a bell that counts wrong. C sharp minor."""
+    s = Short('moscow', 'Moscow Time', 112, 37, 39, 37, C); b = s.b; D = [{'K': 'X.xX..X.X.xX..X.', 'S': '....X.......X...', 'H': 'x.x.x.x.x.x.x.x.'}, {'K': 'X.xX..X.X.xX.xxx', 'S': '....X.......X...', 'H': 'x.x.x.x.x.x.x.x.'}]; HT = [{'K': 'X..x......X.....', 'S': '........X.......', 'O': 'x...x...x...x...'}]; R = ['m0 . m0 o3 . m0 m0 o2 . m0 m0 . o0:2 m0 m0', 'm0 . m0 o3 . m0 m0 o5 . m0 o3:2 o2:2 o-1:2', 'm0 . m0 o3 . m0 m0 o2 . m0 m0 . o0:2 m0 m0', 'm-4 . m-4 o0 . m-4 m-4 o-1:2 . m-1 m-1 o2:2 o-1:2']; L = ['n24:4 n19:4 n20:4 n15:4', 'n24:4 n19:4 n14:8', 'n24:4 n19:4 n20:4 n27:4', 'n26:8 n23:8']
     k = s.sec('chimes', 4, None, b=['o0:16'], fill=F1, crash=False); b.seq(k, L, 49, .11, **BELL); b.seq(k, L, 37, .08, **BELL); b.pad(k, [(49, 56, 61)] * 4, .06, cut=420); up(b, s, k + 2, 2, 37)
-    k = s.sec('riff', 12, D, R, fill=F2); b.stab(k, cyc(['n0:2 .:14', '.:12 n-1:4'], 12), 49, g=.09); b.seq(k + 4, cyc(L, 8), 49, .09, **BELL); b.one('boom', k, 0, .4)
+    k = s.sec('riff', 8, D, R, fill=F2); b.stab(k, cyc(['n0:2 .:14', '.:12 n-1:4'], 8), 49, g=.09); b.seq(k + 4, cyc(L, 4), 49, .09, **BELL); b.one('boom', k, 0, .4)
     k = s.sec('ring', 8, HT, ['o0:16', 'o-4:16', 'o3:16', 'o-1:16'], fill=F3); b.pad(k, cyc([(49, 56, 64), (45, 52, 61), (52, 59, 68), (48, 56, 63)], 8), .07, cut=1000); b.seq(k, ['n12:6 n15:2 n19:8', 'n20:6 n19:2 n15:8', 'n22:6 n19:2 n15:8', 'n14:8 n11:8', 'n24:6 n22:2 n19:8', 'n20:4 n19:4 n15:8', 'n15:4 n19:4 n22:4 n26:4', 'n23:16'], 49, .13, **LEAD)
-    k = s.sec('clock', 6, [{'H': 'x...x...x...x...', 'K': 'X...............'}], b=['m0:2 .:14'], fill=F1, crash=False); b.seq(k, cyc(L, 6), 49, .15, **BELL); b.one('radio', k, 4, .18, i=5, cut=2600, dur=6); up(b, s, k + 3, 3, 38)
-    k = s.sec('riff2', 16, D, R, fill=F3); b.stab(k, cyc(['n0:2 .:6 n0:2 .:6', '.:8 n3:2 .:2 n-1:4'], 16), 49, g=.10); b.seq(k, cyc(L, 16), 49, .10, **BELL); b.seq(k + 8, cyc(['n24:8 n22:4 n19:4', 'n20:8 n19:8', 'n15:8 n19:8', 'n14:8 n23:8'], 8), 49, .12, **LEAD)
-    s.sec('twelve', 2, HIT + [{}], ['o0:16', '.:16'], ['o0:16', '.:16'], crash=False); b.seq(k + 16, ['n24:16', 'n24:16'], 37, .16, **BELL); return s.out(dict(gl=-16.4))
+    k = s.sec('clock', 4, [{'H': 'x...x...x...x...', 'K': 'X...............'}], b=['m0:2 .:14'], fill=F1, crash=False); b.seq(k, cyc(L, 4), 49, .15, **BELL); b.one('radio', k, 4, .18, i=5, cut=2600, dur=6); up(b, s, k + 2, 2, 38)
+    k = s.sec('riff2', 13, D, R, fill=F3); b.stab(k, cyc(['n0:2 .:6 n0:2 .:6', '.:8 n3:2 .:2 n-1:4'], 13), 49, g=.10); b.seq(k, cyc(L, 13), 49, .10, **BELL); b.seq(k + 8, cyc(['n24:8 n22:4 n19:4', 'n20:8 n19:8', 'n15:8 n19:8', 'n14:8 n23:8'], 5), 49, .12, **LEAD)
+    s.sec('twelve', 2, HIT + [{}], ['o0:16', '.:16'], ['o0:16', '.:16'], crash=False); b.seq(k + 13, ['n24:16', 'n24:16'], 37, .16, **BELL); return s.out(dict(gl=-16.4))
 def tracks_(C):
     """FIFTY TONS: a stomp for things on tracks; one riff, dropped from higher each time. C minor."""
     s = Short('tons', 'Fifty Tons', 104, 36, 35, 38, C); b = s.b; D = [{'K': 'X...X...X...X...', 'S': '....X.......X...', 'H': 'x.xx..xxx.xx..xx'}, {'K': 'X...X...X...X.xx', 'S': '....X.......X..r', 'H': 'x.xx..xxx.xx..xx'}]; R = ['o0:3 m0 .:2 m0:2 o3:3 m0 .:2 o2:2', 'o0:3 m0 .:2 m0:2 o-2:3 m0 .:2 o-1:2', 'o0:3 m0 .:2 m0:2 o3:3 m0 .:2 o5:2', 'o6:3 m0 .:2 o5:2 o3:2 o2:2 o-2:2 o-1:2']; S2 = ['n0:3 .:5 n3:3 .:5', 'n0:3 .:5 n-2:3 .:5']
@@ -75,4 +68,4 @@ def tracks_(C):
     k = s.sec('riff2', 8, D, R, fill=F1); b.stab(k, cyc(S2, 8), 48, g=.10); b.seq(k, cyc(['n0 n0 n12 n0 n3 n0 n12 n0 n0 n0 n14 n0 n2 n0 n10 n11'], 8), 48, .09, auto=(900, 2400)); [b.one('metal', k + q, 4, .22, i=q % 7) for q in range(8)]
     k = s.sec('riff3', 8, [dict(D[0], S='....X..x....X...'), D[1]], [x.replace('.:2', 'm0 m0') for x in R], fill=F3); b.stab(k, cyc(S2, 8), 60, g=.08); b.seq(k, cyc(['n24:4 n22:4 n19:8', 'n15:4 n17:4 n14:8', 'n24:4 n26:4 n27:8', 'n30:4 n29:4 n26:4 n23:4'], 8), 48, .11, **LEAD)
     s.sec('stop', 1, HIT, ['o0:16']); return s.out(dict(gl=-15.8, drums=dict(tune=-2, hard=8.), bass=dict(cut=460, env=1600, drive=4)))
-ALL = dict(convoy=convoy, minefield=minefield, banner=banner, wells=wells, treeline=treeline, night=night, moscow=moscow, tons=tracks_)
+ALL = dict(convoy=convoy, minefield=minefield, banner=banner, wells=wells, night=night, moscow=moscow, tons=tracks_)

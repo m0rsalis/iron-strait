@@ -3,8 +3,8 @@
 import { grab } from '../net.js';
 const DIR = 'audio/music/', LEVEL = 1.6, AHEAD = 12;           // LEVEL: make-up for the low gain of the music bus in audio.js
 // What a match plays, about 80 to 95 s at a time: short pieces whole, the long ones in two halves that count as pieces of their own.
-export const PLAY = { fulda: { n: 'fulda', to: 56 }, fulda2: { n: 'fulda', from: 56 }, diesel: { n: 'diesel', to: 40 }, diesel2: { n: 'diesel', from: 40 }, shock: { n: 'shock', to: 40 }, shock2: { n: 'shock', from: 40 }, supply: { n: 'supply', to: 36, calm: 1 }, supply2: { n: 'supply', from: 36, calm: 1 },
-  able: {}, burner: {}, checkpoint: {}, dead: {}, rubble: {}, convoy: {}, minefield: {}, banner: {}, wells: {}, moscow: {}, tons: {}, baltic: { calm: 1 }, frost: { calm: 1 }, treeline: { calm: 1 }, night: { calm: 1 }, menu: { menu: 1, from: 16 } }; // the menu: straight in where the heavy riff drops, and when it comes round again, from the build-up to it
+export const PLAY = { diesel: { n: 'diesel', to: 40 }, diesel2: { n: 'diesel', from: 40 }, shock: { n: 'shock', to: 40 }, shock2: { n: 'shock', from: 40 }, supply: { n: 'supply', to: 36, calm: 1 }, supply2: { n: 'supply', from: 36, calm: 1 },
+  able: {}, checkpoint: {}, dead: {}, rubble: {}, convoy: {}, minefield: {}, banner: {}, wells: {}, moscow: {}, tons: {}, motor: {}, phosphor: {}, bread: {}, breaking: {}, choir: {}, whiskey: {}, drop: { calm: 1 }, slick: { calm: 1 }, night: { calm: 1 }, menu: { menu: 1, from: 16 } }; // the menu: straight in where the heavy riff drops, and when it comes round again, from the build-up to it
 for (const k in PLAY) PLAY[k].n ??= k; const calm = (k) => !!PLAY[k].calm;
 const KEY = 'iron-strait-heard';                               // what was played lately, oldest first, and what the last matches opened with; kept across matches and visits
 // Stem levels for quiet, skirmish and battle. Quiet is a leaner mix of the same band, not a different piece.

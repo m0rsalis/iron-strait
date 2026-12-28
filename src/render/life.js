@@ -1,5 +1,6 @@
 // What moves without being part of the game: smoke from chimneys, steam in the city, fans, vents and flags. It only reads the world
 // and has its own dice, so a match plays the same without it.
+import { sizeOf } from './size.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { G, COMMON, patch, depthPatch, CAM_RIGHT, CAM_UP } from './globals.js';
@@ -76,7 +77,7 @@ export class Life {
   chimneys() {
     const S = this.smoke, w = this.w, en = this.en, F = this.fans, C = this.caps, L = this.flags; S.begin(this.fx.lamps?.night); let nf = 0, nc = 0, nl = 0; const put = (me, n, a, b, c) => { const [A, B, D] = me.userData.at; if (n >= A.count) return; A.array.set(a, n * 4); B.array.set(b, n * 4); D.array.set(c, n * 4); };
     for (const b of w.blds) {
-      if (b.dead || b.build < 1 || !b.shown || !en.inView(b.x, b.z, 18 + (b.d.tall || 0))) continue; const lk = en.st.get(b.id)?.lk; if (!lk || b.d.neutral && lk.sw?.[1] > .3) continue; const m = model(b.type, b.d.neutral ? lk.f : en.facOf(b)), c = Math.cos(lk.r * Math.PI / 2), q = Math.sin(lk.r * Math.PI / 2), up = lk.up || 1, on = b.p < 0 || w.powered(w.players[b.p]), well = b.hp > b.mhp * .5; let top = null;
+      if (b.dead || b.build < 1 || !b.shown || !en.inView(b.x, b.z, 18 + (b.d.tall || 0))) continue; const lk = en.st.get(b.id)?.lk; if (!lk || b.d.neutral && lk.sw?.[1] > .3) continue; const m = model(b.type, b.d.neutral ? lk.f : en.facOf(b)), B = sizeOf(b.type), c = Math.cos(lk.r * Math.PI / 2) * B, q = Math.sin(lk.r * Math.PI / 2) * B, up = lk.up || B, on = b.p < 0 || w.powered(w.players[b.p]), well = b.hp > b.mhp * .5; let top = null;
       for (let i = 0; i < (m.marks?.length || 0); i++) { const [t, x, y, z, s] = m.marks[i], X = b.x + x * c + z * q, Y = b.y + y * up, Z = b.z + z * c - x * q, id = b.id * 7 + i * 3; if (!top || y > top[1]) top = [X, y, Z, Y];
         if (t === 'fan') { if (on) put(F, nf++, [X, Y, Z, s * 1.12], [id % 6.28, 5 + id % 3, 0, 0], [1, 1, 1, 0]); } else if (t === 'turbine') { if (on || b.d.neutral) put(C, nc++, [X, Y, Z, s * 1.22], [id % 6.28, 2.2 + id % 3 * .7, 0, 0], [1, 1, 1, 0]); }
         if (SMOKE[t] && well && (on || b.type === 'power' /* overloaded, not out */) && (id * .618 % 1) < LIT[t]) S.add(X, Y, Z, Math.min(.8, .22 + s * .5), SMOKE[t], id); }

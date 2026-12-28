@@ -2,12 +2,12 @@
 // Worked out for the whole map while loading. Later, when trees fall or houses rise and go, only the spots around them, a portion per frame:
 // a salvo that fells ten trees asks for the same ground ten times over, and all at once that was a stumble of 10 to 15 ms.
 import { HN } from '../sim/map.js';
-const RAYS = 12, FAR = [1, 2, 3.5, 5.5, 8.5, 13, 20], M = FAR.length, L = HN - 1; export const REACH = 20;
+const RAYS = 12, FAR = [1, 2, 3.5, 5.5, 8.5, 13, 20], M = FAR.length; let L = HN - 1; export const REACH = 20;
 const DX = new Int32Array(RAYS * M), DZ = new Int32Array(RAYS * M), AT = new Int32Array(RAYS * M), INV = new Float64Array(RAYS * M);
 for (let k = 0; k < RAYS; k++) FAR.forEach((r, i) => { const a = k / RAYS * Math.PI * 2 + .2, x = Math.round(Math.cos(a) * r), z = Math.round(Math.sin(a) * r), q = k * M + i; DX[q] = x; DZ[q] = z; AT[q] = z * HN + x; INV[q] = 1 / (Math.hypot(x, z) * 2); });
 export class Openness {
   // H: heights; D: picture with four bytes a spot, open sky in the first, height in the second; city: walls hand light on
-  constructor(H, city) { this.H = H; this.city = city; this.O = new Float32Array(HN * HN); /* how high something stands on the ground */ this.D = new Uint8Array(HN * HN * 4); this.list = []; this.asked = new Uint8Array(HN * HN); }
+  constructor(H, city) { L = HN - 1; this.H = H; this.city = city; this.O = new Float32Array(HN * HN); /* how high something stands on the ground */ this.D = new Uint8Array(HN * HN * 4); this.list = []; this.asked = new Uint8Array(HN * HN); }
   one(i, j) {
     const H = this.H, O = this.O, k = j * HN + i, h = H[k], inner = i >= REACH && j >= REACH && i <= L - REACH && j <= L - REACH; let v = 0;
     for (let r = 0; r < RAYS * M; r += M) { let t = 0; for (let q = r; q < r + M; q++) { if (!inner) { const X = i + DX[q], Z = j + DZ[q]; if (X < 0 || Z < 0 || X > L || Z > L) break; } const c = k + AT[q], s = (H[c] + O[c] - h) * INV[q]; if (s > t) t = s; } v += 1 / (1 + t * t); }

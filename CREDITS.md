@@ -79,7 +79,7 @@ The explosion and smoke sheets in `public/fx` were simulated for this game with 
 
 ## Music
 
-Twenty original pieces written for this game: *Cold Front* (menu), *Fulda Gap*, *Third Shock Army*, *Diesel and Mud*, *Supply Lines*, and the short ones *Able Archer*, *Checkpoint*, *Baltic Approach*, *Afterburner*, *Dead Hand*, *Frozen Ground*, *Rubble*, *Autobahn 2*, *Minefield*, *Red Banner*, *Dry Wells*, *Above the Tree Line*, *Night Shift*, *Moscow Time* and *Fifty Tons*. The guitar and drums of the short pieces are cut from the finished recordings of the long ones (`shorts.py`, `more.py`), so the same sources apply. The scores, the performance engine and the mix are in `tools/music`; no existing recording or tune was used. Instruments and amplifiers:
+Twenty-three original pieces written for this game: *Cold Front* (menu), *Third Shock Army*, *Diesel and Mud*, *Supply Lines*, and the short ones *Able Archer*, *Checkpoint*, *Dead Hand*, *Rubble*, *Autobahn 2*, *Minefield*, *Red Banner*, *Dry Wells*, *Night Shift*, *Moscow Time*, *Fifty Tons*, *Motor Pool*, *Dead Drop*, *Phosphor*, *Black Bread*, *Breaking Point*, *Oil Slick*, *The Last Order* and *Whiskey Echo*. The slap bass, horns, accordion, balalaika, organ, vibraphone, harmonica and voices of the last eight are synthesized (`third.py`). The guitar and drums of the short pieces are cut from the finished recordings of the long ones (`shorts.py`, `more.py`, `third.py`), so the same sources apply. The scores, the performance engine and the mix are in `tools/music`; no existing recording or tune was used. Instruments and amplifiers:
 
 | Used for | Source | Licence |
 |---|---|---|

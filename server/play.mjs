@@ -122,7 +122,7 @@ const ON = {
   },
   start(u) { const r = u.room; if (!r || r.w || u.seat !== r.host) return; const a = r.seats.filter((s) => s.kind === 'human' || s.kind === 'ai'); if (a.length > 1 && new Set(a.map((s) => s.team)).size < 2) return this.err(u, 'Everybody is on the same team.'); if (a.some((s) => s.u && s.u !== u && !s.ready)) return this.err(u, 'Not everybody is ready.'); this.start(r); },
   loaded(u) { const r = u.room, s = r?.seats[u.seat]; if (!r?.w) return; s.loaded = true; if (r.live) return; if (r.seats.every((x) => !x.u || x.loaded)) this.begin(r); else this.tell(r, { k: 'wait', l: r.seats.filter((x) => x.u && !x.loaded).map((x) => x.name) }); },
-  c(u, m) { const r = u.room, s = r?.seats[u.seat]; if (!r?.w || !r.live || s.ai) return; let c = check(m.c); /* first of all: what is not a command may be anything, nested thousands of levels deep too */ if (!c || r.cmds.length >= 400) return; if (c[0] === 'quit') this.out(r, s.pid, true);
+  c(u, m) { const r = u.room, s = r?.seats[u.seat]; if (!r?.w || !r.live || s.ai) return; let c = check(m.c, r.w); /* first of all: what is not a command may be anything, nested thousands of levels deep too */ if (!c || r.cmds.length >= 400) return; if (c[0] === 'quit') this.out(r, s.pid, true);
     if (c[0] === 'order') { c[1] = c[1].filter((i) => { const e = r.w.ents.get(i); return e?.kind === 'u' && e.p === s.pid; }); if (!c[1].length) return; } /* the match would ignore the rest, but it would be kept and sent to everybody */
     c = JSON.parse(JSON.stringify(c)); /* exactly what the others will read, down to the sign of a zero */ r.cmds.push([s.pid, c]); },
   at(u, m) { if (u.room?.w && int(m.n, 0, u.room.n)) u.n = m.n; },
