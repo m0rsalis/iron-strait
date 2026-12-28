@@ -1,5 +1,5 @@
 // Ground, grass, water, trees and rocks.
-import { onBridge } from '../sim/lay.js'; import { ways } from './ways.js';
+import { tiles } from './size.js'; import { onBridge } from '../sim/lay.js'; import { ways } from './ways.js';
 import * as THREE from 'three';
 import { N, HN, HALF, SIZE, heightAt, fbm, smooth, vnoise, mulberry } from '../sim/map.js';
 import { CELL } from '../sim/data.js';
@@ -34,7 +34,7 @@ const TREE_VERT = /* glsl */`
 `;
 const NX = 170, NZ = 130;
 const NIL = new THREE.Matrix4().makeScale(0, 0, 0);
-const FIELD = new Set(['bunker', 'atgun', 'howpit']);
+const FIELD = new Set(['bunker', 'atgun', 'howpit', 'vulcan']);
 export class Terrain {
   constructor(world, assets, theme, quality, sun) {
     const m = world.map; this.w = world; this.m = m; this.th = THEME[theme]; this.theme = theme; this.group = new THREE.Group(); this.q = quality; this.assets = assets;
@@ -88,7 +88,7 @@ export class Terrain {
   }
   pad(b, on) { if (b.d.sea) return; const d = this.mask; for (let j = b.cz * 2 - 1; j <= (b.cz + b.d.h) * 2 + 1; j++) for (let i = b.cx * 2 - 1; i <= (b.cx + b.d.w) * 2 + 1; i++) if (i >= 0 && j >= 0 && i < HN && j < HN) { const inn = j >= b.cz * 2 && i >= b.cx * 2 && j <= (b.cz + b.d.h) * 2 && i <= (b.cx + b.d.w) * 2; const k = (j * HN + i) * 4; if (on) { if (!b.d.neutral) d[k + 3] = Math.max(d[k + 3], b.d.set || FIELD.has(b.type) ? 0 : inn ? 255 : 90); d[k + 2] = Math.max(d[k + 2], b.d.set && !b.d.dig ? 150 : 200); /* what stands in a line, and posts dug into a field, stand on trodden earth and not on slabs */ } } this.maskTex.needsUpdate = true; if (this.skyT) this.shade(b, on); }
   makeGround(as) {
-    const C = 12, seg = this.seg = (HN - 1) / C; this.chunks = []; const H = this.m.H; const gh = (i, j) => H[Math.min(HN - 1, Math.max(0, j)) * HN + Math.min(HN - 1, Math.max(0, i))]; const t = this.th;
+    const C = tiles(HN - 1), seg = this.seg = (HN - 1) / C; this.chunks = []; const H = this.m.H; const gh = (i, j) => H[Math.min(HN - 1, Math.max(0, j)) * HN + Math.min(HN - 1, Math.max(0, i))]; const t = this.th;
     const mat = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, envMapIntensity: 1 });
     const L = (n) => n; const v3 = (a) => new THREE.Vector3(...a);
     patch(mat, { key: 'ground', uniforms: { tA: { value: as.ground.a }, tN: { value: as.ground.n }, uGA: { value: v3(t.grassA) }, uGB: { value: v3(t.grassB) }, uSand: { value: v3(t.sand) }, uHeight: G.uHeight, uMask: G.uMask, tRefl: G.tRefl, uRim: G.uRim, uReflM: G.uReflM, uReflOn: G.uReflOn, uReflH: G.uReflH, uCrop: { value: this.crop = this.cropTex() }, uCropOn: { value: this.m.crop ? 1 : 0 }, tDes: { value: this.des = this.desTex() }, uDune: { value: this.m.des ? 1 : 0 }, uAridC: { value: v3(t.arid || [1, 1, 1]) }, uDes: { value: this.m.arid ? 1 : 0 }, uCity: { value: this.m.city ? 1 : 0 }, uRoadC: { value: v3(t.road || [.92, .78, .60]) }, uRockC: { value: v3(t.rock || [1, 1, 1]) }, uBank: { value: this.m.own?.bed ? 0 : 1 } },

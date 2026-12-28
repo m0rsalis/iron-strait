@@ -22,7 +22,7 @@ export const TABS = ['s', 'd', 'inf', 'veh', 'air', 'ship'];
 // a helicopter or plane on the ground is no longer an aircraft to those who shoot at it
 export const flying = (t) => !!t.d.alt && t.alt > 3, armorOf = (t) => t.d.alt && !(t.alt > 3) ? 'light' : t.d.armor;
 // can this weapon reach that target at all: in the air, on the ground, on the water or below it
-export const reaches = (w, t) => flying(t) ? !!w.a : t.d.cls === 'ship' ? t.dive ? !!w.u : !!(w.g || w.n || w.u && t.d.dive) : !!(w.g || w.n && t.d.sea);
+export const reaches = (w, t) => w.hard && t.d.cls === 'inf' ? false : flying(t) ? !!w.a : t.d.cls === 'ship' ? t.dive ? !!w.u : !!(w.g || w.n || w.u && t.d.dive) : !!(w.g || w.n && t.d.sea);
 export const defOf = (type) => UNITS[type] || BUILDINGS[type];
 export const tabOf = (type) => BUILDINGS[type]?.tab || UNITS[type]?.cls;
 
@@ -312,7 +312,7 @@ export class World {
       const w = WEAPONS[l[i]]; if (!reaches(w, t)) continue; const R = this.range(e, w); if (d > R || d < w.min) continue; if (this.tops && w.p !== 'arc') { if (e.losT !== t.id || !(this.time - e.losAt < .3)) { e.losT = t.id; e.losAt = this.time; e.los = this.sees(e, t); } if (!e.los) continue; } inR = true;
       if (many && WARHEAD[w.wh][armorOf(t)] < .2) continue; if (e.d.still && e.moving) continue; if (!canMoveFire && e.moving) continue;
       if (e.cd[i] <= 0 && aim && !e.burst) {
-        if (e.d.ammo) { if (e.ammo <= 0) return false; e.ammo--; }
+        if (e.d.ammo) { if (e.ammo <= 0) return false; const use = w.use || 1; if (use > 1 && e.ammo < use) continue; /* too little left for a missile: the cannon goes on */ e.ammo -= use; }
         e.cd[i] = w.cd * RATE[e.rank] * (.94 + this.rnd() * .12); this.fire(e, l[i], t); const twin = e.rank > 1 && w.burst < 2 && w.cd > 1.5; if (w.burst > 1 || twin) e.burst = { w: l[i], id: t.id, n: twin ? 1 : w.burst - 1, t: twin ? .3 : w.gap, last: { x: t.x, z: t.z, y: t.y, id: 0, kind: 'g', d: t.d } };
       }
     }
@@ -603,7 +603,7 @@ export class World {
         if (!t || t.kind !== 'b') { this.nextOrder(u); break; } if (this.distTo(u, t) < REACH) { if (!this.tryEnter(u, t) && !u.dead) this.nextOrder(u); return; } if (!u.path && !u.wantPath) { o.tries = (o.tries || 0) + 1; if (o.tries > 8) { this.nextOrder(u); break; } this.approach(u, t); } break; }
       case 'pier': this.tickPier(u, o); if (armed) { if (scan) u.tgt = this.acquire(u, maxR); this.tickWeapons(u, this.ents.get(u.tgt), true); } break;
       case 'harvest': this.tickHarvest(u, o); break;
-      case 'rearm': { if (!u.path) { const pads = this.blds.filter((b) => b.p === u.p && b.type === 'airfield' && b.build >= 1); if (!pads.length) { if (!u.d.ammo) { this.nextOrder(u); break; } u.ammo = Math.min(u.d.ammo, u.ammo + .25 * DT); if (u.ammo >= 4) { this.nextOrder(u); } break; } let b = null, bd = 1e9; for (const p of pads) { const d = hyp(p.x - u.x, p.z - u.z); if (d < bd) { bd = d; b = p; } } if (bd > 9) { const a = u.id * 2.4; this.requestPath(u, b.x + cos(a) * 5, b.z + sin(a) * 4); } else if (u.alt < 3) { if (u.d.ammo) u.ammo += 2.2 * DT; u.hp = Math.min(u.mhp, u.hp + 22 * DT); if (this.refill(u) && u.ammo >= (u.d.ammo || 0) && u.hp > u.mhp * .95) { u.ammo = u.d.ammo || 0; if (o.back) this.setOrder(u, o.back); else this.nextOrder(u); } } } break; }
+      case 'rearm': { if (!u.path) { const pads = this.blds.filter((b) => b.p === u.p && b.type === 'airfield' && b.build >= 1); if (!pads.length) { if (!u.d.ammo) { this.nextOrder(u); break; } u.ammo = Math.min(u.d.ammo, u.ammo + Math.max(.25, u.d.ammo / 48) * DT); if (u.ammo >= Math.max(4, u.d.ammo / 3)) { this.nextOrder(u); } break; } let b = null, bd = 1e9; for (const p of pads) { const d = hyp(p.x - u.x, p.z - u.z); if (d < bd) { bd = d; b = p; } } if (bd > 9) { const a = u.id * 2.4; this.requestPath(u, b.x + cos(a) * 5, b.z + sin(a) * 4); } else if (u.alt < 3) { if (u.d.ammo) u.ammo += Math.max(2.2, u.d.ammo / 6) * DT; u.hp = Math.min(u.mhp, u.hp + 22 * DT); if (this.refill(u) && u.ammo >= (u.d.ammo || 0) && u.hp > u.mhp * .95) { u.ammo = u.d.ammo || 0; if (o.back) this.setOrder(u, o.back); else this.nextOrder(u); } } } break; }
     }
     if (u.dead || u.inside) return; if (u.pit) { u.path = null; u.spd = 0; } if (u.d.turret && !u.tgt && !(u.order.t === 'fire' && u.order.on)) u.tur = turnTo(u.tur, u.hd, u.d.turret * .5 * DT); if (!u.pit) this.moveUnit(u);
   }
