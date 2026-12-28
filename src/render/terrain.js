@@ -34,6 +34,7 @@ const TREE_VERT = /* glsl */`
 `;
 const NX = 170, NZ = 130;
 const NIL = new THREE.Matrix4().makeScale(0, 0, 0);
+const FIELD = new Set(['bunker', 'atgun', 'howpit', 'vulcan']);
 export class Terrain {
   constructor(world, assets, theme, quality, sun) {
     const m = world.map; this.w = world; this.m = m; this.th = THEME[theme]; this.theme = theme; this.group = new THREE.Group(); this.q = quality; this.assets = assets;
@@ -85,7 +86,7 @@ export class Terrain {
     }
     const r = mulberry(this.m.def.seed + 4), op = this.m.def.open, T = this.m.trees, cnt = this.m.arid ? 0 : op ? 2600 : 11000; for (let i = 0; i < cnt; i++) { const x = (r() * 2 - 1) * (HALF + 170), z = (r() * 2 - 1) * (HALF + 170), d = Math.max(Math.abs(x), Math.abs(z)) - HALF, n = vnoise(x / 34, z / 34, 91); if (this.m.own) { if (d < 1.5 || !(this.m.own.wood(x, z) > .5)) continue; } else if (d < 1.5 || n < (op ? .62 - d * .0012 : .52) || this.outer(x, z) < 1.5) continue; const con = vnoise(x / 40, z / 40, this.m.def.seed + 5) > (op ? .6 : .33), v = con ? [0, 1, 2, 3][r() * 4 | 0] : [5, 6, 5, 4][r() * 4 | 0]; T.push({ x, z, v, s: (v >= 5 ? 2 : v >= 3 ? 1 : .72) * (.78 + r() * .45), m: r() < .5 ? 1 : 0, t: r(), c: -1, out: 1 }); }
   }
-  pad(b, on) { if (b.d.sea) return; const d = this.mask; for (let j = b.cz * 2 - 1; j <= (b.cz + b.d.h) * 2 + 1; j++) for (let i = b.cx * 2 - 1; i <= (b.cx + b.d.w) * 2 + 1; i++) if (i >= 0 && j >= 0 && i < HN && j < HN) { const inn = j >= b.cz * 2 && i >= b.cx * 2 && j <= (b.cz + b.d.h) * 2 && i <= (b.cx + b.d.w) * 2; const k = (j * HN + i) * 4; if (on) { if (!b.d.neutral) d[k + 3] = Math.max(d[k + 3], b.d.set && !b.d.dig ? 0 : inn && !b.d.dig ? 255 : 90); d[k + 2] = Math.max(d[k + 2], b.d.set && !b.d.dig ? 150 : 200); /* what stands in a line stands on trodden earth, not on slabs */ } } this.maskTex.needsUpdate = true; if (this.skyT) this.shade(b, on); }
+  pad(b, on) { if (b.d.sea) return; const d = this.mask; for (let j = b.cz * 2 - 1; j <= (b.cz + b.d.h) * 2 + 1; j++) for (let i = b.cx * 2 - 1; i <= (b.cx + b.d.w) * 2 + 1; i++) if (i >= 0 && j >= 0 && i < HN && j < HN) { const inn = j >= b.cz * 2 && i >= b.cx * 2 && j <= (b.cz + b.d.h) * 2 && i <= (b.cx + b.d.w) * 2; const k = (j * HN + i) * 4; if (on) { if (!b.d.neutral) d[k + 3] = Math.max(d[k + 3], b.d.set || FIELD.has(b.type) ? 0 : inn ? 255 : 90); d[k + 2] = Math.max(d[k + 2], b.d.set && !b.d.dig ? 150 : 200); /* what stands in a line, and posts dug into a field, stand on trodden earth and not on slabs */ } } this.maskTex.needsUpdate = true; if (this.skyT) this.shade(b, on); }
   makeGround(as) {
     const C = 12, seg = this.seg = (HN - 1) / C; this.chunks = []; const H = this.m.H; const gh = (i, j) => H[Math.min(HN - 1, Math.max(0, j)) * HN + Math.min(HN - 1, Math.max(0, i))]; const t = this.th;
     const mat = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, envMapIntensity: 1 });

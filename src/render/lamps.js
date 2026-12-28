@@ -23,8 +23,8 @@ export const LAMPS = {
   hangar: [0, 1].map((f) => [...[[-5.85, 6.6, 5.6], [5.85, 6.6, 5.6], [-5.85, -.5, 5.4], [5.85, -.5, 5.4]].map(([x, z, h]) => [ROOM, x, h, z, 15]), ...(f ? [] : side([11.8, 2.9, -4], [11.8, 2.9, 3]))]),
   yard: [[room(0, 7.4, .8, 15), room(0, 9.4, 6.0, 16), post(-9.2, 6.2, 6.6, 1.57), ...side([9.75, 4.6, -7.8], [9.75, 4.6, -5.2]), red(-7.6, 12.2, 6.0)], [room(0, 7.0, .8, 15), room(-1.2, 9.6, 5.8, 16), post(-9.2, 6.6, 6.6, 1.57), ...side([6.8, 4.6, -4.6], [6.8, 4.6, .6]), red(7.9, 14.5, 5.7), red(8.6, 12.8, -8.0)]],
   // defences: no more light than the men need
-  bunker: same([low(1.5, 1.5, 1.9)]), atgun: same([low(1.2, .9, -1.2)]), sam: same([low(2.9, 1.0, 2.9), low(-2.9, 1.0, 2.9)]), abm: same([low(3.2, 1.2, 3.2), low(-3.2, 1.2, 3.2)]), howpit: same([low(2.4, 1.0, 2.4), low(-2.6, 1.0, -.6)]),
-  vulcan: same([[LOW, 3.6, 4.3, 3.0]]), gunfort: same([[LOW, -3.7, 4.1, -1.4], low(2.4, 1.6, 3.1)]), redoubt: [[[LOW, -3.7, 4.1, -1.4], low(2.4, 1.6, 3.1)], []], tankpit: same([low(-2.9, 1.2, 3.2)]),
+  bunker: same([low(1.0, 1.7, -1.4)]), atgun: [[low(-.9, 1.5, -1.5)], [low(.9, 1.5, -1.5)]], sam: same([low(2.9, 1.0, 2.9), low(-2.9, 1.0, 2.9)]), abm: same([low(3.2, 1.2, 3.2), low(-3.2, 1.2, 3.2)]), howpit: same([low(2.4, 1.0, 2.4), low(-2.6, 1.0, -.6)]),
+  vulcan: same([low(-1.8, 1.3, -1.8)]), gunfort: same([[LOW, -3.7, 4.1, -1.4], low(2.4, 1.6, 3.1)]), redoubt: [[[LOW, -3.7, 4.1, -1.4], low(2.4, 1.6, 3.1)], []], tankpit: same([low(-2.9, 1.2, 3.2)]),
 };
 export const lampsOf = (type, f) => LAMPS[type]?.[f & 1] || [];
 // Blinking red lamps. The glass (kit.js) and the light it throws follow the same clock; the height of the lamp sets when it is on.

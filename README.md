@@ -34,7 +34,7 @@ There are twenty-two maps. They include:
 - Kurudere, a gorge in eastern Turkey with one old bridge across it
 - Demirhan, a high plain with a caravan inn in the middle, where eight can play
 - Kilometre 41, a railway halt among summer houses and birch woods outside Moscow, for six
-- Krasny Val, a snowed-in Moscow district with three bridges and rows of panel flats, for eight
+- Krasny Val, a snowed-in Moscow district with five bridges and rows of panel flats, for eight
 
 Play against the computer, or against and alongside friends, with computer players in the empty seats. On every map the day turns to night and back during a match, and showers, snow and thunder come and go. You can switch that off in the settings.
 
