@@ -19,13 +19,15 @@ export const cellOf = (v) => Math.min(N - 1, Math.max(0, Math.floor((v + HALF) /
 export const cellPos = (c) => (c + .5) * CELL - HALF;
 export const angDiff = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
 export const turnTo = (a, b, m) => { const d = angDiff(a, b); return Math.abs(d) <= m ? b : a + Math.sign(d) * m; };
-export const TABS = ['s', 'd', 'inf', 'veh', 'air', 'ship'];
+export const TABS = ['s', 'd', 'inf', 'veh', 'air', 'jet', 'ship'];
 // a helicopter or plane on the ground is no longer an aircraft to those who shoot at it
 export const flying = (t) => !!t.d.alt && t.alt > 3, armorOf = (t) => t.d.alt && !(t.alt > 3) ? 'light' : t.d.armor;
 // can this weapon reach that target at all: in the air, on the ground, on the water or below it
 export const reaches = (w, t) => w.hard && t.d.cls === 'inf' ? false : flying(t) ? !!w.a : t.d.cls === 'ship' ? t.dive ? !!w.u : !!(w.g || w.n || w.u && t.d.dive) : !!(w.g || w.n && t.d.sea);
 export const defOf = (type) => UNITS[type] || BUILDINGS[type];
 export const tabOf = (type) => BUILDINGS[type]?.tab || UNITS[type]?.cls;
+// the queue it waits in: one for each tab, and planes have their own beside the helicopters, because an airfield and a heliport work side by side
+export const lineOf = (type) => UNITS[type]?.role ? 'jet' : tabOf(type);
 
 export const SEA = .32; // where the water stands
 const DRY = { clear: .17, harvest: .21, desert: .20, summer: .09, dusk: .10, winter: .06, rain: .02, night: .12, firstsnow: .05, alps: .11, dust: .24, steppe: .20, slush: .05, evening: .05 }; // how readily a wood burns under each sky
@@ -142,12 +144,12 @@ export class World {
   }
   cost(p, type) { const d = UNITS[type] && unitDef(type, p.faction); return d ? Math.round(d.cost * (d.squad || 1)) : BUILDINGS[type].cost * (BUILDINGS[type].set || 1); }
   startProd(pid, type, n = 1) {
-    const p = this.players[pid]; if (!this.canBuild(p, type)) return false; const tab = tabOf(type), q = p.q[tab]; if (UNITS[type]?.role) n = Math.min(n, this.bays(p) - q.filter((i) => UNITS[i.type].role).length);
+    const p = this.players[pid]; if (!this.canBuild(p, type)) return false; const tab = lineOf(type), q = p.q[tab]; if (UNITS[type]?.role) n = Math.min(n, this.bays(p) - q.filter((i) => UNITS[i.type].role).length);
     if (tab === 's' || tab === 'd') { if (q.length && !(BUILDINGS[type].set && q.length < 5 && q.every((i) => i.type === type))) return false; n = 1; } // sets of the same piece may wait in line
     for (let i = 0; i < n && q.length < 30; i++) q.push({ type, t: 0, cost: this.cost(p, type), paid: 0, done: false, hold: false }); return true;
   }
   cancelProd(pid, type) {
-    const p = this.players[pid], q = p.q[tabOf(type)]; for (let i = q.length - 1; i >= 0; i--) if (q[i].type === type) { p.credits += this.refund(q[i]); q.splice(i, 1); return true; } return false;
+    const p = this.players[pid], q = p.q[lineOf(type)]; for (let i = q.length - 1; i >= 0; i--) if (q[i].type === type) { p.credits += this.refund(q[i]); q.splice(i, 1); return true; } return false;
   }
   // what is being made right now: behind sets that only wait to be laid, the next one is begun
   making(p, tab) { const q = p.q[tab]; return q[0]?.done && BUILDINGS[q[0].type]?.set ? q.find((i) => !i.done) : q[0]; }
@@ -203,7 +205,7 @@ export class World {
   }
   place(pid, type, cx, cz, face = 0) {
     if (!mayTurn(type)) face = 0;
-    const p = this.players[pid], tab = tabOf(type), it = p.q[tab][0]; if (!it || !it.done || it.type !== type || BUILDINGS[type].set || !this.canPlace(pid, type, cx, cz, face)) return null;
+    const p = this.players[pid], tab = lineOf(type), it = p.q[tab][0]; if (!it || !it.done || it.type !== type || BUILDINGS[type].set || !this.canPlace(pid, type, cx, cz, face)) return null;
     p.q[tab].shift(); const b = this.addBuilding(type, pid, cx, cz, false, face); p.stats.built++; this.pushOut(b);
     return b;
   }

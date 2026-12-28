@@ -3,7 +3,7 @@
 import { sin, cos } from './dm.js';
 import { UNITS, POWERS, DOCTRINE, unitDef, homeOf } from './data.js';
 import { N } from './map.js';
-import { cellOf, tabOf, flying } from './world.js';
+import { cellOf, lineOf, flying } from './world.js';
 
 export const sides = {
   // ---------- the professionals ----------
@@ -16,8 +16,8 @@ export const sides = {
   },
   // ---------- the masses ----------
   // a hall that goes on making the same thing gets quicker at it
-  pace(p, type) { const D = DOCTRINE[p.faction], l = UNITS[type] && p.line?.[tabOf(type)]; return D.line && l && l.type === type ? 1 + D.line * Math.min(D.most, l.n) : 1; },
-  inLine(p, type) { const t = tabOf(type), l = p.line[t]; if (l && l.type === type) l.n++; else p.line[t] = { type, n: 1 }; },
+  pace(p, type) { const D = DOCTRINE[p.faction], l = UNITS[type] && p.line?.[lineOf(type)]; return D.line && l && l.type === type ? 1 + D.line * Math.min(D.most, l.n) : 1; },
+  inLine(p, type) { const t = lineOf(type), l = p.line[t]; if (l && l.type === type) l.n++; else p.line[t] = { type, n: 1 }; },
   // what the state sends to a depot every second; more depots than the plan knows of share the same amount
   quota(p) { const D = DOCTRINE[p.faction], n = p.count.depot || 0; return D.quota && n ? D.quota * Math.min(1, D.depots / n) : 0; },
   echelon(p, x, z) { const P = POWERS.echelon; let t = 1.5; for (const k of P.armour) { this.later(t, 'reserve', p.id, k, x, z); t += 2.2; } for (let i = 0; i < P.men; i++) this.later(1.5 + i * 2, 'reserve', p.id, 'rifle', x, z); },
