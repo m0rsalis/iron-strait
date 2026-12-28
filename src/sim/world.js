@@ -61,7 +61,7 @@ export class World {
     this.nodes = this.map.nodes.map((n, i) => ({ id: i, x: n.x, z: n.z, amt: PILE(n), max: PILE(n), y: this.h(n.x, n.z) }));
     this.players = cfg.players.map((p, i) => ({
       id: i, faction: p.faction, nat: NATIONS[p.faction]?.[p.nat] ? p.nat : 0, color: p.color, level: p.level ?? null, team: p.team ?? i, name: p.name, start: this.map.starts[p.start ?? i],
-      credits: cfg.credits ?? 10000, pow: 0, use: 0, alive: true, income: p.level != null ? LEVELS[p.level].income : 1,
+      credits: cfg.credits ?? 10000, taught: 0 /* crews trained while the school stood, sides.js */, pow: 0, use: 0, alive: true, income: p.level != null ? LEVELS[p.level].income : 1,
       q: Object.fromEntries(TABS.map((t) => [t, []])), count: {}, powers: Object.fromEntries(powersOf(p.faction).map((k) => [k, { t: 0, ok: false }])), line: {} /* what was made last in each hall, and how many in a row */,
       seen: new Uint8Array(N * N), vis: new Uint8Array(N * N), known: new Map(), reveals: [], primary: {},
       stats: { built: 0, lost: 0, kills: 0, razed: 0, earned: 0, spent: 0 },
