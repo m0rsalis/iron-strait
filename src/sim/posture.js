@@ -11,8 +11,8 @@ export const posture = {
   // Who has his turn to run while the others lie and shoot: the men of a squad are two halves, and squads next to each other do not all move at once
   turn(u) { return ((Math.floor(this.time / POSE.rush) + u.id + (u.sq || 0)) & 1) === 0; },
   tickPosture(u, scan) {
-    const T = this.time; if (u.drop > 0 || u.inside || u.d.crewed) { u.pst = 0; u.cv = 0; return; } if (scan || u.cv === undefined) { const c = this.dug(u) ? 0 : this.cover(u); u.cv = c; }
-    const o = u.order.t, pinned = u.sup > T, low = pinned || u.low > T, going = u.moving, told = o === 'move' || o === 'man' || o === 'enter' || o === 'dig' || o === 'load' || u.take > T; let p = 0;
+    const T = this.time; if (u.hole || scan && this.holes.size) this.tickHole(u); if (u.drop > 0 || u.inside || u.d.crewed) { u.pst = 0; u.cv = 0; return; } if (scan || u.cv === undefined) { const c = this.dug(u) ? 0 : this.cover(u); u.cv = c; }
+    const o = u.order.t, pinned = u.sup > T, low = pinned || u.low > T, going = u.moving, told = o === 'move' || o === 'man' || o === 'enter' || o === 'dig' || o === 'refill' || o === 'load' || u.take > T; let p = 0;
     if (this.dug(u)) p = 0; else if (going) p = low && !told && !u.cv && (pinned || !this.turn(u)) ? 2 : 0; else if (u.cv) p = 1; else if (low && o !== 'dig') p = 2; else if (u.tgt) p = PRONE[u.type] || u.type === 'rifle' && u.id % 5 === 0 ? 2 : KNEEL.has(u.type) && u.id % 4 ? 1 : 0; else if (u.pst === 2 && u.low > T - 2) p = 1;
     if (u.pst === 2 && p < 2) u.rise = T + POSE.up; u.pst = p;
   },

@@ -31,7 +31,7 @@ export function act(e, s, w, dt, mvd, hold, lead) {
   const v = dt > 0 ? mvd / dt / SCALE : 0, T = w.time, tube = hold === 'tube', lmg = hold === 'lmg', h = TAU(e.id * .61803), t = e.tgt ? w.ents.get(e.tgt) : null, pin = e.sup > T, mv = e.moving && !e.drop && (v > .15 || (s.mvt = (s.mvt || 0) + dt) < .3); if (v > .15) s.mvt = 0;
   if (pin) s.hot = T; const hot = T - (s.hot ?? -99) < 5; s.still = mv ? 0 : (s.still || 0) + dt; s.ts = t ? (s.ts || 0) + dt : 0; s.shot = (s.shot ?? 99) + dt; let key, step = 0; const go = (name, f, len) => { key = name; if (len) { s.ph += mvd / SCALE / len * TURN; step = 1; } f(); };
   if (e.roped) go('rope', () => o.set(P.rope)); else if (e.drop > 0) go('chute', () => { o.set(P.chute); const q = Math.sin(T * 1.7 + h * 6); o[K.hp] += .10 * q; o[K.frz] += .10 * q; o[K.flz] += .12 * q; });
-  else if (e.ride) go(h < .5 ? 'sit' : 'squat', () => { o.set(h < .5 ? P.sit : P.squat); o[K.nw] = .8 * Math.sin(T * .37 + h * 9) * Math.sin(T * .11 + h * 5); });
+  else if (e.ride) go(e.ride < 7 ? 'sit' : 'squat', () => { o.set(e.ride < 7 ? P.sit : P.squat); o[K.nw] = .8 * Math.sin(T * .37 + h * 9) * Math.sin(T * .11 + h * 5); });
   else if (mv) {
     const low = e.pst === 2 || e.pst === undefined && pin && v < 1.9, fast = v > 1.9;
     if (low) go('crawl', () => ACTS.crawl(o, s.ph), STRIDE.crawl); else if (fast) { s.bend = (s.bend || 0) + ((hot || pin ? 1 : t ? .5 : 0) - (s.bend || 0)) * Math.min(1, dt * 4); go('run', () => (tube || lmg ? ACTS.haul : ACTS.run)(o, s.ph, s.bend), STRIDE.run); if (hold === 'none') o[K.off] = o[K.on] = 1; }

@@ -165,6 +165,7 @@ export class Audio {
     if (!this.c) return; const F = (k, x) => this.fx(k, o.x, o.z, x);
     switch (o.t) {
       case 'fire': this.fire(o, vis); break;
+      case 'room': { /* a fight behind walls: short bursts without their brightness, now and then a grenade */ const b = o.e, F2 = (k, x) => this.fx(k, b.x, b.z, x); for (let i = 0; i < Math.min(3, o.n); i++) F2('rifle', { vol: .55, rate: .8 + Math.random() * .15, delay: Math.random() * .45 }); if (Math.random() < .14) F2('expm', { vol: .5, rate: .8, delay: .1 }); break; }
       case 'work': if (o.e.d.aid === 'veh' && Math.random() < .35) F('hitmetal', { vol: .22, rate: 1.5, vary: .3 }); break;
       case 'cleared': { const wet = o.e.d.afloat; F(wet ? 'splash' : 'expm', { vol: wet ? 1 : .6, rate: 1.15 }); F(wet ? 'expm' : 'hitdirt', { vol: .5, rate: wet ? .8 : .9, delay: .16 }); break; }
       case 'blast': {
