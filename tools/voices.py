@@ -1,13 +1,10 @@
 # The radio voices: every speaker is described in words, reads all of their lines in one take, and the take is cut at the pauses.
 # So a crew always sounds like the same people. Made with Qwen3-TTS VoiceDesign (Apache 2.0) through mlx-audio (MIT), on the Mac itself.
 #   1. python tools/voices.py speak <model folder> <scratch> [speaker,speaker | all] [takes] [army,army]     needs mlx-audio
-#      python tools/voices.py lend <moss folder> <its tokenizer> <scratch> [speakers | all] [takes] [army,army]
-#      Qwen3 knows neither Czech nor Polish. There MOSS-TTS (Apache 2.0) reads the lines in the voice of somebody whom Qwen3 has invented for
-#      another army and who is not used there: the takes left over after `choose`. No real person's voice is copied anywhere.
+#      Qwen3 knows neither Czech nor Polish: for armies 3 and 7 steps 1 to 4 are done by tools/moods.py. No real person's voice is copied anywhere.
 #   2. python tools/voices.py cut <scratch>                    every line of every take on its own     needs numpy, scipy, soundfile
 #   3. python tools/voices.py check <whisper folder> <scratch> a speech recogniser writes down every line: how far off is it from the text?
 #   4. python tools/voices.py choose <scratch>                 for every speaker the take that is understood best (<scratch>/picks.json)
-#      python tools/voices.py mend <moss folder> <its tokenizer> <scratch> <key_army,key_army> <takes>   reads doubtful lines again, then check and choose
 #   5. python tools/voices.py pack <scratch> public/audio [army,army]      the chosen takes as .m4a
 # Keys: announcer lines by name; unit lines <class>_<s select | m move | a attack><number>. audio.js reads how many there are from public/audio/v/lines.json.
 import sys, os, json, subprocess
@@ -48,37 +45,6 @@ def speak(model, out, who, takes, armies=(0, 1)):
                     p = f'{out}/{sp}_{f}_{c}_{t}.wav'
                     if os.path.exists(p): continue
                     t0 = time.time(); mx.random.seed(1000 + t * 77 + f); g = m.generate_voice_design(text='\n\n'.join(x for _, x in L), language=LANG[f], instruct=about(sp, f) + RADIO[CODE[LANG[f]]]); a = np.concatenate([np.array(r.audio) for r in g]); sf.write(p, a, m.sample_rate); print(os.path.basename(p), len(L), 'lines', round(len(a) / m.sample_rate, 1), 's in', round(time.time() - t0, 1), flush=True)
-# whose left-over voice speaks for whom: {army: {speaker: army of the lender}}
-LEND = {3: {'ann': 6, 'i1': 5, 'i2': 4, 'v': 4, 'g': 5, 'a': 6, 't': 5, 'e': 4}, 7: {'ann': 5, 'i1': 6, 'i2': 5, 'v': 5, 'g': 4, 'a': 5, 't': 6, 'e': 6}}
-def lend(model, tok, d, who, takes, armies):
-    import numpy as np, soundfile as sf, mlx.core as mx, time
-    from mlx_audio.tts import load
-    m = load(model, lazy=True); codes = {}; used = json.load(open(d + '/used.json'))  # {"speaker_army": take used there}, written by choose
-    for sp in who:
-        for f in armies:
-            o = LEND[f][sp]; left = used['rank'][f'{sp}_{o}'][1:]; left = [t for t in left if used['off'][f'{sp}_{o}'][str(t)] < .15] or left[:1]  # somebody who mumbles is no model
-            for t in range(takes):
-                for c, L in enumerate(chunks(sp, f)):
-                    p = f'{d}/{sp}_{f}_{c}_{t}.wav'
-                    if os.path.exists(p): continue
-                    t0 = time.time(); mx.random.seed(500 + t * 31 + f); txt = ' [pause 0.9s] '.join(x for _, x in L); most = int(12.5 * (sum(len(x) for _, x in L) * .085 + len(L) * 1.6 + 3))
-                    src = f'{d}/{sp}_{o}_0_{left[t % len(left)]}.wav'
-                    if src not in codes: codes[src] = m.encode_reference_audio(src, num_quantizers=m.config.n_vq, source=tok); mx.eval(codes[src])
-                    r = next(m.generate(text=txt, language=LANG[f].capitalize(), max_tokens=most, prompt_audio_codes=codes[src], audio_tokenizer_source=tok)); a = np.array(r.audio).squeeze(); a = a.mean(0 if a.shape[0] < a.shape[-1] else 1) if a.ndim > 1 else a
-                    sf.write(p, a, r.sample_rate); print(os.path.basename(p), 'voice of', o, left[t % len(left)], round(len(a) / r.sample_rate, 1), 's in', round(time.time() - t0, 1), flush=True); mx.clear_cache()
-def mend(model, tok, d, keys, takes):  # single lines that did not come out, each read on its own in the voice of that speaker: takes 20, 21 ...
-    import numpy as np, soundfile as sf, mlx.core as mx
-    from mlx_audio.tts import load
-    m = load(model, lazy=True); used = json.load(open(d + '/used.json')); codes = {}
-    for sp in SPEAKERS:
-        for f in LEND:
-            for k, txt in lines(sp, f):
-                if f'{k}_{f}' not in keys: continue
-                o = LEND[f][sp]; left = [t for t in used['rank'][f'{sp}_{o}'][1:] if used['off'][f'{sp}_{o}'][str(t)] < .15] or used['rank'][f'{sp}_{o}'][1:2]; src = f"{d}/{sp}_{o}_0_{left[used['take'][f'{sp}_{f}'] % 10 % len(left)]}.wav"
-                if src not in codes: codes[src] = m.encode_reference_audio(src, num_quantizers=m.config.n_vq, source=tok); mx.eval(codes[src])
-                for t in range(takes):
-                    mx.random.seed(900 + t); r = next(m.generate(text=txt, language=LANG[f].capitalize(), max_tokens=int(12.5 * (len(txt) * .085 + 1.3)), prompt_audio_codes=codes[src], audio_tokenizer_source=tok)); a = np.array(r.audio).squeeze(); a = a.mean(0 if a.shape[0] < a.shape[-1] else 1) if a.ndim > 1 else a; sr = r.sample_rate
-                    e = np.convolve(a ** 2, np.ones(sr // 50) / (sr // 50), 'same') ** .5; on = np.flatnonzero(e > .03 * e.max()); a = a[max(0, on[0] - sr // 30):on[-1] + sr // 14]; sf.write(f'{d}/cut/{k}_{f}_{20 + t}.wav', level(a, sr), sr); print(k, f, 20 + t, round(len(a) / sr, 1), 's', flush=True)
 def plain(t): import re, unicodedata; return ' '.join(re.sub(r'[^\w ]', ' ', unicodedata.normalize('NFC', t.lower()).replace('ß', 'ss')).split())
 def off(a, b):  # share of letters that differ
     a, b = plain(a).replace(' ', ''), plain(b).replace(' ', ''); r = list(range(len(b) + 1))
@@ -158,9 +124,7 @@ if __name__ == '__main__':
     what = sys.argv[1]
     if what == 'speak': speak(sys.argv[2], sys.argv[3], list(SPEAKERS) if len(sys.argv) < 5 or sys.argv[4] == 'all' else sys.argv[4].split(','), int(sys.argv[5]) if len(sys.argv) > 5 else 3, [int(q) for q in sys.argv[6].split(',')] if len(sys.argv) > 6 else (0, 1))
     if what == 'cut': cut(sys.argv[2])
-    who = lambda i: list(SPEAKERS) if len(sys.argv) <= i or sys.argv[i] == 'all' else sys.argv[i].split(','); arm = lambda i, o: [int(q) for q in sys.argv[i].split(',')] if len(sys.argv) > i else o
-    if what == 'lend': lend(sys.argv[2], sys.argv[3], sys.argv[4], who(5), int(sys.argv[6]) if len(sys.argv) > 6 else 3, arm(7, sorted(LEND)))
-    if what == 'mend': mend(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5].split(','), int(sys.argv[6]))
+    arm = lambda i, o: [int(q) for q in sys.argv[i].split(',')] if len(sys.argv) > i else o
     if what == 'check': check(sys.argv[2], sys.argv[3])
     if what == 'choose': choose(sys.argv[2])
     if what == 'pack': pack(sys.argv[2], sys.argv[3], arm(4, ARMIES))
