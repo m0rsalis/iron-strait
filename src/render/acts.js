@@ -41,6 +41,16 @@ export const ACTS = {
   // on knees and elbows, flat on the ground: opposite arm and leg go forward together
   crawl(o, ph) { set(o, P.prone); const a = sin(ph), b = -a, u = cos(ph); add(o, { hy: .01 + .015 * cos(2 * ph), hx: .03 * u, hw: .16 * u, br: .10 * u, bw: -.10 * u, np: -.10, aim: -1, gx: .02, gy: -.93, gz: .27 + .05 * cos(2 * ph), gw: .55, gp: -.12, er: .5, el: .4 }); for (const [s, q] of [[0, a], [1, b]]) { const f = s ? K.flx : K.frx, h = max(0, s ? -u : u); o[f] = (s ? 1 : -1) * (.24 + .16 * (q * .5 + .5)); o[f + 2] = -1.22 + .30 * (q * .5 + .5) ; o[f + 1] = .07 + .03 * h; o[s ? K.kl : K.kr] = .6 + 1.4 * (q * .5 + .5); }
     o[K.on] = .0; o[K.off] = 1; o[K.rx] = -.26; o[K.ry] = .07 + .05 * max(0, -u); o[K.rz] = .28 - .13 * a; o[K.gz] += .10 * a; return o; },
+  // up the side of a vehicle: hands on the edge of the deck, one foot on the track, then the other knee over the edge. k: 0 to 1, H: how high the deck is, in his own metres
+  climb(o, k, H) {
+    set(o, P.stand); const y = max(0, min(1, (ease(k) - .12) / .8)) * H, a = sin(PI * clamp(k / .55)), b = sin(PI * clamp((k - .35) / .6)), u = 1 - ease((k - .75) / .25), hand = clamp(H + .06 - y, .42, 1.75);
+    add(o, { hy: -.10 - .22 * b, hz: -.10 * u, hp: .22 + .30 * b, bp: .22 + .25 * b, np: -.25, fly: .52 * a, flz: .26 * a, frz: -.08 + .34 * b, fry: .46 * b, frp: .3 * b, kl: .25 * a, kr: .3 * b, gx: 0, gy: .10, gz: -.46, gp: .65, gw: -.4, er: .5, el: .5 });
+    o[K.on] = o[K.off] = 1 - u; o[K.rx] = -.22; o[K.ry] = hand; o[K.rz] = .40; o[K.lx] = .22; o[K.ly] = hand + .05 * a; o[K.lz] = .42; return o;
+  },
+  // down from it: off with bent knees, legs out for the ground, and into the knees where he lands
+  leap(o, k) { set(o, P.crouch); const air = sin(PI * clamp(k / .8)), land = ease((k - .72) / .14) * (1 - ease((k - .88) / .12)); add(o, { hy: .16 * air - .14 * land, hp: -.18 * air, bp: -.12 * air, fry: .20 * air, fly: .10 * air, frz: .06 * air, flz: .12 * air, gy: .16 * air, er: .3 * air, el: .3 * air }); return o; },
+  // in the hatch, both hands on the grips of the gun on the roof. s: seconds since its last shot, busy: he has somebody in front of him
+  gunner(o, t, s, busy) { set(o, P.serve); const r = max(0, 1 - s * 9) * (sin(t * 90) * .5 + .5); add(o, busy ? { bp: .10 + .05 * r, hp: .04, np: .06, hz: -.03 * r, rz: -.03 * r, lz: -.03 * r } : { bp: -.10, np: -.02, nw: .75 * sin(t * .43) * sin(t * .17 + 1), bw: .10 * sin(t * .43) }); return o; },
   dig(o, t) { set(o, P.stand); const k = (t * .42) % 1, d = k < .35 ? ease(k / .35) : k < .55 ? 1 : 1 - ease((k - .55) / .2), th = k > .5 && k < .85 ? sin((k - .5) / .35 * PI) : 0; add(o, { hy: -.14 - .10 * d, hp: .28 + .22 * d, bp: .30 + .22 * d - .25 * th, bw: -.1 - .55 * th, hw: -.1, np: .25, hid: 1, dig: 1, gx: .02 - .22 * th, gy: -.14 - .34 * d + .12 * th, gz: .10 + .10 * d - .06 * th, gp: .50 + .15 * d - .75 * th, gw: -.70 - .9 * th, frz: -.12, flz: .18, kr: .15, kl: .15 }); return o; },
   // on his knees beside an engine or a wounded man: both hands at work
   work(o, t) { set(o, P.rest); add(o, { bp: .34, hp: .10, np: .35, bw: -.05 + .1 * sin(t * .9), hid: 1, on: -1, off: -1 }); o[K.rx] = -.10 + .07 * sin(t * 5.1); o[K.ry] = .62 + .05 * sin(t * 3.7); o[K.rz] = .48 + .05 * cos(t * 5.1); o[K.lx] = .12 + .03 * sin(t * 2.3); o[K.ly] = .58; o[K.lz] = .50; return o; },

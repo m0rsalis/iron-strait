@@ -20,9 +20,17 @@ test('it is part of the rules: two computers see the same, and a match saved in 
 });
 
 test('the ships that bring the troops are nobody\'s to command, and leave', () => {
-  const w = land(mk(at('varnholm'))), l = w.units.filter((u) => u.guest); assert.ok(l.length > 0 && l.every((u) => u.type === 'lander' && !u.cargo.length)); const s = l[0], o = s.order; exec(w, s.p, ['order', [s.id], { t: 'stop' }]); assert.equal(s.order, o); for (let i = 0; i < 300; i++) w.step(); assert.ok(!w.units.some((u) => u.guest));
+  const w = mk(at('varnholm')); while (w.units.some((u) => u.guest && u.cargo.length)) w.step(); w.allThere(); /* they are on their way back, and everybody may give orders */ const l = w.units.filter((u) => u.guest); assert.ok(l.length > 0 && l.every((u) => u.type === 'lander' && !u.cargo.length)); const s = l[0], o = s.order; exec(w, s.p, ['order', [s.id], { t: 'stop' }]); assert.equal(s.order, o); for (let i = 0; i < 600; i++) w.step(); assert.ok(!w.units.some((u) => u.guest));
 });
 
 test('whatever happens on the way, everybody begins with all of it', () => {
   const w = mk(at('varnholm')); for (let i = 0; i < 40; i++) w.step(); for (const u of w.units) if (u.guest && u.p === 0) u.order = { t: 'idle' }; /* the ships of one player stop at sea */ const n = has(mk(at('varnholm'), { cfg: { arrive: false } })); land(w); assert.ok(w.time >= LASTS.sea); assert.deepEqual(has(w), n); for (const u of w.units) if (u.p === 0 && !u.guest) assert.ok(!u.inside && w.h(u.x, u.z) > 0);
+});
+
+test('the soldiers come riding: on the tank and in the carrier, and get off once it has parked', () => {
+  for (const id of ['grauwald', 'varnholm', 'bir-tamar']) for (const nat of [0, 3]) {
+    const m = MAPS[at(id)]; if (m.arrive === 'air') continue; const w = build({ map: at(id), seed: 9, credits: 0, arrive: true, players: Array.from({ length: m.seats || 4 }, (_, i) => ({ faction: i & 1, nat, color: i, level: null, team: i, start: i, name: 'p' + i })) }), way = w.camp.map((c) => c.way), men = w.units.filter((u) => u.type === 'rifle'), late = new Map(); assert.ok(men.length > 8);
+    for (const u of men) if (way[u.p] !== 'air') { const c = w.ents.get(u.inside); assert.ok(['tank', 'ifv'].includes(c?.type), `${id}: he comes on ${c?.type}`); if (c.type === 'tank') assert.ok(u.ride, 'on the deck'); }
+    land(w, () => { for (const u of men) if (!u.inside && !late.has(u.id)) late.set(u.id, w.time); }); for (const u of men) { assert.ok(!u.inside && !u.ride); if (way[u.p] !== 'air') { const t = late.get(u.id); assert.ok(t > 4, `${id}: off already at ${t}`); } }
+  }
 });

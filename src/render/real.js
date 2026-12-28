@@ -151,6 +151,13 @@ const man = (t, f) => {
   return { parts: [{ geo: dress(fuse([trunk(f, g)], kit), f, g) }], muzzle: [-.1, 1.4, .9], mz, hold, h: 1.9, inf: 1 }; };
 for (const t of ['rifle', 'at', 'aa', 'eng', 'medic', 'spec', 'mgun', 'flame', 'crew']) T[t] = [0, 1].map((f) => () => man(t, f));
 // a mortar and its two men, who are drawn one by one beside it
+// the gun on the roof of a tank (topgun.js). Its zero is the middle of the hatch the gunner stands in, the grips are where ACTS.gunner has his hands
+T.topgun = [0, 1].map((f) => () => ({ h: 1, muzzle: [0, .40, f ? 2.25 : 2.1], parts: [part([], K((k) => {
+  k.cyl(.40, .40, .05, 0, -.02, 0, 'y', M.camo, 20); k.box(.10, .34, .10, 0, .16, .62, M.camo, { b: .02 }); k.box(.22, .05, .26, 0, .30, .74, M.dark, { b: .015 }); // the ring he turns on, the arm, the cradle
+  k.box(.15, .19, .62, 0, .40, .86, M.black, { b: .025 }); k.box(.17, .04, .34, 0, .505, .90, M.dark, { b: .01 }); for (const s of [-1, 1]) { k.cyl(.018, .018, .17, s * .10, .40, .52, 'y', M.black, 6); } k.box(.24, .03, .03, 0, .48, .52, M.black, { b: .008 }); k.box(.24, .03, .03, 0, .32, .52, M.black, { b: .008 });
+  k.cyl(.040, .034, f ? 1.0 : .86, 0, .41, f ? 1.66 : 1.58, 'z', M.black, 9); k.cyl(.058, .058, .30, 0, .41, 1.30, 'z', M.dark, 9); k.cyl(.052, .052, .13, 0, .41, f ? 2.14 : 2.0, 'z', M.dark, 9);
+  k.box(.20, .26, .36, f ? -.22 : .22, .34, .84, M.olive, { b: .02 }); for (let i = 0; i < 4; i++) k.box(.045, .03, .08, (f ? -1 : 1) * (.13 - i * .018), .475 + (i & 1) * .006, .84, M.brass, { b: 0 }); // the box and the last rounds of its belt
+}))] }));
 T.mortar = [0, 1].map((f) => () => ({ ...man('crew', f), hold: 'none', parts: [man('crew', f).parts[0], { geo: fuse([], K((k) => { // plate, barrel, two legs with their chain, the sight, and shells laid out on the lid of an opened case
       k.bone = BONES.gun;
       k.cyl(.30, .36, .07, 0, .05, .46, 'y', M.dark, 22); for (let q = 0; q < 6; q++) k.at(0, .10, .46, q * 1.047, () => k.box(.05, .05, .30, 0, 0, .16, M.steel, { b: .01 })); k.push(0, .12, .50, 0, -.94); k.cyl(.12, .12, .10, 0, 0, .03, 'z', M.steel, 14); k.cyl(.098, .098, .50, 0, 0, .28, 'z', M.olive, 18); k.cyl(.084, .084, 1.02, 0, 0, 1.02, 'z', M.olive, 18); k.cyl(.112, .112, .09, 0, 0, 1.50, 'z', M.steel, 18); k.cyl(.076, .076, .02, 0, 0, 1.55, 'z', M.black, 16); k.box(.26, .12, .14, 0, .02, .98, M.dark, { b: .02 }); k.cyl(.045, .045, .26, 0, .13, .86, 'z', M.steel, 12); k.pop();

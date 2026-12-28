@@ -28,7 +28,7 @@ const W = (o) => ({ g: 1, a: 0, burst: 1, gap: .12, spread: 0, splash: 0, min: 0
 export const WEAPONS = {
   rifle:  W({ p: 'hitscan', wh: 'bullet', dmg: 6, cd: 1.5, burst: 2, range: 24, snd: 'rifle', a: 1 }),
   mg:     W({ p: 'hitscan', wh: 'hmg', dmg: 9, cd: .9, burst: 4, gap: .09, range: 26, snd: 'mg', a: 1 }),
-  coax:   W({ p: 'hitscan', wh: 'hmg', dmg: 9, cd: 1.3, burst: 5, gap: .09, range: 25, snd: 'mg', a: 0, sup: 1.2 }),
+  coax:   W({ p: 'hitscan', wh: 'hmg', dmg: 6, cd: 1.3, burst: 5, gap: .09, range: 25, snd: 'mg', a: 0, sup: 1.2 }),
   sniper: W({ p: 'hitscan', wh: 'bullet', dmg: 130, cd: 2.2, range: 40, snd: 'sniper' }),
   at:     W({ p: 'missile', wh: 'heat', dmg: 110, cd: 5.4, range: 32, speed: 45, snd: 'launch', prio: 'veh' }),
   manpad: W({ p: 'missile', wh: 'sam', dmg: 95, cd: 3, range: 46, speed: 70, g: 0, a: 1, snd: 'launch' }),
@@ -57,6 +57,7 @@ export const WEAPONS = {
   how3:   W({ p: 'arc', wh: 'he', dmg: 165, cd: 20, burst: 3, gap: .95, range: 84, min: 20, speed: 46, splash: 6.3, spread: 3.6, snd: 'howitzer', prio: 'bldg' }),
   tos:    W({ p: 'arc', wh: 'fire', dmg: 95, cd: 46, burst: 12, gap: .17, range: 50, min: 15, speed: 40, splash: 6, spread: 6, snd: 'rocket', prio: 'bldg', fire: [4.6, 8, 15] }),
   lgb:    W({ p: 'bomb', wh: 'demo', dmg: 620, cd: 9, burst: 2, gap: .13, range: 14, splash: 7, snd: 'howitzer', prio: 'bldg' }),
+  roof:   W({ p: 'hitscan', wh: 'hmg', dmg: 6, cd: 1.0, burst: 4, gap: .1, range: 26, snd: 'mg', a: 1 }), // on top of a tank, see topgun.js
   mgT:    W({ p: 'hitscan', wh: 'hmg', dmg: 22, cd: .85, burst: 5, gap: .08, range: 42, snd: 'mg', a: 1 }),
   fort:   W({ p: 'arc', wh: 'he', dmg: 221, cd: 7, burst: 2, gap: .4, range: 104, min: 20, speed: 52, splash: 6.8, spread: 3.2, snd: 'howitzer' }),
   // aircraft
@@ -96,9 +97,9 @@ export const UNITS = {
   jeep:   U({ cls: 'veh', carry: 3, loc: 'wheel', armor: 'light', hp: 560, cost: 750, speed: 13.5, pull: 9, stop: 16, r: 1.7, turn: 3.6, w: ['mg'], turret: 5, sight: 72, name: ['HMMWV Scout', 'BTR-80 Scout'], tip: 'Fast scout with a heavy machine gun, and room for three soldiers.' }),
   apc:    U({ cls: 'veh', ride: 4, loc: 'track', armor: 'light', hp: 950, cost: 850, speed: 9.6, pull: 5, stop: 11, r: 2, turn: 2.5, w: ['mg'], turret: 4, carry: 8, name: ['M113', 'MT-LB'], tip: 'Carries eight soldiers inside and four on top. Right-click it to board, B or a double click to unload. Broken squads get new men beside it.' }),
   ifv:    U({ cls: 'veh', carry: 6, ride: 4, loc: 'track', armor: 'light', hp: 1200, cost: 1500, speed: 8, pull: 4.4, stop: 10, turn: 2.3, w: ['auto', 'atgm'], turret: 3.2, name: ['Marder', 'BMP-2'], tip: 'Autocannon for soldiers, missiles for tanks. Room for six soldiers inside and four on top. Right-click it to board, B or a double click to unload.' }),
-  tank:   U({ cls: 'veh', ride: 8, loc: 'track', armor: 'heavy', hp: 2000, cost: 1900, speed: 6.2, pull: 3, stop: 8, r: 2.5, turn: 1.45, w: ['gun', 'coax'], turret: 1.9, crush: 1, name: ['M1 Abrams', 'T-72'], tip: 'Main battle tank with a machine gun beside the cannon. Soldiers find cover next to it, or ride on it.' }),
+  tank:   U({ cls: 'veh', ride: 8, loc: 'track', armor: 'heavy', hp: 2000, cost: 1900, speed: 6.2, pull: 3, stop: 8, r: 2.5, turn: 1.45, w: ['gun', 'coax'], top: 'roof', turret: 1.9, crush: 1, name: ['M1 Abrams', 'T-72'], tip: 'Main battle tank. One machine gun follows the cannon, the gunner on the roof picks his own targets. Soldiers find cover next to it, or ride on it.' }),
   td:     U({ cls: 'veh', loc: 'wheel', armor: 'light', hp: 700, cost: 1400, speed: 9.4, pull: 6, stop: 12, r: 2, turn: 2.7, w: ['tow'], turret: 2.6, still: 1, sight: 66, req: ['radar'], name: ['M901 ITV', 'BRDM-2 Konkurs'], tip: 'Kills tanks from beyond their range. Must stop to fire and dies fast up close.' }),
-  heavy:  U({ cls: 'veh', ride: 8, loc: 'track', armor: 'heavy', hp: 3100, cost: 3300, speed: 5.8, pull: 2.7, stop: 7.5, r: 2.7, turn: 1.3, w: ['gunH', 'mg'], turret: 1.7, crush: 1, req: ['tech'], name: ['Leopard 2A4', 'T-80U'], tip: 'The best tank there is, with a machine gun against infantry. Eight soldiers can ride on it.' }),
+  heavy:  U({ cls: 'veh', ride: 8, loc: 'track', armor: 'heavy', hp: 3100, cost: 3300, speed: 5.8, pull: 2.7, stop: 7.5, r: 2.7, turn: 1.3, w: ['gunH', 'coax'], top: 'roof', turret: 1.7, crush: 1, req: ['tech'], name: ['Leopard 2A4', 'T-80U'], tip: 'The best tank there is. One machine gun follows the cannon, the gunner on the roof picks his own targets. Eight soldiers can ride on it.' }),
   spaa:   U({ cls: 'veh', loc: 'track', armor: 'light', hp: 900, cost: 1300, speed: 8, pull: 4.4, stop: 10, turn: 2.4, w: ['flak'], turret: 5, req: ['radar'], name: ['Gepard', 'ZSU-23-4 Shilka'], tip: 'Rapid-fire anti-air gun. Works on infantry too.' }),
   arty:   U({ cls: 'veh', loc: 'track', armor: 'light', hp: 700, cost: 1900, speed: 5.6, pull: 2.4, stop: 7, turn: 1.4, r: 2.2, w: ['how'], turret: 1.4, still: 1, dep: [6, 5], req: ['radar'], name: ['M109 Howitzer', '2S1 Gvozdika'], tip: 'Long-range howitzer. It digs in before it fires and packs up before it drives. Keep it guarded.' }),
   mlrs:   U({ cls: 'veh', loc: 'track', armor: 'light', hp: 640, cost: 2600, speed: 7, pull: 2.8, stop: 7.5, turn: 1.6, r: 2.2, w: ['mlrs'], turret: 1.6, still: 1, dep: [8, 7], req: ['tech'], name: ['M270 MLRS', 'BM-21 Grad'], tip: 'Ten rockets that come down over a wide area. It digs in before it fires and packs up before it drives.' }),
