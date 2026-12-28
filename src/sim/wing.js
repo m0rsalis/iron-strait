@@ -42,7 +42,7 @@ export const wings = {
     for (const i of p) for (const k of [i, i + 1, i - 1, i + N, i - N]) if (bl[k] === 2 && k > N && k < N * N - N) { bl[k] = 0; (this.fellHp ??= new Uint8Array(N * N))[k] = 150; this.ev('fell', { k, x: cellPos(k % N), z: cellPos((k / N) | 0) }); }
     const l = p.map((i) => ({ x: cellPos(i % N), z: cellPos(i / N | 0) })), out = []; l[l.length - 1] = b; let i = 0; while (i < l.length) { let j = Math.min(l.length - 1, i + 14); while (j > i && !this.clear(a, l[j], false)) j--; out.push(l[j]); a = l[j]; i = j + 1; } return out;
   },
-  ground(u) { u.y = this.h(u.x, u.z); },
+  tarmac(u) { u.y = this.h(u.x, u.z); },
   park(u, b) { const q = this.stand(b, u.bay); u.x = q.x; u.z = q.z; u.y = this.h(q.x, q.z); u.alt = 0; u.hd = atan2(...FACE[b.face || 0]); u.rail = u.next = null; u.s = 0; u.spd = 0; u.moving = false; u.bank = 0; u.pitch = 0; this.hashMove(u); },
   // Several planes sent on one task take off one after the other, circle over their airport until the last of them is up, and go in together.
   // The group is shared by its members: ids, the middle of the circle, the pace of the slowest, and go: when it left
@@ -82,7 +82,7 @@ export const wings = {
         const r = this.ents.get(u.rw); if (!task || !r || r.p !== u.p || !u.rail) { if (u.s < .5) { u.ph = 'dock'; this.park(u, b); } else { u.ph = 'in'; u.leg = 1; u.rail = null; } return; }
         if (u.s < u.hold - 9 || r.busy > this.time && r.busyBy !== u.id) { this.ride(u, 9, u.hold); return; }
         r.busy = this.time + 1; r.busyBy = u.id; this.makeWay(u); if (this.ride(u, 9)) { u.hd = this.frame(r, u.back).hd; u.ph = 'roll'; this.ev('takeoff', { e: u }); } return; }
-      case 'roll': { const r = this.ents.get(u.rw); if (r) { r.busy = this.time + .8; r.busyBy = u.id; } u.moving = true; u.spd = Math.min(D.speed, u.spd + 11 * DT); u.x += sin(u.hd) * u.spd * DT; u.z += cos(u.hd) * u.spd * DT; if (u.spd > 19) { u.alt += (u.spd - 19) * .22 * DT * 6; u.pitch += (.2 - u.pitch) * .1; } u.y = Math.max(u.y, this.h(u.x, u.z) + u.alt); if (!u.alt) this.ground(u); this.hashMove(u); if (u.alt > 4) { u.ph = 'fly'; u.leg = 0; u.pass = 0; u.job = 0; } return; }
+      case 'roll': { const r = this.ents.get(u.rw); if (r) { r.busy = this.time + .8; r.busyBy = u.id; } u.moving = true; u.spd = Math.min(D.speed, u.spd + 11 * DT); u.x += sin(u.hd) * u.spd * DT; u.z += cos(u.hd) * u.spd * DT; if (u.spd > 19) { u.alt += (u.spd - 19) * .22 * DT * 6; u.pitch += (.2 - u.pitch) * .1; } u.y = Math.max(u.y, this.h(u.x, u.z) + u.alt); if (!u.alt) this.tarmac(u); this.hashMove(u); if (u.alt > 4) { u.ph = 'fly'; u.leg = 0; u.pass = 0; u.job = 0; } return; }
       case 'fly': {
         u.fuel -= DT; const home = hyp(u.x - b.x, u.z - b.z) / D.speed; if (u.ammo <= 0 && !u.burst || u.fuel < home + 4) { if (!u.rtb) { u.rtb = 1; if (task) this.nextOrder(u); } } else if (u.rtb && task && u.ammo >= D.ammo * .5 && u.fuel > home + 15) u.rtb = 0;
         if (o.t === 'rearm') { u.rtb = 1; this.setOrder(u, { t: 'idle' }); }
@@ -105,7 +105,7 @@ export const wings = {
     const vx = F.x - u.x, vz = F.z - u.z, dx = vx * F.ax + vz * F.az, dz = vx * F.cx + vz * F.cz, R = V / u.d.turn, mine = !(r.busy > this.time) || r.busyBy === u.id;
     if (u.leg === 9) {
       r.busy = this.time + 1; r.busyBy = u.id; if (dx < 60) this.makeWay(u); const v = Math.max(17, Math.min(V, 14 + dx * .28)), y = this.h(F.x, F.z) + Math.max(0, dx - 5) * .17; u.hd = turnTo(u.hd, atan2(Math.max(12, dx * .45), dz) + turn, u.d.turn * DT); u.spd += Math.max(-11 * DT, Math.min(8 * DT, v - u.spd)); u.x += sin(u.hd) * u.spd * DT; u.z += cos(u.hd) * u.spd * DT; const g = Math.max(.32, this.h(u.x, u.z)); u.y = Math.max(g + (dx > 12 ? 2.5 : 0), u.y + Math.max(-9 * DT, Math.min(6 * DT, (y - u.y) * .3))); u.alt = Math.max(0, u.y - g); u.bank *= .9; u.pitch += ((dx < 14 ? .13 : -.03) - u.pitch) * .1; u.moving = true; this.hashMove(u);
-      if (dx <= .5) { u.alt = 0; u.x += F.cx * dz; u.z += F.cz * dz; this.ground(u); u.hd = F.hd; u.pitch = 0; u.bank = 0; u.ph = 'in'; u.leg = 0; u.rail = null; this.ev('landed', { e: u }); } return;
+      if (dx <= .5) { u.alt = 0; u.x += F.cx * dz; u.z += F.cz * dz; this.tarmac(u); u.hd = F.hd; u.pitch = 0; u.bank = 0; u.ph = 'in'; u.leg = 0; u.rail = null; this.ev('landed', { e: u }); } return;
     }
     const side = dz > 0 ? -1 : 1, low = hyp(dx, dz) < 150 ? 13 : u.d.alt; if (!u.leg) { const px = F.x - F.ax * 100 + F.cx * side * R * 2.2, pz = F.z - F.az * 100 + F.cz * side * R * 2.2; if (hyp(px - u.x, pz - u.z) < 16 || dx > 80 && Math.abs(dz) > R * 1.5 && dx < 150) u.leg = 1; return this.wing(u, atan2(px - u.x, pz - u.z), low, V, hyp(dx, dz) > 170 ? .2 : 0); }
     this.wing(u, atan2(24, dz) + turn, 13, V); if (dx < 22) u.leg = 0; else if (Math.abs(dz) < 5 && Math.abs(angDiff(u.hd, F.hd)) < .25) { if (mine) u.leg = 9; else if (dx < 40) u.leg = 0; }

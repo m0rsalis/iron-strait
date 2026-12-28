@@ -2,7 +2,7 @@
 // owner, only on those pixels where the kept landscape (plate.js) lies in front. A tank behind another tank is not marked.
 import * as THREE from 'three';
 import { COMMON, CAM_DIR, CAM_RIGHT } from './globals.js';
-import { INF_PARS, INF_VERT, SWAY_PARS } from './kit.js';
+import { INF_PARS, INF_VERT, SWAY_PARS } from './kit.js'; import { G as SHARED } from './globals.js';
 import { TILE, NEAR, FAR } from './plate.js';
 import { UNITS } from '../sim/data.js'; import { HALF, HN } from '../sim/map.js';
 
@@ -15,7 +15,7 @@ const MAP = 32, K = { value: .32 };
 export class Through {
   constructor(plate, scene, terrain) { this.terrain = terrain;
     this.root = new THREE.Object3D(); this.root.visible = false; scene.add(this.root); this.on = new Map(); this.home = []; const u = plate.U, make = (inf) => new THREE.ShaderMaterial({
-      uniforms: { tC: u.tC, tZ: u.tZ, tI: u.tI, uO: u.uO, uTime: u.uTime, uK2: K }, // Drawn straight after the landscape and before everything else, so whatever stands in front covers it as usual. Each pixel is painted once, however many
+      uniforms: { tMen: SHARED.tMen, tC: u.tC, tZ: u.tZ, tI: u.tI, uO: u.uO, uTime: u.uTime, uK2: K }, // Drawn straight after the landscape and before everything else, so whatever stands in front covers it as usual. Each pixel is painted once, however many
       // faces of a tank lie over it: the first one moves the depth of the landscape back a little, and the next is no longer behind that. The mark of the landscape in alpha stays
       depthTest: true, depthFunc: THREE.GreaterDepth, depthWrite: true, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
       vertexShader: `${inf ? INF_PARS : SWAY_PARS} attribute vec4 aData; attribute vec3 aTeam; varying vec3 vT; varying float vF;

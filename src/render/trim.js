@@ -44,5 +44,5 @@ export function trim(r, geo, err, see) {
 // Every unit, once. Aircraft bank, ships roll over when they sink and turrets fly off burning tanks: those can show any side and are only simplified.
 export function* trimAll(r, w) {
   const all = new Set([0, 1, ...w.players.map((p) => p.faction + 2 * (p.nat || 0))]); // captured and neutral things use the first army of a side
-  for (const t in UNITS) for (const f of all) { const d = UNITS[t]; if (!mayHave(d, { faction: f & 1, nat: f >> 1 })) continue; const m = model(t, f); for (const p of m.parts) { const L = p.geo.userData.draw; if (!L || L[0][0] || p.geo.userData.trim || p.spin && p.spin !== 'tur') continue; trim(r, p.geo, m.inf ? .03 : .08, d.cls === 'veh' && !d.alt && !p.spin); yield; } } free();
+  for (const t in UNITS) for (const f of all) { const d = UNITS[t]; if (!mayHave(d, { faction: f & 1, nat: f >> 1 }) || d.cls === 'inf') continue; /* a soldier bends: what his arm covers now is in plain sight later */ const m = model(t, f); for (const p of m.parts) { const L = p.geo.userData.draw; if (!L || L[0][0] || p.geo.userData.trim || p.spin && p.spin !== 'tur') continue; trim(r, p.geo, m.inf ? .03 : .08, d.cls === 'veh' && !d.alt && !p.spin); yield; } } free();
 }

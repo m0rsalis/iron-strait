@@ -55,39 +55,16 @@ export class Kit {
   }
 }
 
-// Soldiers are single meshes bent at the hips, knees and shoulders. aBone: 0 torso, 1 head, 2 3 left thigh and shin, 4 5 right, 6 arms and weapon, 7 the same but hanging low at rest, 8 shouldered launcher.
-// aAnim: stride phase, moving, aiming, dead. aData: kneeling, lying, running (0 walks, -1 is a crew of two that neither twists nor kneels).
-// Graphics chips allow sixteen inputs per vertex and all are taken, so posture travels where vehicles carry their damage.
+// Soldiers are single meshes with sixteen bones each. What the bones do is worked out in man.js and lies in a texture, one row per man: aAnim.x is his row, aAnim.w tells that he is dead.
+// aBone: two bones and the share of the second one in a single number (skin() in man.js), because graphics chips allow sixteen inputs per vertex and all are taken.
 export const INF_VERT = /* glsl */`
-  { float ph = aAnim.x, mv = aAnim.y, aim = aAnim.z, dead = aAnim.w, kn = aData.x, pr = aData.y, rn = max(aData.z, 0.), solo = step(-.5, aData.z), B = aBone, y0 = transformed.y, x0 = transformed.x;
-    #define ROT(P, A) { float cs = cos(A), sn = sin(A); vec3 r_ = transformed - P; transformed = P + vec3(r_.x, r_.y * cs - r_.z * sn, r_.y * sn + r_.z * cs); vNf = vec3(vNf.x, vNf.y * cs - vNf.z * sn, vNf.y * sn + vNf.z * cs); }
-    #define ROZ(P, A) { float cs = cos(A), sn = sin(A); vec3 r_ = transformed - P; transformed = P + vec3(r_.x * cs - r_.y * sn, r_.x * sn + r_.y * cs, r_.z); vNf = vec3(vNf.x * cs - vNf.y * sn, vNf.x * sn + vNf.y * cs, vNf.z); }
-    #define ROY(A) { float cs = cos(A), sn = sin(A); transformed.xz = vec2(transformed.x * cs + transformed.z * sn, -transformed.x * sn + transformed.z * cs); vNf.xz = vec2(vNf.x * cs + vNf.z * sn, -vNf.x * sn + vNf.z * cs); }
-    float fd = min(dead * 1.9, 1.), kb = dead > 0. ? smoothstep(0., .45, fd) * (1. - smoothstep(.55, 1., fd)) : 0., up = mv * (1. - kn) * (1. - pr); vec2 f2 = vec2(ph, ph + 3.14159);
-    // thigh and shin of both legs; the hips then sink until the lower foot or knee touches the ground
-    vec2 hip = -up * (mix(.40, .80, rn) * sin(f2) + mix(.05, .24, rn)) - kn * vec2(1.62, -.05) - .75 * kb, kne = up * (.10 + mix(.85, 1.75, rn) * pow(max(cos(f2 + .45), 0.), vec2(1.4))) + kn * vec2(1.60, 1.65) + 1.5 * kb;
-    vec2 e2 = max(.44 * cos(hip), .44 * cos(hip) + .50 * cos(hip + kne)); float dp = max(e2.x, e2.y) - .94; dp = mix(dp, -.09 + .07 * abs(sin(ph)), up * rn * .75) * (1. - pr);
-    bool leg = B > 1.5 && B < 5.5; float L = leg ? step(3.5, B) : step(0., x0), sd = L * 2. - 1., wh = leg || (B < .5 && solo > .5) ? smoothstep(1.03, .84, y0) : 0., wk = leg ? smoothstep(.62, .40, y0) : 0., h = mix(hip.x, hip.y, L), k = mix(kne.x, kne.y, L), cr = max(sin(ph + L * 3.14159), 0.) * mv * pr;
-    if (wh > 0.) { ROT(vec3(0., .50, .02), k * wk) ROZ(vec3(sd * .1, .50, 0.), -sd * 1.4 * cr * wk) ROT(vec3(0., .94, 0.), h * wh) ROZ(vec3(sd * .1, .94, 0.), sd * (.17 * pr + 1.0 * cr) * wh) }
-    if (!leg) { float wt = 1. - wh; if (B > 6.5 && B < 7.5) ROT(vec3(0., 1.36, .02), -1.0 * max(aim, up * .45 * rn)) ROT(vec3(0., .95, 0.), wt * (mix(.09, .30, rn) * up + .07 * aim * (1. - pr) + .12 * kn + .5 * kb)) ROY(-sin(ph) * mix(.12, .24, rn) * up * solo * wt * (B > .5 && B < 1.5 ? .3 : 1.)) }
-    transformed.y += dp;
-    if (pr > 0.) { float A = 1.52 * pr; vec3 n0 = vNf; if (B > 5.5) { vec3 sh = vec3(0., 1.40, .05), d = transformed - sh; transformed = sh; ROT(vec3(0., .12, .1), A) transformed += d + vec3(0., .20 * pr, .12 * pr + .10 * sin(ph * 2.) * mv * pr); vNf = n0; } else { if (B > .5 && B < 1.5) ROT(vec3(0., 1.48, 0.), -1.05 * pr) ROT(vec3(0., .12, .1), A) } transformed.z -= .85 * pr; }
-    // the fallen: on the back or the face, one knee drawn up, legs apart; a shouldered launcher (8) drops beside the body
-    if (dead > 0.) { 
-      #ifdef USE_INSTANCING
-        vec2 at_ = instanceMatrix[3].xz;
-      #else
-        vec2 at_ = vec2(0.); // icons are drawn one by one
-      #endif
-      vec2 hs = fract(sin(vec2(dot(at_, vec2(12.99, 78.23)), dot(at_, vec2(39.35, 11.14)))) * 437.58); float f = min(dead * 1.9, 1.); f *= f; float back = hs.x < .62 ? -1. : 1., lie = smoothstep(.55, 1., f);
-      if (B > 7.5) { float a = (hs.y - .5) * 2.4 * f, cs = cos(a), sn = sin(a); vec3 q = transformed - vec3(.19, 1.5, 0.); q.y *= mix(1., .75, f); transformed = vec3(q.x * cs + q.z * sn, q.y, -q.x * sn + q.z * cs) + mix(vec3(.19, 1.5, 0.), vec3(hs.x < .31 ? .85 : -.85, .13, back * 1.1), f); vNf = vec3(vNf.x * cs + vNf.z * sn, vNf.y, -vNf.x * sn + vNf.z * cs); }
-      else {
-        if (B > 1.5 && B < 5.5) { float s = B < 3.5 ? -1. : 1., own = B < 3.5 ? hs.y : 1. - hs.y; if (B > 4.5 || (B > 2.5 && B < 3.5)) ROT(vec3(0., .50, .02), own * own * 1.5 * lie) ROT(vec3(0., .94, 0.), -back * own * own * -.35 * lie) ROZ(vec3(0., .94, 0.), s * (.10 + .34 * own) * lie) transformed.z += back * -.09 * lie; }
-        else ROZ(vec3(0., .94, 0.), (hs.y - .5) * .5 * lie)
-        ROT(vec3(0., .1, back * .1), back * f * 1.5) transformed.y += (back < 0. ? .10 : .17) * f; } } }
+  { int bn = int(aBone + .5), ro = int(aAnim.x + .5), ba = (bn & 15) * 3, bb = ((bn >> 4) & 15) * 3; float bk = float(bn >> 8) / 255.;
+    vec4 b0 = texelFetch(tMen, ivec2(ba, ro), 0), b1 = texelFetch(tMen, ivec2(ba + 1, ro), 0), b2 = texelFetch(tMen, ivec2(ba + 2, ro), 0);
+    if (bk > 0.) { b0 = mix(b0, texelFetch(tMen, ivec2(bb, ro), 0), bk); b1 = mix(b1, texelFetch(tMen, ivec2(bb + 1, ro), 0), bk); b2 = mix(b2, texelFetch(tMen, ivec2(bb + 2, ro), 0), bk); }
+    vec4 bp = vec4(transformed, 1.); transformed = vec3(dot(b0, bp), dot(b1, bp), dot(b2, bp)); vNf = vec3(dot(b0.xyz, vNf), dot(b1.xyz, vNf), dot(b2.xyz, vNf)); }
 `;
 // aSw: pitch, roll and heave of the hull. With w above 1.5 the part is a turret, z is how far the barrel has slid back and w where it ends.
-export const INF_PARS = 'attribute float aBone; attribute vec4 aAnim;', SWAY_PARS = `attribute vec4 aSw; float swK(float y) { return aSw.w > 1.5 ? 0. : smoothstep(.35, 1.15, y); }
+export const INF_PARS = 'uniform highp sampler2D tMen; attribute float aBone; attribute vec4 aAnim;', SWAY_PARS = `attribute vec4 aSw; float swK(float y) { return aSw.w > 1.5 ? 0. : smoothstep(.35, 1.15, y); }
   vec3 swR(vec3 p, float k) { float a = aSw.x * k, b = aSw.y * k, c = cos(a), s = sin(a); p.yz = vec2(c * p.y - s * p.z, s * p.y + c * p.z); c = cos(b); s = sin(b); p.xy = vec2(c * p.x - s * p.y, s * p.x + c * p.y); return p; }
   vec3 swN(vec3 n, float y) { return swR(n, swK(y)); } vec3 swP(vec3 p) { if (aSw.w > 1.5) { p.z -= aSw.z * smoothstep(.42, .62, p.z / aSw.w); return p; } float k = swK(p.y); p.y -= .7; p = swR(p, k); p.y += .7 + aSw.z * k; return p; }`;
 // buildings use the same slot for other things. x: which paint, y: up to 1 how far the walls are faded out, from 1 to 2 how far it has come down,
@@ -95,8 +72,8 @@ export const INF_PARS = 'attribute float aBone; attribute vec4 aAnim;', SWAY_PAR
 const BLD_PARS = `attribute vec4 aSw; vec3 fall(vec3 p) { float c = clamp(aSw.y - 1., 0., 1.); if (c <= 0.) return p; float n = fract(sin(dot(floor(p.xz / 2.4), vec2(12.99, 78.23))) * 437.5), y0 = p.y, dl = max(0., c - n * .22) / .78; p.y = max(min(p.y, .3 + n * 1.5 + p.y * .035), p.y - dl * dl * (aData.z + 2.) * 1.15); float g = clamp((y0 - p.y) / 6., 0., 1.); p.xz *= 1. + g * (.08 + n * .10); p.xz += vec2(n - .5, fract(n * 7.3) - .5) * g * 1.6; return p; }`;
 export function uberMaterial(assets, o = {}) {
   const inf = o.infantry; const U = { sA: { value: assets.surf.a }, sN: { value: assets.surf.n }, uGhost: { value: o.ghost ? 1 : 0 }, uPal: { value: o.pal || [0, 0, 0, 0].map(() => new THREE.Vector3()) }, uCab: { value: 0 }, kA: { value: assets.skins.a }, kN: { value: assets.skins.n } };
-  const vp = `attribute vec3 aCol; attribute vec4 aMat; attribute float aEdge; attribute vec3 aUv; varying vec3 vKu; ${inf ? 'attribute float aBone; attribute vec4 aAnim;' : ''} ${inf ? '' : o.building ? '' : SWAY_PARS} attribute vec4 aData; attribute vec3 aTeam; ${o.building ? BLD_PARS + ' varying vec4 vBx; varying vec3 vLV;' : ''} varying vec3 vC, vLP, vLN, vTeam; varying vec4 vMt, vDt; varying float vEd;\n`;
-  const pre = `vec3 vNf = objectNormal; vC = aCol; vMt = aMat; vEd = aEdge; vLP = position; vLN = normal; vDt = ${inf ? 'vec4(0., 0., 0., aData.w)' : 'aData'}; vTeam = aTeam; vKu = aUv;`;
+  const vp = `attribute vec3 aCol; attribute vec4 aMat; attribute float aEdge; attribute vec3 aUv; varying vec3 vKu; ${inf ? INF_PARS : ''} ${inf ? '' : o.building ? '' : SWAY_PARS} attribute vec4 aData; attribute vec3 aTeam; ${o.building ? BLD_PARS + ' varying vec4 vBx; varying vec3 vLV;' : ''} varying vec3 vC, vLP, vLN, vTeam; varying vec4 vMt, vDt; varying float vEd;\n`;
+  const pre = `vec3 vNf = objectNormal; vC = aCol; vMt = aMat; vEd = aEdge; vLP = position; ${inf ? '{ int bn = int(aBone + .5) & 15; if (bn == 13 || bn == 14) vLP.y += 1.; } /* a weapon lies around the origin in its rest shape: that is not mud height */' : ''} vLN = normal; vDt = ${inf ? 'vec4(0., 0., 0., aData.w)' : 'aData'}; vTeam = aTeam; vKu = aUv;`;
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, transparent: !!o.ghost, envMapIntensity: 1, side: inf || o.solid || !o.building && !o.ghost ? THREE.FrontSide : THREE.DoubleSide, ...(o.solid || !inf && !o.building ? { shadowSide: THREE.DoubleSide } : {}) });
   patch(m, { key: 'uber' + (inf ? 'i' : '') + (o.building ? 'b' : '') + (o.solid ? 's' : '') + (o.ghost ? 'g' : ''), uniforms: U, vpars: vp, vnormal: inf || o.building ? '' : 'objectNormal = swN(objectNormal, position.y);', project: null,
     vert: pre + (inf ? INF_VERT : o.building ? 'vBx = aSw; transformed = fall(transformed); if (aSw.y > .004 && aSw.y <= 1.) { /* a tower cut open: the floors above the cut are folded down onto it. Thrown away pixel by pixel, sixty metres of brick and windows would be painted first */ float cap = mix(aData.z, 3.5, smoothstep(0., .96, aSw.y)) + .3; if (abs(normal.y) > .7 && (position.y > cap || aSw.y > .5 && normal.y > .7 && position.y > 2.6)) transformed = vec3(0., cap, 0.); /* floors and roofs up there vanish into one point, or twenty of them would lie on the cut in a pile */ else transformed.y = min(transformed.y, cap); vLP.y = min(vLP.y, cap); }\n#ifdef USE_INSTANCING\nvLV = transpose(mat3(instanceMatrix)) * -vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);\n#else\nvLV = transpose(mat3(modelMatrix)) * -vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);\n#endif\n' : 'transformed = swP(transformed);'), blend: o.ghost, fpars: /* glsl */`
@@ -113,7 +90,7 @@ export function uberMaterial(assets, o = {}) {
     vec3 camoHard(vec3 p) { vec2 q = vec2(p.x * .9 + p.y * .8, p.z + p.y * .35), w = (texture2D(uNoise, q * .9).rg - .5) * .16; q += w; float a = texture2D(uNoise, q * .085 + .13).r, b = texture2D(uNoise, q.yx * .10 + .57).g, d = texture2D(uNoise, q * .12 + .31).b; vec3 k = uPal[0]; k = mix(k, uPal[1], smoothstep(.497, .507, a)); k = mix(k, uPal[3], smoothstep(.575, .585, d)); return mix(k, uPal[2], smoothstep(.555, .565, b)); }
     // paint in the colour of the owner. How much of it covers this spot: a band over hull and turret, helmets and shoulders, faded patches on roofs
     float own() { return step(.06, max(vTeam.r, max(vTeam.g, vTeam.b)) - min(vTeam.r, min(vTeam.g, vTeam.b))); }
-    float teamAt(vec3 p, vec3 n) { ${inf ? 'return max(.80 * smoothstep(1.50, 1.56, p.y), .42 * smoothstep(1.02, 1.14, p.y)); /* helmet and jacket: seen from up here a man is hardly more than those. The colour goes over a darkened jacket: half blue, half tan is the grey-white of a snow suit */' : o.building ? 'return smoothstep(.3, .5, n.y) * .42;' : 'return 0.; /* vehicles wear it on pieces of their own, see livery.js */'} }
+    float teamAt(vec3 p, vec3 n) { ${inf ? 'return .34 * smoothstep(1.66, 1.72, p.y); /* the cover of the helmet; the rest of it is on shoulders and pack (man in real.js). With the whole jacket painted nobody can see what he is doing */' : o.building ? 'return smoothstep(.3, .5, n.y) * .42;' : 'return 0.; /* vehicles wear it on pieces of their own, see livery.js */'} }
     float lscale(float l) { return l < .5 ? 1.6 : l < 1.5 ? .9 : l < 2.5 ? 5. : l < 4.5 ? 3. : l < 5.5 ? 2.2 : l < 6.5 ? 4. : l < 8.5 ? 3.2 : l < 9.5 ? 2.6 : l < 10.5 ? 2.4 : l < 11.5 ? 6. : 5.; }`,
     color: /* glsl */`{
       float L = floor(vMt.x + .5)${o.solid ? '; const float F = 10.' : ', F = floor(vMt.w + .5)'}; vec3 an = abs(vLN); uAx = an.y > max(an.x, an.z) * 1.02 ? 1 : an.x > an.z ? 0 : 2; vec2 uv = uAx == 1 ? vLP.xz : uAx == 0 ? vec2(vLP.z, vLP.y) : vec2(vLP.x, vLP.y); if (uAx == 1 && (L == 7. || L == 8. || L == 3. || L == 4.)) uv = uv.yx; 
@@ -216,7 +193,7 @@ export function uberMaterial(assets, o = {}) {
   // when infantry normals move after begin_vertex the project hook has already been expanded, so patch it here
   if (inf) { const old = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { old(s, r); if (!s.vertexShader.includes('objectNormal = vNf;')) s.vertexShader = s.vertexShader.replace(pre + INF_VERT, pre + INF_VERT + '\nobjectNormal = vNf;\n#include <defaultnormal_vertex>\n#include <normal_vertex>\n'); }; }
   m.userData.u = U;
-  const dp = depthPatch({ key: 'uber' + (inf ? 'i' : '') + (o.building ? 'b' : '') + (o.solid ? 's' : ''), vpars: inf ? 'attribute float aBone; attribute vec4 aAnim, aData;\n' : o.building ? 'attribute vec4 aData; varying vec3 vH;\n' + BLD_PARS + '\n' : SWAY_PARS + '\n', vert: inf ? 'vec3 vNf = vec3(0., 1., 0.);' + INF_VERT : o.building ? 'vH = vec3(position.y, aData.y, aData.z); transformed = fall(transformed);' : 'transformed = swP(transformed);', fpars: o.building ? 'varying vec3 vH;\n' : '', frag: o.building && !o.solid ? 'if (vH.y < .999 && vH.x > vH.y * vH.z) discard;' : '' });
+  const dp = depthPatch({ key: 'uber' + (inf ? 'i' : '') + (o.building ? 'b' : '') + (o.solid ? 's' : ''), vpars: inf ? INF_PARS + ' attribute vec4 aData;\n' : o.building ? 'attribute vec4 aData; varying vec3 vH;\n' + BLD_PARS + '\n' : SWAY_PARS + '\n', vert: inf ? 'vec3 vNf = vec3(0., 1., 0.);' + INF_VERT : o.building ? 'vH = vec3(position.y, aData.y, aData.z); transformed = fall(transformed);' : 'transformed = swP(transformed);', fpars: o.building ? 'varying vec3 vH;\n' : '', frag: o.building && !o.solid ? 'if (vH.y < .999 && vH.x > vH.y * vH.z) discard;' : '' });
   if (!o.building && !o.ghost) { const old = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { old(s, r); slim(s); }; }
   m.userData.depth = dp; return m;
 }
