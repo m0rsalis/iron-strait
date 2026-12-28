@@ -20,3 +20,17 @@ export function ways(lines, n, half) {
   }
   return out;
 }
+// How far every spot is from the middle of the nearest road, in steps of WIDE / 255 metres and one metre apart: where the wheels go, what is thrown
+// to the side of them and how the grass comes back in from the edge is all drawn by this. A loose end counts as farther and farther away
+export const WIDE = 6;
+export function middle(lines, n, half) {
+  const N = n * 2, out = new Uint8Array(N * N).fill(255);
+  for (const l of lines) {
+    const len = [0]; for (let i = 1; i < l.length; i++) len.push(len[i - 1] + Math.hypot(l[i].x - l[i - 1].x, l[i].z - l[i - 1].z)); const all = len.at(-1), A = l.length > 1 && loose(lines, l, true), B = l.length > 1 && loose(lines, l, false);
+    for (let i = 0; i + 1 < l.length; i++) {
+      const a = l[i], b = l[i + 1], c = (v) => Math.max(0, Math.min(N - 1, v)), i0 = c(Math.floor(Math.min(a.x, b.x) - WIDE + half)), i1 = c(Math.ceil(Math.max(a.x, b.x) + WIDE + half)), j0 = c(Math.floor(Math.min(a.z, b.z) - WIDE + half)), j1 = c(Math.ceil(Math.max(a.z, b.z) + WIDE + half));
+      for (let j = j0; j <= j1; j++) for (let k = i0; k <= i1; k++) { const [d, t] = off(k - half, j - half, a, b); if (d >= WIDE) continue; const s = len[i] + (len[i + 1] - len[i]) * t, e = Math.min(1, (A ? s : 1e9) / FADE, (B ? all - s : 1e9) / FADE), v = Math.min(255, (d + (1 - e) * 3.4) / WIDE * 255); if (v < out[j * N + k]) out[j * N + k] = v; }
+    }
+  }
+  return out;
+}
