@@ -141,12 +141,12 @@ export class Input {
   }
   follow(dt) { if (this.outs) { const l = this.outs.ids.map((i) => this.g.world.ents.get(i)).filter((u) => u && !u.inside); if (l.length) { this.set(l); this.outs = null; } else if ((this.outs.t -= dt) < 0) this.outs = null; } }
   // how far a building shoots, and how far it spots mines
-  reach(d, x, z, a) { const E = this.g.eng; if (d.shield) E.ring(x, z, WEAPONS[d.shield].range, 0x86c5f4, a, 2); const w = d.wp.map((k) => WEAPONS[k]).sort((p, q) => q.range - p.range)[0]; if (w) { E.ring(x, z, w.range, 0xffb020, a, 2); if (w.min) E.ring(x, z, w.min, 0xff4a10, a, 2); } if (d.detect) E.ring(x, z, d.detect, 0x9fd0e8, a, 2); }
+  reach(d, x, z, a) { const E = this.g.eng; if (d.shield) E.ring(x, z, WEAPONS[d.shield].range, 0x86c5f4, a, 2); const w = d.wp.map((k) => WEAPONS[k]).sort((p, q) => q.range - p.range)[0]; if (w) { E.ring(x, z, w.range, 0xffb020, a, 2); if (w.min) E.ring(x, z, w.min, 0xff2000, a, 2); } if (d.detect) E.ring(x, z, d.detect, 0x9fd0e8, a, 2); }
   // How far artillery shoots from where it stands, and how close is too close. Once it has set up it always shows; on the way only while nothing else is
   // selected, faintly, to find the place for it. A whole battery stands close together, so many circles are drawn more faintly
   battery() {
     const w = this.g.world, l = this.mine().filter((u) => (u.d.dep || u.d.setup) && u.d.w[0]); if (!l.length) return; const only = this.mine().length === l.length, k = Math.min(1, 1.8 / Math.sqrt(l.length));
-    for (const u of l) { const up = u.dep > 0 || u.d.setup; if (!up && !only) continue; const s = this.g.eng.ents.state(u), g = WEAPONS[u.d.w[0]], a = (up ? .6 : .28) * k; this.g.eng.ring(s.x, s.z, w.range(u, g), 0xffb020, a, 2); if (g.min) this.g.eng.ring(s.x, s.z, g.min, 0xff4a10, a, 2); }
+    for (const u of l) { const up = u.dep > 0 || u.d.setup; if (!up && !only) continue; const s = this.g.eng.ents.state(u), g = WEAPONS[u.d.w[0]], a = (up ? .6 : .28) * k; this.g.eng.ring(s.x, s.z, w.range(u, g), 0xffb020, a, 2); if (g.min) this.g.eng.ring(s.x, s.z, g.min, 0xff2000, a, 2); }
   }
   update(dt) {
     this.follow(dt);
