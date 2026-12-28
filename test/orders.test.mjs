@@ -56,7 +56,7 @@ test('a column keeps its distance: vehicles on the road do not drive inside one 
   w.command(0, U.map((u) => u.id), { t: 'move', x: 0, z: 0 }); let inside = 0, n = 0;
   while (w.time < 75) { w.step(); w.events.length = 0; if (w.tick % 5 || w.time < 4 || w.time > 34) continue; const D = U.filter((u) => u.moving && u.spd > 1); n += D.length;
     for (const a of D) for (const b of D) { if (a === b || Math.cos(a.hd - b.hd) < .8) continue; const x = b.x - a.x, z = b.z - a.z, al = x * Math.sin(a.hd) + z * Math.cos(a.hd), side = Math.abs(x * Math.cos(a.hd) - z * Math.sin(a.hd)); if (al > 0 && al < 4.6 && side < 2) inside++; } }
-  assert.ok(n > 1500, `only ${n} driving vehicles looked at`); assert.ok(inside / n < .04, `${inside} of ${n} drove inside the one in front`); const late = U.filter((u) => Math.hypot(u.x, u.z) > 55); assert.equal(late.length, 0, 'some never arrived');
+  assert.ok(n > 1500, `only ${n} driving vehicles looked at`); assert.ok(inside / n < .04, `${inside} of ${n} drove inside the one in front`); const late = U.filter((u) => u.order.t !== 'idle' || Math.hypot(u.x, u.z) > 75); /* the first line stops where one has clicked, the last of the 24 some 65 m behind it */ assert.equal(late.length, 0, 'some never arrived');
 });
 
 test('a tank parked with its nose or flank in a wall rolls clear of it, and stops', () => {

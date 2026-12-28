@@ -12,6 +12,7 @@ import { paving } from './pave.js'; import { spade } from './spade.js'; import {
 import { sky } from './ballistic.js';
 import { sides } from './sides.js';
 import { aimed } from './aimed.js';
+import { forming, marches } from './form.js';
 
 const HC = 8;          // spatial hash
 export const cellOf = (v) => Math.min(N - 1, Math.max(0, Math.floor((v + HALF) / CELL)));
@@ -55,7 +56,7 @@ export class World {
     this.cfg = cfg; this.map = cfg.mapData || generateMap(cfg.map); fit(this.map.N); this.rnd = mulberry((cfg.seed || 1) * 2654435761 | 0);
     this.time = 0; this.tick = 0; this.nextId = 1; this.events = []; this.ents = new Map(); this.units = []; this.blds = []; this.projs = []; this.bms = []; /* ballistic missiles in the air */ this.bmBy = 0; /* who has fired any */ this.fires = []; this.blaze = []; this.delayed = [];
     this.H = this.map.H; this.block = this.map.block.slice(); this.nobuild = this.map.nobuild.slice(); this.owner = new Int32Array(N * N); this.cov = new Uint8Array(N * N); /* 2 rubble: cover for soldiers */ this.holes = []; this.tops = this.map.city ? new Float32Array(N * N) : null; /* roof heights, kept only where towers stop shells and helicopters */
-    this.soundings(); this.hash = Array.from({ length: HNc * HNc }, () => []); this.sqs = new Map(); /* squads: the id of the first man and everybody still alive */ this.pathQ = []; this.vain = new Map(); this.over = null; this.alone = cfg.players.length === 1; /* nobody else is here: somebody tries things out in peace, and only giving up ends it */
+    this.soundings(); this.hash = Array.from({ length: HNc * HNc }, () => []); this.sqs = new Map(); /* squads: the id of the first man and everybody still alive */ this.pathQ = []; this.vain = new Map(); this.forms = new Map(); this.formN = 0; /* groups on their way in formation, see form.js */ this.over = null; this.alone = cfg.players.length === 1; /* nobody else is here: somebody tries things out in peace, and only giving up ends it */
     const many = this.map.starts.length > 4, PILE = (n) => Math.round(n.amt * (!many ? 1 : this.map.starts.some((s) => sq(s.x - n.x) + sq(s.z - n.z) < 8100) ? 2.2 : 1.4)); /* what lies near a base has to last, or everybody lives off the middle after a few minutes and whoever holds it has won */
     this.nodes = this.map.nodes.map((n, i) => ({ id: i, x: n.x, z: n.z, amt: PILE(n), max: PILE(n), y: this.h(n.x, n.z) }));
     this.players = cfg.players.map((p, i) => ({
@@ -220,10 +221,11 @@ export class World {
   // ---------- commands (shared by the UI and the AI) ----------
   setOrder(u, o) { u.order = o; if (o.t !== 'idle') u.fox = 0; if (o.t !== 'idle') u.hold = o.t === 'man' ? o.key : o.t === 'fire' && this.within(u, o) ? u.hold : 0; u.path = null; u.wantPath = false; u.burstHold = 0; if (o.t !== 'idle') { u.stuck = 0; } if (o.t === 'move' || o.t === 'amove') { u.hx = o.x; u.hz = o.z; } if (u.d.w.length && o.t !== 'attack') u.tgt = 0; }
   command(pid, ids, o) {
-    const us = ids.map((i) => this.ents.get(i)).filter((u) => u && u.kind === 'u' && u.p === pid && !u.inside && !u.guest); if (!us.length) return;
+    let us = ids.map((i) => this.ents.get(i)).filter((u) => u && u.kind === 'u' && u.p === pid && !u.inside && !u.guest); if (!us.length) return;
     const crew = o.queue ? [] : us.filter((u) => u.d.role); for (const u of crew) u.wave = null; if (crew.length > 1 && !o.solo) { this.command(pid, ids, { ...o, solo: 1 }); return this.muster(crew); }
     const give = (u, ord) => { if (o.queue && u.order.t !== 'idle') u.queue.push(ord); else { u.queue.length = 0; this.setOrder(u, ord); } };
     if (o.t === 'move' || o.t === 'amove') {
+      const land = us.filter(marches); if (land.length > 1 && this.formUp(pid, land, o, give)) { us = us.filter((u) => !marches(u)); if (!us.length) return; }
       if (us.length === 1) return give(us[0], { t: us[0].d.w.length ? o.t : 'move', x: o.x, z: o.z });
       // ranks: armour in front, support behind, facing the direction of travel
       let mx = 0, mz = 0; us.forEach((u) => { mx += u.x; mz += u.z; }); mx /= us.length; mz /= us.length;
@@ -464,13 +466,14 @@ export class World {
   solvePath(u) {
     u.wantPath = false; if (u.dead || u.inside) return; if (u.d.alt) return this.fly(u); if (u.d.loc === 'sea') return this.sail(u); const foot = u.d.loc === 'foot', wheel = u.d.loc === 'wheel', bl = this.block, rc = this.map.roadCell;
     let tx = cellOf(u.gx), tz = cellOf(u.gz); if (!this.passable(tz * N + tx, foot)) { const c = this.freeNear(u.gx, u.gz, u.type, 12, false); tx = cellOf(c.x); tz = cellOf(c.z); if (!u.keepGoal) { u.gx = c.x; u.gz = c.z; } }
-    const bad = this.mined(u); this.dodge = bad; const cost = foot ? (i) => bad?.has(i) ? AROUND : bl[i] === 0 || bl[i] === 5 || bl[i] === BAGS || bl[i] === DITCH ? 1 : bl[i] === 2 || bl[i] === PAVE ? 1.5 : bl[i] === WIRE ? 5 : 0 : (i) => bad?.has(i) ? AROUND : bl[i] === DITCH ? 3 : bl[i] === WIRE || bl[i] === BAGS ? 4 : bl[i] === PAVE ? 1.6 : bl[i] ? 0 : rc[i] ? (wheel ? .72 : .88) : 1;
+    const bad = this.mined(u); this.dodge = bad; const cost = foot ? (i) => bad?.has(i) ? AROUND : bl[i] === 0 || bl[i] === 5 || bl[i] === BAGS || bl[i] === DITCH ? 1 : bl[i] === 2 || bl[i] === PAVE ? 1.5 : bl[i] === WIRE ? 5 : 0 : (i) => bad?.has(i) ? AROUND : bl[i] === DITCH ? 3 : bl[i] === WIRE || bl[i] === BAGS ? 4 : bl[i] === PAVE ? 1.6 : bl[i] ? 0 : rc[i] ? (wheel ? .72 : .88) : 1, wide = u.wide ? this.roomier(cost, foot, u.wide) : cost; // wide: a group looks for a way with room on both sides
     // a search in vain looks at everything there is, so its answer holds for five seconds: whoever asks again from the same place gets it for nothing
-    const sx = cellOf(u.x), sz = cellOf(u.z), ask = ((sz * N + sx) * N * N + tz * N + tx) * 2 + foot, p = this.vain.get(ask) > this.time ? null : astar(N, sx, sz, tx, tz, cost, bad ? N * N : N * N * .68, .9);
+    const sx = cellOf(u.x), sz = cellOf(u.z), ask = ((sz * N + sx) * N * N + tz * N + tx) * 2 + foot, p = this.vain.get(ask) > this.time ? null : astar(N, sx, sz, tx, tz, wide, bad ? N * N : N * N * .68, .9);
     if (!p) { if (!(this.vain.get(ask) > this.time)) { if (this.vain.size > 200) this.vain.clear(); this.vain.set(ask, this.time + 5); } this.dodge = null; u.path = null; u.nopath = (u.nopath || 0) + 1; return; } u.nopath = 0;
     u.walled = !foot && !!p.partial;
     // string-pull
     const pts = p.map((i) => ({ x: cellPos(i % N), z: cellPos(i / N | 0) })); if (!p.partial) pts[pts.length - 1] = { x: u.gx, z: u.gz };
+    if (u.wide) { u.path = pts; return void (this.dodge = null); } /* cut straight it would run along the walls again */
     const out = []; let a = { x: u.x, z: u.z }, i = 0; while (i < pts.length) { let j = Math.min(pts.length - 1, i + 14); while (j > i && !this.clear(a, pts[j], foot)) j--; out.push(pts[j]); a = pts[j]; i = j + 1; }
     this.dodge = null; u.path = out; u.pi = 0; u.linger = 0; u.wayT = this.time;
   }
@@ -490,7 +493,7 @@ export class World {
     if (u.path && u.pi < u.path.length) {
       const last = u.pi === u.path.length - 1; const w = u.path[u.pi]; gx = w.x - u.x; gz = w.z - u.z; const dist = hyp(gx, gz);
       if (dist < (d.cls === 'ship' ? last ? 2.5 : 6 : last ? (air ? 1.5 : .7) : d.cls === 'inf' ? 1.2 : 2.6) || (last && u.stuck > .7 && dist < 6) || last && !air && dist < 6 && (u.linger = (u.linger || 0) + DT) > 4 /* somebody else is on the spot, or it cannot turn that tightly */ || last && air && !d.role && dist < 6.5 && !u.queue.length && (u.order.t === 'move' || u.order.t === 'amove') && this.beside(u)) { u.pi++; u.linger = 0; if (u.pi >= u.path.length) { u.path = null; } return this.moveUnit2(u, 0, 0, 0); }
-      gx /= dist; gz /= dist; want = Math.min(d.speed * (u.rank > 1 ? 1.12 : 1), u.order.cap || 99); if (last) want = Math.min(want, d.stop ? Math.max(1.3, Math.sqrt(1.3 * d.stop * dist)) /* brakes in time */ : Math.max(1.5, dist * (air ? 1.1 : 2)));
+      gx /= dist; gz /= dist; want = Math.min(d.speed * (u.rank > 1 ? 1.12 : 1), u.order.cap || 99); if (u.order.f && u.order.cap > want) want = Math.min(u.order.cap, want * 1.12); /* catching up with its place in the formation */ if (last) want = Math.min(want, d.stop ? Math.max(1.3, Math.sqrt(1.3 * d.stop * dist)) /* brakes in time */ : Math.max(1.5, dist * (air ? 1.1 : 2)));
       if (!air) { const k = cellOf(u.z) * N + cellOf(u.x); if (d.loc === 'sea') { if (u.dive) want *= .8; } else if (d.loc === 'foot') { if (this.block[k] === 2) want *= .7; else if (this.block[k] === WIRE) want *= .22; } else if (this.block[k] === DITCH) want *= .42; else if (this.block[k] === WIRE || this.block[k] === BAGS) { want *= .6; this.flatten(k, u); } else if (this.map.roadCell[k]) want *= d.loc === 'wheel' ? 1.25 : 1.08; }
       if (d.cls === 'inf') want = this.gait(u, want); if (u.hp < u.mhp * .3 && d.cls === 'veh') want *= .75; u.moving = true; u.goal = dist;
     }
@@ -575,8 +578,8 @@ export class World {
           this.tickWeapons(u, t, true); }
         break;
       case 'move':
-        if (scan && u.d.cls === 'veh' && !u.d.alt && u.path && !u.queue.length && this.taken(u)) { u.path = null; u.spd *= .5; this.nextOrder(u); break; }
-        if (!u.path && !u.wantPath) { if (o.go && hyp(u.x - u.gx, u.z - u.gz) < 7 || u.nopath > 2 || (o.tries || 0) > 5) { u.nopath = 0; this.nextOrder(u); break; } o.go = true; o.tries = (o.tries || 0) + 1; this.requestPath(u, o.x, o.z); }
+        if (scan && u.d.cls === 'veh' && !u.d.alt && u.path && !o.f && !u.queue.length && this.taken(u)) { u.path = null; u.spd *= .5; this.nextOrder(u); break; }
+        if (!(o.f && this.march(u, o)) && !u.path && !u.wantPath) { if (o.go && hyp(u.x - u.gx, u.z - u.gz) < 7 || u.nopath > 2 || (o.tries || 0) > 5) { if (this.faces(u, o)) break; u.nopath = 0; this.nextOrder(u); break; } o.go = true; o.tries = (o.tries || 0) + 1; this.requestPath(u, o.x, o.z); }
         if (armed) { if (scan) u.tgt = this.acquire(u, maxR); this.tickWeapons(u, this.ents.get(u.tgt), !u.d.still && u.d.cls !== 'inf'); }
         break;
       case 'man': // to a place in a trench, and there he stays
@@ -588,7 +591,7 @@ export class World {
       case 'amove': {
         if (scan && !u.burst) u.tgt = this.acquire(u, Math.max(maxR, Math.min(u.d.sight, maxR + 8))) || this.foe(u, maxR)?.id || 0; t = this.ents.get(u.tgt);
         if (t) { const inR = this.tickWeapons(u, t, false); if (inR) { u.path = null; u.chase = 0; } else if (scan) { if (!u.path || u.chase !== t.id) { u.chase = t.id; this.requestPath(u, t.x, t.z); } } }
-        else { this.tickWeapons(u, null); if (u.chase) { u.chase = 0; u.path = null; } if (!u.path && !u.wantPath) { if (o.go && hyp(u.x - o.x, u.z - o.z) < 8 || u.nopath > 2 || (o.tries || 0) > 14) { u.nopath = 0; this.nextOrder(u); break; } o.go = true; o.tries = (o.tries || 0) + 1; this.requestPath(u, o.x, o.z); } }
+        else { this.tickWeapons(u, null); if (u.chase) { u.chase = 0; u.path = null; } if (!(o.f && this.march(u, o)) && !u.path && !u.wantPath) { if (o.go && hyp(u.x - o.x, u.z - o.z) < 8 || u.nopath > 2 || (o.tries || 0) > 14) { if (this.faces(u, o)) break; u.nopath = 0; this.nextOrder(u); break; } o.go = true; o.tries = (o.tries || 0) + 1; this.requestPath(u, o.x, o.z); } }
         break; }
       case 'attack': {
         t = this.ents.get(o.id); if (!t || t.inside > 0 || (!this.enemy(u.p, t.p))) { this.nextOrder(u); break; }
@@ -664,7 +667,7 @@ export class World {
     for (const u of this.units) { u.px = u.x; u.pz = u.z; u.py = u.y; u.phd = u.hd; u.ptur = u.tur; } for (const b of this.blds) b.ptur = b.tur;
     for (let i = this.delayed.length - 1; i >= 0; i--) if (this.delayed[i].t <= this.time) { const [o] = this.delayed.splice(i, 1); LATE[o.k].call(this, ...o.a); }
     for (let n = 0, k = 0; k < 5 && n < this.pathQ.length; n++) { if (!this.along(this.pathQ[n])) { this.solvePath(this.pathQ[n]); k++; } if (k === 5 || n === this.pathQ.length - 1) this.pathQ.splice(0, n + 1); }
-    for (const p of this.players) if (p.alive) { this.tickProd(p); for (const k in p.powers) { const o = p.powers[k]; if (o.ok && o.t > 0 && this.powered(p)) { o.t -= DT; if (o.t <= 0) { o.t = 0; this.ev('powerReady', { p: p.id, k }); } } } }
+    this.tickForms(); for (const p of this.players) if (p.alive) { this.tickProd(p); for (const k in p.powers) { const o = p.powers[k]; if (o.ok && o.t > 0 && this.powered(p)) { o.t -= DT; if (o.t <= 0) { o.t = 0; this.ev('powerReady', { p: p.id, k }); } } } }
     for (const b of this.blds.slice()) if (!b.dead) this.tickBuilding(b); for (const u of this.units.slice()) if (!u.dead) this.tickUnit(u); this.tickProjs(); this.tickBms(); this.tickFires(); this.tickBlaze(); if (this.tick % 10 === 3) { this.spotMines(); this.spotSly(); this.listen(); }
     for (const n of this.nodes) if (n.amt < n.max) n.amt = Math.min(n.max, n.amt + (this.map.starts.length > 4 ? 8 : 7) * DT); // convoys slowly restock every site
     if (this.dirtyPlayers) this.refreshPlayers(); if (this.tick % 5 === 0) this.updateVision();
@@ -680,4 +683,4 @@ export class World {
   sum() { let h = this.tick | 0; const add = (v) => { F[0] = v; h = Math.imul(h ^ I[0], 0x9e3779b1); h = Math.imul(h ^ I[1] ^ h >>> 15, 0x85ebca6b); }; for (const u of this.units) { add(u.id); add(u.x); add(u.z); add(u.hp); add(u.hd); } for (const b of this.blds) { add(b.id); add(b.hp); add(b.p); add(b.build); } for (const p of this.players) add(p.credits); for (const n of this.nodes) add(n.amt); add(this.projs.length); add(this.bms.length); return h >>> 0; }
   surrender(pid) { if (this.camp && this.players[pid].alive) { this.players[pid].alive = false; this.ev('defeat', { p: pid }); } for (const b of this.blds.slice()) if (b.p === pid) { if (b.d.neutral) { this.eject(b); b.p = -1; } else this.kill(b, null); } for (const u of this.units.slice()) if (u.p === pid) this.kill(u, null); if (this.alone && !this.over) { this.players[pid].alive = false; this.over = { team: -1, t: this.time }; this.ev('over', { team: -1 }); } this.checkEnd(); }
 }
-for (const part of [arriving, sides, wings, fleet, sky, sapping, helping, works, aimed, paving, spade, posture]) for (const k in part) { if (Object.hasOwn(World.prototype, k)) throw new Error(`two parts of the rules both have ${k}()`); World.prototype[k] = part[k]; } // one of them would quietly win
+for (const part of [arriving, sides, wings, fleet, sky, sapping, helping, works, aimed, paving, spade, posture, forming]) for (const k in part) { if (Object.hasOwn(World.prototype, k)) throw new Error(`two parts of the rules both have ${k}()`); World.prototype[k] = part[k]; } // one of them would quietly win
