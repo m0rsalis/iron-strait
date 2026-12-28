@@ -1,0 +1,11 @@
+// The jet that hovers: a cannon for soldiers, missiles for what is hard, and time over the target.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { World } from '../src/sim/world.js'; import { MAPS } from '../src/sim/map.js'; import { UNITS } from '../src/sim/data.js';
+const sortie = (type, n) => {
+  const w = new World({ map: MAPS.find((m) => m.id === 'hohenfeld'), seed: 4, credits: 0, players: [[0, 1], [1, 0]].map(([faction, nat], i) => ({ faction, nat, team: i, level: null, color: i, name: 'p' + i })) }), { N, HALF } = w.map; let f = null;
+  for (let z = -100; z <= 100 && !f; z += 10) for (let x = -100; x <= 100 && !f; x += 10) { let ok = 1; for (let a = -40; a <= 24; a += 4) for (let b = -16; b <= 16; b += 4) if (!w.passable(Math.floor((z + b + HALF) / 4) * N + Math.floor((x + a + HALF) / 4), false)) ok = 0; if (ok) f = { x, z }; } assert.ok(f, 'open ground');
+  const e = Array.from({ length: n }, (_, i) => w.addUnit(type, 1, f.x + (i >> 2) * 6, f.z + (i % 4 - 1.5) * 7)); for (const u of e) u.d = { ...u.d, w: [] }; const hp = () => e.reduce((s, q) => s + (q.dead ? 0 : Math.max(0, q.hp)), 0), h0 = hp(), u = w.addUnit('harrier', 0, f.x - 30, f.z, { alt: UNITS.harrier.alt }); w.command(0, [u.id], { t: 'amove', x: f.x, z: f.z });
+  let t0 = 0, t1 = 0, three = 0; const by = {}; for (let i = 0; i < 20 * 120 && !(t0 && u.order.t === 'rearm') && e.some((q) => !q.dead); i++) { w.step(); for (const v of w.events) if (v.t === 'fire' && v.e === u) { t0 ||= w.time; t1 = w.time; by[v.w] = (by[v.w] || 0) + 1; } w.events.length = 0; if (t0 && w.time < t0 + 3) three = h0 - hp(); }
+  return { by, time: t1 - t0, three, all: h0 - hp(), left: u.ammo };
+};
+test('soldiers get the cannon and never a missile', () => { const r = sortie('rifle', 8); assert.ok(r.by.aden > 20); assert.equal(r.by.as30, undefined); assert.ok(r.all > 300, `${r.all}`); });
+test('tanks get missiles too, over most of half a minute and not in the first three seconds', () => { const r = sortie('tank', 4); assert.ok(r.by.as30 >= 4 && r.by.aden > 20, JSON.stringify(r.by)); assert.ok(r.time > 20, `${r.time} s`); assert.ok(r.three < 400, `${r.three} in three seconds`); assert.ok(r.left < 1, 'the last rounds are used up as well'); });
