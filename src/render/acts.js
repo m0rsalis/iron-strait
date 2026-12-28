@@ -77,7 +77,7 @@ export const SIGNS = {
 };
 const free = (o, u, x, y, z) => { const h = o[K.hy] - .935; o[K.off] *= 1 - u; o[K.lx] = x + o[K.hx]; o[K.ly] = y + h; o[K.lz] = z + o[K.hz]; o[K.el] += .5 * u; };
 // the shot goes through the shoulder. k: 1 at the moment it leaves, fades to 0
-export const recoil = (o, k, big) => { const a = k * (big ? 1 : .45); o[K.gp] -= .10 * a; o[K.bp] -= .10 * a; o[K.hz] -= .035 * a; o[K.np] -= .05 * a; };
+export const recoil = (o, k, big) => { const a = k * (big ? 1 : .8); o[K.gp] -= .13 * a; o[K.bp] -= .13 * a; o[K.hz] -= .05 * a; o[K.np] -= .05 * a; };
 // a fresh magazine: the weapon tips over, the left hand goes to the belt and back
 export const reload = (o, k) => { const u = up(k, .15, .85), a = sin(clamp((k - .15) / .7) * PI); const h = o[K.hy], low = o[K.hp] > .9; o[K.gp] += low ? -.08 * u : .35 * u; o[K.gr] += .5 * u; o[K.off] *= 1 - a; o[K.lx] = .12; o[K.ly] = low ? .14 : h + .10; o[K.lz] = o[K.hz] + (low ? .55 : .20); o[K.np] += .25 * u; };
 // ---- the fallen. n picks one of the ways to go, t: seconds
