@@ -7,8 +7,8 @@ import { cellOf, tabOf, flying } from './world.js';
 
 export const sides = {
   // ---------- the professionals ----------
-  // crews that come out of training while the school of their side stands are veterans from the first day
-  schooled(p, l) { const D = DOCTRINE[p.faction]; if (!D.school || !p.count[D.school]) return; for (const u of l) if (u.d.w.length && !u.rank) { u.rank = 1; u.xp = u.d.cost * 3 * D.learn + 1; } },
+  // while the school of their side stands, every so many-th crew that comes out of training (`every`) is a veteran from the first day. With all of them NATO won about 3 of 4 long battles between teams; with half of them 16 of 30
+  schooled(p, l) { const D = DOCTRINE[p.faction]; if (!D.school || !p.count[D.school]) return; p.taught = (p.taught || 0) + 1; if (p.taught % D.every) return; for (const u of l) if (u.d.w.length && !u.rank) { u.rank = 1; u.xp = u.d.cost * 3 * D.learn + 1; } },
   // A gun that shells something a player with such a radar can see is seen itself for a while. e: the gun, t: where its shell goes
   trace(e, t) {
     if (!(e.p >= 0) || e.traced > this.time) return; const c = cellOf(t.z) * N + cellOf(t.x); let l = false;

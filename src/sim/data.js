@@ -171,10 +171,10 @@ export function unitDef(type, fac) {
 
 // How each side makes war, apart from its units. The computer's plan for it is in ai.js.
 export const DOCTRINE = [
-  { // NATO: professionals. learn: share of the usual experience a crew needs for a rank; school: with this building, new crews arrive as veterans; mend: share of the usual price of repairs;
+  { // NATO: professionals. learn: share of the usual experience a crew needs for a rank; school: with this building, every so many-th (`every`) new crew arrives as a veteran; mend: share of the usual price of repairs;
     // trace: with a working radar, a gun that shells something in sight is itself seen for so many seconds
-    learn: .8, school: 'tech', mend: .5, trace: 7,
-    lead: 'Your crews took years to train and cost a great deal. Bring them home.', plan: ['Crews gain ranks a quarter faster. With a Division HQ, new ones arrive as veterans.', 'Trucks carry half as much again, and repairs cost half.', 'A radar shows you every gun that shells you.', 'A recon flight shows you any place on the map for twenty seconds.'] },
+    learn: .8, school: 'tech', every: 2, mend: .5, trace: 7,
+    lead: 'Your crews took years to train and cost a great deal. Bring them home.', plan: ['Crews gain ranks a quarter faster. With a Division HQ, every second new one arrives as a veteran.', 'Trucks carry half as much again, and repairs cost half.', 'A radar shows you every gun that shells you.', 'A recon flight shows you any place on the map for twenty seconds.'] },
   { // USSR: mass. line: every further one of the same kind in a row is built so much faster, up to `most` times; quota: supplies a second for each depot, whether trucks come or not, for so many depots
     learn: 1, mend: 1, line: .06, most: 5, quota: 5, depots: 3, trucks: 2,
     lead: 'Everything is cheap and there is more of it on the way. Keep sending it.', plan: ['Build the same thing again and again: each one in a row comes faster.', 'Every depot brings two trucks and a steady quota from the state.', 'Carriers and gunships bring their own infantry. Rocket trucks come early.', 'Reserves arrive for free once the Division HQ stands.'] },
@@ -209,7 +209,7 @@ export const BUILDINGS = {
   repair:  B({ w: 3, h: 3, hp: 1000, cost: 800, pow: -20, req: ['factory'], name: 'Field Workshop', tip: 'Repairs vehicles parked nearby.' }),
   hospital:B({ w: 3, h: 2, hp: 800, cost: 700, pow: -15, req: ['barracks'], name: 'Field Hospital', tip: 'Heals soldiers standing nearby.' }),
   fuel:    B({ w: 3, h: 3, hp: 750, cost: 2200, pow: -20, req: ['depot', 'barracks'], limit: 3, income: 8, name: 'Fuel Depot', tip: 'Steady income without trucks. Up to three. Explodes when destroyed: keep it away from the rest.' }),
-  tech:    B({ w: 3, h: 3, hp: 1000, cost: 2000, pow: -80, req: ['radar', 'factory'], name: 'Division HQ', tip: ['Unlocks the best units and paratroopers. While it stands, new crews arrive as veterans.', 'Unlocks the best units, paratroopers and the second echelon.'] }),
+  tech:    B({ w: 3, h: 3, hp: 1000, cost: 2000, pow: -80, req: ['radar', 'factory'], name: 'Division HQ', tip: ['Unlocks the best units and paratroopers. While it stands, every second new crew arrives as a veteran.', 'Unlocks the best units, paratroopers and the second echelon.'] }),
   silo:    B({ w: 3, h: 3, hp: 1400, cost: 5000, pow: -120, req: ['tech'], limit: 1, name: 'Missile Site', tip: 'Theatre ballistic missile. Everyone on the map gets a warning.' }),
   bunker:  B({ w: 2, h: 2, hp: 1850, cost: 1000, pow: 0, tab: 'd', wp: ['bunker'], sight: 60, turret: 6, req: ['barracks'], name: 'MG Nest', tip: 'Stops infantry long before it can shoot back. Needs no power.' }),
   atgun:   B({ w: 2, h: 2, hp: 1950, cost: 1700, pow: -35, tab: 'd', wp: ['atEmp'], sight: 70, turret: 3, req: ['barracks'], name: 'ATGM Post', tip: 'Anti-tank missiles that reach further than any tank. Needs power.' }),

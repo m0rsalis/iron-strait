@@ -61,7 +61,7 @@ export class Hud {
     switch (o.t) {
       case 'ready': if (o.p === id) { A.say('done'); this.msg(nameFor(defOf(o.type), me.faction) + (defOf(o.type).set ? ': the first piece is ready.' : ' is ready to place.'), 'good'); } break;
       case 'unit': if (o.p === id) A.say('unit'); break;
-      case 'done': if (o.e.p === id && o.e.type === DOCTRINE[me.faction].school) this.msg('Division HQ running: new crews now arrive as veterans, with one stripe', 'good'); break;
+      case 'done': if (o.e.p === id && o.e.type === DOCTRINE[me.faction].school) this.msg('Division HQ running: every second new crew now arrives as a veteran, with one stripe', 'good'); break;
       case 'alert': if (o.p === id) { hit(o.x, o.z); if (o.e.kind === 'b') { A.say('base'); this.msg('Base under attack', 'bad'); } else if (o.e.d.harv) { A.say('trucks'); this.msg('Supply truck under attack', 'bad'); } } break;
       case 'die': if (o.e.p === id) { if (o.e.kind === 'b') { A.say('blost'); this.msg(this.nameOf(o.e) + ' destroyed', 'bad'); } else if (!(o.e.sq && this.w.sqs.has(o.e.sq))) A.say('lost'); /* one man down is not reported, a whole squad is */ } break;
       case 'capture': if (o.p === id) { A.say('capture'); this.msg(this.nameOf(o.e) + ' captured', 'good'); } else if (o.was === id) { A.say('blost'); this.msg(this.nameOf(o.e) + ' was captured by the enemy', 'bad'); hit(o.e.x, o.e.z); } break;
