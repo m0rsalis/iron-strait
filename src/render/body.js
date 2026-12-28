@@ -18,10 +18,10 @@ export class Cast {
   end() { this.tex.needsUpdate = true; }
   dispose() { this.tex.dispose(); }
 }
-// A change of action must not jump: what is left of the old posture fades while the new one already runs. It lives in s.off, for s.fade seconds
+// A change of action must not jump: what is left of the old posture fades while the new one already runs. It lives in s.rest, for s.fade seconds (not in s.off: entities.js marks with that who is outside the picture, and sets it back to 0 for everybody else in every frame)
 function settle(s, key, dt, T) {
-  if (s.act !== key) { if (s.last) { s.off ||= new Float32Array(NK); for (let i = 0; i < NK; i++) s.off[i] = s.last[i] - o[i]; s.ft = s.fade = T; } s.act = key; } s.last ||= new Float32Array(NK);
-  if (s.ft > 0) { s.ft -= dt; const k = Math.max(0, s.ft / s.fade), e = k * k * (3 - 2 * k); for (let i = 0; i < NK; i++) o[i] += s.off[i] * e; } s.last.set(o); return o;
+  if (s.act !== key) { if (s.last) { s.rest ||= new Float32Array(NK); for (let i = 0; i < NK; i++) s.rest[i] = s.last[i] - o[i]; s.ft = s.fade = T; } s.act = key; } s.last ||= new Float32Array(NK);
+  if (s.ft > 0) { s.ft -= dt; const k = Math.max(0, s.ft / s.fade), e = k * k * (3 - 2 * k); for (let i = 0; i < NK; i++) o[i] += s.rest[i] * e; } s.last.set(o); return o;
 }
 const TIME = { prone: .62, flat: .5, crawl: .55, kneel: .42, rest: .6, stand: .5, aim: .26, pop: .30, lean: .38, cower: .34, over: .28, leanup: .38, run: .28, walk: .35, dig: .4 }, SIGNT = { go: 1.9, halt: 1.5, down: 1.4, point: 1.6, glance: 2.6, shift: 2.4, helmet: 1.5 };
 export const sign = (s, name) => { if (!s.sign) { s.sign = name; s.sk = 0; } };
