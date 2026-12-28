@@ -1,7 +1,7 @@
 // What makes a war of NATO's different from one of the Soviets', apart from the units themselves: see DOCTRINE and POWERS in data.js.
 // Methods of World, kept in a file of their own.
 import { sin, cos } from './dm.js';
-import { UNITS, POWERS, DOCTRINE, unitDef, homeOf } from './data.js';
+import { UNITS, POWERS, DOCTRINE, KEEP, unitDef, homeOf } from './data.js';
 import { N } from './map.js';
 import { cellOf, lineOf, flying } from './world.js';
 
@@ -19,6 +19,9 @@ export const sides = {
   pace(p, type) { const D = DOCTRINE[p.faction], l = UNITS[type] && p.line?.[lineOf(type)]; return D.line && l && l.type === type ? 1 + D.line * Math.min(D.most, l.n) : 1; },
   inLine(p, type) { const t = lineOf(type), l = p.line[t]; if (l && l.type === type) l.n++; else p.line[t] = { type, n: 1 }; },
   // what the state sends to a depot every second; more depots than the plan knows of share the same amount
+  // the share of everything earned that goes to the troops in the field: a great army and a full bank do not go together
+  upkeep(p) { let v = 0; for (const u of this.units) if (u.p === p.id && u.d.w.length && !u.guest) v += u.d.cost / (u.d.squad || 1); return Math.min(KEEP.most, Math.max(0, v - KEEP.free) / KEEP.per); },
+  earn(p, v) { v *= p.income * (1 - (p.keep || 0)); p.credits += v; p.stats.earned += v; },
   quota(p) { const D = DOCTRINE[p.faction], n = p.count.depot || 0; return D.quota && n ? D.quota * Math.min(1, D.depots / n) : 0; },
   echelon(p, x, z) { const P = POWERS.echelon; let t = 1.5; for (const k of P.armour) { this.later(t, 'reserve', p.id, k, x, z); t += 2.2; } for (let i = 0; i < P.men; i++) this.later(1.5 + i * 2, 'reserve', p.id, 'rifle', x, z); },
   reserve(p, type, x, z) {

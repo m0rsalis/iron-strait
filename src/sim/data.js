@@ -93,7 +93,7 @@ export const UNITS = {
   mortar: U({ cls: 'inf', loc: 'foot', armor: 'inf', squad: 2, hp: 310, cost: 600, speed: 3.7, r: .8, turn: 8, w: ['mortar'], still: 1, dep: [2.5, 2], sight: 60, req: ['factory'], name: ['81 mm Mortars', '82 mm Mortars'], tip: 'Two tubes that lob shells over woods and houses. They have to be set up first, which takes a moment: B, or leave them alone. Cannot hit anything close.' }),
   flame:  U({ cls: 'inf', loc: 'foot', armor: 'inf', squad: 3, hp: 340, cost: 450, speed: 4.4, r: .7, turn: 12, w: ['flame'], req: ['radar'], name: ['M202 Team', 'Shmel Team'], tip: 'Three incendiary launchers. The ground keeps burning and houses offer no cover.' }),
   spec:   U({ cls: 'inf', loc: 'foot', armor: 'inf', squad: 4, hp: 520, cost: 700, speed: 5.2, r: .7, turn: 12, w: ['sniper'], sight: 72, demo: 500, garrison: 1, heal: 2.5, req: ['tech'], name: ['Rangers', 'Spetsnaz'], tip: 'Four men with long-range rifles. Right-click a building to blow it up together.' }),
-  truck:  U({ cls: 'veh', loc: 'wheel', armor: 'light', hp: 900, cost: 1000, speed: 10, pull: 4.5, stop: 11, r: 2.2, turn: 2.6, harv: 500, req: ['depot'], name: ['M35 Truck', 'ZIL-131 Truck'], tip: 'Hauls supplies to a depot.' }),
+  truck:  U({ cls: 'veh', loc: 'wheel', armor: 'light', hp: 900, cost: 1000, speed: 10, pull: 4.5, stop: 11, r: 2.2, turn: 2.6, harv: 500, req: ['depot'], name: ['M35 Truck', 'ZIL-131 Truck'], tip: 'Hauls supplies to a depot. Two at a time load at full speed, so spread them over several dumps.' }),
   jeep:   U({ cls: 'veh', carry: 3, loc: 'wheel', armor: 'light', hp: 560, cost: 750, speed: 13.5, pull: 9, stop: 16, r: 1.7, turn: 3.6, w: ['mg'], turret: 5, sight: 72, name: ['HMMWV Scout', 'BTR-80 Scout'], tip: 'Fast scout with a heavy machine gun, and room for three soldiers.' }),
   apc:    U({ cls: 'veh', ride: 4, loc: 'track', armor: 'light', hp: 950, cost: 850, speed: 9.6, pull: 5, stop: 11, r: 2, turn: 2.5, w: ['mg'], turret: 4, carry: 8, name: ['M113', 'MT-LB'], tip: 'Carries eight soldiers inside and four on top. Right-click it to board, B or a double click to unload. Broken squads get new men beside it.' }),
   ifv:    U({ cls: 'veh', carry: 6, ride: 4, loc: 'track', armor: 'light', hp: 1200, cost: 1500, speed: 8, pull: 4.4, stop: 10, turn: 2.3, w: ['auto', 'atgm'], turret: 3.2, name: ['Marder', 'BMP-2'], tip: 'Autocannon for soldiers, missiles for tanks. Room for six soldiers inside and four on top. Right-click it to board, B or a double click to unload.' }),
@@ -145,7 +145,7 @@ export const FACTION_MOD = {
   mgun: [{ range: 1.05, dmg: 1.08 }, { cost: .88 }],
   mortar: [{ range: 1.05, spread: .7 }, { cost: .9 }],
   flame: [{ range: 1.06 }, { dmg: 1.12, cost: .92 }],
-  truck: [{ harv: 750, haul: 1.5, cost: 1.05, hp: 1.15, tip: 'Hauls supplies to a depot. A big load: a few trucks do the work of many, but each one lost hurts.' }, { harv: 450, haul: 1, cost: .72, tip: 'Hauls supplies to a depot. A small load, but cheap and quick to replace.' }],
+  truck: [{ harv: 750, haul: 1.5, cost: 1.05, hp: 1.15, tip: 'Hauls supplies to a depot. A big load, but each one lost hurts. A dump loads two at a time at full speed: spread them.' }, { harv: 450, haul: 1, cost: .72, tip: 'Hauls supplies to a depot. A small load, but cheap to replace. A dump loads two at a time at full speed: spread them.' }],
   apc: [{ hp: 1.1 }, { cost: .88, speed: 1.08 }],
   ifv: [{ hp: 1.15, range: 1.08, cost: 1.06 }, { cost: .92, speed: 1.08, carry: 8, tip: 'Autocannon and missiles, and it brings its own infantry: room for eight soldiers inside and four on top. Right-click it to board, B or a double click to unload.' }],
   tank: [{ range: 1.08, cost: 1.16, hp: 1.03, tip: 'Main battle tank. Costs more than a T-72, but sees it first and hits it first. Soldiers find cover next to it, or ride on it.' }, { cost: .82, tip: 'Main battle tank. Cheap and simple: bring one more than they have. Soldiers find cover next to it, or ride on it.' }],
@@ -177,16 +177,20 @@ export function unitDef(type, fac) {
 export const DOCTRINE = [
   { // NATO: professionals. learn: share of the usual experience a crew needs for a rank; school: with this building, every so many-th (`every`) new crew arrives as a veteran; mend: share of the usual price of repairs;
     // trace: with a working radar, a gun that shells something in sight is itself seen for so many seconds
-    learn: .8, school: 'tech', every: 2, mend: .5, trace: 7,
-    lead: 'Your crews took years to train and cost a great deal. Bring them home.', plan: ['Crews gain ranks a quarter faster. With a Division HQ, every second new one arrives as a veteran.', 'Trucks carry half as much again, and repairs cost half.', 'A radar shows you every gun that shells you.', 'A recon flight shows you any place on the map for twenty seconds.'] },
+    learn: .67, school: 'tech', every: 2, mend: .5, trace: 7,
+    lead: 'Your crews took years to train and cost a great deal. Bring them home.', plan: ['Crews need a third less experience for a rank. With a Division HQ, every second new one arrives as a veteran.', 'Trucks carry half as much again, and repairs cost half.', 'A radar shows you every gun that shells you.', 'A recon flight shows you any place on the map for twenty seconds.'] },
   { // USSR: mass. line: every further one of the same kind in a row is built so much faster, up to `most` times; quota: supplies a second for each depot, whether trucks come or not, for so many depots
-    learn: 1, mend: 1, line: .06, most: 5, quota: 5, depots: 3, trucks: 2,
+    learn: 1, mend: 1, line: .06, most: 5, quota: 4, depots: 3, trucks: 2,
     lead: 'Everything is cheap and there is more of it on the way. Keep sending it.', plan: ['Build the same thing again and again: each one in a row comes faster.', 'Every depot brings two trucks and a steady quota from the state.', 'Carriers and gunships bring their own infantry. Rocket trucks come early.', 'Reserves arrive for free once the Division HQ stands.'] },
 ];
 
+// What an army eats. Fighting units worth up to `free` cost nothing to keep; above that every further `per` of worth takes the whole income once over, but never more than the share `most`
+export const KEEP = { free: 25000, per: 80000, most: .4 };
+// How fast one supply dump can be loaded from: at so much a second for a single truck, and never faster than `dump` for all of them together. Two trucks load at full speed, a third one makes them all wait
+export const LOAD = { truck: 38, dump: 76, crowd: 3 };
 // Soldiers in a house: how much further they shoot, how much harder they hit, and how much of a hit the sandbagged house lets through (not of flames)
 // how much harder a unit hits with each stripe
-export const FORCE = [1, 1.25, 1.6];
+export const FORCE = [1, 1.12, 1.3]; export const TWIN = .65; // what each of an elite crew's two quick shots does
 // Soldiers in a house: metres of range they gain, how much harder they hit, how much harder a missile hits that comes down on the thin roof of a tank, what the walls let through; and houses stand longer than the table of buildings says
 export const HOUSE = { range: 11, dmg: 1.5, roof: 2.4, take: .4, firm: 2.2 };
 // w,h in cells. pow > 0 makes power, < 0 uses it. tab: s(tructures) | d(efence)
