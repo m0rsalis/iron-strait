@@ -20,7 +20,7 @@ test('an ambulance treats soldiers, up to three at a time, and leaves vehicles a
   const n = men.filter((m) => m.hp > m.mhp * .4).length; assert.equal(n, 3); assert.ok(until(w, 90, () => men.every((m) => m.hp >= m.mhp * .95))); assert.equal(t.hp, t.mhp * .4);
 });
 test('they help friends, never the enemy, and two do not go to the same one', () => {
-  const w = world(), f = spot(w), u = put(w, 'fixer', 0, f.x, f.z), v = put(w, 'fixer', 0, f.x, f.z + 8), e = put(w, 'truck', 1, f.x + 10, f.z), a = put(w, 'tank', 0, f.x + 20, f.z), b = put(w, 'tank', 0, f.x + 20, f.z + 14); w.acquire = () => 0; e.hp = e.mhp * .4; a.hp = a.mhp * .4; b.hp = b.mhp * .4; w.setOrder(e, { t: 'idle' }); exec(w, 0, ['order', [u.id], { t: 'aid', id: e.id }]); assert.equal(u.order.t, 'idle', 'no such order');
+  const w = world(), f = spot(w), u = put(w, 'fixer', 0, f.x, f.z), v = put(w, 'fixer', 0, f.x, f.z + 8), e = put(w, 'truck', 1, f.x + 10, f.z), a = put(w, 'tank', 0, f.x + 20, f.z), b = put(w, 'tank', 0, f.x + 20, f.z + 14); w.acquire = w.spot = () => 0; e.hp = e.mhp * .4; a.hp = a.mhp * .4; b.hp = b.mhp * .4; w.setOrder(e, { t: 'idle' }); exec(w, 0, ['order', [u.id], { t: 'aid', id: e.id }]); assert.equal(u.order.t, 'idle', 'no such order');
   assert.ok(until(w, 20, () => u.crew === 1 && v.crew === 1)); assert.notEqual(u.aid, v.aid); assert.equal(e.hp, e.mhp * .4); const y = world(); y.enemy = () => false; const c = put(y, 'fixer', 0, f.x, f.z), d = put(y, 'tank', 1, f.x + 10, f.z); d.hp = d.mhp * .5; assert.ok(until(y, 15, () => d.hp > d.mhp * .5), 'a friend');
 });
 test('sent to somebody by order it goes there first, wherever that is', () => {

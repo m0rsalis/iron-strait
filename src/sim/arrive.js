@@ -1,12 +1,13 @@
 // How a match begins: nobody finds a finished base. The first troops come down the road, over a beach or under parachutes, the command
 // vehicle opens up where the Command HQ is to stand, and only then do the players (and the computer) take over, all at the same moment.
+// The soldiers ride on the tank and in the carrier, and get off when it has parked. Only from aeroplanes everybody jumps on his own.
 // Everything here belongs to the rules, so every computer in a match sees the same. Methods of World, kept in a file of their own.
 import { sin, cos, atan2, hyp } from './dm.js';
 import { N, HALF } from './map.js';
 import { UNITS, unitDef } from './data.js';
 import { cellOf, cellPos } from './world.js';
 
-export const LASTS = { sea: 26, road: 17, air: 17 }; // the longest it may take, in seconds. The orders become the players' at the same moment for all of them
+export const LASTS = { sea: 29, road: 20, air: 17 }; // the longest it may take, in seconds. The orders become the players' at the same moment for all of them
 const FIRST = [['tank', -6, 15], ['ifv', 4, 15], ['rifle', -7, 22], ['rifle', 5, 22]]; // who comes along, and where each stands when it begins
 const at = (path, d) => { let i = 0; for (; i < path.length - 1; i++) { const a = path[i], b = path[i + 1], l = hyp(b.x - a.x, b.z - a.z); if (d <= l || i === path.length - 2) { const k = Math.min(1, l ? d / l : 0); return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k, hd: atan2(b.x - a.x, b.z - a.z) }; } d -= l; } return { ...path[0], hd: 0 }; };
 
@@ -16,10 +17,13 @@ export const arriving = {
     for (const p of this.players) { const c = this.camp[p.id]; if (want === 'sea' && !this.bySea(p, c)) c.way = 'road'; if (c.way === 'road' && !this.byRoad(p, c)) c.way = 'air'; if (c.way === 'air') this.byAir(p, c); }
   },
   // one more for the camp. to: where it goes once it has arrived; without one it is the command vehicle
-  comes(p, c, type, x, z, hd, to, extra) { const u = this.addUnit(type, p.id, x, z, { hd, phd: hd, tur: hd, ptur: hd, ...extra }); if (to) c.men.push([u.id, to.x, to.z, 0]); else c.mcv = u.id; return u; },
+  comes(p, c, type, x, z, hd, to, extra) { const u = this.addUnit(type, p.id, x, z, { hd, phd: hd, tur: hd, ptur: hd, ...(UNITS[type].top ? { top: hd, ptop: hd } : null), ...extra }); if (to) c.men.push([u.id, to.x, to.z, 0]); else c.mcv = u.id; return u; },
   places(p) { return FIRST.map(([t, x, z]) => ({ t, ...this.freeNear(p.start.x + x, p.start.z + z, t) })); },
   // four abreast by two, as addSquad does it
   inFile(i) { return [i & 1 ? .9 : -.9, i & 2 ? .9 : -.9]; },
+
+  // a squad on or in the vehicle that brings it. T: where its men stand when it begins
+  mounts(p, c, car, T) { const n = Math.min(unitDef('rifle', p.faction).squad || 1, this.room(car)); let sq = 0; for (let i = 0; i < n; i++) { const [a, b] = this.inFile(i), u = this.comes(p, c, 'rifle', car.x, car.z, car.hd, { x: T.x + a, z: T.z + b }); this.join(u, sq ||= u.id); this.board(u, car); } car.climbT = 0; },
 
   // ---------- by road ----------
   byRoad(p, c) {
@@ -28,8 +32,7 @@ export const arriving = {
     l.sort((a, b) => b.v - a.v || a.x - b.x || a.z - b.z); let path = null;
     for (const q of l.slice(0, 8)) { const u = this.addUnit('mcv', p.id, q.x, q.z); u.gx = s.x; u.gz = s.z; this.solvePath(u); const w = u.path; this.remove(u); if (!w) continue; const e = [{ x: q.x, z: q.z }, ...w]; let len = 0; for (let i = 1; i < e.length; i++) len += hyp(e[i].x - e[i - 1].x, e[i].z - e[i - 1].z); if (len < 112 && hyp(w[w.length - 1].x - s.x, w[w.length - 1].z - s.z) < 6) { path = e; break; } }
     if (!path) return false; const T = this.places(p), put = (type, d, to, side = 0) => { const q = at(path, d), f = this.freeNear(q.x + cos(q.hd) * side, q.z - sin(q.hd) * side, type, 5); return this.comes(p, c, type, f.x, f.z, q.hd, to, { spd: UNITS[type].speed * .7 }); };
-    put('tank', 29, T[0]); put('mcv', 14, null); put('ifv', 0, T[1]);
-    for (const g of [0, 1]) { const n = unitDef('rifle', p.faction).squad || 1, to = T[2 + g]; let sq = 0; for (let i = 0; i < n; i++) { const [a, b] = this.inFile(i), u = put('rifle', 41 + i * 2.1, { x: to.x + a, z: to.z + b }, g ? 3.4 : -3.4); this.join(u, sq ||= u.id); } } // in two files, on either side of the road
+    const tank = put('tank', 32, T[0]); put('mcv', 16, null); const ifv = put('ifv', 1, T[1]); this.mounts(p, c, tank, T[2]); this.mounts(p, c, ifv, T[3]);
     return true;
   },
 
@@ -41,7 +44,7 @@ export const arriving = {
     if (two.length < 2) return false; const T = this.places(p);
     two.forEach(({ q, a, far }, i) => {
       const x = q.x - sin(a) * far, z = q.z - cos(a) * far, b = this.addUnit('lander', p.id, x, z, { hd: a, phd: a, guest: 1, spd: 8 }); c.out.push([b.id, x, z, 0]); const load = (type, to) => { const u = this.comes(p, c, type, x, z, a, to); this.board(u, b); return u; };
-      if (!i) { load('mcv', null); load('tank', T[0]); load('ifv', T[1]); } else for (const g of [0, 1]) { const n = Math.min(8, unitDef('rifle', p.faction).squad || 1), to = T[2 + g]; let sq = 0; for (let k = 0; k < n; k++) { const [e, f] = this.inFile(k), u = load('rifle', { x: to.x + e, z: to.z + f }); this.join(u, sq ||= u.id); } }
+      if (i) load('mcv', null); else [['tank', T[0], T[2]], ['ifv', T[1], T[3]]].forEach(([type, to, men]) => { const u = this.comes(p, c, type, x, z, a, to); this.mounts(p, c, u, men); this.board(u, b); });
       this.setOrder(b, { t: 'unload', x: q.lx, z: q.lz });
     }); return true;
   },
@@ -55,21 +58,23 @@ export const arriving = {
 
   // ---------- until everybody is there ----------
   tickArrival() {
-    // over as soon as every headquarters stands, and at the latest when the time is up
-    const over = this.time >= this.go || this.players.every((p) => !p.alive || this.blds.some((b) => b.p === p.id && b.type === 'hq' && b.build >= 1));
+    // over as soon as every headquarters stands and everybody has got off, and at the latest when the time is up
+    const over = this.time >= this.go || this.players.every((p) => !p.alive || this.blds.some((b) => b.p === p.id && b.type === 'hq' && b.build >= 1) && !this.camp[p.id].men.some((m) => this.ents.get(m[0])?.inside));
     if (over || this.tick % 4 === 0) for (const p of this.players) {
       const c = this.camp[p.id], s = p.start; if (!p.alive) continue;
-      for (const m of c.men) { const u = this.ents.get(m[0]); if (!u || u.inside || u.drop > 0 || m[3]) continue; m[3] = 1; this.setOrder(u, { t: 'move', x: m[1], z: m[2] }); }
-      for (const o of c.out) { const b = this.ents.get(o[0]); if (b && !b.cargo.length && !o[3]) { o[3] = 1; this.setOrder(b, { t: 'move', x: o[1], z: o[2] }); this.later(12, 'gone', b.id); } }
+      for (const m of c.men) { const u = this.ents.get(m[0]); if (!u || u.inside || u.drop > 0 || m[3]) continue; m[3] = 1; this.setOrder(u, { t: u.cargo?.length ? 'unload' : 'move', x: m[1], z: m[2] }); }
+      this.leaves(c);
       const v = this.ents.get(c.mcv); if (!v || v.inside || v.drop > 0) continue; const d = hyp(v.x - s.x, v.z - s.z); if (d < 1.6 || d < 9 && v.order.t === 'idle' && c.told) { this.opens(p, v); continue; } if (!c.told || v.order.t === 'idle') { c.told = 1; this.setOrder(v, { t: 'move', x: s.x, z: s.z }); }
     }
     if (over) this.allThere();
   },
+  // a ship that is empty goes back out to sea and is gone there
+  leaves(c) { for (const o of c.out) { const b = this.ents.get(o[0]); if (b && !b.cargo.length && !o[3]) { o[3] = 1; this.setOrder(b, { t: 'move', x: o[1], z: o[2] }); this.later(12, 'gone', b.id); } } },
   // the command vehicle becomes the headquarters
   opens(p, v) { if (v) this.remove(v); const b = this.addBuilding('hq', p.id, cellOf(p.start.x) - 2, cellOf(p.start.z) - 2, !v); this.pushOut(b); this.camp[p.id].mcv = 0; return b; },
   // whoever has been held up on the way is simply there now: nobody may begin with less than the others
   allThere() {
     for (const p of this.players) { if (!p.alive) continue; const c = this.camp[p.id]; if (!this.blds.some((b) => b.p === p.id && b.type === 'hq')) this.opens(p, this.ents.get(c.mcv)); for (const [id, x, z] of c.men) { const u = this.ents.get(id); if (!u || !u.inside && !(u.drop > 0)) continue; /* on its way already */ const b = this.ents.get(u.inside); if (b) { b.cargo.splice(b.cargo.indexOf(id), 1); u.inside = 0; u.aboard = false; } else this.hashDel(u); const q = this.freeNear(x, z, u.type); u.drop = 0; u.x = u.px = q.x; u.z = u.pz = q.z; this.hashAdd(u); this.setOrder(u, { t: 'idle' }); u.hx = q.x; u.hz = q.z; } }
-    for (const p of this.players) p.reveals.length = 0; this.go = this.time; this.camp = null; this.dirtyPlayers = true; this.ev('arrived', {});
+    for (const p of this.players) { this.leaves(this.camp[p.id]); p.reveals.length = 0; } this.go = this.time; this.camp = null; this.dirtyPlayers = true; this.ev('arrived', {});
   },
 };

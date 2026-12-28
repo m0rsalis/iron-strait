@@ -22,7 +22,7 @@ export const facing = {
   },
   // every tick for a vehicle that stands. Guns without a turret aim with the hull and are not touched while they do. Artillery with its spades in the ground (u.dep)
   // cannot turn at all, and what the player has told it goes before the danger: it is about to dig in that way
-  front(u) {
+  front(u) { if (u.climbT > this.time) return; /* not while somebody climbs up */
     if (u.d.cls !== 'veh' || !u.d.turret || u.d.still && !u.d.dep || u.dep > 0 || u.moving || u.path || u.wantPath || u.pit) return; if ((this.tick + u.id) % 10 === 0) u.dng = this.danger(u)?.id || 0;
     const e = u.dng && !(u.d.dep && u.front != null) && this.ents.get(u.dng); let a = e ? atan2(e.x - u.x, e.z - u.z) : u.front; if (a === undefined || a === null) return; if (e && u.front != null && Math.abs(angDiff(u.front, a)) < FLANK.keep) a = u.front; // it was told to look that way, and that still covers it
     if (Math.abs(angDiff(u.hd, a)) > .05) u.hd = turnTo(u.hd, a, u.d.turn * FLANK.turn * DT);
