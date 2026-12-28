@@ -49,6 +49,13 @@ test('the room: who may change what', async () => {
     a.n.send({ k: 'lan', on: true }); await sleep(30); assert.equal(a.n.lan.on, false); assert.equal(clean('a'.repeat(99), 16).length, 16); assert.equal(clean({}, 5, 'x'), 'x');
   } finally { a.end(); b.end(); s.end(); }
 });
+test('the room: the host chooses the kind of match, everybody sees it, and it is the one that is played', async () => {
+  const s = await server(), a = player(s.url, 'Ada'), b = player(s.url, 'Ben'), R = () => b.n.room; try {
+    await until(() => a.n.state === 'on' && b.n.state === 'on', 'connections'); a.n.send({ k: 'host', map: 0, credits: 10000, hold: true }); await until(() => b.n.rooms.length, 'room'); assert.equal(b.n.rooms[0].hold, true); b.n.send({ k: 'join', id: b.n.rooms[0].id }); await until(() => R(), 'seat'); assert.equal(R().hold, true);
+    b.n.send({ k: 'opt', hold: false }); a.n.send({ k: 'opt', hold: 'no' }); await sleep(60); assert.equal(R().hold, true, 'a guest cannot'); a.n.send({ k: 'opt', hold: false }); await until(() => R().hold === false, 'annihilation'); a.n.send({ k: 'opt', hold: true }); await until(() => R().hold, 'victory points');
+    b.n.send({ k: 'set', i: 1, f: { ready: true } }); await until(() => a.n.room.seats[1].ready, 'ready'); a.n.send({ k: 'start' }); const r = () => [...s.p.rooms.values()][0]; await until(() => r()?.w, 'the match'); assert.equal(r().cfg.hold, true); assert.ok(r().w.points.length > 0);
+  } finally { a.end(); b.end(); s.end(); }
+});
 test('the room: the map says how many can play, and nobody loses a seat to a smaller one', async () => {
   const s = await server(), a = player(s.url, 'Ada'), b = player(s.url, 'Ben'), six = MAPS.findIndex((m) => m.seats === 6), R = () => a.n.room; try {
     await until(() => a.n.state === 'on' && b.n.state === 'on', 'connections'); a.n.send({ k: 'host', map: 0, credits: 10000 }); await until(() => R() && b.n.rooms.length, 'room'); assert.equal(R().seats.length, 4); a.n.send({ k: 'opt', map: six }); await until(() => R().seats.length === 6, 'six seats');
