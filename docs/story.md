@@ -47,14 +47,18 @@ What the setup screen tells about each place. The formations are invented and ca
 | 22 October | Hudson Point | NATO's 77th Battle Group; the Pact's 336th Naval Brigade, fresh by submarine |
 | 22 October | Val Brenada | NATO's 3rd Alpine Battle Group; the Pact force from Tarvisio |
 | 22 October | Solling | NATO's 11th Battle Group and whoever was near; the Pact's 94th Motor Rifle Division |
+| 22 October | Rothenfurt | NATO's 16th Battle Group; a regiment of the Pact's 57th Motor Rifle Division |
+| 22 October | Ain Zaghra | NATO's 22nd Desert Group; the Pact's 31st Tank Brigade |
 | 23 October | Hohenfeld | NATO's 35th Armoured Battle Group; the Pact's 20th Tank Division |
 | 23 October | Altmark | NATO's 2nd Armoured Battle Group; the Pact's 3rd Shock Group |
 | 23 October | Demirhan | everything NATO has within a day's drive; the Pact's 75th Tank Group |
 | 23 October | Valdemar Bay | NATO's 6th Coastal Battle Group; two Pact divisions from a convoy |
+| 23 October | Qaret Salma | half of NATO's 26th Desert Group; a Pact column that came too late for Bir Tamar |
 | 24 October | Varnholm in Sun | NATO's 12th Battle Group; the Pact's 6th Air Assault Brigade |
 | 24 October | Hudson Point at Dusk | as on the 22nd |
 | 24 October | Donauried | NATO's 28th Armoured Battle Group; the Pact force from Ingolstadt |
 | 24 October | Wildenjoch | NATO's 4th Mountain Battle Group; the Pact's 8th Mountain Brigade |
+| 24 October | Hexenklippen | NATO's 17th Battle Group; the Pact's 23rd Tank Regiment |
 | 24 October | Kilometre 41 | NATO's 82nd Air Landing Group; a Pact tank regiment on its way west |
 | 24 October | Krasny Val | NATO troops on the points; the Pact's 4th Guards Tank Group |
 
@@ -66,10 +70,10 @@ Coordinates are north and east in degrees, for drawing.
 - **Jutland.** Along the Limfjord from Thyborøn (56.7, 8.2) by Nordsund (56.85, 9.1) and Aalborg (57.05, 9.9) to Hals (57.0, 10.3). The Pact is to the north.
 - **The Strait.** Through the middle of the Fehmarn Belt (54.6, 11.3) and the Kadet Channel (54.45, 12.2) to Varnholm (54.72, 12.55), which nobody holds. Lolland, Falster and Zealand are NATO's. Fehmarn and Bornholm are the Pact's.
 - **Germany, north.** Hohwacht Bay (54.3, 10.7), Bad Segeberg (53.9, 10.3), Mölln (53.6, 10.7), Lauenburg (53.4, 10.6), up the Elbe to Schnackenburg (53.0, 11.6), up the Aland and Milde by Osterburg (52.8, 11.75) to Gardelegen (52.5, 11.4), Helmstedt (52.2, 11.0). The Pact is to the east. Hamburg is NATO's.
-- **Germany, middle and south.** Grauwald in the Harz (51.76, 10.64), Göttingen (51.5, 9.9), Bad Hersfeld (50.9, 9.7), Schlüchtern (50.35, 9.5), Gemünden on the Main (50.05, 9.7), Würzburg (49.8, 9.95), Hohenfeld (49.6, 10.05), Rothenburg (49.4, 10.2), Ingolstadt (48.8, 11.4), Landshut (48.5, 12.15), Rosenheim (47.9, 12.1). The Pact is to the east.
+- **Germany, middle and south.** Grauwald in the Harz (51.76, 10.64), Göttingen (51.5, 9.9), Rothenfurt on the Fulda (51.15, 9.72), Bad Hersfeld (50.9, 9.7), Schlüchtern (50.35, 9.5), Gemünden on the Main (50.05, 9.7), Würzburg (49.8, 9.95), Hohenfeld (49.6, 10.05), Rothenburg (49.4, 10.2), Ingolstadt (48.8, 11.4), Landshut (48.5, 12.15), Rosenheim (47.9, 12.1). The Pact is to the east.
 - **The Alps.** Kufstein (47.6, 12.2), Wildenjoch (47.2, 12.2), Lienz (46.8, 12.8), Val Brenada (46.5, 13.0), Tarvisio (46.5, 13.6). The Pact is to the north and east. Yugoslavia is neutral.
 - **Turkey.** Arhavi on the Black Sea (41.35, 41.3), Kurudere (40.7, 41.7), Horasan and Demirhan (40.0, 42.3), Patnos (39.2, 42.9), Erciş on Lake Van (39.0, 43.4), the Iranian border (38.9, 44.2). The Pact is to the east.
-- **Egypt.** Sidi Barrani (31.6, 25.9), Siwa (29.2, 25.5), Bir Tamar (28.3, 25.6), then sand. The Pact is to the west.
+- **Egypt.** Sidi Barrani (31.6, 25.9), Ain Zaghra (30.2, 25.75), Siwa (29.2, 25.5), Qaret Salma (28.85, 25.55), Bir Tamar (28.3, 25.6), then sand. The Pact is to the west.
 - **Behind the lines.** Hudson Point (40.58, -74.03), The Skerries (60.9, -3.6), Severny Mys (69.2, 34.9), Moscow (55.7, 37.7).
 
 West Berlin is closed and left alone. The garrisons on both sides of the wall report a quiet night every morning.
@@ -136,6 +140,14 @@ Every map has its twin half, so each thing named once below exists on both sides
 **Donauried** (Swabia, West Germany; 48.65 N, 10.7 E). Six players, 768 metres across. Wet Feet / Brod, ford. Meadows and stubble on the upper Danube, upstream of the crossing at Ingolstadt. A town and two causeways lead across the river.
 
 **Solling** (Weser uplands, West Germany; 51.72 N, 9.6 E). Eight players, 768 metres across. Timber Sale / Lesnik, forester. Woods and steep hills west of Göttingen, on the way to the Weser. A small town in the middle and four villages around it.
+
+**Rothenfurt** (Hesse, West Germany; 51.15 N, 9.72 E). Two players, 448 metres across. Dry Socks / Parom, ferry. A small town on both banks of the Fulda with a stone bridge in the middle. A ford 138 metres upstream and another as far downstream. A wooded hill over one ford on either bank.
+
+**Hexenklippen** (Harz, on the inner German border; 51.83 N, 10.55 E). Two players, 448 metres across. Broomstick / Metla, broom. A moor above Grauwald with two walls of crag. The road runs between their ends past an inn, and each wall has a gap.
+
+**Qaret Salma** (Western Desert, Egypt; 28.85 N, 25.55 E). Two players, 448 metres across. Second Helping / Dobavka, the same. A qaret is a hill that stands alone. Two wells with palms, two ruined forts on the straight way between the bases.
+
+**Ain Zaghra** (Western Desert, Egypt; 30.2 N, 25.75 E). Four players. Rest House / Karavan, caravan. A mud-brick town where the tracks from Libya and the Nile cross. One spring to the north and one to the south of it.
 
 ### The Alps, Turkey and Moscow
 

@@ -11,7 +11,7 @@ MAPS.forEach((def, m) => test(`houses can be entered and pumps captured from eve
     const t = b.d.slots ? 'rifle' : 'eng', c = w.freeNear(b.x + dx * (b.d.w * 2 + 7), b.z + dz * (b.d.h * 2 + 7), t), u = w.addUnit(t, 0, c.x, c.z), done = () => b.d.slots ? u.inside === b.id : b.p === 0; w.command(0, [u.id], { t: 'enter', id: b.id }); n++;
     if (!run(w, 30, done)) bad.push(`${b.type} ${b.id} from ${dx},${dz}: ${u.order.t} at ${w.distTo(u, b).toFixed(2)} m`); if (b.d.slots) { w.eject(b); assert.ok(!u.inside); } if (!u.dead) w.remove(u); b.p = -1;
   }
-  assert.ok(n >= 100, `only ${n} approaches tried`); assert.deepEqual(bad, []);
+  assert.ok(n >= 80 /* ten buildings on the small maps */, `only ${n} approaches tried`); assert.deepEqual(bad, []);
 }));
 test('a demolition team blows up a building it approaches from a corner', () => {
   const w = make(), hq = w.blds.find((b) => b.p === 1), b = w.addBuilding('power', 1, hq.cx + 6, hq.cz, true), c = w.freeNear(b.x + b.d.w * 2 + 2, b.z + b.d.h * 2 + 2, 'spec', 6), u = w.addUnit('spec', 0, c.x, c.z); for (const e of w.units.filter((e) => e.p === 1)) w.remove(e);

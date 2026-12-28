@@ -5,7 +5,7 @@ import { hyp, sin } from './dm.js';
 import { CELL } from './data.js';
 import { astar } from './path.js';
 import { generateCity } from './city.js'; import { krasnyVal } from './krasny.js';
-import { desert } from './desert.js'; import { wildenjoch, brenada } from './alps.js'; import { kurudere, demirhan } from './turkey.js'; import { kilometre } from './moscow.js'; import { onBridge } from './lay.js'; import { valdemar, ravnsoy, donauried, solling } from './large.js';
+import { desert } from './desert.js'; import { wildenjoch, brenada } from './alps.js'; import { rothenfurt, klippen } from './pairs.js'; import { kurudere, demirhan } from './turkey.js'; import { kilometre } from './moscow.js'; import { onBridge } from './lay.js'; import { valdemar, ravnsoy, donauried, solling } from './large.js';
 // Cells along one side. A map for many players may be larger (size). What reads these always gets the numbers of the map that is played: a world sets them
 // before every step (world.js), and making a map for a preview puts them back
 export let N = 144, SIZE = N * CELL, HN = N * 2 + 1, HALF = SIZE / 2, HNc = SIZE / 8; // HNc: boxes of 8 m along one side, in which a world looks for units
@@ -34,9 +34,13 @@ export const MAPS = [
   { id: 'ravnsoy', arrive: 'sea', name: 'Ravnsøy', sub: 'North Norway · clear day', seed: 2107, water: .4, hills: 13, ridge: 0, forest: .55, theme: 'clear', sea: 'ravnsoy', seats: 6, size: 192 },
   { id: 'donauried', arrive: 'road', name: 'Donauried', sub: 'Danube meadows · golden evening', seed: 2203, water: .05, hills: 7, ridge: 0, forest: .57, theme: 'harvest', lay: 'donauried', fields: 1, seats: 6, size: 192 },
   { id: 'solling', arrive: 'road', name: 'Solling', sub: 'Weser uplands · downpour', seed: 2309, water: .05, hills: 14, ridge: 0, forest: .53, theme: 'rain', lay: 'solling', seats: 8, size: 192 },
+  { id: 'qaret-salma', arrive: 'air', name: 'Qaret Salma', sub: 'Desert · late sun', seed: 2411, water: .05, hills: 0, ridge: 0, forest: 1, theme: 'desert', lay: 'desert', plan: 'salma', seats: 2, size: 112 },
+  { id: 'rothenfurt', arrive: 'road', name: 'Rothenfurt', sub: 'Hesse · river mist lifting', seed: 2503, water: .05, hills: 0, ridge: 0, forest: 1, theme: 'summer', lay: 'rothenfurt', seats: 2, size: 112 },
+  { id: 'hexenklippen', arrive: 'road', name: 'Hexenklippen', sub: 'Harz · first snow', seed: 2609, water: 0, hills: 0, ridge: 0, forest: 1, theme: 'firstsnow', lay: 'klippen', seats: 2, size: 112 },
+  { id: 'ain-zaghra', arrive: 'air', name: 'Ain Zaghra', sub: 'Desert · late sun', seed: 2707, water: .05, hills: 0, ridge: 0, forest: 1, theme: 'desert', lay: 'desert', plan: 'zaghra', seats: 4 },
 ];
 // landscapes laid out by hand, see lay.js
-export const OWN = { wildenjoch, brenada, kurudere, demirhan, kilometre };
+export const OWN = { wildenjoch, brenada, kurudere, demirhan, kilometre, rothenfurt, klippen };
 // how many sides a map has room for
 export const seatsOf = (m) => m.seats || 4;
 // Other ways to lay out dry land. river: its middle runs along the diagonal and swings to either side of it
@@ -72,7 +76,7 @@ function make(def) {
   const ridgeN = sym((x, z) => fbm(x / 60, z / 60, S + 301, 3));
   const forestN = sym((x, z) => fbm(x / 48 + 4, z / 48 + 80, S + 401, 3));
 
-  const des = def.lay === 'desert' ? desert(S) : null, sea = SEAS[def.sea], own = OWN[def.lay]?.(S), lay = des || own || sea || LAYS[def.lay], isle = !sea && def.water > .1, a = HALF * (isle ? .63 : .70), b = HALF * (isle ? .54 : .60), xz = ([x, z]) => ({ x, z });
+  const des = def.lay === 'desert' ? desert(S, def.plan) : null, sea = SEAS[def.sea], own = OWN[def.lay]?.(S), lay = des || own || sea || LAYS[def.lay], isle = !sea && def.water > .1, a = HALF * (isle ? .63 : .70), b = HALF * (isle ? .54 : .60), xz = ([x, z]) => ({ x, z });
   const starts = lay ? lay.starts.map(xz) : [{ x: -a, z: b }, { x: a, z: -b }, { x: -a * .92, z: -a * .88 }, { x: a * .92, z: a * .88 }];
   const flats = starts.map((s) => ({ ...s, r: own?.base || (sea ? 54 : isle ? 62 : 52), h: 3.2 }));
   const village = des?.village || own?.village || { x: 0, z: 0, r: sea ? 30 : 40, h: 3.6 };
@@ -130,15 +134,16 @@ function make(def) {
   if (own?.bridges) for (let j = 0; j < HN; j++) for (let i = 0; i < HN; i++) { const x = i * 2 - HALF, z = j * 2 - HALF; for (const b of own.bridges) { const [l, s] = onBridge(b, x, z), e = b.ux * b.uz ? 1.5 : 0; /* aslant across the net of points: reach a little further, or the edge is a saw */ const a = Math.abs(l) - b.len / 2, q = Math.abs(s) - b.w / 2; if (a > 18 || q > 8) continue; if (a <= 3 && q <= e) H[j * HN + i] = b.h; else if (a > e) { const w = smooth(17, 3, a) * smooth(7, 1, q); H[j * HN + i] += (b.h - H[j * HN + i]) * w; } } }
   // beside a bridge: where the ground falls away from its edge nothing drives or walks, and no road leads there
   const edge = (x, z, drop) => drop > .9 && !!own?.bridges?.some((b) => { const [a, s] = onBridge(b, x, z), q = Math.abs(s) - b.w / 2; return Math.abs(a) < b.len / 2 + 3 && q > -1.9 && q < 4.2; });
-  const routes = lay?.routes ? lay.routes(starts, hamlets, nodes, cross) : sea ? [[starts[0], starts[2]], [starts[1], starts[3]], [starts[0], hamlets[0]], [hamlets[0], starts[3]], [starts[1], hamlets[1]], [hamlets[1], starts[2]], [starts[0], nodes[0]], [starts[1], nodes[1]], [starts[2], nodes[2]], [starts[3], nodes[3]], [nodes[8], village], [nodes[9], village]] : [[starts[0], village], [starts[2], village], [starts[0], hamlets[1]], [starts[2], hamlets[0]], [hamlets[0], starts[1]], [hamlets[1], starts[3]], [starts[1], village], [starts[3], village], [starts[0], starts[2]], [starts[1], starts[3]], [nodes[4], village], [nodes[5], village], [nodes[6], starts[0]], [nodes[7], starts[1]], [nodes[2], starts[2]], [nodes[3], starts[3]], [oils[0], village], [oils[1], village], [oils[2], village], [oils[3], village]];
+  const routes = lay?.routes ? lay.routes(starts, hamlets, nodes, cross, village) : sea ? [[starts[0], starts[2]], [starts[1], starts[3]], [starts[0], hamlets[0]], [hamlets[0], starts[3]], [starts[1], hamlets[1]], [hamlets[1], starts[2]], [starts[0], nodes[0]], [starts[1], nodes[1]], [starts[2], nodes[2]], [starts[3], nodes[3]], [nodes[8], village], [nodes[9], village]] : [[starts[0], village], [starts[2], village], [starts[0], hamlets[1]], [starts[2], hamlets[0]], [hamlets[0], starts[1]], [hamlets[1], starts[3]], [starts[1], village], [starts[3], village], [starts[0], starts[2]], [starts[1], starts[3]], [nodes[4], village], [nodes[5], village], [nodes[6], starts[0]], [nodes[7], starts[1]], [nodes[2], starts[2]], [nodes[3], starts[3]], [oils[0], village], [oils[1], village], [oils[2], village], [oils[3], village]];
   const roadLines = [];
-  for (const [p, q] of routes) {
-    const path = astar(N, c(p.x), c(p.z), c(q.x), c(q.z), (i, from) => {
+  let twin = null; // where the landscape says so, the routes come in pairs, and the second of a pair is the first one turned round: a search of its own would take another way, and one side would have the better road
+  for (const [k, [p, q]] of routes.entries()) {
+    const path = own?.twins && k & 1 ? twin && twin.map((i) => N * N - 1 - i) : astar(N, c(p.x), c(p.z), c(q.x), c(q.z), (i, from) => {
       const x = i % N, z = i / N | 0; if (x < 2 || z < 2 || x > N - 3 || z > N - 3) return 0;
       const h = cellH(x, z); if (sea && h < 1.2) return 0; if (own?.shut((x + .5) * CELL - HALF, (z + .5) * CELL - HALF) && !span((x + .5) * CELL - HALF, (z + .5) * CELL - HALF)) return 0; const dh = Math.abs(h - cellH(from % N, from / N | 0));
       return (roadCells[i] ? .35 : 1) + dh * 2.6 + (own ? h < .25 ? own.ford?.((x + .5) * CELL - HALF, (z + .5) * CELL - HALF) > .5 ? 3 : 60 : 0 : h < .6 ? 7 : 0) + hash2(x >> 2, z >> 2, S) * .8;
     }, N * N, .35);
-    if (!path || (sea || own) && path.partial) continue;
+    if (!(k & 1)) twin = path?.partial ? null : path; if (!path || (sea || own) && path.partial) continue;
     let pts = path.map((i) => ({ x: (i % N + .5) * CELL - HALF, z: ((i / N | 0) + .5) * CELL - HALF }));
     for (let k = 0; k < 4; k++) pts = pts.map((v, i) => i && i < pts.length - 1 ? { x: (pts[i - 1].x + v.x * 2 + pts[i + 1].x) / 4, z: (pts[i - 1].z + v.z * 2 + pts[i + 1].z) / 4 } : v);
     let hs = pts.map((v) => Math.max(own ? -.2 : 1.1, heightAt(H, v.x, v.z)));
@@ -188,7 +193,7 @@ function make(def) {
     const i = z * N + x, wx = x * CELL - HALF, wz = z * CELL - HALF;
     if (own?.flora) { own.flora({ i, wx, wz, rnd, block, roadCell, trees, rocks, nearFlat, span, CELL }); continue; }
     if (des) { // palms in the groves, thorn and dry grass on the gravel, more of both near the water; nothing grows on a dune
-      const dist = hyp(wx, wz), bare = 1 - des.sand(wx + 2, wz + 2), put = (v, s, c) => trees.push({ x: wx + rnd() * CELL, z: wz + rnd() * CELL, v, s, m: rnd() < .5 ? 1 : 0, t: rnd(), c });
+      const dist = des.dist(wx, wz), bare = 1 - des.sand(wx + 2, wz + 2), put = (v, s, c) => trees.push({ x: wx + rnd() * CELL, z: wz + rnd() * CELL, v, s, m: rnd() < .5 ? 1 : 0, t: rnd(), c });
       if (block[i] === 2) { for (let k = 0, n = rnd() < .45 ? 3 : 2; k < n; k++) put(5, .8 + rnd() * .4, i); if (rnd() < .5) put(6, .6 + rnd() * .5, i); }
       else if (!block[i] && !roadCell[i] && !nearFlat(wx, wz, .7)) { if (rnd() < bare * .045 + smooth(80, 45, dist) * .10) put(6, .5 + rnd() * .6, -1); if (rnd() < bare * .004 + smooth(75, 50, dist) * .03) put(dist < 80 ? 5 : 4, .75 + rnd() * .4, -1); }
       const r = des.rock(wx + 2, wz + 2); if (block[i] !== 2 && !roadCell[i] && rnd() < (r > 1 ? .30 : bare * .022)) rocks.push({ x: wx + rnd() * 4, z: wz + rnd() * 4, s: (r > 1 ? .5 : .2) + rnd() * (r > 1 ? 1.2 : .5), r: rnd() * 6.28, v: Math.floor(rnd() * 6) });
