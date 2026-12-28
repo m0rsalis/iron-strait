@@ -26,7 +26,7 @@ export const admiral = {
     const all = Math.max(v.ship + v.air + v.land, [6000, 9000, 12000, 14000][this.lv]), S = this.shares, lack = (k) => S[k] ? Math.max(0, 1 - v[k] / (all * S[k])) : 0; return { ...v, all, lack: { ship: lack('ship'), air: lack('air') } };
   },
   // Troops that cannot walk to anybody: enough to hold the island, and as many as the landing craft can take. More would only stand about
-  landFull(mine) { if (!this.isle) return false; const home = this.landOf(this.p.start); let v = 0, n = 0; for (const u of mine) if (u.d.bay) n++; else if ((u.d.cls === 'veh' || u.d.cls === 'inf') && !u.d.harv && !u.d.deploy && !u.inside && this.landOf(u) === home) v += u.d.cost / (u.d.squad || 1); return v > [4500, 5500, 6500, 8000][this.lv] + n * 6500; },
+  landFull(mine) { if (!this.isle) return false; const home = this.landOf(this.p.start); let v = 0, n = 0; for (const u of mine) if (u.d.bay && !u.d.open) n++; else if ((u.d.cls === 'veh' || u.d.cls === 'inf') && !u.d.harv && !u.d.deploy && !u.inside && this.landOf(u) === home) v += u.d.cost / (u.d.squad || 1); return v > [4500, 5500, 6500, 8000][this.lv] + n * 6500; },
   // the next building that a fleet or an air force needs
   wantSea(c, T, safe) {
     const lv = this.lv, isle = this.isle, w = this.w, p = this.p; if (w.navy && this.fronts) { if (!c.yard && T > (isle ? [330, 210, 150, 120] : [800, 460, 340, 270])[lv]) return 'yard'; if (lv >= 2 && c.yard === 1 && isle && T > 420 && p.credits > 2600) return 'yard'; }
@@ -82,8 +82,8 @@ export const admiral = {
   invade(mine, pool) {
     const w = this.w, T = w.time, I = this.inv, lv = this.lv, isle = this.isle; const at = (l) => l.map((i) => w.ents.get(i)).filter(Boolean);
     if (!I) {
-      for (const u of mine) if (u.d.bay && u.cargo.length && u.order.t === 'idle') this.cmd([u], { t: 'unload' }); // an attempt that came to nothing: off they get, wherever that is
-      if (T < (this.invT ??= (isle ? [420, 320, 250, 200] : [900, 620, 480, 400])[lv]) || this.threat && T - this.threat.t < 12) return; const all = mine.filter((u) => u.d.bay), ships = all.filter((u) => !u.cargo.length && u.order.t === 'idle' && u.hp > u.mhp * .5); if (!ships.length) return;
+      for (const u of mine) if (u.d.bay && u.cargo.length && u.order.t === 'idle' && u.id !== this.raid?.car) this.cmd([u], { t: 'unload' }); // an attempt that came to nothing: off they get, wherever that is
+      if (T < (this.invT ??= (isle ? [420, 320, 250, 200] : [900, 620, 480, 400])[lv]) || this.threat && T - this.threat.t < 12) return; const all = mine.filter((u) => u.d.bay && !u.d.open), ships = all.filter((u) => !u.cargo.length && u.order.t === 'idle' && u.hp > u.mhp * .5); if (!ships.length) return;
       const hold = (isle ? [2500, 4000, 5000, 6000][lv] : [2000, 2500, 3000, 3500][lv]) * (this.press && isle ? .5 : 1); /* a much weaker enemy is not going to land here */ if (isle && lv > 1 && T < 900 && mine.reduce((a, u) => a + (u.d.cls === 'ship' && u.d.w.length && !u.d.bay && !u.d.lays ? val(u) : 0), 0) < 4500) return; /* first the sea, then the shore */
       const veh = pool.filter((u) => u.d.cls === 'veh' && !u.d.aid && u.order.t === 'idle' && u.hp > u.mhp * .6).sort((a, b) => b.d.cost - a.d.cost), men = pool.filter((u) => u.d.cls === 'inf' && u.order.t === 'idle' && u.type !== 'mortar'); let left = 0; while (veh.length && left < hold) left += val(veh.pop()); /* somebody stays at home */
       // together: one craft alone is lost, so the others are waited for, and for enough troops to fill them
