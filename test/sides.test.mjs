@@ -30,8 +30,8 @@ test('a Soviet depot brings two trucks and a quota for up to three depots; one o
     if (!f) continue; put(w, 'depot', 0); put(w, 'depot', 0); const three = per(); assert.ok(Math.abs(three - one * 3) < 1, 'three: ' + three); put(w, 'depot', 0); assert.ok(Math.abs(per() - three) < 1, 'a fourth one is worth nothing');
   }
 });
-test('crews of NATO learn a quarter faster, and every second one comes as a veteran while the Division HQ stands', () => {
-  const rank = (f, k) => { const w = mk(f), u = w.addUnit('tank', 0, 0, 0), t = w.addUnit('jeep', 1, 9, 0); u.xp = u.d.cost * 3 * k; w.kill(t, u); return u.rank; }; assert.equal(rank(0, .8), 1); assert.equal(rank(0, .6), 0); assert.equal(rank(1, .8), 0); assert.equal(rank(1, 1), 1);
+test('crews of NATO need a third less experience, and every second one comes as a veteran while the Division HQ stands', () => {
+  const rank = (f, k) => { const w = mk(f), u = w.addUnit('tank', 0, 0, 0), t = w.addUnit('jeep', 1, 9, 0); u.xp = u.d.cost * 3 * k; w.kill(t, u); return u.rank; }; assert.equal(rank(0, .8), 1); assert.equal(rank(0, .5), 0); assert.equal(rank(1, .8), 0); assert.equal(rank(1, 1), 1);
   for (const f of [0, 1]) { const w = mk(f), p = w.players[0]; const [, , , , hq2] = base(w, 0, 'power', 'depot', 'barracks', 'factory', 'tech'), made = (t) => { const s = new Set(w.units); w.deliver(p, t); return w.units.filter((u) => !s.has(u)); }; for (const t of ['tank', 'rifle']) assert.deepEqual([1, 2, 3, 4].map(() => { const r = new Set(made(t).map((u) => u.rank)); assert.equal(r.size, 1, 'a squad is one crew'); return [...r][0]; }), f ? [0, 0, 0, 0] : [0, 1, 0, 1], t); for (let i = 0; i < 2; i++) assert.ok(made('truck').every((u) => !u.rank)); w.kill(hq2, null); w.refreshPlayers(); for (let i = 0; i < 2; i++) assert.ok(made('tank').every((u) => !u.rank), 'still trained without a school'); }
 });
 test('repairs cost NATO half', () => {
