@@ -1,5 +1,5 @@
 // Soldiers under fire: down in the open, crawling on, up again when it is over, and safer for it.
-import test from 'node:test'; import assert from 'node:assert/strict'; import { World } from '../src/sim/world.js'; import { MAPS } from '../src/sim/map.js'; import { POSE } from '../src/sim/posture.js';
+import { readFileSync } from 'node:fs'; import test from 'node:test'; import assert from 'node:assert/strict'; import { World } from '../src/sim/world.js'; import { MAPS } from '../src/sim/map.js'; import { POSE } from '../src/sim/posture.js';
 const field = (seed = 3) => { const w = new World({ map: MAPS.find((m) => m.id === 'hohenfeld'), credits: 0, seed, players: [0, 1].map((i) => ({ faction: i, color: i, level: null, team: i, name: 'p' + i, start: i })) }); let at = null; for (let z = -120; z < 120 && !at; z += 6) for (let x = -120; x < 120 && !at; x += 6) { let ok = true; for (let j = -36; j <= 36 && ok; j += 4) for (let i = -36; i <= 36 && ok; i += 4) if (!w.passAt(x + i, z + j, { d: { loc: 'foot' }, x, z }) || w.cover({ d: { cls: 'inf' }, order: { t: 'idle' }, x: x + i, z: z + j, p: 0 }) || w.block[Math.floor((z + j) / 4 + Math.sqrt(w.block.length) / 2) * Math.sqrt(w.block.length) + Math.floor((x + i) / 4 + Math.sqrt(w.block.length) / 2)]) ok = false; if (ok) at = { x, z }; } assert.ok(at, 'no open field'); return [w, at]; };
 const run = (w, s, f) => { for (let i = 0; i < s * 20; i++) { w.step(); w.events.length = 0; f?.(); } };
 test('a rifleman under a machine gun in the open lies down, crawls on, and gets up when it is over', () => {
@@ -18,4 +18,15 @@ test('nobody stands in a hull: those who take cover behind a tank stand beside i
 });
 test('aircraft on the ground roll on the ground: no part of the rules overwrites another', () => {
   const [w, c] = field(), u = w.addUnit('fighter', 0, c.x, c.z); u.alt = 0; u.y = 99; w.tarmac(u); assert.equal(u.y, w.h(u.x, u.z)); assert.equal(w.ground(w.addUnit('tank', 0, c.x, c.z)).g !== undefined, true);
+});
+// what the drawing of the units does with a man's state before it asks for his posture, entities.js: s.off = 0 for everybody in the picture, in every frame, and 1 while he is outside it
+test('a man who changes what he does stays in the picture: every number of his posture is one, in every frame', async () => {
+  const { act } = await import('../src/render/body.js'); const src = readFileSync(new URL('../src/render/entities.js', import.meta.url), 'utf8'); assert.match(src, /s\.off = 1; continue; } s\.off = 0;/, 'the picture still marks who is outside it in this way');
+  const foe = { id: 9, x: 30, y: 0, z: 5, d: { cls: 'veh' } }, w = { time: 0, ents: new Map([[9, foe]]) }, dt = 1 / 60; let changes = 0, rows = 0;
+  const does = [{}, { moving: 1, v: 1.2 }, { moving: 1, v: 5 }, { pst: 1, tgt: 9 }, { pst: 2, tgt: 9 }, { moving: 1, v: 1, pst: 2 }, { cv: 1, tgt: 9 }, { cv: 2 }, { order: { t: 'dig' } }, { dug: 1 }, { drop: 2 }, { roped: 1 }, { ride: 3 }, { ride: 8 }, { tgt: 9, pst: 0 }];
+  for (const hold of ['rifle', 'lmg', 'tube', 'none']) for (let i = 0; i < does.length; i++) for (let k = 0; k < does.length; k++) { // from everything to everything, turned round again before the first change is over
+    const s = { ph: 1, kick: 0 }, e = { id: 3 + i, x: 0, y: 0, z: 0, type: 'rifle' }; let was;
+    for (const [n, away] of [[i, 0], [k, 0], [i, 0], [k, 1]]) { const { v = 0, dug = 0, ...o } = does[n]; for (const q of ['moving', 'pst', 'tgt', 'cv', 'order', 'drop', 'roped', 'ride']) e[q] = o[q]; s.dug = dug; for (let f = 0; f < 9; f++) { if (away && f === 3) { s.off = 1; w.time += .5; continue; } s.off = 0; w.time += dt; const p = act(e, s, w, dt, v * 1.6 * dt, hold, true); rows++; if (s.act !== was) { changes++; was = s.act; } assert.ok(p.every(Number.isFinite), `${hold}: gone while he goes over to ${s.act}`); assert.equal(s.off, 0, 'and he does not leave the mark for being outside'); } }
+  }
+  assert.ok(changes > 1500 && rows > 20000, changes + ' changes, ' + rows + ' postures');
 });
