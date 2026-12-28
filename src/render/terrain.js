@@ -34,7 +34,7 @@ const TREE_VERT = /* glsl */`
 `;
 const NX = 170, NZ = 130;
 const NIL = new THREE.Matrix4().makeScale(0, 0, 0);
-const FIELD = new Set(['bunker', 'atgun', 'howpit']);
+const FIELD = new Set(['bunker', 'atgun', 'howpit', 'vulcan']);
 export class Terrain {
   constructor(world, assets, theme, quality, sun) {
     const m = world.map; this.w = world; this.m = m; this.th = THEME[theme]; this.theme = theme; this.group = new THREE.Group(); this.q = quality; this.assets = assets;
