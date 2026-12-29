@@ -4,6 +4,7 @@ import { el } from './hud.js';
 import { MAPS } from '../sim/map.js';
 import { armyName } from './menu.js';
 import { BRIEF } from './brief.js';
+import { skips } from './input.js';
 import { CAM_RIGHT } from '../render/globals.js';
 const ease = (k) => (k = Math.max(0, Math.min(1, k)), k * k * (3 - 2 * k));
 // the place on the ground that lies behind something at height h above x, z, as the camera sees it
@@ -12,7 +13,7 @@ export class Arrival {
   constructor(g) {
     this.g = g; this.t = 0; const s = this.home = g.me.start, m = MAPS[g.cfg.map], solo = !g.net; g.root.classList.add('arriving'); g.eng.open = true;
     const d = this.el = el('div', '', `<i></i><i></i><p><b></b><span></span><em></em></p>${solo ? '<button>Skip</button>' : ''}`); d.id = 'arrive'; d.querySelector('b').textContent = m.name; const say = BRIEF[m.id]; d.querySelector('span').textContent = `${say.op}. ${armyName(g.me)}`; d.querySelector('em').textContent = say.brief; g.root.append(d);
-    this.off = new AbortController(); if (solo) { const o = { signal: this.off.signal }, go = (e) => { if (e.type === 'keydown' && (e.repeat || e.metaKey || ['Shift', 'Control', 'Alt', 'Meta'].includes(e.key))) return; e.preventDefault(); e.stopPropagation(); g.audio.click(); this.skip(); }; d.addEventListener('click', go, o); addEventListener('keydown', go, { ...o, capture: true }); }
+    this.off = new AbortController(); if (solo) { const o = { signal: this.off.signal }, go = (e) => { if (!skips(e)) return; e.preventDefault(); e.stopPropagation(); g.audio.click(); this.skip(); }; d.querySelector('button').addEventListener('click', go, o); addEventListener('keydown', go, { ...o, capture: true }); }
     const c = this.goal(); this.x = c.x; this.z = c.z; g.eng.look2(c.x, c.z, true); void s;
   }
   // what is worth looking at: the command vehicle or whatever carries it, more and more the place where it is going to stand

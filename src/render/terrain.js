@@ -35,6 +35,8 @@ const TREE_VERT = /* glsl */`
 const NX = 170, NZ = 130;
 const NIL = new THREE.Matrix4().makeScale(0, 0, 0);
 const FIELD = new Set(['bunker', 'atgun', 'howpit', 'vulcan']);
+// b: a building as it stands, size: how many metres the n by n picture covers. One metre more on every side, because the picture is read softly
+export const blank = (d, n, b, size) => { const k = n / size, at = (v) => Math.max(0, Math.min(n, Math.round((v + size / 2) * k))), w = b.d.w * CELL / 2 + 1, h = b.d.h * CELL / 2 + 1; for (let j = at(b.z - h); j < at(b.z + h); j++) d.fill(0, j * n + at(b.x - w), j * n + at(b.x + w)); };
 export class Terrain {
   constructor(world, assets, theme, quality, sun) {
     const m = world.map; this.w = world; this.m = m; this.th = THEME[theme]; this.theme = theme; this.group = new THREE.Group(); this.q = quality; this.assets = assets;
@@ -335,7 +337,9 @@ export class Terrain {
     this.alone = l.map((t, i) => (t.c >= 0 || t.out ? -1 : i)).filter((i) => i >= 0); this.leaf(l);
   }
   // where crowns are, seen from above: tells the wind what it may bend
-  leaf(l) { const n = 512, d = new Uint8Array(n * n), k = n / SIZE; for (const t of l) { if (t.out) continue; const v = this.assets.tree.meta.v[t.v], r = Math.max(1.2, v.w * t.s * .42) * k, x = (t.x + HALF) * k, z = (t.z + HALF) * k; if (v.h * t.s < 2) continue; for (let j = Math.floor(z - r); j <= z + r; j++) for (let i = Math.floor(x - r); i <= x + r; i++) if (i >= 0 && j >= 0 && i < n && j < n) { const a = 1 - Math.hypot(i + .5 - x, j + .5 - z) / (r + .5); if (a > 0) d[j * n + i] = Math.max(d[j * n + i], Math.min(255, a * 420)); } } this.canopy.image = { data: d, width: n, height: n }; this.canopy.needsUpdate = true; }
+  leaf(l) { const n = 512, d = new Uint8Array(n * n), k = n / SIZE; for (const t of l) { if (t.out) continue; const v = this.assets.tree.meta.v[t.v], r = Math.max(1.2, v.w * t.s * .42) * k, x = (t.x + HALF) * k, z = (t.z + HALF) * k; if (v.h * t.s < 2) continue; for (let j = Math.floor(z - r); j <= z + r; j++) for (let i = Math.floor(x - r); i <= x + r; i++) if (i >= 0 && j >= 0 && i < n && j < n) { const a = 1 - Math.hypot(i + .5 - x, j + .5 - z) / (r + .5); if (a > 0) d[j * n + i] = Math.max(d[j * n + i], Math.min(255, a * 420)); } } this.canopy.image = { data: d, width: n, height: n }; for (const b of this.w.blds) if (!b.d.hidden) this.steady(b); this.canopy.needsUpdate = true; }
+  // where a building stands nothing sways, whatever grew there before or grows beside it. The picture is bent by place and height alone (plate.js), so a tower next to a tree used to swing along with it
+  steady(b) { const { data: d, width: n } = this.canopy.image; if (n > 2) blank(d, n, b, SIZE); this.canopy.needsUpdate = true; }
   // everything here belongs to the kept landscape, except water and falling trees
   still() { const L = new Set([this.water, ...(this.live || [])]); this.group.traverse((o) => { if (o.isMesh && !L.has(o)) o.layers.set(1); }); }
   update() {
@@ -345,7 +349,7 @@ export class Terrain {
     for (const f of this.fall) if (f.on && !f.end && G.uTime.value > f.t0 + 1.75) { f.end = 1; f.plate.change(f.rect, () => { for (const i of f.l) { T.aT.array.set(f.at.get(i), i * 4); T.aV.array[i * 4 + 3] = .01; T.aT.data.addUpdateRange(i * 4, 4); T.aV.data.addUpdateRange(i * 4, 4); } T.aT.needsUpdate = T.aV.needsUpdate = true; }, () => { this.fall.splice(this.fall.indexOf(f), 1); }); }
   }
   // a single tree standing where something is being built is taken away for good
-  clearTrees(b) { if (!this.trees) return; const A = this.trees.geometry.attributes.aT, q = b.d.bed ? 4 : 1.5, w = b.d.w * 2 + q, h = b.d.h * 2 + q; let hit = 0; for (let i = 0; i < A.count; i++) if (Math.abs(A.array[i * 4] - b.x) < w && Math.abs(A.array[i * 4 + 2] - b.z) < h && A.array[i * 4 + 1] > -500) { A.array[i * 4 + 1] = -999; A.data.addUpdateRange(i * 4, 4); hit = 1; } if (hit) A.needsUpdate = true; }
+  clearTrees(b) { if (!this.trees) return; this.steady(b); const A = this.trees.geometry.attributes.aT, q = b.d.bed ? 4 : 1.5, w = b.d.w * 2 + q, h = b.d.h * 2 + q; let hit = 0; for (let i = 0; i < A.count; i++) if (Math.abs(A.array[i * 4] - b.x) < w && Math.abs(A.array[i * 4 + 2] - b.z) < h && A.array[i * 4 + 1] > -500) { A.array[i * 4 + 1] = -999; A.data.addUpdateRange(i * 4, 4); hit = 1; } if (hit) A.needsUpdate = true; }
   // A tree after the fire: needles and leaves are gone, what stands is a black trunk with a few stubs of branches, some of it broken off short.
   // The sheet of trees has dead ones of both sorts; they take the place of the green ones, and the shader blackens them.
   char(i) {

@@ -2,6 +2,9 @@
 import { el } from './hud.js';
 export const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const btn = (cls, t, f) => { const b = el('button', cls); b.type = 'button'; b.textContent = t; b.onclick = f; return b; };
+// what is playing, on one line that keeps itself up to date for as long as it is on the page. The names are those of the jukebox
+export const tune = (audio, say) => { const e = el('span', 'tune'), draw = () => { const s = audio.music?.sleeve(); e.textContent = say(s); }; let seen = false; const iv = setInterval(() => { if (e.isConnected) { seen = true; draw(); } else if (seen) clearInterval(iv); }, 500); draw(); return e; };
+export const playing = (s) => s ? `Now playing: ${s.title}, ${mmss(s.at)} of ${mmss(s.sec)}${s.before ? `. Before it: ${s.before}` : ''}` : 'No music is playing';
 export const jukebox = (audio, o) => {
   const M = audio.music, d = el('div', 'juke'), list = el('div', 'tunes'), deck = el('div', 'deck'), name = el('b'), keys = el('div'), bar = el('input'), time = el('span'), l = el('label'), vol = el('input'); d.style.display = 'contents'; if (!M) { d.append(el('p', 'hint', 'This browser cannot play the music.')); return d; }
   let drag = false; const play = (n) => { M.box(n).then(draw); draw(); }, main = btn('key on', '', () => { const s = M.now(); if (!s) play(M.next(1)); else if (s.held) M.go(); else M.hold(); draw(); });

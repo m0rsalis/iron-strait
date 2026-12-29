@@ -29,6 +29,8 @@ export class Music {
   }
   // what is on, for the page: piece, seconds into it, its length, whether it is held
   now() { if (this.held) return { ...this.held, held: true }; const d = this.deck; return d ? { n: d.n, at: Math.max(0, Math.min(d.T.sec, this.c.currentTime - d.t0)), sec: d.T.sec } : null; }
+  // for the page: the name of what is on, how far it has got, and what was on before it. By the time somebody opens the menu to look, the next piece may have begun
+  sleeve() { const s = this.now(), T = s && this.index?.tracks[s.n]; return T ? { title: T.title, at: s.at, sec: s.sec, before: this.before || '' } : null; }
   hold() { const s = this.now(); if (!s || s.held) return; this.gen++; this.halt(.15); this.mode = 'box'; this.held = s; }
   go() { const s = this.held; if (s) this.box(s.n, Math.floor(s.at / (240 / this.index.tracks[s.n].bpm))); }
   // k pieces further on in the list, round and round
@@ -49,7 +51,7 @@ export class Music {
   start(name, at, from) {
     const P = this.mode === 'box' ? { n: name } : PLAY[name], T = this.index.tracks[P.n]; from = Math.max(from, P.from || 0); const c = this.c, bar = 240 / T.bpm, d = { name, n: P.n, T, bar, t0: this.q(at) - this.q(from * bar), from, k: Math.max(0, T.cuts.findIndex((b) => b > from) - 1), gain: c.createGain(), stems: {}, src: new Set(), busy: false, dead: false };
     d.till = P.to && P.to < T.bars ? P.to : 0; d.end = d.t0 + (d.till || T.bars) * bar; d.last = d.till ? T.cuts.findIndex((b) => b > d.till) : T.cuts.length - 1; /* one bar more than the half has, to fade in */ d.gain.connect(this.out); const m = MIX[this.level];
-    for (const s of T.stems) { const g = c.createGain(), v = m[s] ?? 1; g.gain.value = v; g.connect(d.gain); d.stems[s] = { g, v0: v, v1: v, a: 0, b: 0 }; } this.decks.add(d); this.deck = d; this.last = name; if (this.mode !== 'box') this.note(name, !!this.opening); /* what somebody chose to hear says nothing about the matches */ this.opening = false; this.onTrack?.(T.title); return d;
+    for (const s of T.stems) { const g = c.createGain(), v = m[s] ?? 1; g.gain.value = v; g.connect(d.gain); d.stems[s] = { g, v0: v, v1: v, a: 0, b: 0 }; } this.decks.add(d); if (this.title0 !== T.title) { this.before = this.title0; this.title0 = T.title; } this.deck = d; this.last = name; if (this.mode !== 'box') this.note(name, !!this.opening); /* what somebody chose to hear says nothing about the matches */ this.opening = false; this.onTrack?.(T.title); return d;
   }
   // Decode one chunk of every stem, then start them all on the same instant. Neighbouring chunks overlap by a short linear crossfade.
   async chunk(d) {
