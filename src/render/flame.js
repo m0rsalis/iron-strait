@@ -39,9 +39,10 @@ export class Muzzles {
       fragmentShader: GRADE_GL + COMMON + DGL + /* glsl */`varying vec2 vU; varying float vT, vS, vB, vL; varying vec3 vW;
         void main(){ if (room() < -.4) discard; vec2 u = vec2(vU.x * mix(1., 1.72, vB), vU.y); float k = vL * .10; vec2 q = vec2(u.x * k * .8, u.y * k * .55 - vT * .20) + vS * 17.; float n = texture2D(uNoise, q).r * .6 + texture2D(uNoise, q * 2.7 + .3).g * .4, n2 = texture2D(uNoise, q * 6.1).b;
           float y = max(u.y, 0.), w = .11 + .62 * sqrt(y) * (1. - y * .62), t = (1. - abs(u.x + (n - .5) * .5 * y) / w) * smoothstep(1., .30, y + (n - .5) * .55) * smoothstep(-.05, .03, u.y); // the tongue
-          float r = length(vec2(u.x * .9, u.y * 1.5)); float ball = 1. - r / .30; // the bright knot at the muzzle
+          float r = length(vec2(u.x * .9, u.y * 1.5)); float sm = smoothstep(2.7, 2.35, vL) /* 1 for rifles and machine guns: a few pixels only, so no torn tongue but a white-hot star with a rim of orange */, ball = 1. - r / mix(.30, .40, sm); // the bright knot at the muzzle
+          float star = 1. - r / (.24 + .62 * pow(abs(cos(atan(u.x, u.y + .02) * 2.5 + vS * 6.2832)), 7.) * (.6 + .4 * fract(vS * 7.3)));
           float sx = abs(u.x), jet = vB * (1. - abs(u.y - .02 - sx * .16 + (n - .5) * .22 * sx) / (.05 + .20 * sx)) * smoothstep(1.55, .35, sx + (n - .5) * .7); // the brake
-          float h = max(max(t, ball * 1.1), jet * .95); h = h + (n - .5) * 1.0 * (1. - max(ball, 0.)) + (n2 - .5) * .4 - vT * .55; float a = smoothstep(.04, .34, h); if (a < .01) discard; float c = clamp(h * 1.15 - vT * .25, 0., 1.);
+          float h = max(max(t, ball * 1.1), jet * .95); h = max(h, star * 1.3 * sm); h = h + ((n - .5) * 1.0 * (1. - max(ball, 0.)) + (n2 - .5) * .4) * (1. - .7 * sm) - vT * .55; float a = smoothstep(.04, .34, h); if (a < .01) discard; float c = clamp(h * mix(1.15, 1.22, sm) - vT * .25, 0., 1.);
           vec3 col = mix(vec3(.85, .16, .018), vec3(1., .46, .09), smoothstep(.10, .42, c)); col = mix(col, vec3(1., .84, .52), smoothstep(.42, .92, c)); col *= mix(.7, 3.6, smoothstep(.1, .95, c)) * (1. - vT * .55) * 1.84 / exp_; a *= smoothstep(1., .55, vT); if (uFowOn > .5) a *= smoothstep(.1, .7, texture2D(uFow, mapUv(vW.xz)).r); gl_FragColor = vec4(srgb(grade(col)) * a, a * .9); }` });
     const me = this.me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 12; me.visible = false; over.add(me);
   }
