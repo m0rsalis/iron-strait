@@ -24,3 +24,14 @@ test('a tank that turns on the spot ploughs the ground at the four ends of its t
     for (const [x, z, , , l] of scars) { const r = Math.hypot(x, z); assert.ok(r > 3 && r < 4 && l < 1.5, `scar at ${r.toFixed(1)} m, ${l.toFixed(1)} long`); } }
   assert.equal(go(0, 0).out.length, 0, 'at rest'); assert.equal(go(1.2, 6).out.length, 0, 'rolling'); assert.equal(go(1.2, 0, 1, .2).out.length, 0, 'under water');
 });
+import { G } from '../src/render/globals.js';
+const bright = (c) => c[0] * .3 + c[1] * .59 + c[2] * .11;
+test('what hangs over a crater is the ground: pale and sand-coloured in the desert, dark in the rain', () => {
+  const old = (theme, wet, dirt) => { const w = G.uWet.value; G.uWet.value = wet; try { return Fx.prototype.stuff.call({ dirt, theme }, 'how'); } finally { G.uWet.value = w; } };
+  const [y, sand] = old('desert', 0, LOOK.desert.dirt), [, wet] = old('desert', 1, LOOK.desert.dirt); assert.ok(bright(sand) > bright(y) * 1.8, 'no paler than when young'); assert.ok(bright(sand) > bright(wet) * 1.25, 'as dark as in the rain');
+  const d = LOOK.desert.dirt, k = sand[1] / sand[0] / (d[1] / d[0]); assert.ok(k > .82 && k < .92, `green against red ${k.toFixed(2)} of the sand's`); // measured on screen: .86 comes out in the hue of the sand, for the light in a cloud is greyer than on the ground. 1 would be olive, .8 brick
+});
+test('a missile among soldiers or into open ground throws up earth; on a tank it burns, and over water it raises a column', () => {
+  const hit = (t, w = 'atgm', wet = false) => { const did = []; Fx.prototype.event.call({ seen: () => true, wet: () => wet, w: { h: () => 1, ents: new Map(t ? [[7, t]] : []) }, fire: () => did.push('fire'), shell: () => did.push('earth'), plume: () => did.push('water') }, { t: 'hit', x: 0, y: 1, z: 0, w, id: t ? 7 : 0 }); return did.join(); };
+  assert.equal(hit({ d: { cls: 'inf' } }), 'earth'); assert.equal(hit(null), 'earth'); assert.equal(hit({ d: { cls: 'veh' } }), 'fire'); assert.equal(hit({ d: {} }), 'fire', 'a building'); assert.equal(hit(null, 'sam'), 'fire', 'high in the air'); assert.equal(hit(null, 'atgm', true), 'water');
+});
