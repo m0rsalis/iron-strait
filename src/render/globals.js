@@ -9,7 +9,7 @@ export const CAM_UP = new THREE.Vector3().crossVectors(CAM_DIR, CAM_RIGHT).norma
 export const G = {
   tMen: { value: null } /* bones of all soldiers, body.js */, uTime: { value: 0 }, uHalf: { get value() { return HALF; } }, uBias: { value: 0 }, uFow: { value: null }, uNoise: { value: null }, uFowOn: { value: 1 },
   uHaze: { value: new THREE.Color(0x9fb2c4) }, uHazeAmt: { value: 0.0016 }, uFocus: { value: new THREE.Vector3() },
-  uCloud: { value: 0.55 }, uWet: { value: 0 }, uGlow: { value: 1 }, uMist: { value: 0 }, tRefl: { value: null }, uReflM: { value: new THREE.Matrix4() }, uReflOn: { value: 0 }, uReflH: { value: 0 }, uSnow: { value: 0 }, uTurf: { value: new THREE.Vector3(.105, .125, .040) } /* what grows on heaped earth */, uWind: { value: new THREE.Vector2(1, .35) },
+  uCloud: { value: 0.55 }, uWet: { value: 0 }, uGlow: { value: 1 }, uMist: { value: 0 }, tRefl: { value: null }, uReflM: { value: new THREE.Matrix4() }, uReflOn: { value: 0 }, uReflH: { value: 0 }, uSnow: { value: 0 }, uStorm: { value: 0 } /* how hard it blows: sand or snow, 0 to 1 */, uTurf: { value: new THREE.Vector3(.105, .125, .040) } /* what grows on heaped earth */, uWind: { value: new THREE.Vector2(1, .35) },
   uSky: { value: null }, uFogK: { value: 1 } /* the eye opens in the dark: unknown ground must not start to shine */, uHeight: { value: null }, uGround: { value: null }, uMask: { value: null }, uSunDir: { value: new THREE.Vector3(.5, .6, -.4).normalize() }, uSunCol: { value: new THREE.Color(1, 1, 1) },
   // 1 while the landscape is drawn into its kept tiles (plate.js), 0 for the live picture, -1 for the menu icons
   uPlate: { value: 0 }, uSh2: { value: null }, uSh2M: { value: new THREE.Matrix4() }, uSh2On: { value: 0 }, uGC: { value: new THREE.Vector2() },
