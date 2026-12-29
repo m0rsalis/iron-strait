@@ -5,7 +5,7 @@ import { CELL, DT, UNITS, BUILDINGS, WEAPONS, WARHEAD, NATIONS, DOCTRINE, laid, 
 import { N, HALF } from './map.js';
 import { cellOf, cellPos, lineCells, runOf, FACE, armorOf } from './world.js';
 import { admiral } from './admiral.js';
-import { gunner } from './gunner.js'; import { general } from './general.js'; import { posts } from './posts.js';
+import { gunner } from './gunner.js'; import { general, DRY } from './general.js'; import { posts } from './posts.js';
 
 const CFG = [
   { econ: 4.5, army: 5, trucks: 3, depots: 1, wave: 3400, waveMax: 8000, grow: 1.1, def: 1, factories: 1, first: 330, idle: .5, react: 6 },
@@ -45,6 +45,7 @@ export class AI {
     if (this.tP <= 0) { this.tP = 6; this.powers(); this.yielding(); }
   }
   onHit(t, src) {
+    if (t.kind === 'b' && !t.d.minor && !t.d.neutral) this.hitT = this.w.time;
     if (t.kind !== 'b' && !t.d.harv) return; const e = src?.id && this.w.ents.get(src.id); const T = this.w.time;
     if (!this.threat || T - this.threat.t > this.c.react) this.threat = { x: e ? e.x : t.x, z: e ? e.z : t.z, t: T, fresh: true };
     if (t.d.harv && this.lv >= 1 && t.order.t === 'harvest' && t.hp < t.mhp * .6 && T - (t.fled || -99) > 15) { t.fled = T; t.order.home = true; t.path = null; }
@@ -73,7 +74,7 @@ export class AI {
     const sea = this.wantSea(c, T, safe); if (sea) need[this.isle || sea === 'airport' && this.jets || sea === 'runway' || sea === 'hangar' && !c.hangar ? 'unshift' : 'push'](sea); return need.find((t) => !(this.full?.[t] > this.w.time) && this.w.canBuild(p, t)) || null;
   }
   economy() {
-    const w = this.w, p = this.p, q = p.q, mine = this.mine; const T = w.time;
+    const w = this.w, p = this.p, q = p.q, mine = this.mine; const T = w.time; if (T > DRY.from && p.credits < DRY.purse) { const M = this.means(); if (!M.earns && M.purse < DRY.purse) return this.dry(M); }
     const s = q.s[0]; if (s) { if (s.done) this.placeIt(s.type); } else { const t = this.want(); if (t) w.startProd(p.id, t); }
     const d = q.d[0], c = p.count; if (d) { if (this.job?.type === d.type) this.laying(d); else if (d.done || w.ready(p, d.type)) this.placeIt(d.type); } else if (this.job && T < this.job.until) { if (!w.startProd(p.id, this.job.type)) this.job = null; } else if (c.factory && T > 150 && p.credits > 900) {
       const nd = (c.bunker || 0) + (c.atgun || 0) + (c.sam || 0), lv = this.lv, few = (t, a, from) => (c[t] || 0) + (c['_' + t] || 0) < a[lv] && T > from && w.canBuild(p, t), cap = this.c.def + Math.floor(T / 480) * (this.lv >= 1 ? 1 : 0); const air = this.enemyAir();

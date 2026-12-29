@@ -1,5 +1,7 @@
 // Experience for the matches of a player who is signed in. A single-player match gets its number from the account service when it begins; at the end
 // the orders go there, and the match is played again to see how it went. Without an account, or without an answer, a match is simply not counted.
+// why a match does not count: what the referee says (accounts/referee.mjs and replay.mjs)
+const WHY = { version: 'The game has been updated since this page was opened, so this match does not count. Reload the page before the next one.', differs: 'The server played this match again and it went differently there, so it does not count.', failed: 'The server ran out of time with this match, so it does not count.' };
 const LEAST = 1200, sleep = (t) => new Promise((r) => { setTimeout(r, t); });
 async function ask(path, o = {}, ms = 8000) { const r = await fetch('/account/' + path, { cache: 'no-store', signal: AbortSignal.timeout(ms), ...o }), j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'no answer'), { code: r.status }); return j; }
 const pack = async (s) => new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
@@ -17,11 +19,11 @@ export class Career {
   send(rec, cfg, w) {
     if (w.tick < LEAST) return; const m = JSON.stringify({ cfg: { map: cfg.map, credits: cfg.credits, arrive: cfg.arrive === true, hold: cfg.hold === true, sky: cfg.sky === true, players: cfg.players.map(({ faction, nat, color, team, start, level }, i) => ({ faction, nat: nat ?? 0, color, team: team ?? i, start: start ?? i, level: level ?? null })) }, end: w.tick, sum: w.sum(), log: rec.log }); this.tell('The server is checking the match…');
     const go = async () => { const body = await pack(m); for (let i = 0; ; i++) try { await ask(`played?id=${rec.id}&sim=${__SIM__}`, { method: 'POST', headers: { 'Content-Type': 'application/gzip' }, body }, 30000); break; } catch (e) { if (i > 3 || e.code && e.code < 500) throw e; await sleep(2000 * 2 ** i); } };
-    const way = this.way = go().then(() => this.watch((me) => me.solo?.id === rec.id && !['sent', 'taken'].includes(me.solo.state) && (me.solo.state === 'done' && me.last?.id === rec.id ? me.last : { xp: null })), () => this.tell('This match could not be sent, so it does not count.')).finally(() => { if (this.way === way) this.way = null; });
+    const way = this.way = go().then(() => this.watch((me) => me.solo?.id === rec.id && !['sent', 'taken'].includes(me.solo.state) && (me.solo.state === 'done' && me.last?.id === rec.id ? me.last : { xp: null, why: me.solo.state })), () => this.tell('This match could not be sent, so it does not count.')).finally(() => { if (this.way === way) this.way = null; });
   }
   // a match on a match server is over; that one has told the accounts itself
   over() { const { old } = this; if (old) this.watch((me) => me.last && me.last.id !== old.last?.id && me.last, 20); }
-  async watch(found, most = 150) { const { old } = this; for (let i = 0; i < most; i++) { await sleep(i < 5 ? 1000 : 2500); if (this.old !== old) return; const me = await who(), l = me && found(me); if (l) return this.tell(l.xp === null ? 'This match could not be checked, so it does not count.' : `+${l.xp} experience` + (me.rank.n > old.rank.n ? `. You are now ${me.rank.name}!` : me.rank.to ? `, ${me.rank.to - me.xp} more to ${me.rank.next}` : '')); } }
+  async watch(found, most = 150) { const { old } = this; for (let i = 0; i < most; i++) { await sleep(i < 5 ? 1000 : 2500); if (this.old !== old) return; const me = await who(), l = me && found(me); if (l) return this.tell(l.xp === null ? WHY[l.why] || 'The server could not play this match again, so it does not count.' : `+${l.xp} experience` + (me.rank.n > old.rank.n ? `. You are now ${me.rank.name}!` : me.rank.to ? `, ${me.rank.to - me.xp} more to ${me.rank.next}` : '')); } }
   // el: where it is shown at the end of the match
   show(el) { this.tag = el; el.textContent = this.text || ''; }
   tell(s) { this.text = s; if (this.tag) this.tag.textContent = s; }
