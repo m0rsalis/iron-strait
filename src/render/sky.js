@@ -5,26 +5,18 @@
 import * as THREE from 'three';
 import { G } from './globals.js';
 import { GRADE } from './post.js';
+import { CALM, phase, shower, storm, kindOf } from '../sim/weather.js';
 
 const mix = (a, b, k) => a + (b - a) * k, geo = (a, b, k) => a > 0 && b > 0 ? a * Math.pow(b / a, k) : mix(a, b, k), sm = (a, b, v) => { v = Math.min(1, Math.max(0, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
-// seconds: the light of the map, the change, the other light, the change back. A match begins one minute into the first.
-export const TIMES = [330, 180, 210, 180], LEAD = 60, DARK = .52;
+// When it gets dark, rains, snows or storms is a matter of the rules: sim/weather.js. What it looks like is told here
+export { TIMES, LEAD, FALL, CALM, phase, shower, storm } from '../sim/weather.js';
+export const DARK = .52;
 const EVENING = new THREE.Color(0xff9a5e);
-// 0 in the light that the map is made for, 1 in the other
-export const phase = (t) => { t = (t + LEAD) % (TIMES[0] + TIMES[1] + TIMES[2] + TIMES[3]); const [a, b, c, d] = TIMES; return t < a ? 0 : t < a + b ? (t - a) / b : t < a + b + c ? 1 : 1 - (t - a - b - c) / d; };
-
-// How hard it rains (or snows), least and most, for each kind of map. Dry ground stays dry in the kept picture, so there it only drizzles.
-export const FALL = { summer: [.06, .95], rain: [.55, 1], dusk: [0, .9], clear: [0, .22], harvest: [0, .24], desert: [0, .01], dust: [0, .04], steppe: [0, .20], night: [0, .5], winter: [.30, 1], firstsnow: [.10, .8], slush: [.34, 1], evening: [.12, .9], alps: [0, .06] };
-// showers come and go every few minutes; the same for everybody in a match. k: which match
-export const shower = (theme, t, k = 0, base = 0) => { const [a, b] = FALL[theme], q = Math.sin(t * .0149 + k * 2.4) + .62 * Math.sin(t * .0331 + k * 5.1), v = a + (b - a) * sm(-.35, 1.15, q); return mix(base, v, sm(20, 110, t)); };
-
-// Sand in the air of the desert: now and then a storm, most of the time only a little that creeps over the ground. The same for everybody in a match
-export const CALM = .16, storm = (theme, t, k = 0) => theme === 'dust' ? CALM : theme === 'steppe' ? CALM * .6 : /* dust that hangs in the air all day; more than CALM would count as a storm and take light */ theme !== 'desert' ? 0 : mix(CALM, 1, sm(.62, 1.36, Math.sin(t * .0149 + k * 2.4) + .62 * Math.sin(t * .0331 + k * 5.1)) * sm(60, 150, t));
 
 export class Sky {
   // L: the light of the map, O: the other one, that of the night on a map made for the day and the other way round
   constructor(L, O, theme, k = 0) {
-    this.theme = theme; this.k = k % 97; this.rain0 = this.rain = L.snow ? .6 : L.rain; this.x = 0;
+    this.theme = theme; this.k = kindOf(k); this.rain0 = this.rain = L.snow ? .6 : L.rain; this.x = 0;
     const dark = L.night >= 1 && L.lamp > 1; this.L = L; this.dark = dark; this.D = dark ? O : L; this.N = dark ? L : O; this.col = new THREE.Color(); this.base = {}; this.now = {}; this.sunK = new THREE.Vector3(1, 1, 1); this.ambK = new THREE.Vector3(1, 1, 1); this.moves = false; this.c = new THREE.Color();
     this.spec = { dusk: .46, clear: .34, alps: .34, steppe: .30, night: .05 }[theme] ?? .12; this.fill(this.base, dark ? 1 : 0); this.fill(this.now, dark ? 1 : 0); this.glow = L.glow; this.lit = dark; this.e = null; /* nothing is written yet: the first update must do it, also when the light is just that of the map */
   }

@@ -6,8 +6,8 @@ import { MAPS } from './map.js';
 import { exec } from './cmd.js';
 export const TURN = 2;          // ticks in a turn: 100 ms
 export const SUM = 50;          // every so many turns the server sends its own checksum along
-// cfg: { map, seed, credits, hold (victory points: there are strongpoints, and holding them wins too; without it only the enemy counts), players: [{ faction, color, level|null, team, name, start }] }
-export function build(cfg) { const w = new World({ map: MAPS[cfg.map], seed: cfg.seed, credits: cfg.credits, players: cfg.players, arrive: cfg.arrive === true, hold: cfg.hold === true }); for (const p of w.players) if (p.level != null) new AI(w, p); return w; }
+// cfg: { map, seed, credits, hold (victory points: there are strongpoints, and holding them wins too; without it only the enemy counts), sky (night and weather change the fight, see weather.js; without it they stay out of it), players: [{ faction, color, level|null, team, name, start }] }
+export function build(cfg) { const w = new World({ map: MAPS[cfg.map], seed: cfg.seed, credits: cfg.credits, players: cfg.players, arrive: cfg.arrive === true, hold: cfg.hold === true, sky: cfg.sky === true }); for (const p of w.players) if (p.level != null) new AI(w, p); return w; }
 // list: [[player, command], ...]. 'ai' comes from the server alone: the computer takes a seat over, or gives it back
 export function apply(w, list) { for (const [pid, c] of list || []) { if (c[0] !== 'ai') { exec(w, pid, c); continue; } const p = w.players[pid]; if (!p?.alive) continue; p.level = c[1]; p.ai = null; if (c[1] != null) new AI(w, p); } }
 // Whoever leaves the choice of an army to chance gets one of the eight. It happens once, before the match: everybody is told the result
