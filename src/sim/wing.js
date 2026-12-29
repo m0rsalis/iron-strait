@@ -3,7 +3,7 @@
 // Methods of World, kept in a file of their own.
 // ph (phase): dock, taxi, roll, fly, land, in. base/bay: where the plane lives. rtb: on its way home, whatever the order says.
 import { sin, cos, atan2, hyp } from './dm.js';
-import { DT, UNITS, WEAPONS, BAYS, BAYZ, END, PAVE } from './data.js';
+import { DT, UNITS, WEAPONS, BAYS, BAYZ, END, PAVE, away } from './data.js';
 import { N, HALF } from './map.js';
 import { angDiff, turnTo, flying, reaches, cellOf, cellPos } from './world.js';
 import { FACE } from './works.js';
@@ -128,7 +128,7 @@ export const wings = {
   },
   // attack runs: in, over the target, out again and round
   strafe(u, o, scan) {
-    const spot = o.t === 'fire'; this.salvo(u); let t = spot ? this.mark(o) : o.id && this.ents.get(o.id); if (o.t === 'attack' && (!t || !this.enemy(u.p, t.p) || t.inside > 0)) { this.nextOrder(u); return; } if (t) { u.sx = t.x; u.sz = t.z; } else { u.sx = o.x; u.sz = o.z; }
+    const spot = o.t === 'fire'; this.salvo(u); let t = spot ? this.mark(o) : o.id && this.ents.get(o.id); if (o.t === 'attack' && (!t || !this.enemy(u.p, t.p) || away(t))) { this.nextOrder(u); return; } if (t) { u.sx = t.x; u.sz = t.z; } else { u.sx = o.x; u.sz = o.z; }
     if (!t) { if (scan) { let b = null, bs = -1e9; this.near(o.x, o.z, 52, (q, d) => { if (!this.enemy(u.p, q.p) || flying(q) || q.inside || !this.visible(u.p, q) || !this.weaponVs(u, q)) return; const s = Math.min(1600, q.d.cost) * .02 - Math.sqrt(d) * .3 + (q.id === u.tgt ? 12 : 0) + (q.d.cls === 'veh' ? 14 : 0); if (s > bs) { bs = s; b = q; } }); if (!b) for (const q of this.blds) if (this.enemy(u.p, q.p) && !q.d.minor && hyp(q.x - o.x, q.z - o.z) < 26 && this.visible(u.p, q)) { b = q; break; } u.tgt = b?.id || 0; } t = this.ents.get(u.tgt); if (!t && hyp(o.x - u.x, o.z - u.z) < 60) { u.job += DT; if (u.job > 14) return this.nextOrder(u); } if (t) u.job = 0; }
     const x = t ? t.x : u.sx, z = t ? t.z : u.sz, d = hyp(x - u.x, z - u.z), a = atan2(x - u.x, z - u.z);
     if (u.pass) { if (d > 62 || (u.pass -= DT) <= .01) u.pass = 0; return this.wing(u, u.away, u.d.alt + 6, u.d.speed); }
@@ -138,7 +138,7 @@ export const wings = {
     const hard = spot || t.kind === 'b' || t.d.cls === 'ship' || t.d.armor === 'heavy'; if (hard && u.cd[1] <= 0 && this.shot(u, t, 1) && d < this.range(u, WEAPONS.agm)) return this.loose(u, 1, t); if (u.cd[0] <= 0 && this.shot(u, t, 0) && d < this.range(u, WEAPONS.gau)) this.loose(u, 0, t);
   },
   bombRun(u, o) {
-    let t = o.id && this.ents.get(o.id); if (o.t === 'attack') { if (t && this.enemy(u.p, t.p) && !(t.inside > 0)) { o.x = t.x; o.z = t.z; } else if (o.x == null) return this.nextOrder(u); }
+    let t = o.id && this.ents.get(o.id); if (o.t === 'attack') { if (t && this.enemy(u.p, t.p) && !(away(t))) { o.x = t.x; o.z = t.z; } else if (o.x == null) return this.nextOrder(u); }
     const x = o.x, z = o.z, dx = x - u.x, dz = z - u.z, d = hyp(dx, dz), a = atan2(dx, dz), off = Math.abs(angDiff(u.hd, a)), reach = u.spd * FALL, half = u.spd * STEP * (u.d.ammo - 1) / 2;
     if (u.job) { u.job -= DT; if (u.job <= .001) { const w = u.d.w[0]; u.ammo--; const X = u.x + sin(u.hd) * reach + (this.rnd() - .5) * 4, Z = u.z + cos(u.hd) * reach + (this.rnd() - .5) * 4; this.fire(u, w, { x: X, z: Z, y: this.h(X, Z), id: 0, kind: 'g', d: {} }); u.job = u.ammo > 0 ? STEP : 0; if (!u.ammo) { u.rtb = 1; this.nextOrder(u); } } return this.wing(u, u.hd, u.d.alt, u.d.speed); }
     if (u.pass) { u.pass = Math.max(0, u.pass - DT); if (d > 105) u.pass = 0; return this.wing(u, u.away, u.d.alt, u.d.speed); }

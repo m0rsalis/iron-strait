@@ -206,7 +206,7 @@ export class AI {
   storms(mine) {
     const w = this.w, T = w.time; if (this.lv < 1 || T < (this.brkT || 0)) return; this.brkT = T + 1.5; const nests = w.blds.filter((b) => b.d.slots && b.p >= 0 && b.inside.length && w.enemy(this.p.id, b.p) && w.visible(this.p.id, b)); if (!nests.length) return;
     for (const b of nests) {
-      const near = (r) => mine.filter((u) => !u.inside && u.d.w.length && hyp(u.x - b.x, u.z - b.z) < r), D = w.melee(b.inside.map((i) => w.ents.get(i)).filter(Boolean)) * 1.3 * 1.3, by = new Map(); if (b.raid && !w.enemy(this.p.id, b.raid.p)) continue;
+      const near = (r) => mine.filter((u) => !u.inside && u.d.w.length && hyp(u.x - b.x, u.z - b.z) < r), D = w.melee(b.inside.map((i) => w.ents.get(i)).filter(Boolean)) * 1.3, by = new Map(); if (b.raid && !w.enemy(this.p.id, b.raid.p)) continue;
       for (const u of near(62)) if (STORM.hand[u.type] && !(u.brk > T) && u.order.t !== 'move' && u.order.t !== 'refill' && !u.hole) { const k = u.sq || u.id, l = by.get(k); if (l) l.push(u); else by.set(k, [u]); }
       const L = [...by.values()].sort((p, q) => hyp(p[0].x - b.x, p[0].z - b.z) - hyp(q[0].x - b.x, q[0].z - b.z) || p[0].id - q[0].id), go = []; for (const l of L) { if (w.melee(go) > D * 2) break; go.push(...l); } if (go.length && w.melee(go) > D * 1.3) { this.cmd(go, { t: 'enter', id: b.id }); for (const u of go) u.brk = T + 25; continue; }
       const men = b.inside.filter((i) => w.ents.get(i)?.d.w.includes('at')).length; if (!men || this.lv < 2) continue; const cars = near(48).filter((u) => u.d.cls === 'veh' && !u.d.alt && !howitzer(u) && u.d.w.length && !(u.shyT > T)); if (!cars.length || cars.length > men * .7 + 1 || mine.some((u) => u.brk > T && u.order.id === b.id)) continue;

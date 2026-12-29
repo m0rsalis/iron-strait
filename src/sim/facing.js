@@ -6,7 +6,7 @@ import { angDiff, turnTo, flying } from './world.js';
 
 // how much more a shot does from the side and from behind; from where on it counts as that; how far a vehicle looks round for guns, and how far off
 // an ordered direction the danger has to be before it turns away from it
-export const FLANK = { side: 1.15, rear: 1.6, sideAt: 1.05, rearAt: 2.1, see: 72, keep: 1.05, turn: .55 };
+export const FLANK = { side: 1.6, rear: 2.8, sideAt: 1.05, rearAt: 2.1, see: 72, keep: 1.05, turn: .55 };
 // driving backwards: how fast, at most this far on when nobody can hit it, how much further than his gun reaches the danger counts, and how much more once it is on its way
 // The speed is measured: at .62 a tank stayed in range so long that it took more damage than one that turned and ran, at .82 it takes a third less
 export const BACK = { speed: .82, near: 26, room: 3, more: 11 };

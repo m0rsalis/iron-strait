@@ -21,5 +21,5 @@ test('dug in artillery draws the circle it can reach, and the one that is too cl
 });
 test('a howitzer reaches further than anything that drives up to it, and every squad outlives a tank shell', () => {
   const far = ['tank', 'heavy', 'td', 'ifv'].flatMap((t) => UNITS[t].w.map((x) => WEAPONS[x].range)), top = Math.max(...far); assert.ok(top > 20 && WEAPONS.how.range > top * 2, `${WEAPONS.how.range} against ${top}`);
-  const w = mk(), s = w.players[0].start; const a = w.addSquad('rifle', 0, s.x + 30, s.z), b = w.addSquad('rifle', 1, s.x + 30, s.z + 16); let t = 0; while (t < 90 && a.some((u) => u.hp > 0) && b.some((u) => u.hp > 0)) { run(w, 1); t++; } assert.ok(t >= 14, `two squads in the open were done after ${t} seconds`);
+  const w = mk(), s = w.players[0].start; const a = w.addSquad('rifle', 0, s.x + 30, s.z), b = w.addSquad('rifle', 1, s.x + 30, s.z + 16); let t = 0; while (t < 90 && a.some((u) => u.hp > 0) && b.some((u) => u.hp > 0)) { run(w, 1); t++; } /* quick, but long enough to send them into cover */ assert.ok(t >= 8, `two squads in the open were done after ${t} seconds`);
 });

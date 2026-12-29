@@ -4,12 +4,12 @@ export const DT = 0.05;
 
 // Damage multiplier per warhead against each armour class.
 export const WARHEAD = {
-  bullet: { inf: 1, light: .35, heavy: .06, air: .3, bldg: .1, ship: .04 },
+  bullet: { inf: 1, light: .25, heavy: .06, air: .3, bldg: .1, ship: .04 },
   hmg:    { inf: 1, light: .6, heavy: .12, air: .7, bldg: .35, ship: .1 },
   flak:   { inf: .5, light: .6, heavy: .12, air: .75, bldg: .25, ship: .25 },
-  auto:   { inf: 1.4, light: 1, heavy: .35, air: .7, bldg: .7, ship: .4 },
-  ap:     { inf: .45, light: 1, heavy: 1, air: 0, bldg: 1.5, ship: .75 },
-  heat:   { inf: .15, light: 1.05, heavy: 1.25, air: .8, bldg: 1.1, ship: .8 },
+  auto:   { inf: 1.4, light: 1.3, heavy: .35, air: .7, bldg: .7, ship: .4 },
+  ap:     { inf: .45, light: 3.3, heavy: 2.3, air: 0, bldg: 1.5, ship: .75 },
+  heat:   { inf: .06, light: 2.2, heavy: 2.2, air: .8, bldg: 1.1, ship: .8 },
   he:     { inf: .8, light: .8, heavy: .5, air: 0, bldg: 1.8, ship: .6 },
   rocket: { inf: .8, light: .9, heavy: .55, air: 0, bldg: 1.9, ship: .7 },
   sam:    { inf: 0, light: 0, heavy: 0, air: 1, bldg: 0, ship: 0 },
@@ -39,7 +39,7 @@ export const WEAPONS = {
   flak:   W({ p: 'hitscan', wh: 'flak', dmg: 16, cd: .55, burst: 4, gap: .05, range: 42, a: 1, snd: 'flak', prio: 'air' }),
   how:    W({ p: 'arc', wh: 'he', dmg: 190, cd: 10, range: 100, min: 18, speed: 45, splash: 7.5, spread: 3.2, snd: 'howitzer', prio: 'bldg' }),
   mlrs:   W({ p: 'arc', wh: 'rocket', dmg: 98, cd: 44, burst: 10, gap: .22, range: 108, min: 24, speed: 55, splash: 5.5, spread: 7, snd: 'rocket', prio: 'bldg' }),
-  heli:   W({ p: 'missile', wh: 'heat', dmg: 120, cd: 2.8, burst: 2, gap: .25, range: 32, speed: 55, snd: 'launch', prio: 'veh' }),
+  heli:   W({ p: 'missile', wh: 'heat', dmg: 100, cd: 2.8, use: 2, burst: 2, gap: .25, range: 32, speed: 55, snd: 'launch', prio: 'veh' }),
   hmg:    W({ p: 'hitscan', wh: 'hmg', dmg: 7, cd: 1.6, burst: 9, gap: .075, range: 30, snd: 'mg', a: 1, sup: 2 }),
   mortar: W({ p: 'arc', wh: 'he', dmg: 84, cd: 5.2, range: 58, min: 14, speed: 27, splash: 5.4, spread: 3, snd: 'mortar' }),
   flame:  W({ p: 'shell', wh: 'fire', dmg: 75, cd: 5.2, range: 23, speed: 55, splash: 4.6, snd: 'launch', fire: [4.4, 7, 19] }),
@@ -47,10 +47,10 @@ export const WEAPONS = {
   gunH:   W({ p: 'shell', wh: 'ap', dmg: 190, cd: 3.9, range: 33, speed: 170, splash: 3.2, snd: 'cannon', prio: 'veh' }),
   howP:   W({ p: 'arc', wh: 'he', dmg: 212, cd: 7.5, range: 116, min: 22, speed: 52, splash: 8, spread: 3.4, snd: 'howitzer' }),
   bunker: W({ p: 'hitscan', wh: 'hmg', dmg: 27, cd: .75, burst: 5, gap: .08, range: 45, snd: 'mg', a: 1 }),
-  atEmp:  W({ p: 'missile', wh: 'heat', dmg: 272, cd: 3.4, range: 60, speed: 80, snd: 'launch', prio: 'veh' }),
+  atEmp:  W({ p: 'missile', wh: 'heat', dmg: 200, cd: 3.4, range: 60, speed: 80, snd: 'launch', prio: 'veh' }),
   vulcan: W({ p: 'hitscan', wh: 'auto', dmg: 24, cd: .62, burst: 6, gap: .05, range: 54, a: 1, snd: 'flak', sup: 1.5 }),
-  towF:   W({ p: 'missile', wh: 'heat', dmg: 357, cd: 4.2, range: 66, speed: 70, snd: 'launch', prio: 'veh' }),
-  gunF:   W({ p: 'shell', wh: 'ap', dmg: 425, cd: 4.6, range: 64, speed: 170, splash: 5, snd: 'cannon', prio: 'veh' }),
+  towF:   W({ p: 'missile', wh: 'heat', dmg: 260, cd: 4.2, range: 66, speed: 70, snd: 'launch', prio: 'veh' }),
+  gunF:   W({ p: 'shell', wh: 'ap', dmg: 240, cd: 4.6, range: 64, speed: 170, splash: 5, snd: 'cannon', prio: 'veh' }),
   mgF:    W({ p: 'hitscan', wh: 'hmg', dmg: 27, cd: .8, burst: 6, gap: .08, range: 48, snd: 'mg', a: 1, sup: 2 }),
   // what only one army has (NATIONS)
   sneb:   W({ p: 'shell', wh: 'rocket', dmg: 42, cd: 2.6, burst: 6, gap: .09, range: 30, speed: 85, splash: 3.2, spread: 2.4, snd: 'rocket' }),
@@ -63,10 +63,12 @@ export const WEAPONS = {
   // aircraft
   aam:    W({ p: 'missile', wh: 'sam', dmg: 310, cd: 1.5, range: 76, speed: 135, sharp: .55, g: 0, a: 1, snd: 'launch' }),
   gau:    W({ p: 'hitscan', wh: 'gau', dmg: 36, cd: 1.1, burst: 14, gap: .045, range: 48, snd: 'flak', prio: 'veh' }),
-  agm:    W({ p: 'missile', wh: 'heat', dmg: 210, cd: 2.4, range: 60, speed: 75, splash: 3, snd: 'launch', prio: 'veh' }),
+  agm:    W({ p: 'missile', wh: 'heat', dmg: 140, cd: 2.4, range: 60, speed: 75, splash: 3, snd: 'launch', prio: 'veh' }),
   // the hovering jet: a light missile for vehicles and buildings, and a cannon for everything else. use: how much of the ammunition one shot takes; hard: never at soldiers
-  as30:   W({ p: 'missile', wh: 'heat', dmg: 130, cd: 5, range: 42, speed: 75, splash: 2, snd: 'launch', prio: 'veh', use: 2, hard: 1 }),
+  as30:   W({ p: 'missile', wh: 'heat', dmg: 85, cd: 5, range: 42, speed: 75, splash: 2, snd: 'launch', prio: 'veh', use: 2, hard: 1 }),
   aden:   W({ p: 'hitscan', wh: 'auto', dmg: 8, cd: 2, burst: 8, gap: .07, range: 42, snd: 'flak' }),
+  // the gun under the nose of a gunship: nobody may walk across a field below it
+  nose:   W({ p: 'hitscan', wh: 'auto', dmg: 9, cd: 1.7, burst: 6, gap: .07, range: 31, snd: 'auto', sup: 1.2 }),
   bomb:   W({ p: 'bomb', wh: 'demo', dmg: 300, cd: 9, burst: 8, gap: .13, range: 14, splash: 8, snd: 'howitzer', prio: 'bldg' }),
   // ships
   bofors: W({ p: 'hitscan', wh: 'auto', dmg: 19, cd: .95, burst: 4, gap: .1, range: 40, a: 1, snd: 'flak' }),
@@ -108,7 +110,7 @@ export const UNITS = {
   ambu:   U({ cls: 'veh', loc: 'wheel', armor: 'light', hp: 560, cost: 700, speed: 9.6, pull: 5, stop: 12, r: 1.7, turn: 2.8, sight: 50, aid: 'inf', req: ['hospital'], name: ['M997 Ambulance', 'UAZ-452 Ambulance'], tip: 'Drives up to wounded soldiers by itself. Two medics get out and treat up to three men at a time.' }),
   mlay:   U({ cls: 'veh', loc: 'track', armor: 'light', hp: 900, cost: 1200, speed: 7.8, pull: 3.4, stop: 9, r: 2.4, turn: 1.8, sight: 56, lays: 'mines', rack: 4, finds: 36, req: ['radar'], name: ['Skorpion Minelayer', 'GMZ-2 Minelayer'], tip: 'Lays four minefields anywhere, then fills up at the base. Finds enemy mines from afar and clears them by itself.' }),
   mcv:    U({ cls: 'veh', loc: 'wheel', armor: 'heavy', hp: 2400, cost: 4000, speed: 6, pull: 1.8, stop: 6, r: 2.6, turn: 1.4, deploy: 'hq', req: ['tech'], name: ['Mobile HQ', 'Mobile HQ'], tip: 'Press B to deploy into a new Command HQ.' }),
-  heli:   U({ cls: 'air', flares: 4, loc: 'air', armor: 'air', hp: 560, cost: 2300, speed: 19, r: 2.4, turn: 2.6, w: ['heli'], ammo: 12, alt: 13, sight: 70, name: ['AH-64 Apache', 'Mi-24 Hind'], tip: 'Tank hunter. Rearms at a heliport.' }),
+  heli:   U({ cls: 'air', flares: 4, loc: 'air', armor: 'air', hp: 560, cost: 2300, speed: 19, r: 2.4, turn: 2.6, w: ['heli', 'nose'], ammo: 24, alt: 13, sight: 70, name: ['AH-64 Apache', 'Mi-24 Hind'], tip: 'Missiles for vehicles and a cannon for soldiers caught in the open. Rearms at a heliport.' }),
   lift:   U({ cls: 'air', flares: 4, loc: 'air', armor: 'air', hp: 700, cost: 1500, speed: 20, r: 2.6, turn: 2.6, w: ['mg'], turret: 7, carry: 8, alt: 13, land: .25, sight: 66, name: ['UH-60 Black Hawk', 'Mi-8 Hip'], tip: 'Flies eight soldiers anywhere. Lands to load. On B, or a double click, it hangs low and they slide down on ropes.' }),
 };
 // Planes. They live in hangars, two to each, and need a runway. An order sends one out; when its bombs are dropped, its fuel is low or the job is done, it comes home and docks.
@@ -192,7 +194,13 @@ export const LOAD = { truck: 38, dump: 76, crowd: 3, held: .8 };
 // how much harder a unit hits with each stripe
 export const FORCE = [1, 1.12, 1.3]; export const TWIN = .65; // what each of an elite crew's two quick shots does
 // Soldiers in a house: metres of range they gain, how much harder they hit, how much harder a missile hits that comes down on the thin roof of a tank, what the walls let through; and houses stand longer than the table of buildings says
-export const HOUSE = { range: 11, dmg: 1.5, roof: 2.4, take: .4, firm: 2.2 };
+export const HIDE = [1, .92, .75]; // what gets through to a veteran, by rank
+// a soldier in a house or on a vehicle: nobody can aim at him. Of a house, `inside` is the list of who is in it, and a list with one man in it is greater than 0 as well
+export const away = (e) => !!e && e.kind === 'u' && e.inside > 0;
+export const HOUSE = { range: 11, dmg: 1.3, roof: 2.4, firm: 2.2 };
+// Who is hit when somebody shoots at a house with soldiers in it: what is left of the shot for the men behind the walls, how many of them it reaches, and what the walls take.
+// Bullets come through the windows and leave the bricks alone, shells and rockets open the wall and hurt whoever is behind it. For the men it is cover, about as good as a trench.
+export const INDOORS = { bullet: [.5, 1, .02], hmg: [.5, 1, .06], flak: [.4, 1, .15], auto: [.8, 1, .35], gau: [.6, 2, .5], ap: [.7, 2, .9], heat: [.7, 2, .7], he: [.6, 3, .9], rocket: [.6, 3, .9], naval: [.7, 4, 1], demo: [.5, 6, 1], fire: [.5, 4, 1.3] };
 // w,h in cells. pow > 0 makes power, < 0 uses it. tab: s(tructures) | d(efence)
 // block: what the footprint does to movement (4 stops everybody, 5 only vehicles, 6 slows vehicles, 0 nobody). minor: does not count as a base.
 const B = (o) => ({ kind: 'b', armor: 'bldg', sight: 50, req: [], w: 3, h: 3, tab: 's', wp: [], ...o });

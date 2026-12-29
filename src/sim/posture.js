@@ -1,9 +1,9 @@
 // How a soldier holds himself is part of the rules: lying down saves his life and costs him his speed. Methods of World.
 //   u.pst: 0 on his feet, 1 on one knee, 2 flat on the ground.   u.low: until then somebody is shooting at him, and he stays down in the open.
 //   u.cv: 0 no cover, 1 beside something (a hull, a wall, his own heap of earth), 2 behind rubble or bricks.   u.out: until then he leans out of it for his shot.
-import { DT } from './data.js';
+import { DT, CELL } from './data.js'; import { HALF, N } from './map.js';
 export const POSE = { down: 5 /* seconds he stays down after the last bullet that came close */, up: .55 /* to get to his feet again */, crawl: 1.25 /* metres a second */, out: .8, rush: 3 /* seconds: one half gets up and runs, the other one shoots */,
-  flat: [1, .85, .58], steep: [1, .95, .78], /* what is left of a bullet that comes in flat and of a shell from above, by posture */ hidden: .72, seen: 1.45 /* times the worth of the cover, while he is behind it and while he leans out */ };
+  flat: [3.9, 3.3, 2.1], steep: [2.6, 2.3, 1.5], /* what is left of a bullet that comes in flat and of a shell from above, by posture */ hidden: .72, seen: 1.45 /* times the worth of the cover, while he is behind it and while he leans out */ };
 const PRONE = { mgun: 1, spec: 1 }, KNEEL = new Set(['at', 'aa', 'flame', 'rifle', 'eng']);
 export const posture = {
   // somebody shoots at him, or close to him
@@ -16,8 +16,12 @@ export const posture = {
     if (this.dug(u)) p = 0; else if (going) p = low && !told && !u.cv && (pinned || !this.turn(u)) ? 2 : 0; else if (u.cv) p = 1; else if (low && o !== 'dig') p = 2; else if (u.tgt) p = PRONE[u.type] || u.type === 'rifle' && u.id % 5 === 0 ? 2 : KNEEL.has(u.type) && u.id % 4 ? 1 : 0; else if (u.pst === 2 && u.low > T - 2) p = 1;
     if (u.pst === 2 && p < 2) u.rise = T + POSE.up; u.pst = p;
   },
+  // trees around him
+  wooded(u) { const k = Math.floor((u.z + HALF) / CELL) * N + Math.floor((u.x + HALF) / CELL); return this.block[k] === 2 && !(this.burnt?.[k] > 1); },
+  // he has cover here and does not leave it to run after somebody who is out of his reach
+  settled(u) { return u.d.cls === 'inf' && !!(u.cv || this.wooded(u)); },
   // how fast he may go, by posture
   gait(u, want) { if (u.rise > this.time) return 0; if (u.pst === 2) return Math.min(want, POSE.crawl); return u.sup > this.time ? want * .65 : want; },
   // what gets through to him. c: worth of his cover (0, 1, 2), flat: comes in flat
-  shelter(u, c, flat) { if (!c) return flat ? POSE.flat[u.pst || 0] : POSE.steep[u.pst || 0]; if (!flat) return .8; return Math.min(1, (c > 1 ? .45 : .6) * (u.out > this.time ? POSE.seen : POSE.hidden)); },
+  shelter(u, c, flat, high) { if (!c) return flat ? POSE.flat[high ? 0 : u.pst || 0] /* lying down is no help against somebody who shoots from the air */ : POSE.steep[u.pst || 0]; if (!flat) return .7; return Math.min(1, (c > 1 ? .45 : .6) * (u.out > this.time ? POSE.seen : POSE.hidden)); },
 };
