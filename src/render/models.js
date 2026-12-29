@@ -94,6 +94,14 @@ const V = {
     for (let i = 0; i < 9; i++) { const a = r() * 6.28, d = r() * 3.4, L = 2 + r() * 2.6; k.at(Math.cos(a) * d, .7 + r() * .5, Math.sin(a) * d, r() * 6.28, () => { if (i % 3 === 0) { k.box(.2, .04, L, 0, 0, 0, M.rust, { b: .01 }); k.box(.05, .22, L, 0, .02, 0, M.rust, { b: .01 }); k.box(.2, .04, L, 0, .22, 0, M.rust, { b: .01 }); } else if (i % 3 === 1) k.cyl(.045, .045, L, 0, 0, 0, 'z', M.rust, 6); else k.box(.18, .18, L, 0, 0, 0, M.woodD, { b: .02 }); }, -.25 + q(.9), q(.4)); }
     for (let i = 0; i < 5; i++) { const a = r() * 6.28, d = 1 + r() * 2.6; k.at(Math.cos(a) * d, .8 + r() * .35, Math.sin(a) * d, r() * 6.28, () => k.box(1.6 + r(), .05, 1.1 + r(), 0, 0, 0, i % 2 ? M.corrW : M.corrG, { b: .01, sx: q(.3) }), q(.9), q(.9)); }
     return { parts: [P(k)], h: 3 }; },
+  // broken masonry at the foot of a wall that still stands (z = 0), 3 m long and falling away from it. m: what the wall is made of
+  spill(m) { const k = new Kit(); let s = 4177; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, q = (a) => (r() - .5) * a, dust = mat(5, rgb(.17, .145, .115), 1), dark = { ...m, c: m.c.clone().multiplyScalar(.62) };
+    k.sphere(1.25, -.2, -.28, .1, dust, 14, 1, .46); k.sphere(.85, .85, -.2, .3, dust, 12, 1, .42);
+    for (let i = 0; i < 7; i++) { const x = q(2.7), z = .25 + r() * r() * 1.5; k.at(x, .42 - z * .2, z, r() * 6.28, () => k.box(.45 + r() * .75, .13 + r() * .12, .35 + r() * .5, 0, 0, 0, i % 3 ? m : dark, { b: .03 }), q(1.2), q(1.2)); }
+    for (let i = 0; i < 46; i++) { const z = .1 + r() * r() * 2.1, x = q(3.2 - z * .4), a = .10 + r() * r() * .24; k.at(x, Math.max(0, .42 - z * .26) + r() * .1, z, r() * 6.28, () => k.box(a * (1.2 + r()), a * .7, a * (.8 + r() * .5), 0, 0, 0, r() < .7 ? m : dark, { b: 0 }), q(1.6), q(1.6)); }
+    for (let i = 0; i < 16; i++) { const a = .07 + r() * .13; k.at(q(4), 0, 1.4 + r() * 1.3, r() * 6.28, () => k.box(a * 1.6, a * .6, a, 0, 0, 0, r() < .6 ? m : dark, { b: 0 }), q(.5), q(.5)); }
+    for (let i = 0; i < 3; i++) k.at(q(2), .3 + r() * .2, .5 + r() * .6, r() * 6.28, () => i ? k.box(.12, .12, 1.3 + r() * .9, 0, 0, 0, M.woodD, { b: .02 }) : k.cyl(.035, .035, 1.7, 0, 0, 0, 'z', M.rust, 5), q(.8), q(.4));
+    return { parts: [P(k)], h: 1 }; },
   // one slab of broken pavement, concrete or asphalt
   slab(f) { const k = new Kit(), m = f ? mat(2, rgb(.155, .155, .16), 1) : mat(2, rgb(.33, .325, .30), 1); k.at(-.62, 0, 0, 0, () => k.box(2.2, .2, 3.4, 0, -.1, 0, m, { b: .04 }), 0, .015); k.at(1.16, -.02, .22, .03, () => k.box(1.2, .2, 2.85, 0, -.1, 0, m, { b: .04 }), .02, -.03); k.at(1.1, -.03, -1.45, .2, () => k.box(.8, .16, .4, 0, -.1, 0, m, { b: .03 }), .1, .06); return { parts: [P(k)], h: 1 }; },
   chute() { const k = new Kit(); const G = 14, S = 4, at = (i, j) => { const a = i / (G * 2) * 6.2832, b = j / S, r = 2.35 * Math.sin(b * 1.62) * (i & 1 ? 1.03 : .94), y = 3.75 + 1.25 * Math.cos(b * 1.5) - (i & 1 && j === S ? .16 : 0); return new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r); }, cloth = [mat(6, rgb(.24, .26, .19), 1), mat(6, rgb(.20, .22, .16), 1)]; /* gores that bulge between their seams, every other one a little darker */
@@ -163,13 +171,24 @@ const B = {
 // what stands in for the newer types should their detailed models be missing
 Object.assign(V, { apc: V.ifv, td: V.jeep, heavy: V.tank, lift: V.heli }); Object.assign(B, { hospital: B.barracks, fuel: B.power, tower: B.bunker, howpit: B.atgun, teeth: B.atgun, bags: B.atgun, wall: B.atgun, wire: B.atgun, traps: B.atgun, mines: B.atgun, trench: B.bunker, tankpit: B.atgun, vulcan: B.bunker, gunfort: B.bunker });
 const INF = ['rifle', 'at', 'aa', 'eng', 'spec', 'mgun', 'mortar', 'flame']; const cache = {};
-let detail = null; export const useDetail = (fn) => { detail = fn; for (const k in cache) delete cache[k]; };
+const plans = {}, stuffs = []; let detail = null; export const useDetail = (fn) => { detail = fn; for (const o of [cache, plans]) for (const k in o) delete o[k]; };
 const simple = (type, fac) => INF.includes(type) ? soldier(type, fac) : (V[type] || B[type])(fac);
 // fac: the side (0 or 1) plus twice the number of the army. Only what carries the badge of an army is made once per army; the rest is shared by the side
 // (the paint of an army is a matter of the material). Neutral houses use the same number for their variant and are left alone.
 const FLAGGED = new Set(['boat', 'rhib', 'lander', 'sub', 'frigate', 'cruiser', 'truck', 'mcv', 'heli', 'lift', 'fighter', 'cas', 'bomber', 'stealth', 'harrier', 'hoplite', 'tank', 'ifv', 'jeep', 'spaa', 'arty', 'mlrs', 'heavy', 'apc', 'td', 'tos', 'dana', 'arv', 'scud', 'mlay', 'sweep', 'fixer', 'ambu']);
 export const kin = (type, fac) => FLAGGED.has(type) || BUILDINGS[type]?.neutral || !(UNITS[type] || BUILDINGS[type]) ? fac : fac & 1;
-export function model(type, fac) { fac = kin(type, fac); const key = type + fac; if (cache[key]) return cache[key]; const m = detail?.(type, fac, simple) || simple(type, fac & 1); m.parts.push(...rig(type, fac, M)); m.isB = !!B[type] || !!BUILDINGS[type] || type === 'ruin' || type === 'slab'; return (cache[key] = m); }
+// The walls of a house: where they stand on the ground and what they are made of. Both are read off its model, so that rubble lies against the
+// wall and matches it. The outermost few hundredths are left out: a drainpipe or a step is no wall
+export function walls(type, f) {
+  const key = type + f; if (plans[key]) return plans[key]; const X = [], Z = [], by = new Map();
+  for (const p of model(type, f).parts) { if (p.spin || p.shape > 0) continue; const g = p.geo, P = g.attributes.position, C = g.attributes.aCol, S = g.attributes.aMat, E = g.attributes.aEdge, ix = g.index, n = ix ? ix.count : P.count, at = (i) => ix ? ix.getX(i) : i;
+    for (let i = 0; i < n; i += 3) { const a = at(i), b = at(i + 1), c = at(i + 2), ya = P.getY(a), yb = P.getY(b), yc = P.getY(c); if (Math.min(ya, yb, yc) > 2 || Math.max(ya, yb, yc) < .4) continue; const ux = P.getX(b) - P.getX(a), uy = yb - ya, uz = P.getZ(b) - P.getZ(a), vx = P.getX(c) - P.getX(a), vy = yc - ya, vz = P.getZ(c) - P.getZ(a), nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, area = Math.hypot(nx, ny, nz) / 2; if (area < .02 || Math.abs(ny) > area) continue; const glass = S.getW(a) === 10 && E.getX(a) >= 2; /* a front of glass still stands on the line of the wall, but it is not what the wall is made of */
+      const k = S.getX(a), o = by.get(k) || by.set(k, { l: k, a: 0, c: [0, 0, 0] }).get(k); if (!glass) { o.a += area; [C.getX(a), C.getY(a), C.getZ(a)].forEach((v, j) => { o.c[j] += v * area; }); } /* the walls carry their shade in the colour: rubble gets the middle of it */ for (const j of [a, b, c]) { X.push([P.getX(j), area]); Z.push([P.getZ(j), area]); } } }
+  const cut = (l, q) => { l.sort((a, b) => a[0] - b[0]); let s = 0; const all = l.reduce((t, v) => t + v[1], 0); for (const [v, w] of l) if ((s += w) >= all * q) return v; return l.at(-1)?.[0] ?? 0; };
+  const top = [...by.values()].sort((a, b) => b.a - a.a)[0], m = top ? { l: top.l, me: 0, r: .9, f: 0, c: new THREE.Color(...top.c.map((v) => Math.round(v / top.a * 20) / 20 || .03)) } : M.concD; let stuff = stuffs.findIndex((o) => o.l === m.l && o.c.equals(m.c)); if (stuff < 0) stuff = stuffs.push(m) - 1;
+  return plans[key] = { m, plan: [cut(X, .03), cut(Z, .03), cut(X, .97), cut(Z, .97)], stuff };
+}
+export function model(type, fac) { fac = kin(type, fac); const key = type + fac; if (cache[key]) return cache[key]; const m = type === 'spill' ? V.spill(stuffs[fac]) : detail?.(type, fac, simple) || simple(type, fac & 1); m.parts.push(...rig(type, fac, M)); m.isB = !!B[type] || !!BUILDINGS[type] || type === 'ruin' || type === 'slab' || type === 'spill'; return (cache[key] = m); }
 export const lib = { cloth, round, M, rgb, win, wheel, mg, jerry, hatch, antenna, gable, gableWall, bags, drums, cratesP, ac, lampP, flag, fence, stack, slab, door };
 export const EXTRA = ['jet', 'plane', 'missile', 'bombs', 'bigmissile', 'chute'];
 // Main colour, blotches, second blotches, dust, for every army: sides 0 and 1, then the next army of each. Lighter than the real paint, which is as dark as the

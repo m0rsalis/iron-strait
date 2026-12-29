@@ -22,3 +22,12 @@ export function remains(r) {
   }
   return { heaps, slabs };
 }
+
+// What has fallen off a house that still stands: heaps along the foot of its walls [x, z, turn, length, height], in the house's own axes. plan: its walls
+// [x0, z0, x1, z1]. The worse the damage the more of them, and the ones already lying there stay where they are
+export const REACH = 5.4; // no heap gets further than this from the wall
+export function spill(plan, dmg, id) {
+  const share = Math.min(1, Math.max(0, (dmg - .1) / .4)); if (!share) return []; let s = id * 7919 + 101; const R = () => (s = s * 16807 % 2147483647) / 2147483647; R(); R(); const [x0, z0, x1, z1] = plan, W = x1 - x0, H = z1 - z0, n = Math.round((W + H) * 2 / 2.1), l = [];
+  for (let i = 0; i < n; i++) { const need = R(), side = R() * (W + H) < W ? 0 : 1, far = R() < .5, t = .06 + R() * .88, k = .85 + R() * R() * .85, y = .8 + R() * .6, turn = (R() - .5) * .5; if (need > share * .9) continue; const q = far ? 1 : -1; l.push(side ? [far ? x1 : x0, z0 + H * t, q * Math.PI / 2 + turn, k, y * k] : [x0 + W * t, far ? z1 : z0, (far ? 0 : Math.PI) + turn, k, y * k]); }
+  return l;
+}
