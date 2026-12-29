@@ -1,7 +1,8 @@
 """Takes the pops out of the finished long pieces. Their radio static (engine.radio_bed) used to carry random pops, six a second, which sounded like a broken recording.
 The sampled instruments those pieces were rendered from are no longer on the disk, but the pops came from a seeded generator: the same draws say to the sample where
 each one is and how loud, so what the mastering chain made of them can be measured and subtracted.
-python unpop.py <music dir> <work dir>     rewrites the chunks that change; run it once only"""
+python unpop.py <music dir> <work dir>          rewrites the chunks that change; run it once only
+python unpop.py <music dir> <work dir> echo     the echo of each pop, 911 samples later on the right, which the first run left standing (issue 234)"""
 import json, os, subprocess, sys, numpy as np, soundfile as sf
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from engine import *; import tracks, shorts, encode
 from scipy.linalg import solve_toeplitz
@@ -62,19 +63,30 @@ def clean(x, at, dur, seed):
             j = np.flatnonzero(q); j = j[j < j[0] + 90]; z[lo + j[0]:lo + j[-1] + 4] = fill(z, lo + j[0], lo + j[-1] + 4)
         x[a:a + n, ch] = z
     return len(where), before, after
-def main(P, W):
+def echo(x, at, dur, seed):
+    """The static has an echo on the right (radio_bed). Where a pop's echo still stands out, the few samples it covers are filled in from what is around them."""
+    z = x[:, 1].astype(np.float64); n = 0
+    for p in np.flatnonzero(pops(dur, seed)) + int(at * SR) + 911:
+        for _ in range(3):  # the filter of the static lets it ring for a moment
+            if p < 1300 or p + 1300 > len(z): break
+            w = z[p - 300:p + 300]; d = abs(np.diff(w, 2)); near = d[288:330]; q = np.flatnonzero(near > 5 * np.median(d) + 5e-4)
+            if not len(q): break
+            a = p - 12 + q[0] - 2; b = p - 12 + q[-1] + 5; z[a:b] = fill(z, a, b); n += 1
+    x[:, 1] = z; return n, 1, 1
+def main(P, W, only=''):
     J = json.load(open(P + '/index.json')); os.makedirs(W, exist_ok=True); pre = J['pre']
-    for name in shorts.SRC + ('supply', 'menu'):
+    for name in dict.fromkeys((*shorts.SRC, 'supply', 'menu')):
+        if name not in J['tracks']: continue  # a piece that has left the game since
         T = J['tracks'][name]; bar = 240 / T['bpm']; stem = 'full' if name == 'menu' else 'bed'; n = round(T['sec'] * SR); C = T['cuts']; parts = []
         for k in range(len(C) - 1): t = f'{W}/u.wav'; subprocess.run(['afconvert', '-f', 'WAVE', '-d', 'LEF32@48000', f'{P}/{name}-{stem}-{k}.m4a', t], check=True); parts.append(sf.read(t, dtype='float32')[0])
         full = np.zeros((n + 2 * SR, 2), np.float32); p0 = int(pre * SR)
         for k, q in enumerate(parts): a = round(C[k] * bar * SR); y = q[p0:]; e = min(len(y), len(full) - a); full[a:a + e] = y[:e]
         old = full.copy(); S = calls(name)
-        for at, dur, seed in S: m, b, a = clean(full, at, dur, seed); print(name, f'static at {at:.1f} s for {dur:.1f} s: {m} pops, their stretch {10 * np.log10(a / b):+.1f} dB', flush=True)
+        for at, dur, seed in S: m, b, a = (echo if only else clean)(full, at, dur, seed); print(name, f'static at {at:.1f} s for {dur:.1f} s: {m} pops, their stretch {10 * np.log10(a / b):+.1f} dB', flush=True)
         for k in range(len(C) - 1):
             a = round(C[k] * bar * SR); d = (full - old)[max(0, a - p0):a - p0 + len(parts[k])]
             if a < p0: d = np.concatenate([np.zeros((p0 - a, 2), np.float32), d])
             d = np.pad(d, ((0, max(0, len(parts[k]) - len(d))), (0, 0)))[:len(parts[k])]
             if abs(d).max() < 1e-4: continue
             encode.aac(parts[k] + d, f'{P}/{name}-{stem}-{k}.m4a', 192000); print('   chunk', k, 'written')
-if __name__ == '__main__': main(*sys.argv[1:3])
+if __name__ == '__main__': main(*sys.argv[1:4])
