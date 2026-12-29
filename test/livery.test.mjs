@@ -23,6 +23,16 @@ test('the badges of aircraft lie on their skin, neither in the air nor inside th
     const under = (x, z) => { let y = -99; for (const [A, B, D] of skin) { if (Math.max(A[0], B[0], D[0]) < x || Math.min(A[0], B[0], D[0]) > x || Math.max(A[2], B[2], D[2]) < z || Math.min(A[2], B[2], D[2]) > z) continue; const d = (B[0] - A[0]) * (D[2] - A[2]) - (D[0] - A[0]) * (B[2] - A[2]); if (Math.abs(d) < 1e-9) continue; const u = ((x - A[0]) * (D[2] - A[2]) - (D[0] - A[0]) * (z - A[2])) / d, v = ((B[0] - A[0]) * (z - A[2]) - (x - A[0]) * (B[2] - A[2])) / d; if (u >= 0 && v >= 0 && u + v <= 1) y = Math.max(y, A[1] + (B[1] - A[1]) * u + (D[1] - A[1]) * v); } return y; };
     let off = 0; for (const q of ink) { const [x, y, z] = [0, 1, 2].map((e) => (q[0][e] + q[1][e] + q[2][e]) / 3), gap = y - under(x, z); if (gap < 0 || gap > .35) off++; } if (!ink.length || off) bad.push(`${t}${f} ${off}/${ink.length}`); } assert.ok(n > 40, 'looked at ' + n); assert.deepEqual(bad, []);
 });
+// one missing number in a hand-built body makes its corners NaN. The card then draws nothing at all, and every other test here compares with NaN and is content
+test('every corner of every model is a number', () => {
+  const bad = []; let n = 0; for (const [t, f] of ALL) model(t, f).parts.forEach((p, i) => { const a = p.geo?.attributes; if (!a) return; n++; for (const q of ['position', 'normal', 'aCol', 'aMat']) if (a[q] && !a[q].array.every(Number.isFinite)) bad.push(`${t}${f} part ${i} ${q}`); }); assert.ok(n > 100, 'looked at ' + n); assert.deepEqual(bad, []);
+});
+// the game draws only the front of each face: a body wound the wrong way shows the far wall of its inside. The volume a closed body encloses is negative then
+import { loft } from '../src/render/forge.js'; import { Kit } from '../src/render/kit.js'; import { lib } from '../src/render/models.js';
+test('smooth bodies are drawn from the outside, whichever end is listed first', () => {
+  for (const s of [1, -1]) { const k = new Kit(); loft(k, [[s, .5, 1, 2], [0, .6, .9, 2.1, 3], [-s, .5, 1, 2]], lib.M.white); const g = k.geo(), P = g.attributes.position, N = g.attributes.normal, v = (a, i) => new Vector3().fromBufferAttribute(a, i); let vol = 0, off = 0, n = 0; for (let i = 0; i < P.count; i += 3) { const a = v(P, i), b = v(P, i + 1), c = v(P, i + 2), w = b.clone().sub(a).cross(c.clone().sub(a)); vol += a.dot(w) / 6; n++; if (v(N, i).dot(w) < 0) off++; }
+    assert.ok(n > 100 && vol > 1.4 && vol < 3, `encloses ${vol}`); assert.equal(off, 0, 'light falls on the side that is drawn'); }
+});
 // the scans come in any position. The middle of the body, step by step from tail to nose, must run straight ahead, or the thing drives and flies sideways
 test('every vehicle, ship and aircraft points where it goes', () => {
   const bad = []; let n = 0; for (const [t, f] of ALL) { const g = model(t, f).parts.find((p) => !p.spin && !p.load)?.geo; if (!g?.index) continue; n++; const r = new Relief(g, 1, 1, .1), A = []; for (let v = r.v0 + .1; v < r.v1; v += .1) { let a = 1e9, b = -1e9; for (let u = r.u0; u < r.u1; u += .1) if (r.at(u, v) > -1e8) { a = Math.min(a, u); b = Math.max(b, u); } if (b > a) A.push([v, (a + b) / 2]); }

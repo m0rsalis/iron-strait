@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Kit, mat } from './kit.js';
 import { KIND, lampsOf } from './lamps.js';
-import { lib, useDetail } from './models.js'; import { BONES, JOINTS, boneAt, skin } from './man.js'; import { livery, badge } from './livery.js'; import { made } from './forge.js'; import * as SHILKA from './shilka.js'; import * as GEPARD from './gepard.js'; import { hoplite, body as poleSkin, HUB, TAIL, POD } from './hoplite.js'; import { blackhawk, hip, apache, hind } from './choppers.js'; import { feel } from './feel.js'; import * as T80 from './t80.js'; import { BUILDINGS } from '../sim/data.js';
+import { lib, useDetail } from './models.js'; import { BONES, JOINTS, boneAt, skin } from './man.js'; import { livery, badge } from './livery.js'; import { made } from './forge.js'; import * as SHILKA from './shilka.js'; import * as GEPARD from './gepard.js'; import { PLANES, wheels } from './planes.js'; import { hoplite, body as poleSkin, HUB, TAIL, POD } from './hoplite.js'; import { blackhawk, hip, apache, hind } from './choppers.js'; import { feel } from './feel.js'; import * as T80 from './t80.js'; import { BUILDINGS } from '../sim/data.js';
 const { cloth, round, M, rgb, mg, jerry, hatch, antenna, bags, drums, cratesP, ac, lampP, flag, fence, slab } = lib;
 let D = null, BIN = null, HB = null, BB = null, S0 = 0;
 // models baked by tools/models/hero.py replace the older ones of the same name; their skins follow the older sheets
@@ -259,12 +259,13 @@ T.rhib = [0, 1].map((f) => () => ({ parts: [shrink(part([{ n: 'rhib' + f, L: 2 }
 // ---- planes, standing on their wheels at height 0
 const wings = (k, w, l, x, y, z, up = 0) => { for (const s of [-1, 1]) k.at(s * x, y + .03, z, 0, () => badge(k, ARMY, Math.max(w, l) * .56), 0, Math.atan(s * up)); }; // up: how much the wing rises for every metre outwards
 const plane = (n, h, y, x, z, w, l, fn, mz, jets, side) => [0, 1].map((f) => () => ({ parts: [part([{ n: n + (side ?? f), L: 2 }], K((k) => { wings(k, w, l, x[f], y[f], z[f]); fn?.(k, f); }))], muzzle: mz, h, bb: 1, wreck: 1, jets: jets[f] }));
-T.fighter = plane('fighter', 5, [1.99, 2.31], [3.0, 3.3], [-1.35, -1.6], .95, .85, null, [0, 1.6, 4], [[[0, 1.75, -7.4]], [[.98, 1.75, -7.3], [-.98, 1.75, -7.3]]]);
-T.bomber = plane('bomber', 5.4, [2.74, 2.74], [3.0, 3.0], [-.75, -.75], 1.0, .85, null, [0, 1.0, 0], [0, 1].map(() => [[.66, 2.04, -8], [-.66, 2.04, -8]]));
+const built = (t, f) => { const { kit, gear, ...o } = PLANES[t][f]; return () => ({ parts: [part([], K((k) => kit(k, (k, r) => badge(k, ARMY, r)))), { ...part([], K(wheels(gear))), gear: 1 }], ...o, tips: 1 /* the owner's colour is part of the model */, wreck: 1 }); };
+T.fighter = [built('fighter', 0), built('fighter', 1)]; T.bomber = [built('bomber', 0), built('bomber', 1)];
 T.stealth = [plane('stealth', 4, [2.1, 0], [3.0, 0], [-2.6, 0], .9, .8, null, [0, 1.0, 0], [[[.9, 1.8, -5.4], [-.9, 1.8, -5.4]], []], '')[0], null];
 // the jump jet hangs in the air like a helicopter, but it has nothing that turns
 T.harrier = [() => ({ parts: [part([{ n: 'harrier', L: 2, s: .86 }], K((k) => { wings(k, .85, .78, 2.0, 2.10, -1.30); }))], muzzle: [0, 1.0, 4.6], h: 4, bb: 1, wreck: 1, jets: [[1.2, 1.2, -.6], [-1.2, 1.2, -.6]] }), null];
 T.cas = [0, 1].map((f) => () => ({ parts: [part([{ n: 'jet' + f }], K((k) => { wings(k, 1.2, .9, f ? 4.65 : 5, f ? 1.95 : 2.36, f ? -2.25 : -.35, f ? -.07 : .08); /* the eastern one lies on the star its paint came with */ for (const [x, z, r] of [[1.5, -.6, .42], [-1.5, -.6, .42], [0, 4.4, .32]]) { k.cyl(r, r, .24, x, r, z, 'x', M.dark, 14); k.cyl(.07, .07, 1.3, x, r + .6, z, 'y', M.steel, 7); } }))], muzzle: [0, 1.4, f ? 8 : 7.6], h: 5, jets: f ? [[.9, 1.9, -5.4], [-.9, 1.9, -5.4]] : [[1.5, 3.2, -4.6], [-1.5, 3.2, -4.6]] }));
+T.cas[1] = built('cas', 1); // the scan that stood here was a MiG-27
 T.bombs = both([], (k) => { k.cyl(.17, .17, 1.0, 0, 0, 0, 'z', M.olive, 10); k.cyl(.17, .02, .5, 0, 0, .75, 'z', M.olive, 10); k.box(.62, .03, .3, 0, -.015, -.55, M.olive, { b: 0 }); k.box(.03, .62, .3, 0, -.31, -.55, M.olive, { b: 0 }); }, 1);
 T.airport = pair('airport', (k, f) => { flag(k, -5.2, 0, -5.2, 8.5); if (f & 1) { team(k, 2.6, .5, .4, 3.05, 1.0); team(k, 1.6, .5, .4, 6.05, .1); } else { team(k, 2.0, .5, 2.6, 2.75, -.8); team(k, 1.3, .5, -2.3, 2.45, 1.8); } drums(k, -4.9, 4.2, 3); jerry(k, -2.9, 0, 4.6); }, 11);
 T.apron = both([{ n: 'apron' }], null, .3);
