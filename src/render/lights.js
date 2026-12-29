@@ -3,7 +3,7 @@
 // flashes fall on ground, walls and vehicles alike.
 import * as THREE from 'three'; import { tipOf, strobe, beacon } from './trails.js';
 import { G, COMMON, CAM_RIGHT, CAM_UP, CAM_DIR } from './globals.js';
-import { DEPTH } from './fx.js'; import { SWELL_GLSL } from './swell.js'; import { model } from './models.js'; import { sweep } from './entities.js'; import { sizeOf } from './size.js'; import { lampsOf, shed, veil, blink, GLOW, KIND } from './lamps.js';
+import { DEPTH } from './fx.js'; import { BURST } from './lit.js'; import { SWELL_GLSL } from './swell.js'; import { model } from './models.js'; import { sweep } from './entities.js'; import { sizeOf } from './size.js'; import { lampsOf, shed, veil, blink, GLOW, KIND } from './lamps.js';
 const MAX = 340, v = new THREE.Vector3();
 export const shareLight = (n) => 1 / (1 + Math.max(0, n - 3) * .34);
 // The quad a light is drawn on. A lamp that shines all round needs the whole disc. A beam only reaches into its cone, so the quad is laid
@@ -26,21 +26,21 @@ export class Lights {
           float wet = texture2D(uHeight, mapUv(p.xz)).r; if (wet < .2) wet = smoothstep(.2, -.2, wet) * smoothstep(.65, .35, abs(p.y - .32 - swell(p.xz, uWind, uTime).x)); else wet = 0.;
           // one-sided differences on the nearer neighbour keep normals clean along silhouettes
           float a = dp(u + ivec2(1, 0)) - z0, b = z0 - dp(u - ivec2(1, 0)), c = dp(u + ivec2(0, 1)) - z0, d = z0 - dp(u - ivec2(0, 1)); vec3 k0 = vec3(length(uInv[0].xyz) / float(ts.x), length(uInv[1].xyz) / float(ts.y), length(uInv[2].xyz)) * vec3(4., 4., 2.); /* metres for two pixels, and for the whole depth */ vec3 N = normalize(uCD + uCR * ((abs(a) < abs(b) ? a : b) * k0.z / k0.x) + uCU * ((abs(c) < abs(d) ? c : d) * k0.z / k0.y));
-          float f = 1. - d2 / R2; f *= f; f *= mix(.32, 1., smoothstep(1., 26., d2)); /* a hull right beside its own fire must not bleach */ vec3 l = normalize(L); float nl = max(dot(N, l), 0.) * .68 + .32; float sp = 1.; if (vD.w > -.5) { float k = dot(-l, normalize(vD.xyz)); sp = smoothstep(vD.w, 1., k); sp *= sp * 1.5; }
+          float f = 1. - d2 / R2; f *= f; if (vD.w < -1.5) f *= ${BURST[0].toFixed(2)} / (1. + ${BURST[1].toFixed(2)} * d2 / R2) * mix(.5, 1., smoothstep(.5, 9., d2)); else f *= mix(.32, 1., smoothstep(1., 26., d2)); /* a hull right beside its own fire must not bleach */ vec3 l = normalize(L); float nl = max(dot(N, l), 0.) * .68 + .32; float sp = 1.; if (vD.w > -.5) { float k = dot(-l, normalize(vD.xyz)); sp = smoothstep(vD.w, 1., k); sp *= sp * 1.5; }
           float fog = uFowOn > .5 ? smoothstep(.1, .7, texture2D(uFow, mapUv(p.xz)).r) : 1.; vec3 v = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]); float gl = pow(max(dot(N, normalize(l + v)), 0.), 40.) * uWet * .7;
           gl_FragColor = vec4(vC.rgb * f * (nl + gl) * sp * fog * (1. - .78 * wet), 1.); }` });
     this.me = new THREE.Mesh(g, m); this.me.frustumCulled = false; this.me.renderOrder = 1; group.add(this.me);
   }
   // the highest point of a tall house: that is where its red lamp for aircraft stands
   tip(b) { const c = this.tips ||= new Map(); let t = c.get(b.id); if (t === undefined) { const lk = this.en.state(b).lk || this.en.look(b), p = model(b.type, lk.f).parts[0].geo.attributes.position; let m = 0; for (let i = 1; i < p.count; i++) if (p.getY(i) > p.getY(m)) m = i; const a = (lk.r || 0) * Math.PI / 2, C = Math.cos(a), S = Math.sin(a), x = p.getX(m), z = p.getZ(m); c.set(b.id, t = [b.x + x * C + z * S, b.y + p.getY(m) * (lk.up || 1) + .3, b.z + z * C - x * S]); } return t; }
-  // position, radius, colour, strength, and for beams a direction with the cosine of the half angle
+  // position, radius, colour, strength, and for beams a direction with the cosine of the half angle (-1: shines all round, -2: a flash, see BURST)
   add(x, y, z, r, c, i, dx = 0, dy = -1, dz = 0, cs = -1) { if (this.n >= MAX || i <= .01) return; i *= this.gain || 1; const j = this.n++ * 4, [P, C, D] = this.at.map((a) => a.array); P[j] = x; P[j + 1] = y; P[j + 2] = z; P[j + 3] = r; C[j] = c[0] * i; C[j + 1] = c[1] * i; C[j + 2] = c[2] * i; D[j] = dx; D[j + 1] = dy; D[j + 2] = dz; D[j + 3] = cs; }
   // The sun outshines a rifle: by day a shot hardly lights the ground, a tank gun a little and a big blast plainly. At full strength a firefight made the whole field blink orange like a strobe
   // flashes piling up on one spot share a budget, and darker themes (longer exposure) get proportionally less, so nothing whites out
   flash(x, y, z, r, c, i, t) { let n = 0; for (const f of this.flashes) { const d = Math.hypot(f.x - x, f.z - z); if (d < 16) n += f.i / 7 * f.t / f.T * (1 - d / 16); } { const q = Math.min(1, Math.max(0, (this.night - .2) / .6)), day = 1 - q * q * (3 - 2 * q), big = Math.min(1, Math.max(0, (r - 9) / 17)); i *= 1 - day * (.86 - .56 * big); r *= 1 - day * .22 * (1 - big); } i *= Math.min(1, 1.9 / (this.exp || 1.9)) / (1 + n * 1.6); if (this.flashes.length < 90) this.flashes.push({ x, y, z, r, c, i, t, T: t }); }
   update(dt, cam, fires) {
     this.n = 0; const w = this.w, en = this.en, T = G.uTime.value, k = this.night, dim = this.gain > 1.6; /* a truly dark night: weaker, warmer lamps, or pale ground under them turns white */ this.inv.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse);
-    for (let i = this.flashes.length - 1; i >= 0; i--) { const f = this.flashes[i]; if (en.inView(f.x, f.z, f.r)) this.add(f.x, f.y, f.z, f.r, f.c, f.i * f.t / f.T); f.t -= dt; if (f.t <= 0) this.flashes.splice(i, 1); }
+    for (let i = this.flashes.length - 1; i >= 0; i--) { const f = this.flashes[i]; if (en.inView(f.x, f.z, f.r)) this.add(f.x, f.y, f.z, f.r, f.c, f.i * f.t / f.T, 0, -1, 0, -2); f.t -= dt; if (f.t <= 0) this.flashes.splice(i, 1); }
     // fires close together share their light: three burn at full strength, a whole field alight is hardly brighter than that
     const lit = fires.filter((f) => !(f.low > .6) && en.inView(f.x, f.z, 20)); /* the low flames at the rim of burning ground are lit by those in the middle */ for (const f of lit) { let n = 0; for (const o of lit) n += Math.max(0, 1 - Math.hypot(o.x - f.x, o.z - f.z) / 14) * Math.min(1, o.t / 8); const q = shareLight(n) * Math.min(1, f.t / 8) * (.8 + .25 * Math.sin(T * 13 + f.x) + .2 * Math.sin(T * 23.7 + f.z)); { const d = Math.min(1, k); /* in daylight a fire only warms the ground beside it */ this.add(f.x, f.y + 1.7, f.z, (11 + f.s * 6) * (.70 + .30 * d), [1, .38, .11], 2.3 * (f.g ?? 1) * q * (.24 + .86 * d)); } }
     if (k > 0) {

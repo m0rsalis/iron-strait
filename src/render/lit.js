@@ -3,13 +3,16 @@
 // coarse grid laid over the ground, and every puff looks up how bright it is where it floats.
 import * as THREE from 'three';
 import { G } from './globals.js';
+// A lamp lights its pool evenly. The flash of a gun or a shell is fierce at its source and dies away quickly: with the falloff of a lamp a burst of rifle
+// fire lay on the night grass as a flat yellow disc. BURST: how much brighter at the source, how fast it falls
+export const BURST = [1.5, 14];
 export const NG = 48, TOP = 8; // cells along one side; the brightest value the grid can hold
 // P, C, D: place and reach, colour, direction and cosine of the beam of n lights, four numbers each. out: bytes, square roots of the light.
 export function gather(sum, P, C, D, n, x0, z0, cell) {
   sum.fill(0); for (let l = 0; l < n; l++) {
     const j = l * 4, x = P[j], y = 2.2, z = P[j + 2], R = P[j + 3], R2 = R * R, w = D[j + 3], beam = w > -.5, dl = beam ? Math.hypot(D[j], D[j + 1], D[j + 2]) || 1 : 1, a0 = Math.max(0, Math.ceil((x - R - x0) / cell - .5)), a1 = Math.min(NG - 1, Math.floor((x + R - x0) / cell - .5)), b0 = Math.max(0, Math.ceil((z - R - z0) / cell - .5)), b1 = Math.min(NG - 1, Math.floor((z + R - z0) / cell - .5));
     for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) {
-      const dx = x0 + (a + .5) * cell - x, dz = z0 + (b + .5) * cell - z, d2 = dx * dx + dz * dz + y * y; let f = 1 - d2 / R2; if (f <= 0) continue; f *= f;
+      const dx = x0 + (a + .5) * cell - x, dz = z0 + (b + .5) * cell - z, d2 = dx * dx + dz * dz + y * y; let f = 1 - d2 / R2; if (f <= 0) continue; f *= f; if (w < -1.5) f *= BURST[0] / (1 + BURST[1] * d2 / R2);
       if (beam) { let k = D[j + 1] < -.9 * dl ? 1 : (dx * D[j] + dz * D[j + 2]) / (Math.sqrt(dx * dx + dz * dz) * Math.hypot(D[j], D[j + 2]) || 1); /* a lamp hanging down lights the air all round its foot */ k = Math.max(0, Math.min(1, (k - w) / (1 - w))); k = k * k * (3 - 2 * k); f *= Math.min(1, k * k * 1.5); }
       const i = (b * NG + a) * 3; sum[i] += C[j] * f; sum[i + 1] += C[j + 1] * f; sum[i + 2] += C[j + 2] * f;
     }

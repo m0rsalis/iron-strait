@@ -35,3 +35,12 @@ test('a missile among soldiers or into open ground throws up earth; on a tank it
   const hit = (t, w = 'atgm', wet = false) => { const did = []; Fx.prototype.event.call({ seen: () => true, wet: () => wet, w: { h: () => 1, ents: new Map(t ? [[7, t]] : []) }, fire: () => did.push('fire'), shell: () => did.push('earth'), plume: () => did.push('water') }, { t: 'hit', x: 0, y: 1, z: 0, w, id: t ? 7 : 0 }); return did.join(); };
   assert.equal(hit({ d: { cls: 'inf' } }), 'earth'); assert.equal(hit(null), 'earth'); assert.equal(hit({ d: { cls: 'veh' } }), 'fire'); assert.equal(hit({ d: {} }), 'fire', 'a building'); assert.equal(hit(null, 'sam'), 'fire', 'high in the air'); assert.equal(hit(null, 'atgm', true), 'water');
 });
+import { gather, NG } from '../src/render/lit.js'; import { Lights } from '../src/render/lights.js';
+test('the flash of a gun is fierce at its source and dies away quickly; a lamp lights its pool evenly', () => {
+  const ray = (w) => { const s = gather(new Float32Array(NG * NG * 3), [0, 1, 0, 10], [1, 1, 1, 0], [0, -1, 0, w], 1, -12, -12, .5), r = []; for (let d = 0; d < 22; d++) r.push(s[(24 * NG + 24 + d) * 3]); return r; }, lamp = ray(-1), gun = ray(-2);
+  for (let i = 1; i < gun.length; i++) assert.ok(gun[i] <= gun[i - 1], 'brighter again further out'); assert.ok(gun[0] > lamp[0] * .8, `weak at the source: ${gun[0]} against ${lamp[0]}`); assert.ok(gun[10] < gun[0] * .3, `half way out still ${(gun[10] / gun[0]).toFixed(2)} of the middle`); assert.ok(lamp[10] > lamp[0] * .5, 'the lamp lost its pool'); assert.equal(gun[21], 0);
+});
+test('only flashes get that falloff, and the ground is lit by the same rule as the smoke', () => {
+  const l = new Lights({ add() {} }, { units: [], blds: [] }, { inView: () => true }, 0), cam = { matrixWorld: { elements: [] }, projectionMatrixInverse: {} }; l.inv.value.multiplyMatrices = () => {}; l.flash(0, 0, 0, 20, [1, 1, 1], 5, .2); l.update(.01, cam, [{ x: 5, y: 0, z: 5, s: 1, t: 9 }]);
+  assert.equal(l.n, 2); assert.equal(l.at[2].array[3], -2, 'the flash'); assert.equal(l.at[2].array[7], -1, 'the fire'); assert.match(l.me.material.fragmentShader, /vD\.w < -1\.5\) f \*= 1\.50 \/ \(1\. \+ 14\.00 \* d2 \/ R2\)/);
+});
