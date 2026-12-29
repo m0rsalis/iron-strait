@@ -1,5 +1,5 @@
 // node --test tools/music/player.test.mjs — drives src/audio/music.js with a fake AudioContext on a virtual clock.
-import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
+import test, { beforeEach } from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
 import { Music, PLAY } from '../../src/audio/music.js';
 const index = JSON.parse(fs.readFileSync(new URL('../../public/audio/music/index.json', import.meta.url))), near = (a, b, e = 1e-6) => Math.abs(a - b) <= e;
 class Param { constructor(v) { this.value = v; this.ev = []; } cancelScheduledValues(t) { this.ev = this.ev.filter((e) => e.t < t); } setValueAtTime(v, t) { this.ev.push({ t, v }); } linearRampToValueAtTime(v, t) { this.ev.push({ t, v, r: 1 }); }
@@ -14,6 +14,9 @@ function world(fail = () => false) {
   W.live = () => W.src.filter((s) => !s.done && s.buffer); W.flush = flush; return W;
 }
 const parse = (s) => s.url.match(/music\/(\w+)-(\w+)-(\d+)\.m4a/).slice(1), gainOf = (s) => [...s.outs][0].gain;
+// The player draws its pieces by lot. Here the lot falls the same way in every run, or a test that waits for every piece to come up fails now and then without a fault. SEED tries another one.
+let lot = 0; const draw = () => { lot = lot + 0x6D2B79F5 | 0; let t = Math.imul(lot ^ lot >>> 15, 1 | lot); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+Math.random = draw; beforeEach(() => { lot = +(process.env.SEED || 1); });
 test('stems start together, chunks join without a gap and memory stays at two chunks', async () => {
   const W = world(), m = new Music(W.c, W.c.createGain(), {}), seen = new Map(); await m.play('match'); await W.flush(); let max = 0; const gains = new Map();
   await W.run(420, () => { max = Math.max(max, W.live().length); for (const s of W.src) if (!seen.has(s)) { seen.set(s, parse(s)); gains.set(s, gainOf(s)); } });

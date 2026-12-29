@@ -160,7 +160,7 @@ def rubble(C):
 ALL = dict(able=able, checkpoint=checkpoint, dead=dead, rubble=rubble)
 def main(name, W):
     from bank import fx
-    if name not in ALL: import more, third; ALL.update(more.ALL); ALL.update(third.ALL)
+    if name not in ALL: import more, third, fourth; ALL.update(more.ALL); ALL.update(third.ALL); ALL.update(fourth.ALL)
     B = pickle.load(open(W + '/cut.pkl', 'rb')); C = dict(B, o={}, fx=fx(), irs=dict(plate=make_ir(1.1, 1, 9000, .008), hall=make_ir(2.8, 2, 5000, .022, 1.1), room=make_ir(.35, 3, 7000, .004))); S, st = ALL[name](C); calm = 'guitar' not in st; out = f'{W}/out/{name}'; os.makedirs(out, exist_ok=True); pre = {k: round(float(lufs(v)), 1) for k, v in st.items()}
     for k in st: st[k] = eq(hp(ovs(st[k], lambda x: sat(x, 2.5), 2), 33, 3), ('ls', 50, -3.5))
     st, info = master(st, -15. if calm else -11.5); n = int(S.bars * S.bar * SR) + 2 * SR; f = np.ones(n); f[-int(1.8 * SR):] = np.linspace(1, 0, int(1.8 * SR)) ** 2; mix = 0

@@ -50,15 +50,6 @@ def night(C):
     k = s.sec('nothing', 4, [{'H': 'g...g...g...g...'}], b=['o0:16'], crash=False); b.pad(k, P, .07, cut=420, env=200); b.one('radio', k, 0, .2, i=2, cut=2200, dur=8); b.seq(k, ['n24:2 .:14', '.:16', 'n24:2 .:6 n25:2 .:6', '.:16'], 59, .09, **BELL)
     k = s.sec('watch2', 7, C4, b=B, crash=False); b.seq(k, cyc(Q, 7), 47, .11, auto=(1200, 300)); b.pad(k, cyc(P, 7), .07, cut=600, env=400); b.seq(k, cyc(['n12:12 n14:4', 'n15:8 n14:8', 'n12:8 n10:8', 'n7:16'], 7), 47, .10, **FAR)
     s.sec('off', 1, None, b=['o0:16'], crash=False); s.calm = True; return s.out(dict(bl=-15.2, dl=-20, bass_l=-20, bass=dict(cut=260, env=700, drive=2., sus=.4, dec=.2), duck=.25, drums=dict(room=.3, hard=2.5)))
-def moscow(C):
-    """MOSCOW TIME: a ring road at night under a bell that counts wrong. C sharp minor."""
-    s = Short('moscow', 'Moscow Time', 112, 37, 39, 37, C); b = s.b; D = [{'K': 'X.xX..X.X.xX..X.', 'S': '....X.......X...', 'H': 'x.x.x.x.x.x.x.x.'}, {'K': 'X.xX..X.X.xX.xxx', 'S': '....X.......X...', 'H': 'x.x.x.x.x.x.x.x.'}]; HT = [{'K': 'X..x......X.....', 'S': '........X.......', 'O': 'x...x...x...x...'}]; R = ['m0 . m0 o3 . m0 m0 o2 . m0 m0 . o0:2 m0 m0', 'm0 . m0 o3 . m0 m0 o5 . m0 o3:2 o2:2 o-1:2', 'm0 . m0 o3 . m0 m0 o2 . m0 m0 . o0:2 m0 m0', 'm-4 . m-4 o0 . m-4 m-4 o-1:2 . m-1 m-1 o2:2 o-1:2']; L = ['n24:4 n19:4 n20:4 n15:4', 'n24:4 n19:4 n14:8', 'n24:4 n19:4 n20:4 n27:4', 'n26:8 n23:8']
-    k = s.sec('chimes', 4, None, b=['o0:16'], fill=F1, crash=False); b.seq(k, L, 49, .11, **BELL); b.seq(k, L, 37, .08, **BELL); b.pad(k, [(49, 56, 61)] * 4, .06, cut=420); up(b, s, k + 2, 2, 37)
-    k = s.sec('riff', 8, D, R, fill=F2); b.stab(k, cyc(['n0:2 .:14', '.:12 n-1:4'], 8), 49, g=.09); b.seq(k + 4, cyc(L, 4), 49, .09, **BELL); b.one('boom', k, 0, .4)
-    k = s.sec('ring', 8, HT, ['o0:16', 'o-4:16', 'o3:16', 'o-1:16'], fill=F3); b.pad(k, cyc([(49, 56, 64), (45, 52, 61), (52, 59, 68), (48, 56, 63)], 8), .07, cut=1000); b.seq(k, ['n12:6 n15:2 n19:8', 'n20:6 n19:2 n15:8', 'n22:6 n19:2 n15:8', 'n14:8 n11:8', 'n24:6 n22:2 n19:8', 'n20:4 n19:4 n15:8', 'n15:4 n19:4 n22:4 n26:4', 'n23:16'], 49, .13, **LEAD)
-    k = s.sec('clock', 4, [{'H': 'x...x...x...x...', 'K': 'X...............'}], b=['m0:2 .:14'], fill=F1, crash=False); b.seq(k, cyc(L, 4), 49, .15, **BELL); b.one('radio', k, 4, .18, i=5, cut=2600, dur=6); up(b, s, k + 2, 2, 38)
-    k = s.sec('riff2', 13, D, R, fill=F3); b.stab(k, cyc(['n0:2 .:6 n0:2 .:6', '.:8 n3:2 .:2 n-1:4'], 13), 49, g=.10); b.seq(k, cyc(L, 13), 49, .10, **BELL); b.seq(k + 8, cyc(['n24:8 n22:4 n19:4', 'n20:8 n19:8', 'n15:8 n19:8', 'n14:8 n23:8'], 5), 49, .12, **LEAD)
-    s.sec('twelve', 2, HIT + [{}], ['o0:16', '.:16'], ['o0:16', '.:16'], crash=False); b.seq(k + 13, ['n24:16', 'n24:16'], 37, .16, **BELL); return s.out(dict(gl=-16.4))
 def tracks_(C):
     """FIFTY TONS: a stomp for things on tracks; one riff, dropped from higher each time. C minor."""
     s = Short('tons', 'Fifty Tons', 104, 36, 35, 38, C); b = s.b; D = [{'K': 'X...X...X...X...', 'S': '....X.......X...', 'H': 'x.xx..xxx.xx..xx'}, {'K': 'X...X...X...X.xx', 'S': '....X.......X..r', 'H': 'x.xx..xxx.xx..xx'}]; R = ['o0:3 m0 .:2 m0:2 o3:3 m0 .:2 o2:2', 'o0:3 m0 .:2 m0:2 o-2:3 m0 .:2 o-1:2', 'o0:3 m0 .:2 m0:2 o3:3 m0 .:2 o5:2', 'o6:3 m0 .:2 o5:2 o3:2 o2:2 o-2:2 o-1:2']; S2 = ['n0:3 .:5 n3:3 .:5', 'n0:3 .:5 n-2:3 .:5']
@@ -68,4 +59,4 @@ def tracks_(C):
     k = s.sec('riff2', 8, D, R, fill=F1); b.stab(k, cyc(S2, 8), 48, g=.10); b.seq(k, cyc(['n0 n0 n12 n0 n3 n0 n12 n0 n0 n0 n14 n0 n2 n0 n10 n11'], 8), 48, .09, auto=(900, 2400)); [b.one('metal', k + q, 4, .22, i=q % 7) for q in range(8)]
     k = s.sec('riff3', 8, [dict(D[0], S='....X..x....X...'), D[1]], [x.replace('.:2', 'm0 m0') for x in R], fill=F3); b.stab(k, cyc(S2, 8), 60, g=.08); b.seq(k, cyc(['n24:4 n22:4 n19:8', 'n15:4 n17:4 n14:8', 'n24:4 n26:4 n27:8', 'n30:4 n29:4 n26:4 n23:4'], 8), 48, .11, **LEAD)
     s.sec('stop', 1, HIT, ['o0:16']); return s.out(dict(gl=-15.8, drums=dict(tune=-2, hard=8.), bass=dict(cut=460, env=1600, drive=4)))
-ALL = dict(convoy=convoy, minefield=minefield, banner=banner, wells=wells, night=night, moscow=moscow, tons=tracks_)
+ALL = dict(convoy=convoy, minefield=minefield, banner=banner, wells=wells, night=night, tons=tracks_)
