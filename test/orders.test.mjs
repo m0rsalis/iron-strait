@@ -95,3 +95,20 @@ test('trucks that are shoved while they load do not end up in the crates', () =>
   for (const u of T) { const x = u.x - n.x, z = u.z - n.z, l = Math.hypot(x, z), q = w.addUnit('tank', 0, n.x + x / l * (l + 4), n.z + z / l * (l + 4)); q.hd = u.hd; }
   let near = 99; run(w, 10, () => { for (const u of T) near = Math.min(near, Math.hypot(u.x - n.x, u.z - n.z)); }); assert.ok(near > 8.4, `shoved to ${near.toFixed(1)} m from the middle`); assert.ok(T.every((u) => u.loading), 'one was shoved off its place');
 });
+// how much of a truck is inside a wall: corners and middle of both sides
+const walled = (w, u) => { for (const f of [-3.4, 0, 3.4]) for (const e of [-1.3, 1.3]) if (!w.passAt(u.x + Math.sin(u.hd) * f + Math.cos(u.hd) * e, u.z + Math.cos(u.hd) * f - Math.sin(u.hd) * e, u)) return true; return false; };
+const yard = (R0, K, harv) => {
+  const w = new World({ map: MAPS.find((m) => m.id === 'hohenfeld'), seed: 4, credits: 99999, players: [0, 1].map((i) => ({ faction: i, color: i, level: null, team: i, name: 'p' })) }), s = w.players[0].start; for (const u of [...w.units]) w.remove(u); w.camp = 0; for (const p of w.players) p.seen.fill(1); const n = w.nodes.slice().sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z))[0]; let dep = null;
+  for (let R = R0; R < 60 && !dep; R += 2) for (let k = 0; k < 24 && !dep; k++) { const x = cellOf(n.x + Math.cos(k * .262) * R), z = cellOf(n.z + Math.sin(k * .262) * R); if (w.canPlace(0, 'depot', x, z)) dep = w.addBuilding('depot', 0, x, z, true); } assert.ok(dep, 'no place for the depot'); for (const u of [...w.units]) w.remove(u);
+  const T = []; for (let i = 0; i < K; i++) { const c = w.freeNear(n.x + 26 - (i % 4) * 7, n.z + 22 + (i >> 2) * 8, 'truck'), u = w.addUnit('truck', 0, c.x, c.z); if (harv) u.d = { ...u.d, harv }; w.setOrder(u, { t: 'harvest', node: n.id }); T.push(u); } return { w, n, dep, T };
+};
+test('trucks unload along the walls of the depot, not in them', () => {
+  const { w, dep, T } = yard(40, 4); let still = 0, bad = 0, along = 0; const p = w.players[0], at = p.credits; run(w, 170, () => { for (const u of T) if (u.order.home && !u.moving && w.distTo(u, dep) < 5) { still++; if (walled(w, u)) bad++; if (Math.abs(Math.sin(u.hd * 2)) < .3) along++; } });
+  assert.ok(p.credits > at, 'nothing was delivered'); assert.ok(still > 200, `only ${still} looks at a truck that unloads`); assert.ok(bad / still < .05, `${(bad / still * 100).toFixed(0)} % of the time in the wall`); assert.ok(along / still > .6, `along the wall only ${(along / still * 100).toFixed(0)} % of the time`);
+});
+test('beside a depot that stands close to the pile, trucks load where they fit', () => {
+  const { w, n, dep, T } = yard(14, 5, 5000); assert.ok(Math.hypot(dep.x - n.x, dep.z - n.z) < 20, 'the depot is not close'); run(w, 25); assert.ok(T.every((u) => u.loading), 'not all are loading'); assert.equal(T.filter((u) => walled(w, u)).length, 0, 'trucks in the wall');
+});
+test('when the places at the crates are taken, trucks load from a second row and do not stand in one another', () => {
+  const { w, n, T } = yard(40, 11, 5000); run(w, 45); assert.equal(T.filter((u) => u.loading).length, 11, 'not all are loading'); assert.equal(new Set(T.map((u) => u.order.bay)).size, 11, 'two share a place'); let near = 99; for (const a of T) for (const b of T) if (a !== b) near = Math.min(near, Math.hypot(a.x - b.x, a.z - b.z)); assert.ok(near > 4, `${near.toFixed(1)} m apart`); assert.ok(T.some((u) => Math.hypot(u.x - n.x, u.z - n.z) > 12), 'nobody in the second row');
+});

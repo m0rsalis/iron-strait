@@ -1,0 +1,5 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { World } from '../src/sim/world.js'; import { MAPS } from '../src/sim/map.js'; import { AI } from '../src/sim/ai.js';
+test('the computer leaves room for a truck between its depot and the crates', () => {
+  let n = 0, close = 0; const l = []; for (const id of ['varnholm', 'hohenfeld', 'hudson', 'grauwald']) { const w = new World({ map: MAPS.find((m) => m.id === id), seed: 2, credits: 10000, players: [0, 1].map((i) => ({ faction: i, color: i, level: 2, team: i, name: 'p' + i })) }); for (const p of w.players) p.ai ||= new AI(w, p, 2); while (w.time < 150) { w.step(); w.events.length = 0; } for (const b of w.blds) if (b.type === 'depot') { const d = Math.min(...w.nodes.map((q) => Math.hypot(q.x - b.x, q.z - b.z))); n++; l.push(d.toFixed(0)); assert.ok(d < 60, 'a depot far from any crates'); if (d < 20) close++; } }
+  assert.ok(n >= 6, `only ${n} depots`); assert.ok(close <= n / 4, `too close: ${l.join(' ')} m`);
+});
