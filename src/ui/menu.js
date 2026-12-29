@@ -9,7 +9,7 @@ import { BigMap, pic } from './bigmap.js';
 import { Corner } from './account.js';
 import { saves } from '../saves.js';
 import { jukebox, tune } from './jukebox.js';
-import { SKY } from './sky.js';
+import { SKY } from './sky.js'; import { training } from '../school.js';
 export const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 // the choice of an army: the four of each side under the name of the side. value: side plus twice the army
 export const armyName = (p) => p.rnd ? 'Random' : (NATIONS[p.faction][p.nat] || NATIONS[p.faction][0]).name, ownOf = (p) => { if (p.rnd) return 'drawn at the start'; const t = (NATIONS[p.faction][p.nat] || NATIONS[p.faction][0]).own, n = (UNITS[t] || BUILDINGS[t]).name; return Array.isArray(n) ? n[p.faction] : n; };
@@ -41,7 +41,7 @@ export class Menu {
   begin() { this.audio.click(); last = 'solo'; this.onStart(this.config()); }
   home(q) {
     const nav = el('div', 'nav'), it = (cls, t, d, f) => nav.append(btn(cls, `<b>${t}</b><small>${d}</small>`, f)); q.append(el('h1', '', 'Iron Strait <span>1985</span>'), el('p', 'lead', '24 October 1985, day 47. It began with a late ferry, and now the front runs from Norway to Egypt. Build a base, hold the supply dumps and break the other command.'));
-    it('main', 'Single player', 'Against the computer, alone or with a computer ally', () => this.go('solo')); it('', 'Multiplayer', 'With other people, up to eight in a match', () => { this.audio.click(); this.onNet(); }); it('', 'Settings', 'Graphics, sound, full screen', () => this.go('options')); it('', 'Controls', 'Mouse and keyboard', () => this.go('keys')); it('', 'Jukebox', '', () => this.go('music')); nav.lastChild.lastChild.append(tune(this.audio, (s) => s ? `Now playing: ${s.title}` : 'All the music of the game')); q.append(nav); this.acc.ready = () => { if (nav.isConnected && !nav.querySelector('.best')) nav.append(btn('best', '<b>Leaderboard</b><small>The best players and their ranks</small>', () => { this.acc.b.sheet('leaders'); this.show('account'); })); }; if (this.acc.known) this.acc.ready();
+    it('main', 'Single player', 'Against the computer, alone or with a computer ally', () => this.go('solo')); it('', 'Training', (this.o.taught ? '' : 'New here? ') + 'Twelve steps from moving the view to taking an enemy post', () => { this.audio.click(); this.onStart(training()); }); it('', 'Multiplayer', 'With other people, up to eight in a match', () => { this.audio.click(); this.onNet(); }); it('', 'Settings', 'Graphics, sound, full screen', () => this.go('options')); it('', 'Controls', 'Mouse and keyboard', () => this.go('keys')); it('', 'Jukebox', '', () => this.go('music')); nav.lastChild.lastChild.append(tune(this.audio, (s) => s ? `Now playing: ${s.title}` : 'All the music of the game')); q.append(nav); this.acc.ready = () => { if (nav.isConnected && !nav.querySelector('.best')) nav.append(btn('best', '<b>Leaderboard</b><small>The best players and their ranks</small>', () => { this.acc.b.sheet('leaders'); this.show('account'); })); }; if (this.acc.known) this.acc.ready();
     this.acc.at = null; this.acc.b.open = false; this.acc.b.top = this.acc.b.other = null; this.el.append(this.acc.el);
   }
   account(q) { this.head(q, 'Your profile'); const d = el('div', 'lobby acct'); q.append(d); this.acc.at = d; this.acc.draw(); }
