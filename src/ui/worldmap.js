@@ -23,6 +23,8 @@ export class WorldMap {
   }
   // may: whether this player chooses the map
   show(map, may = true) { this.pins.forEach((b, i) => { b.disabled = !may; b.classList.toggle('on', PLACES[i].maps.includes(map)); }); if (map === this.map) return; const first = this.map < 0; this.map = map; this.wide = false; if (first) this.v = { ...ALL }; this.go(first ? 500 : 0); }
+  // only the place itself, for a picture that nobody turns
+  put(map) { this.map = map; this.wide = false; const [x, y] = BRIEF[MAPS[map].id].at; this.v = { x, y, r: ALL.r * NEAR * .62 }; this.all.remove(); this.pins.forEach((b, i) => { b.disabled = true; b.classList.toggle('on', PLACES[i].maps.includes(map)); }); }
   // turns to where it should look. Far away it first draws back, so that one sees where one is going
   go(wait = 0) {
     const m = BRIEF[MAPS[this.map].id], to = this.wide ? ALL : { x: m.at[0], y: m.at[1], r: ALL.r * NEAR }, from = { ...this.v }, far = Math.hypot((to.x - from.x) * Math.cos(to.y * D), to.y - from.y), T = 700 + Math.min(far, 60) * 14, up = this.wide ? 0 : Math.min(1.3, far / 26), t0 = performance.now() + wait; this.all.textContent = this.wide ? 'This place' : 'Whole front'; cancelAnimationFrame(this.raf);

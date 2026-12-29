@@ -39,7 +39,7 @@ export class Online {
       case 'seat': this.token = m.token; break; case 'lost': this.ended(); this.emit('room'); if (to) this.connect(this.name); break;
       case 'room': this.room = m.r; this.me = m.me; this.emit('room'); break; case 'out': this.room = null; this.token = null; if (m.s) this.emit('err', m.s); if (this.run && !this.over) { this.run = false; this.emit('lost'); } this.emit('room'); break;
       case 'err': this.emit('err', m.s); break; case 'chat': this.emit('chat', m); break; case 'asked': this.emit('asked', m.id); break;
-      case 'go': this.reset(); this.run = true; this.pid = m.pid; this.emit('go', m.cfg, m.pid); break; case 'wait': this.waitFor = m.l; this.emit('wait', m.l); break; case 'begin': this.live = true; this.waitFor = null; this.emit('begin'); break;
+      case 'go': this.reset(); this.run = true; this.pid = m.pid; this.emit('go', m.cfg, m.pid); break; case 'wait': this.waitFor = m.l; this.emit('wait', m.l); break; case 'load': this.emit('load', m); break; case 'begin': this.live = true; this.waitFor = null; this.emit('begin'); break;
       // everything since turn `from`: after a short break only what is missing, otherwise the whole match
       case 'log': { const fresh = !this.run || this.stale || m.from !== this.have; if (fresh) { const b = this.bad; this.reset(); this.bad = b; this.run = true; } for (const [n, c] of m.l) this.turns.set(n, { c }); this.have = m.to; this.pid = m.pid; this.live = m.live; this.paused = m.paused; if (fresh) this.emit('again', m.cfg, m.pid); else this.emit('begin'); break; }
       case 't': if (!this.run || m.n !== this.have) break; if (m.c || m.s !== undefined) this.turns.set(m.n, m); this.have++; if (this.have % 10 === 0) this.send({ k: 'at', n: this.at || 0 }); break;

@@ -45,7 +45,7 @@ export class Play {
   // a player goes: for good (own wish) or because the connection broke
   left(u, wish) {
     const r = u.room, s = r?.seats[u.seat]; u.room = null; if (!r || s?.u !== u) return; s.u = null; s.on = false;
-    if (!r.w) { this.free(s); } else { const pid = s.pid, p = r.w.players[pid]; clearTimeout(s.drop); if (wish) { this.out(r, pid, true); s.token = null; this.takeover(r, s, 'left'); } else { this.tell(r, { k: 'who', pid, s: 'lost' }); s.drop = setTimeout(() => { if (r.w && !s.on) { this.out(r, pid); this.takeover(r, s, 'gone'); } }, this.o.drop); if (!p.alive) clearTimeout(s.drop); } }
+    if (!r.w) { this.free(s); } else { const pid = s.pid, p = r.w.players[pid]; clearTimeout(s.drop); if (wish) { this.out(r, pid, true); s.token = null; this.takeover(r, s, 'left'); } else { this.tell(r, { k: 'who', pid, s: 'lost' }); s.drop = setTimeout(() => { if (r.w && !s.on) { this.out(r, pid); this.takeover(r, s, 'gone'); } }, this.o.drop); if (!p.alive) clearTimeout(s.drop); } this.gather(r); }
     if (r.host === r.seats.indexOf(s) && !r.w) r.host = Math.max(0, r.seats.findIndex((x) => x.kind === 'human')); this.empty(r); if (this.rooms.has(r.id)) this.sync(r); else this.lobby();
   }
   // where a side begins: null leaves it to chance. The host may give a place that is taken to somebody else, the two then change places
@@ -75,6 +75,8 @@ export class Play {
     let bot = 0; const army = act.map((s) => { const { faction, nat } = drawn(s, () => randomInt(1 << 20) / (1 << 20)); return { faction, nat }; }); r.cfg = { arrive: true, map: r.map, credits: r.credits, hold: r.hold, sky: r.sky, seed: randomInt(1, 1e9), players: act.map((s, i) => ({ ...army[i], color: s.color, team: s.team, level: s.kind === 'ai' ? s.level : null, name: s.kind === 'ai' ? `${LEVELS[s.level].name} ${++bot}` : s.name, start: at[i] })) };
     r.who = act.map((s, i) => ({ acc: s.acc || null, name: r.cfg.players[i].name, kind: s.kind, ...army[i], level: s.kind === 'ai' ? s.level : null, team: s.team, out: null })); r.key = randomBytes(12).toString('base64url'); r.at = Date.now(); r.w = build(r.cfg); r.eye = this.o.book ? new Watch(r.w) : null; r.n = 0; r.log = []; r.size = 0; r.from = 0; r.cmds = []; r.paused = null; r.live = false; for (const s of act) if (s.u) { s.u.send({ k: 'go', cfg: r.cfg, pid: s.pid }); s.u.n = 0; } r.wait = setTimeout(() => this.begin(r), this.o.load); this.sync(r);
   }
+  // everybody who is here has loaded: off it goes. Asked again whenever somebody has loaded or left
+  gather(r) { if (r.live || !r.w || !r.seats.some((x) => x.u)) return; const l = r.seats.filter((x) => x.u && !x.loaded).map((x) => x.name); if (l.length) this.tell(r, { k: 'wait', l }); else this.begin(r); }
   begin(r) { if (r.live || !r.w) return; clearTimeout(r.wait); r.live = true; this.tell(r, { k: 'begin' }); r.due = performance.now(); this.next(r); }
   next(r) {
     if (!r.w || r.paused !== null) return; const here = r.seats.filter((s) => s.u && s.loaded); // the slowest computer sets the pace, within reason
@@ -121,7 +123,9 @@ const ON = {
     if (CREDITS.includes(m.credits)) r.credits = m.credits; if (typeof m.hold === 'boolean') r.hold = m.hold; if (typeof m.sky === 'boolean') r.sky = m.sky; this.sync(r);
   },
   start(u) { const r = u.room; if (!r || r.w || u.seat !== r.host) return; const a = r.seats.filter((s) => s.kind === 'human' || s.kind === 'ai'); if (a.length > 1 && new Set(a.map((s) => s.team)).size < 2) return this.err(u, 'Everybody is on the same team.'); const late = a.filter((s) => s.u && s.u !== u && !s.ready).map((s) => s.name); if (late.length) return this.err(u, `Not ready yet: ${late.join(', ')}.`); this.start(r); },
-  loaded(u) { const r = u.room, s = r?.seats[u.seat]; if (!r?.w) return; s.loaded = true; if (r.live) return; if (r.seats.every((x) => !x.u || x.loaded)) this.begin(r); else this.tell(r, { k: 'wait', l: r.seats.filter((x) => x.u && !x.loaded).map((x) => x.name) }); },
+  // how far a computer has loaded, in per cent: the others see it while they wait
+  load(u, m) { const r = u.room, s = r?.seats[u.seat]; if (r?.w && !r.live && !s.loaded && int(m.v, 0, 99)) this.tell(r, { k: 'load', pid: s.pid, v: m.v }); },
+  loaded(u) { const r = u.room, s = r?.seats[u.seat]; if (!r?.w) return; s.loaded = true; if (r.live) return; this.tell(r, { k: 'load', pid: s.pid, v: 100 }); this.gather(r); },
   c(u, m) { const r = u.room, s = r?.seats[u.seat]; if (!r?.w || !r.live || s.ai) return; let c = check(m.c, r.w); /* first of all: what is not a command may be anything, nested thousands of levels deep too */ if (!c || r.cmds.length >= 400) return; if (c[0] === 'quit') this.out(r, s.pid, true);
     if (c[0] === 'order') { c[1] = c[1].filter((i) => { const e = r.w.ents.get(i); return e?.kind === 'u' && e.p === s.pid; }); if (!c[1].length) return; } /* the match would ignore the rest, but it would be kept and sent to everybody */
     c = JSON.parse(JSON.stringify(c)); /* exactly what the others will read, down to the sign of a zero */ r.cmds.push([s.pid, c]); },
