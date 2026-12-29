@@ -1,0 +1,19 @@
+// Damaged buildings burn where the camera sees it.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import * as THREE from 'three';
+import { setReal } from '../src/render/real.js'; import { model } from '../src/render/models.js'; import { BUILDINGS } from '../src/sim/data.js'; import { CAM_DIR } from '../src/render/globals.js'; import { alight, hearths } from '../src/render/hearth.js'; import { Fx } from '../src/render/fx.js';
+const P = new URL('../public/models/', import.meta.url), J = (n) => JSON.parse(readFileSync(new URL(n + '.json', P))), B = (n) => { const b = readFileSync(new URL(n + '.bin', P)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); }; setReal(J('real').models, B('real'), J('hero').models, B('hero'), 0, J('bld').models, B('bld'), 0, 0);
+const geos = (t) => model(t, 0).parts.filter((p) => !p.spin && !(p.shape > 0)).map((p) => p.geo), ray = new THREE.Raycaster(), hidden = (ms, p) => { ray.set(new THREE.Vector3(...p).addScaledVector(CAM_DIR, .05), CAM_DIR); return ray.intersectObjects(ms).length > 0; };
+test('no fire of a building is hidden behind the building, whichever way it stands', () => {
+  let n = 0, inside = 0; for (const t of ['hq', 'factory', 'power', 'barracks', 'depot', 'hangar', 'radar', 'atgun', 'high', 'flats', 'house', 'church']) for (let k = 0; k < 4; k++) {
+    const g = geos(t), ms = g.map((q) => { const m = new THREE.Mesh(q, new THREE.MeshBasicMaterial({ side: 2 })); m.rotation.y = k * Math.PI / 2; m.updateMatrixWorld(); return m; }), l = hearths(g, k, 6, 5 + k); assert.ok(l.length >= 1, t + ' has nowhere to burn');
+    for (const p of l) { n++; assert.ok(!hidden(ms, p.slice(0, 3)), `${t} turned ${k}: hidden at ${p.map((v) => v.toFixed(1))}`); assert.ok(p[1] > .5, t + ' burns on the ground'); } if (t === 'factory') inside += hidden(ms, [0, 3, 0]); if (BUILDINGS[t].w > 2) assert.ok(l.some((p) => p[5]) && l.some((p) => !p[5]), t + ': roof and wall'); for (let i = 0; i < l.length; i++) for (let j = 0; j < i; j++) assert.ok(Math.hypot(l[i][0] - l[j][0], l[i][1] - l[j][1], l[i][2] - l[j][2]) > 2.5, t + ': two fires in one place');
+  } assert.ok(n > 150, 'only ' + n); assert.equal(inside, 4, 'the check itself sees what is hidden');
+});
+test('the worse the damage the more places burn, and a sound house does not', () => {
+  assert.equal(alight(.6, 12), 0); assert.equal(alight(.54, 12), 1); assert.ok(alight(.2, 12) >= 4); assert.ok(alight(.1, 1) <= 2); for (let a = 1; a < 40; a++) { let was = 0; for (let h = .6; h > 0; h -= .02) { const n = alight(h, a); assert.ok(n >= was && n <= 6); was = n; } }
+});
+test('fires of a house live as long as they are fed, die down and end with the house', () => {
+  const b = { id: 7, type: 'factory', x: 40, y: 2, z: -10, p: 0, d: BUILDINGS.factory }, st = { lk: { r: 1, sw: [0, 0, 0, 0] } }, fx = { fires: [], en: { state: () => st, look: () => st.lk, facOf: () => 0, inView: () => true }, p() {} }, feed = (hp, alive) => Fx.prototype.ablaze.call(fx, b, hp, alive);
+  feed(.5, 1); assert.equal(fx.fires.length, 1); feed(.2, 1); const n = fx.fires.length; assert.ok(n >= 4); for (let i = 0; i < 50; i++) feed(.2, 1); assert.equal(fx.fires.length, n, 'the same fires, not new ones'); assert.ok(fx.fires.every((f) => f.t > 8 && f.y > b.y && Math.hypot(f.x - b.x, f.z - b.z) < 16));
+  for (const f of fx.fires) f.t = 0; fx.fires.length = 0; feed(.2, -1); assert.equal(fx.fires.length, 0, 'burnt out'); feed(.2, .3); assert.ok(fx.fires.length === n && fx.fires.every((f) => f.t < 5), 'nearly burnt out: small'); st.lk.sw[1] = 1; feed(.2, 1); assert.ok(fx.fires.every((f) => f.y < b.y + .5), 'cut open it burns on the ground floor');
+});

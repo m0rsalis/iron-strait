@@ -24,7 +24,7 @@ export class Flames {
   }
   update(fires, on) {
     const [P, S] = this.at.map((a) => a.array); let n = 0; const w = G.uWind.value, lean = (w.x * CAM_RIGHT.x + w.y * CAM_RIGHT.z) * .5;
-    for (const f of fires) { if (n >= MAX) break; if (!on(f)) continue; f.sd ??= Math.random(); f.age = Math.min(1, (f.age || 0) + .03); const k = Math.min(1, f.t / 9) * f.age, s = Math.min(2.6, f.s) * (f.burn ? .8 : 1) * (.65 + .35 * k), i = n++ * 4; P[i] = f.x; P[i + 1] = f.y; P[i + 2] = f.z; P[i + 3] = k; S[i] = .75 + s * 1.25 + (f.low || 0) * .5; S[i + 1] = 1.6 + s * 3.5 - (f.low || 0) * .7; S[i + 2] = f.sd; S[i + 3] = lean * (1 + s); }
+    for (const f of fires) { if (n >= MAX) break; if (!on(f)) continue; f.sd ??= Math.random(); f.age = Math.min(1, (f.age || 0) + (f.slow || .03)); const k = Math.min(1, f.t / 9) * f.age, s = Math.min(2.6, f.s) * (f.burn ? .8 : 1) * (.65 + .35 * k), i = n++ * 4; P[i] = f.x; P[i + 1] = f.y; P[i + 2] = f.z; P[i + 3] = k; S[i] = .75 + s * 1.25 + (f.low || 0) * .5; S[i + 1] = 1.6 + s * 3.5 - (f.low || 0) * .7; S[i + 2] = f.sd; S[i + 3] = lean * (1 + s); }
     this.g.instanceCount = n; this.me.visible = n > 0 || (this.first = (this.first || 0) + 1) < 4; /* drawn empty at first, so that the first fire does not stall the picture */ if (n) for (const a of this.at) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; }
   }
 }
