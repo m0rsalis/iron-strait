@@ -32,7 +32,7 @@ test('every vehicle, ship and aircraft points where it goes', () => {
 import { stowed } from '../src/render/stowage.js'; import * as SHILKA from '../src/render/shilka.js'; import { Entities } from '../src/render/entities.js'; import * as T80 from '../src/render/t80.js';
 test('every fighting vehicle carries things of its crew', () => {
   const H = ['tank', 'heavy', 'ifv', 'apc', 'td', 'spaa', 'arty', 'mlrs'], few = [];
-  for (const [t, f] of ALL.filter(([t, f]) => H.includes(t) && !(t === 'spaa' && f & 1) /* the Shilka is built with its lockers on */)) { model(t, f); const p = stowed[t + f] || {}, n = ['grille', 'links', 'cans', 'crate', 'roll'].reduce((a, k) => a + (p[k] || 0), 0); if (n < 3 || (t === 'tank' || t === 'heavy') && !(p.gun > 2)) few.push(t + f + ' ' + JSON.stringify(p)); }
+  for (const [t, f] of ALL.filter(([t, f]) => H.includes(t))) { model(t, f); const p = stowed[t + f] || {}, n = ['grille', 'links', 'cans', 'crate', 'roll'].reduce((a, k) => a + (p[k] || 0), 0); if (n < 3 || (t === 'tank' || t === 'heavy') && !(p.gun > 2)) few.push(t + f + ' ' + JSON.stringify(p)); }
   assert.deepEqual(few, []);
 });
 test('the shells of a hand-built vehicle leave from the mouths of its guns', () => {
