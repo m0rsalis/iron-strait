@@ -15,6 +15,10 @@ import { aimed } from './aimed.js'; import { emplacing, DEP } from './deploy.js'
 import { forming, marches } from './form.js'; import { BERTH, BUMPER, FARTHEST, NOSE, between, hullOf, longOf } from './lines.js';
 
 const HC = 8;          // spatial hash
+// where trucks stand along the walls of a depot: 0 1 front, 2 3 back, 4 5 left, 6 7 right
+const dockAt = (b, k) => { const s = k & 1 ? 1 : -1, w = b.d.w * CELL / 2 + 2.8, h = b.d.h * CELL / 2 + 2.8; return k < 4 ? { x: b.x + s * 4.2, z: b.z + (k < 2 ? h : -h), hd: Math.PI / 2 } : { x: b.x + (k < 6 ? -w : w), z: b.z + s * 3.9, hd: 0 }; };
+// sixteen places at a supply dump: eight at the crates, eight in the gaps behind them
+const ringOf = (k) => k >= 8 ? BAY + 4.2 : BAY, bayAt = (n, k) => { const a = (k >= 8 ? k - 7.5 : k) * Math.PI / 4, r = ringOf(k); return { x: n.x + cos(a) * r, z: n.z + sin(a) * r, a }; };
 const BAY = 9.4, HEAP = 7.3; // metres from the middle of a supply dump: where trucks stand to load, and how close a vehicle gets that only wants to pass
 export const cellOf = (v) => Math.min(N - 1, Math.max(0, Math.floor((v + HALF) / CELL)));
 export const cellPos = (c) => (c + .5) * CELL - HALF;
@@ -529,8 +533,8 @@ export class World {
   }
   // A loaded truck stands with its nose to the crates: it backs out, swings its nose round to where it is going, and only then drives off
   backOut(u, gx, gz, want, sx, sz) {
-    const n = u.order.t === 'harvest' && u.order.home ? this.nodes[u.order.node] : null, x = n ? u.x - n.x : 0, z = n ? u.z - n.z : 0, l = hyp(x, z); u.rev -= DT; if (!n || u.rev <= 0 || l > BAY + 2.6 || x * sin(u.hd) + z * cos(u.hd) > -l * .25) { u.rev = 0; return false; }
-    if (want > 0 && l > BAY + .3) u.hd = turnTo(u.hd, atan2(gx, gz), u.d.turn * 1 * DT); u.spd = Math.max(-u.d.speed * .6, u.spd - u.d.speed * 1.4 * DT); const nx = u.x + (sin(u.hd) * u.spd + sx * u.d.speed * .4) * DT, nz = u.z + (cos(u.hd) * u.spd + sz * u.d.speed * .4) * DT; if (!this.passAt(nx, nz, u)) { u.rev = 0; u.spd = 0; return false; }
+    const B = ringOf(u.order.bay), n = u.order.t === 'harvest' && u.order.home ? this.nodes[u.order.node] : null, x = n ? u.x - n.x : 0, z = n ? u.z - n.z : 0, l = hyp(x, z); u.rev -= DT; if (!n || u.rev <= 0 || l > B + 2.6 || x * sin(u.hd) + z * cos(u.hd) > -l * .25) { u.rev = 0; return false; }
+    if (want > 0 && l > B + .3) u.hd = turnTo(u.hd, atan2(gx, gz), u.d.turn * 1 * DT); u.spd = Math.max(-u.d.speed * .6, u.spd - u.d.speed * 1.4 * DT); const nx = u.x + (sin(u.hd) * u.spd + sx * u.d.speed * .4) * DT, nz = u.z + (cos(u.hd) * u.spd + sz * u.d.speed * .4) * DT; if (!this.passAt(nx, nz, u)) { u.rev = 0; u.spd = 0; return false; }
     u.x = nx; u.z = nz; u.moving = true; u.stuck = 0; this.hashMove(u); u.y = this.h(nx, nz); return true;
   }
   moveUnit2(u, gx, gz, want) {
@@ -551,7 +555,7 @@ export class World {
     // supply dumps are driven round, not over. Who gets stuck at one may cut the corner
     if (car && want > 0 && !u.fails) for (const n of this.nodes) { const x = u.x - n.x, z = u.z - n.z, q = x * x + z * z; if (q > HEAP * HEAP || n.amt < n.max * .05) continue; const l = Math.sqrt(q) || .01, k = Math.min(1, (HEAP - l) / 1.6), s = x * gz - z * gx > 0 ? 1 : -1; sx += x / l * k + gz * s * k; sz += z / l * k - gx * s * k; }
     if (u.crushL) { for (const o of u.crushL) if (!o.dead) { this.ev('crush', { e: o }); this.kill(o, u); } u.crushL = null; }
-    if (pile) { /* pushed, it moves round the pile, neither away from it nor into the crates, and rolls back to where one loads */ const px = u.x - pile.x, pz = u.z - pile.z, l = hyp(px, pz) || 1, c = (sx * px + sz * pz) / l, k = Math.max(-.12, Math.min(.12, (BAY - l) * .12)) - c; if (l < BAY + 2.3) { sx += px / l * k; sz += pz / l * k; } }
+    if (pile) { /* pushed, it moves round the pile, neither away from it nor into the crates, and rolls back to where one loads */ const R = ringOf(u.order.bay), px = u.x - pile.x, pz = u.z - pile.z, l = hyp(px, pz) || 1, c = (sx * px + sz * pz) / l, k = Math.max(-.12, Math.min(.12, (R - l) * .12)) - c; if (l < R + 2.3) { sx += px / l * k; sz += pz / l * k; } }
     if (d.cls === 'ship' && (sx || sz) && want > 0) { const x = gx + sx * 1.3, z = gz + sz * 1.3, l = hyp(x, z) || 1; if (u.stuck > .3 || !this.passAt(u.x + x / l * 12, u.z + z / l * 12, u) || !this.passAt(u.x + x / l * 6, u.z + z / l * 6, u)) sx = sz = 0; } /* land that way: it holds its course and leaves it to the other one */ const push = hyp(sx, sz); if (push > 1) { sx /= push; sz /= push; }
     if (u.rev > 0 && this.backOut(u, gx, gz, want, sx, sz)) return;
     want = Math.min(want, keep); let mx = gx * want, mz = gz * want;
@@ -662,20 +666,29 @@ export class World {
     if (u.walled && !u.wantPath && !o.home && o.node != null) { (p.shut ??= {})[o.node] = this.time + 60; u.walled = false; u.path = null; o.node = o.at = null; } // no way leads there: nobody tries again for a minute
     if (u.load < u.d.harv && !o.home) {
       let n = o.node != null ? this.nodes[o.node] : null; if (!n || n.amt <= 1) { n = this.bestNode(u); o.node = n ? n.id : null; if (!n) { if (u.load > 0) o.home = true; return; } }
-      const d = hyp(n.x - u.x, n.z - u.z); if (d < 26 && o.at !== n.id) { o.at = n.id; o.bay = this.bay(u, n); if (o.bay >= 0) { u.path = null; const a = o.bay * Math.PI / 4; if (!this.roundHeap(u, n, a)) this.requestPath(u, n.x + cos(a) * BAY, n.z + sin(a) * BAY); } } if (d < BAY + 2.3) { /* loads while it pulls in, so finding its place costs nothing */ if (!(o.bay >= 0) || !u.path && !u.wantPath || sq(n.x + cos(o.bay * Math.PI / 4) * BAY - u.x) + sq(n.z + sin(o.bay * Math.PI / 4) * BAY - u.z) < 1) { u.path = null; u.hd = turnTo(u.hd, atan2(n.x - u.x, n.z - u.z), u.d.turn * .5 * DT); /* nose to the pile, side by side */ } const a = Math.min(Math.min(LOAD.truck, LOAD.dump / Math.max(1, n.busy || 0)) * (this.points.length ? LOAD.held : 1) * (u.d.haul || 1) * DT, n.amt, u.d.harv - u.load); u.load += a; n.amt -= a; u.loading = true; if (u.load >= u.d.harv - .01) { o.home = true; u.loading = false; u.rev = 3.5; } } else { u.loading = false; if (!u.path && !u.wantPath) { const a = o.at === n.id && o.bay >= 0 ? o.bay * Math.PI / 4 : u.id * 2.4; this.requestPath(u, n.x + cos(a) * BAY, n.z + sin(a) * BAY); } }
+      const d = hyp(n.x - u.x, n.z - u.z); if (d < 26 && o.at !== n.id) { o.at = n.id; o.bay = this.bay(u, n); if (o.bay >= 0) { u.path = null; const c = bayAt(n, o.bay); if (!this.roundHeap(u, n, c)) this.requestPath(u, c.x, c.z); } } const at = o.at === n.id && o.bay >= 0 ? bayAt(n, o.bay) : null; if (d < (at ? ringOf(o.bay) : BAY) + 2.3) { /* loads while it pulls in, so finding its place costs nothing */ if (!at || !u.path && !u.wantPath || sq(at.x - u.x) + sq(at.z - u.z) < 1) { u.path = null; u.hd = turnTo(u.hd, atan2(n.x - u.x, n.z - u.z), u.d.turn * .5 * DT); /* nose to the pile, side by side */ } const a = Math.min(Math.min(LOAD.truck, LOAD.dump / Math.max(1, n.busy || 0)) * (this.points.length ? LOAD.held : 1) * (u.d.haul || 1) * DT, n.amt, u.d.harv - u.load); u.load += a; n.amt -= a; u.loading = true; if (u.load >= u.d.harv - .01) { o.home = true; o.dock = null; u.loading = false; u.rev = 3.5; } } else { u.loading = false; if (!u.path && !u.wantPath) { const a = u.id * 2.4; this.requestPath(u, at ? at.x : n.x + cos(a) * BAY, at ? at.z : n.z + sin(a) * BAY); } }
     } else {
       o.home = true; o.at = null; let dp = this.ents.get(o.dep); if (!dp || dp.p !== u.p) { let bd = 1e9; dp = null; for (const b of this.blds) if (b.p === u.p && b.type === 'depot' && b.build >= 1) { const d = hyp(b.x - u.x, b.z - u.z); if (d < bd) { bd = d; dp = b; } } o.dep = dp?.id; if (!dp) return; u.path = null; }
-      const d = this.distTo(u, dp); if (d < 5 || d < 10 && (!u.path || u.stuck > .5) /* others stand in front: it unloads from where it is and makes way */) { u.path = null; const a = Math.min(130 * DT, u.load); u.load -= a; this.earn(p, a); if (u.load <= .01) { u.load = 0; o.home = false; o.dep = 0; } } else if (!u.path && !u.wantPath) { const c = this.freeNear(dp.x + ((u.id % 3) - 1) * 4, dp.z + dp.d.h * 2 + 2, u.type, 6, false); this.requestPath(u, c.x, c.z); }
+      const d = this.distTo(u, dp); if (o.dock == null && d < 30) { o.dock = this.dock(u, dp); if (o.dock >= 0) { const c = dockAt(dp, o.dock); u.path = null; this.requestPath(u, c.x, c.z); } }
+      const c = o.dock >= 0 ? dockAt(dp, o.dock) : null, l = c ? hyp(c.x - u.x, c.z - u.z) : 99, there = l < .8 || !u.path && !u.wantPath && d < 10; if (there) { u.path = null; if (c && l < 2.5) u.hd = turnTo(u.hd, c.hd + (cos(u.hd - c.hd) < 0 ? Math.PI : 0), u.d.turn * .5 * DT); /* along the wall, whichever way it came */ }
+      if (there || l < 5 /* unloads while it pulls in */ || d < 10 && u.stuck > .5 /* others stand in front: it unloads from where it is and makes way */) { const a = Math.min(130 * DT, u.load); u.load -= a; this.earn(p, a); if (u.load <= .01) { u.load = 0; o.home = false; o.dep = 0; } } else if (!u.path && !u.wantPath) { const q = c || this.freeNear(dp.x + ((u.id % 3) - 1) * 4, dp.z + dp.d.h * 2 + 2, u.type, 6, false); this.requestPath(u, q.x, q.z); }
     }
   }
+  // a truck that stands here in direction a (seen from the pile) has neither nose nor tail in a wall
+  stands(x, z, a, u) { const c = cos(a), s = sin(a); for (const f of [-3.4, 0, 3.7]) for (const e of [-1.5, 1.5]) if (!this.passAt(x + c * f - s * e, z + s * f + c * e, u)) return false; return true; }
+  // eight places along the walls of a depot: the nearest that is free, rather in front, where the crane stands. -1: all taken
+  dock(u, dp) {
+    let b = -1, bs = 1e9, no = 0; for (const o of this.units) { if (o === u || o.d.cls !== 'veh' || o.d.alt || o.inside || Math.abs(o.x - dp.x) + Math.abs(o.z - dp.z) > 60) continue; if (o.order.t === 'harvest' && o.order.home && o.order.dep === dp.id) { if (o.order.dock >= 0) no |= 1 << o.order.dock; } else if (!o.moving) for (let k = 0; k < 8; k++) { const c = dockAt(dp, k); if (sq(o.x - c.x) + sq(o.z - c.z) < 20) no |= 1 << k; } }
+    for (let k = 0; k < 8; k++) { if (no >> k & 1) continue; const c = dockAt(dp, k); if (!this.passAt(c.x, c.z, u)) continue; const s = hyp(c.x - u.x, c.z - u.z) - (k < 2 ? 5 : 0); if (s < bs) { bs = s; b = k; } } return b;
+  }
   // To a place on the far side of a dump one drives round it, behind the trucks that stand there already. False: it is on this side, or there is no room
-  roundHeap(u, n, a) {
-    const from = atan2(u.z - n.z, u.x - n.x), d = angDiff(from, a), R = BAY + 6; if (Math.abs(d) < .9) return false; const end = { x: n.x + cos(a) * BAY, z: n.z + sin(a) * BAY };
+  roundHeap(u, n, end) {
+    const from = atan2(u.z - n.z, u.x - n.x), d = angDiff(from, end.a), R = BAY + 6; if (Math.abs(d) < .9) return false;
     for (const w of [d, d > 0 ? d - Math.PI * 2 : d + Math.PI * 2]) { const k = Math.ceil(Math.abs(w) / .7), l = []; for (let i = 1; i <= k; i++) l.push({ x: n.x + cos(from + w * i / k) * R, z: n.z + sin(from + w * i / k) * R }); l.push(end); let p = u; if (Math.abs(w) < 4.4 && l.every((q) => { const ok = this.clear(p, q, false); p = q; return ok; })) { u.path = l; u.pi = 0; u.wantPath = false; u.gx = end.x; u.gz = end.z; return true; } }
     return false;
   }
   // eight places around a supply dump, each truck takes the nearest free one; -1 when all are taken
-  bay(u, n) { let b = -1, bs = 1e9, no = 0; for (const o of this.units) if (o !== u && o.d.harv && o.order.t === 'harvest' && o.order.at === n.id && o.order.bay >= 0) no |= 1 << o.order.bay; for (let k = 0; k < 8; k++) { if (no >> k & 1) continue; const x = n.x + cos(k * Math.PI / 4) * BAY, z = n.z + sin(k * Math.PI / 4) * BAY, c = this.freeNear(x, z, u.type, 3, false); if (sq(c.x - x) + sq(c.z - z) > 4) continue; const s = sq(x - u.x) + sq(z - u.z); if (s < bs) { bs = s; b = k; } } return b; }
+  bay(u, n) { let b = -1, bs = 1e9, no = 0; for (const o of this.units) if (o !== u && o.d.harv && o.order.t === 'harvest' && o.order.at === n.id && o.order.bay >= 0) no |= 1 << o.order.bay; for (let k = 0; k < 16; k++) { if (no >> k & 1) continue; const { x, z, a } = bayAt(n, k), c = this.freeNear(x, z, u.type, 3, false); if (sq(c.x - x) + sq(c.z - z) > 4) continue; const s = sq(x - u.x) + sq(z - u.z) + (this.stands(x, z, a, u) ? 0 : 5000) + (k < 8 ? 0 : 1000); if (s < bs) { bs = s; b = k; } } return b; }
   bestNode(u) { let b = null, bs = 1e9; const pl = this.players[u.p], isle = this.wide && this.lands[cellOf(u.z) * N + cellOf(u.x)]; let dep = this.blds.filter((q) => q.p === u.p && q.type === 'depot'); for (const n of this.nodes) { if (n.amt < 150 || pl.shut?.[n.id] > this.time || isle && this.lands[cellOf(n.z) * N + cellOf(n.x)] !== isle || !pl.seen[cellOf(n.z) * N + cellOf(n.x)]) continue; const d = dep.length ? Math.min(...dep.map((q) => hyp(q.x - n.x, q.z - n.z))) : hyp(u.x - n.x, u.z - n.z); const busy = this.units.filter((q) => q !== u && q.p === u.p && q.d.harv && q.order.node === n.id).length; const s = d + busy * 7 + Math.max(0, busy - LOAD.crowd) * 14 + hyp(u.x - n.x, u.z - n.z) * .2; if (s < bs) { bs = s; b = n; } } return b; }
 
   tickBuilding(b) {
