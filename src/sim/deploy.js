@@ -2,7 +2,7 @@
 // to pack all of that up again. Methods of World, kept in a file of their own.
 // d.dep: [seconds to set up, seconds to pack up]. u.dep: 0 ready to drive, 1 ready to fire. u.depW: which way it is going, 1 or 0. u.depT: seconds it has been waiting for whatever comes next
 import { hyp, sin, cos } from './dm.js';
-import { DT, WEAPONS } from './data.js';
+import { DT, WEAPONS, away } from './data.js';
 import { turnTo, angDiff } from './world.js';
 
 // wait: left alone for so long it sets up by itself; halt: on an attack-move it stops when an enemy is in reach, and sets up if he is still there after so long: a column that rolls over him does not
@@ -21,7 +21,7 @@ export const emplacing = {
       case 'set': return this.askew(u) ? 0 : 1;
       case 'idle': if (u.depT < 0) return 0; /* packed up by hand: it waits for the order to go */ if (!lone) { u.depT = 0; return 0; } /* it wants to get away from a fire */ if (u.depW) return 1; return u.spd < .3 && long(DEP.wait) && !this.askew(u) ? 1 : 0;
       case 'fire': { const w = this.ground(u), d = hyp(o.x - u.x, o.z - u.z); return w && d >= w.min && d <= this.range(u, w) * (up ? 1 : .98) ? 1 : 0; }
-      case 'attack': { const t = this.ents.get(o.id); if (!t || t.inside > 0 || !this.enemy(u.p, t.p) || !this.weaponVs(u, t)) return up ? (this.nextOrder(u), u.depW) : 0; if (this.visible(u.p, t) && this.reachOf(u, t)) { u.depT = 0; return 1; } return u.depW && !long(DEP.lost) ? 1 : 0; }
+      case 'attack': { const t = this.ents.get(o.id); if (!t || away(t) || !this.enemy(u.p, t.p) || !this.weaponVs(u, t)) return up ? (this.nextOrder(u), u.depW) : 0; if (this.visible(u.p, t) && this.reachOf(u, t)) { u.depT = 0; return 1; } return u.depW && !long(DEP.lost) ? 1 : 0; }
       case 'amove': { if (scan) u.tgt = this.acquire(u, this.far(u)); const t = u.tgt && this.ents.get(u.tgt); if (t && this.visible(u.p, t) && this.reachOf(u, t)) { if (u.depW) { u.depT = 0; return 1; } return long(DEP.halt) ? 1 : -1; } u.tgt = 0; if (u.depW) return long(DEP.stay) ? 0 : 1; u.depT = 0; return 0; }
       case 'guard': { const g = o.id && this.ents.get(o.id), x = g ? g.x : o.x, z = g ? g.z : o.z, d = hyp(u.x - x, u.z - z); if (d > (u.depW || lone ? DEP.follow : 9) && !(g === u)) { u.depT = 0; if (!up && scan && lone) this.requestPath(u, x + (this.rnd() - .5) * 8, z + (this.rnd() - .5) * 8); return 0; } if (u.depW) return 1; if (!lone && d > 9) return 0; u.path = null; return long(DEP.wait) ? 1 : -1; }
     }

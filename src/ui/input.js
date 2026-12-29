@@ -1,6 +1,6 @@
 // Mouse, trackpad and keyboard control of the match.
 import { STORM } from '../sim/storm.js'; import { lineup } from '../sim/lines.js';
-import { UNITS, BUILDINGS, POWERS, CELL, WEAPONS, laid, mayTurn, UNEVEN } from '../sim/data.js';
+import { UNITS, BUILDINGS, POWERS, CELL, WEAPONS, laid, mayTurn, UNEVEN, away } from '../sim/data.js';
 import { cellOf, runOf, FACE, SEA } from '../sim/world.js';
 import { N, HALF } from '../sim/map.js';
 import { model } from '../render/models.js'; import { CAM_DIR } from '../render/globals.js';
@@ -20,7 +20,7 @@ export class Input {
     addEventListener('gesturestart', (e) => e.preventDefault(), { ...o, passive: false }); /* Safari's own pinch */ cv.addEventListener('mousedown', (e) => this.down(e), o); addEventListener('mousemove', (e) => this.move(e), o); addEventListener('mouseup', (e) => this.up(e), o); cv.addEventListener('contextmenu', (e) => e.preventDefault(), o); cv.addEventListener('dblclick', (e) => this.dbl(e), o); cv.addEventListener('wheel', (e) => this.wheel(e), { ...o, passive: false }); addEventListener('keydown', (e) => this.key(e), o); addEventListener('keyup', (e) => { this.keys.delete(e.code); this.aim = e.metaKey || e.altKey; }, o); addEventListener('blur', () => { this.keys.clear(); this.aim = false; this.box = null; this.press = null; this.m.out = true; }, o); document.addEventListener('mouseleave', () => { this.m.out = true; }, o);
   }
   dispose() { this.ac.abort(); this.cv.style.cursor = 'default'; }
-  selected() { const l = []; for (const id of this.ids) { const e = this.g.world.ents.get(id); if (!e || e.dead || e.inside > 0 && e.kind === 'u' || (e.p !== this.g.me.id && !e.shown)) this.ids.delete(id); else l.push(e); } return l; }
+  selected() { const l = []; for (const id of this.ids) { const e = this.g.world.ents.get(id); if (!e || e.dead || away(e) || (e.p !== this.g.me.id && !e.shown)) this.ids.delete(id); else l.push(e); } return l; }
   mine() { return this.selected().filter((e) => e.kind === 'u' && e.p === this.g.me.id); }
   set(l) { l = l.filter((e) => !e.guest); /* the ship that has brought the troops is not ours to command */ this.ids = new Set(l.flatMap((e) => e.kind === 'u' && e.sq ? this.g.world.mates(e).filter((u) => !u.inside).map((u) => u.id) : [e.id])); /* whoever picks one soldier picks his squad */ this.g.hud.pk = ''; } clear() { this.ids.clear(); }
   groupOf(id) { for (const k in this.groups) if (this.groups[k].has(id)) return k; return 0; }

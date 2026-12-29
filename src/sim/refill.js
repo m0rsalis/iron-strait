@@ -1,5 +1,5 @@
 // A squad that has lost men gets new ones: it goes to the nearest barracks, or to a carrier, and they join it one after the other. Each is paid for when he comes. Methods of World.
-import { DT } from './data.js';
+import { DT, away } from './data.js';
 const hyp = (x, z) => Math.sqrt(x * x + z * z);
 export const REFILL = { sec: 3.5 /* from one man to the next */, price: .9 /* of what he costs in a new squad */, reach: 17, car: 13 /* metres from the barracks, from a carrier */ };
 export const refill = {
@@ -12,7 +12,7 @@ export const refill = {
     const seen = new Set(); for (const u of us) { const k = u.sq || u.id; if (seen.has(k) || !this.short(u)) continue; seen.add(k); const b = this.recruits(pid, u.x, u.z); if (!b) continue; for (const m of this.mates(u)) if (!m.inside) give(m, { t: 'refill', id: b.id, n: 0 }); }
   },
   tickRefill(u, o) {
-    let b = this.ents.get(o.id); if (!b || b.p !== u.p || b.build < 1 || b.inside > 0) { b = this.recruits(u.p, u.x, u.z); if (!b) return this.enough(u); o.id = b.id; } if (!this.short(u)) return this.enough(u);
+    let b = this.ents.get(o.id); if (!b || b.p !== u.p || b.build < 1 || away(b)) { b = this.recruits(u.p, u.x, u.z); if (!b) return this.enough(u); o.id = b.id; } if (!this.short(u)) return this.enough(u);
     const near = b.kind === 'b' ? REFILL.reach : REFILL.car, d = hyp(u.x - b.x, u.z - b.z); if (d > near) { if (!u.path && !u.wantPath) { if (u.nopath > 2 || (o.tries = (o.tries || 0) + 1) > 14) { u.nopath = 0; return this.enough(u); } const c = b.kind === 'b' ? this.door(b, 9) : b; this.requestPath(u, c.x, c.z); } return; }
     if (o.at !== b.id) { o.at = b.id; u.path = null; } const L = this.mates(u); if (L.find((m) => m.order.t === 'refill' && m.order.at) !== u) return; // the first of them who is there does the asking
     if ((o.n += DT) < REFILL.sec) return; const p = this.players[u.p], cost = this.refillCost(u); o.wait = p.credits < cost || !this.hasRoom(p, u.type); if (o.wait) return; o.n = 0; p.credits -= cost; p.stats.spent += cost; p.stats.built++;
