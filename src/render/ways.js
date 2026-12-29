@@ -1,5 +1,6 @@
 // How roads look on the ground. The rules keep theirs as a string of discs four metres apart (src/sim/map.js), good enough to tell who drives
 // on one, but drawn like that every edge is scalloped. Here the road is measured from its line, and an end that leads nowhere peters out.
+import { onBridge } from '../sim/lay.js';
 export const FADE = 22; // metres over which a loose end narrows and thins
 const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 // is this end of a line joined to another line, or to an early part of its own?
@@ -34,3 +35,5 @@ export function middle(lines, n, half) {
   }
   return out;
 }
+// the bridge that covers this spot of the ground, if any: there the ground is not broken up into rock
+export const spanOver = (bridges, x, z) => bridges?.find((b) => { const [l, s] = onBridge(b, x, z), lime = b.kind === 'lime'; return Math.abs(s) < b.w / 2 + (lime ? 3 : 1.9) && Math.abs(l) < b.len / 2 - (lime ? .8 : -1); });
