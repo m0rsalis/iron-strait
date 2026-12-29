@@ -12,7 +12,8 @@ export const longOf = (type, side = 0) => { const l = LONG[type]; return l?.leng
 const SHIP = { boat: [1.9, 8.5], lander: [3, 9], rhib: [1.6, 4.9], sweep: [2.1, 11], sub: [1.7, 10.3], frigate: [2.3, 15.1], cruiser: [3.7, 20.2] };
 // and vehicles, half as wide and half as long as the hull is drawn, without the gun: one pair for each side where they differ
 const CAR = { truck: [1.5, 3.5], jeep: [[1.4, 2.6], [1.4, 3.8]], apc: [[1.5, 2.7], [1.5, 3.1]], ifv: [[1.9, 3.5], [1.7, 3.5]], tank: [[2, 3.9], [1.8, 3.7]], td: [[1.5, 2.7], [1.2, 2.9]], heavy: [1.9, 3.6], spaa: [[1.7, 3.7], [1.6, 3.1]], arty: [[1.8, 3.1], [1.6, 3.6]], mlrs: [[1.9, 3.6], [1.5, 3.8]], scud: [[1.4, 2.8], [1.8, 5.9]], fixer: [1.3, 3.9], ambu: [[1.3, 2.8], [1.1, 2.3]], mlay: [[1.5, 3.5], [1.5, 4.8]], mcv: [[1.5, 3.8], [1.4, 4.3]], arv: [1.9, 4], tos: [1.8, 3.7], dana: [1.7, 4.6] };
-export const hullOf = (type, side = 0) => { const h = SHIP[type] || CAR[type] || [1.7, 3.7]; return h[0].length ? h[side] : h; };
+// side: 0 or 1, or the number of an army (armyOf in entities.js), whose lowest bit is the side
+export const hullOf = (type, side = 0) => { const h = SHIP[type] || CAR[type] || [1.7, 3.7]; return h[0].length ? h[side & 1] : h; };
 export const BUMPER = .5; // free ground between two vehicles that stand or drive side by side
 export const FARTHEST = 21, BERTH = 1.5; // the longest of them; free water between two hulls
 // The water between two ships: [metres between the hulls, less than nothing if one is inside the other, and the way from b to a]. A hull is a line from bow to stern with a width.

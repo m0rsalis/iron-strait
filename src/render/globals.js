@@ -147,5 +147,6 @@ export function makeNoiseTexture(size = 256) {
 export class Fow {
   constructor() { this.cur = new Float32Array(N * N * 2); this.data = new Uint8Array(N * N * 2); this.tgt = new Float32Array(N * N * 2); this.tex = new THREE.DataTexture(this.data, N, N, THREE.RGFormat); this.tex.magFilter = this.tex.minFilter = THREE.LinearFilter; G.uFow.value = this.tex; }
   target(vis, seen) { const t = this.tgt; for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) { let a = 0, b = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const k = Math.min(N - 1, Math.max(0, z + j)) * N + Math.min(N - 1, Math.max(0, x + i)), w = i && j ? 1 : i || j ? 2 : 4; a += vis[k] * w; b += seen[k] * w; } const k = (z * N + x) * 2; t[k] = a / 16; t[k + 1] = b / 16; } }
+  lift() { this.tgt.fill(1); } // no fog at all, on a map of whatever size
   update(dt, snap) { const f = snap ? 1 : 1 - Math.exp(-dt * 5), c = this.cur, t = this.tgt, d = this.data; for (let i = 0; i < c.length; i++) { c[i] += (t[i] - c[i]) * f; d[i] = c[i] * 255; } this.tex.needsUpdate = true; }
 }

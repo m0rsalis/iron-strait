@@ -51,6 +51,8 @@ export class Online {
     if (w.tick % TURN) return true; const n = w.tick / TURN; if (n >= this.have) return false; const t = this.turns.get(n); this.at = n; if (!t) return true;
     if (t.s !== undefined && t.s !== w.sum()) { if (!this.stale) { this.stale = true; this.bad++; console.warn('out of step at turn', n); this.emit('desync', this.bad); } return false; } this.turns.delete(n); apply(w, t.c); return true;
   }
+  // a player who comes back into a running match: everything that has happened so far, at full speed and unseen. What left a mark on the ground is kept for the picture
+  async replay(w, frame, P) { const to = this.have * TURN; if (!to) return; /* a match that only begins: what is on its way, the transport aeroplanes for one, has still to be shown */ const keep = w.events.splice(0); let t = performance.now(); while (w.tick < to && this.gate(w)) { w.step(); for (const o of w.events.splice(0)) if (o.t === 'placed' || o.t === 'fell' || o.t === 'burnt' || o.t === 'die' && o.e.kind === 'b' || o.t === 'sold') keep.push(o); if (performance.now() - t > 40) { P(w.tick / to); await frame(); t = performance.now(); } } w.events.push(...keep.filter((o) => o.t === 'fell' || o.e && w.ents.get(o.e.id) === o.e)); }
   resync() { return this.send({ k: 'back', token: this.token, n: 0 }); }
   behind(w) { return this.have * TURN - w.tick; }
   // How fast to play: about three ticks behind the server, so that a late message does not stop the picture; faster to catch up
