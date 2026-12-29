@@ -12,7 +12,7 @@ import { paving } from './pave.js'; import { spade } from './spade.js'; import {
 import { sky } from './ballistic.js';
 import { sides } from './sides.js'; import { ground } from './ground.js';
 import { aimed } from './aimed.js'; import { emplacing, DEP } from './deploy.js';
-import { forming, marches } from './form.js'; import { BERTH, BUMPER, FARTHEST, NOSE, between, hullOf, longOf } from './lines.js';
+import { forming, marches } from './form.js'; import { BERTH, BUMPER, FARTHEST, NOSE, between, hullOf, longOf, ranks } from './lines.js';
 
 const HC = 8;          // spatial hash
 // where trucks stand along the walls of a depot: 0 1 front, 2 3 back, 4 5 left, 6 7 right
@@ -20,6 +20,7 @@ const dockAt = (b, k) => { const s = k & 1 ? 1 : -1, w = b.d.w * CELL / 2 + 2.8,
 // sixteen places at a supply dump: eight at the crates, eight in the gaps behind them
 const ringOf = (k) => k >= 8 ? BAY + 4.2 : BAY, bayAt = (n, k) => { const a = (k >= 8 ? k - 7.5 : k) * Math.PI / 4, r = ringOf(k); return { x: n.x + cos(a) * r, z: n.z + sin(a) * r, a }; };
 const BAY = 9.4, HEAP = 7.3; // metres from the middle of a supply dump: where trucks stand to load, and how close a vehicle gets that only wants to pass
+const APART = 2.9, WIDER = 4.4, LOOSE = new Set(['idle', 'move', 'amove', 'attack', 'guard']); // metres between two soldiers who are free to choose, and once they stand and shoot; what they are doing then
 export const cellOf = (v) => Math.min(N - 1, Math.max(0, Math.floor((v + HALF) / CELL)));
 export const cellPos = (c) => (c + .5) * CELL - HALF;
 export const angDiff = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
@@ -99,9 +100,10 @@ export class World {
   }
   join(u, sq) { u.sq = sq; const l = this.sqs.get(sq); if (l) l.push(u); else this.sqs.set(sq, [u]); }
   mates(u) { return u.sq && this.sqs.get(u.sq) || [u]; }
-  // Soldiers come as a squad, standing in ranks around a place: four to a square of the map.
+  // Soldiers come as a squad, standing in loose ranks around a place
   addSquad(type, pid, x, z) {
-    const n = unitDef(type, this.players[pid]?.faction ?? 0).squad || 1, l = []; let c = null; for (let i = 0; i < n; i++) { const j = i & 3; if (!j) c = this.freeNear(x, z, type); const u = this.addUnit(type, pid, n > 1 ? c.x + (j & 1 ? .9 : -.9) : c.x, n > 1 ? c.z + (j & 2 ? .9 : -.9) : c.z); if (n > 1) this.join(u, l[0]?.id || u.id); l.push(u); } return l;
+    const n = unitDef(type, this.players[pid]?.faction ?? 0).squad || 1, l = [], c = this.freeNear(x, z, type); if (n < 2) return [this.addUnit(type, pid, c.x, c.z)];
+    for (const [e, b] of ranks(n)) { let p = { x: c.x + e, z: c.z + b - 3.6 }; const full = () => { let k = !this.passAt(p.x, p.z, { d: unitDef(type, this.players[pid]?.faction ?? 0) }); this.near(p.x, p.z, 1.3, (o) => { if (!o.d.alt) k = true; }); return k; }; for (let i = 0; i < 12 && full(); i++) { const a = i * 2.4, q = this.freeNear(c.x + sin(a) * (2 + i * .7), c.z + cos(a) * (2 + i * .7), type); p = { x: q.x + (i % 3 - 1) * 1.1, z: q.z + ((i / 3 | 0) % 3 - 1) * 1.1 }; } const u = this.addUnit(type, pid, p.x, p.z); this.join(u, l[0]?.id || u.id); l.push(u); } return l;
   }
   // face: quarter turns, 0 looks down the map (+z). A building that is longer than wide takes up other squares when it is turned
   addBuilding(type, pid, cx, cz, instant, face = 0) {
@@ -542,11 +544,14 @@ export class World {
     // local separation; idle friends step aside for movers
     // a parked vehicle is longer than it is wide: it leaves room for the length of its neighbours and rolls clear of them, slowly
     let sx = 0, sz = 0, keep = 99; const park = d.cls === 'veh' && !air && !u.moving && !d.harv && !u.hold && (u.order.t === 'idle' || u.order.t === 'guard' || u.order.t === 'amove' || u.order.t === 'attack' || u.order.t === 'fire'), us = park ? sin(u.hd) : 0, uc = park ? cos(u.hd) : 0; const hovers = (o) => o.d.alt && !o.d.role && !o.path && o.alt > 3 && o.order.t !== 'rearm', hov = air && hovers(u); /* rotors reach much further than hulls */ const pile = d.harv && u.loading && !u.moving && u.order.node != null ? this.nodes[u.order.node] : null; const conv = d.cls === 'veh' && !air && want > 0 && !this.camp /* those who arrive at the start keep far apart already, and they have to be there in time */, fs = conv ? sin(u.hd) * bk : 0, fc = conv ? cos(u.hd) * bk : 0, long = conv ? longOf(u.type, this.players[u.p]?.faction) : 0, queue = u.order.t === 'enter' || u.order.t === 'harvest'; /* on the march one leaves room; before a ramp or a depot one closes up, or a landing craft sails without the last of them */ const car = d.cls === 'veh' && !air, hu = car ? hullOf(u.type, this.players[u.p]?.faction) : null; const rr = d.r + (d.cls === 'ship' ? hullOf(u.type)[1] + FARTHEST + 6 - d.r : hov ? 10 : conv ? 12 : car ? 8 : pile ? 3.6 : d.cls === 'inf' && !air ? 5 : 2.6);
+    const apart = d.cls === 'inf' && !air && !u.hold && !u.cv && !u.hole && !(u.drop > 0) && !(u.stuck > .3) && !u.fails && !u.order.tight && LOOSE.has(u.order.t) ? u.tgt && !u.moving ? WIDER : APART : 0;
     this.near(u.x, u.z, rr, (o, q) => { if (o === u || !!o.d.alt !== air || o.d.role || (o.d.cls === 'ship') !== (d.cls === 'ship')) return; if (d.cls === 'ship') { const b = this.sheer(u, o, gx, gz, want); sx += b[0]; sz += b[1]; keep = Math.min(keep, b[2]); return; } if (d.cls === 'inf' && o.d.cls === 'veh' && !(o.d.crush && this.enemy(u.p, o.p))) { const b = this.outOf(o, u.x, u.z, .55); if (b) { sx += b[0]; sz += b[1]; if (u.moving) { const s = b[0] * gz - b[1] * gx > 0 ? 1 : -1, k = Math.min(1, hyp(b[0], b[1])); sx += gz * s * k * .8; sz -= gx * s * k * .8; } } return; } /* round a hull, not through its corners */ let m = d.r + o.d.r + (pile && o.d.harv && !o.moving ? 1.3 : .15); const l = Math.sqrt(q) || .01;
       // on the road: a driver keeps clear of the tail in front. Only the one behind slows down, and never to a stop, so a column cannot lock itself
       if (conv && o.moving && o.d.cls === 'veh' && !this.enemy(u.p, o.p)) { const x = o.x - u.x, z = o.z - u.z, al = x * fs + z * fc; const c = Math.abs(fs * sin(o.hd) + fc * cos(o.hd)); if (al > 0 && Math.abs(x * fc - z * fs) < (d.r + o.d.r) * (queue ? .75 : .5) /* wider, and everybody in a crowd waits for his neighbour: a pass took half as long again */ && (c < .5 ? u.id > o.id : (fs * sin(o.hd) + fc * cos(o.hd)) * (o.bk ? -1 : 1) > 0)) {
         const gap = queue ? al - 1.5 * d.r - o.d.r * (.9 + .6 * c) : al - long - longOf(o.type, this.players[o.p]?.faction) * c - o.d.r * .9 * (1 - c); if (queue) { if (gap < 2) keep = Math.min(keep, Math.max(d.speed * .25, Math.abs(o.spd) * .9 + gap * 1.6)); } else if (gap < NOSE + 2) keep = Math.min(keep, Math.max(d.speed * (gap < 0 ? .12 : .25), Math.abs(o.spd) + (gap - NOSE) * 1.1)); } } if (car && o.d.cls === 'veh' && !(pile && o.d.harv) /* trucks at a pile have their places */) { /* hull against hull, not circle against circle: side by side they stand close, one behind the other they need their length */ const ho = hullOf(o.type, this.players[o.p]?.faction); if (l > hu[1] + ho[1] + BUMPER) return; const [g, x, z] = between(u, o, hu, ho); if (g >= BUMPER) return; const k = Math.min(1, (BUMPER - g) / 1.2) * (o.moving && !u.moving ? 1.5 : !o.moving && u.moving ? .85 : 1) * (u.moving && u.fails > 1 ? .25 : 1) /* stuck twice already: it squeezes through, or parked neighbours could keep it from its place for ever */; sx += x * k; sz += z * k; if (u.moving) { const s = x * gz - z * gx > 0 ? 1 : -1; sx += gz * s * k * .8; sz -= gx * s * k * .8; } return; }
-      if (hov && hovers(o)) m = 12.5; if (l >= m) return;
+      if (hov && hovers(o)) m = 12.5;
+      // soldiers of one side do not bunch up where one burst would get them all. In cover, in a trench, at a door or once somebody is stuck they may stand shoulder to shoulder
+      if (apart && l < apart && o.d.cls === 'inf' && !o.cv && !o.hole && !(o.drop > 0) && !this.enemy(u.p, o.p)) { const k = (apart - l) / apart * (o.moving && !u.moving ? .3 : .55), ax = (u.x - o.x) / l, az = (u.z - o.z) / l; sx += ax * k; sz += az * k; return; } if (l >= m) return;
       if (d.crush && u.moving && o.d.cls === 'inf' && this.enemy(u.p, o.p) && u.spd > 2 && l < 2 && !this.dug(o)) { u.crushL = u.crushL || []; u.crushL.push(o); return; }
       if (d.cls === 'inf' && o.d.crush && this.enemy(u.p, o.p)) return;
       let k = (m - l) / m; if (d.cls !== 'inf' && o.d.cls === 'inf') k *= .12; else if (o.moving && !u.moving) k *= 1.5; else if (!o.moving && u.moving) k *= .6; const ax = (u.x - o.x) / l, az = (u.z - o.z) / l; sx += ax * k; sz += az * k; if (u.moving) { const s = ax * gz - az * gx > 0 ? 1 : -1; sx += gz * s * k * .8; sz -= gx * s * k * .8; } });
