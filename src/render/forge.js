@@ -10,6 +10,8 @@ export function block(k, lo, hi, y0, y1, m, e = 0) {
   const ring = (h, y) => [...h.map(([x, z]) => new V3(x, y, z)), ...[...h].reverse().map(([x, z]) => new V3(-x, y, z))], a = ring(lo, y0), b = ring(hi, y1), n = a.length;
   for (let i = 0; i < n; i++) { const j = (i + 1) % n; k.quad(a[i], a[j], b[j], b[i], m, e); }
 }
+// a pressed sheet: rows = [z, y] from back to front, cols = [x, drop, back] from the inside out: how far the sheet hangs down there and stands back. s: which side, low: it ends there
+export const shell = (k, rows, cols, s, m, e = 0, low = -9) => { const P = (r, c) => new V3(s * c[0], Math.max(low, r[1] - c[1]), r[0] - c[2]); for (let j = 0; j + 1 < rows.length; j++) for (let i = 0; i + 1 < cols.length; i++) { const q = [P(rows[j], cols[i]), P(rows[j + 1], cols[i]), P(rows[j + 1], cols[i + 1]), P(rows[j], cols[i + 1])]; if (s < 0) q.reverse(); k.quad(...q, m, j === rows.length - 2 || i === cols.length - 2 ? e : 0); } };
 export const roof = (k, h, y, m) => { for (let i = 0; i + 1 < h.length; i++) { const [a, b] = [h[i], h[i + 1]]; k.quad(new V3(a[0], y, a[1]), new V3(b[0], y, b[1]), new V3(-b[0], y, b[1]), new V3(-a[0], y, a[1]), m); } };
 export const both = (fn) => { for (const s of [-1, 1]) fn(s); };
 // tracks with their wheels where the real ones are: n wheels of radius r between z = a in front and z = b behind, clear of the wheel in front and the toothed one at the back
