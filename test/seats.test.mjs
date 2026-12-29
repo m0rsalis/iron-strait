@@ -1,6 +1,6 @@
 // Soldiers on a vehicle as one sees them: the seats against the model, the way up without a jump, and the man at the gun on the roof (src/render/seats.js).
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { UNITS, mayHave } from '../src/sim/data.js'; import { setReal } from '../src/render/real.js'; import { model } from '../src/render/models.js'; import { SEATS, hatchOf, hullOf, lasts, onWay, seatOf, wayIn, wayOver, wayUp } from '../src/render/seats.js'; import { RIDE } from '../src/sim/riding.js';
+import { UNITS, mayHave } from '../src/sim/data.js'; import { setReal } from '../src/render/real.js'; import { model } from '../src/render/models.js'; import { SEATS, hatchOf, hullOf, lasts, onWay, seatOf, wayIn, wayOver, wayUp } from '../src/render/seats.js'; import { RIDE } from '../src/sim/riding.js'; import { longOf } from '../src/sim/lines.js'; import { VEH } from '../src/render/size.js';
 const P = new URL('../public/models/', import.meta.url), J = (n) => JSON.parse(readFileSync(new URL(n + '.json', P))), B = (n) => { const b = readFileSync(new URL(n + '.bin', P)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
 setReal(J('real').models, B('real'), J('hero').models, B('hero'), 0, J('bld').models, B('bld'), 0, 0);
 // the highest surface of the parts within reach of a point, seen from above
@@ -30,4 +30,8 @@ test('into an open boat from the beach: through the water to the bow, over the c
     const s = seatOf('rhib', f, n), l = wayOver(from, s, n), T = lasts(l); let p = { x: from[0], y: from[1], z: from[2] }; for (let k = 0; k < T; k += 1 / 60) { const o = onWay(l, k, s); assert.ok(Math.hypot(o.x - p.x, o.z - p.z) < .16 && Math.abs(o.y - p.y) < .16, `seat ${n} from ${from}: a jump at ${k.toFixed(2)}`); if (o.key === 'run') { runs++; assert.ok(Math.abs(o.x) > 1.2 || o.z > 2.6, `runs through the hull at ${o.x.toFixed(1)}, ${o.z.toFixed(1)}`); } p = o; }
     assert.ok(Math.hypot(p.x - s[0], p.z - s[2]) < .2 && Math.abs(p.y - s[1]) < .2, 'not at his seat');
   } assert.ok(runs > 500, 'nobody ran: ' + runs);
+});
+test('the length the rules keep clear in a column is the length one sees', () => {
+  let n = 0; for (const t in UNITS) { if (UNITS[t].cls !== 'veh') continue; for (const f of [0, 1]) { if (!mayHave(UNITS[t], { faction: f, nat: UNITS[t].nat ?? 0 })) continue; let a = 9, b = -9; for (const p of model(t, f).parts) { if (p.spin === 'tur') continue; const z = Array.from(p.geo.attributes.position.array).filter((v, i) => i % 3 === 2).map((v) => v + (p.pivot?.[2] || 0)).sort((x, y) => x - y); a = Math.min(a, z[Math.floor(z.length * .004)]); b = Math.max(b, z[Math.floor(z.length * .996)]); } const half = (b - a) * VEH / 2; n++; assert.ok(Math.abs(longOf(t, f) - half) < .3, `${t} ${f}: ${longOf(t, f)} in the rules, ${half.toFixed(1)} drawn`); } }
+  assert.ok(n > 28, `only ${n} vehicles measured`);
 });

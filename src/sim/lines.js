@@ -3,6 +3,11 @@ import { sin, cos } from './dm.js';
 import { WEAPONS } from './data.js';
 
 export const WIDE = 11, DEEP = 13; // from one vehicle to the next: a tank is drawn nine metres long and four and a half wide
+// Half the length of a vehicle as it is drawn, metres. A driver keeps clear of the tail in front by this, not by the circle that stands for him in the rules: that one is
+// small enough to slip between houses, and by it a column drove along with every bow inside the next stern
+const LONG = { truck: 4.2, jeep: [3.1, 4.6], apc: [3.2, 3.8], ifv: 4.3, tank: [4.6, 4.3], td: 3.4, heavy: 4.3, spaa: [4.4, 3.8], arty: [4.6, 5], mlrs: [4.2, 5.5], scud: [3.7, 6.9], fixer: 4.7, ambu: [3.3, 2.7], mlay: [4.1, 5.7], mcv: [4.5, 5.1], arv: 4.7, tos: 5.1, dana: 6.2 };
+export const NOSE = 1.8; // free ground between two vehicles in a column
+export const longOf = (type, side = 0) => { const l = LONG[type]; return l?.length ? l[side] : l ?? 4; };
 export const FILE = 6, LANE = 5.6; // squads among themselves; what one column of vehicles needs in a narrow place
 // 0 armour, 1 light vehicles, 2 soldiers, 3 what belongs behind the others
 export const rowOf = (d) => d.lays || d.aid || d.mend || d.deploy || d.setup || d.still && d.w.some((k) => WEAPONS[k].p === 'arc') || d.w.length && d.w.every((k) => k === 'flak' || k === 'manpad') ? 3 : d.cls === 'inf' ? 2 : d.crush ? 0 : 1;

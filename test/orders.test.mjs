@@ -1,6 +1,6 @@
 // Orders a player gives with the mouse, checked end to end in the simulation.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { World } from '../src/sim/world.js'; import { MAPS, N } from '../src/sim/map.js';
+import { World } from '../src/sim/world.js'; import { MAPS, N } from '../src/sim/map.js'; import { longOf } from '../src/sim/lines.js';
 const make = (m = 0) => new World({ map: MAPS[m], seed: 5, credits: 20000, players: [{ faction: 0, color: 0, level: null, team: 0, name: 'A' }, { faction: 1, color: 1, level: null, team: 1, name: 'B' }] });
 const run = (w, s, until) => { for (let i = 0; i < s * 20; i++) { w.step(); w.events.length = 0; if (until?.()) return true; } return !until; };
 const spot = (w, b, t) => w.freeNear(b.x + b.d.w * 2 + 5, b.z + b.d.h * 2 + 5, t);
@@ -59,6 +59,12 @@ test('a column keeps its distance: vehicles on the road do not drive inside one 
   assert.ok(n > 1500, `only ${n} driving vehicles looked at`); assert.ok(inside / n < .04, `${inside} of ${n} drove inside the one in front`); const late = U.filter((u) => u.order.t !== 'idle' || Math.hypot(u.x, u.z) > 75); /* the first line stops where one has clicked, the last of the 24 some 65 m behind it */ assert.equal(late.length, 0, 'some never arrived');
 });
 
+test('in a column nobody is drawn inside the one in front: the distance goes by the length one sees, on snow, sand and in the city', () => {
+  let n = 0, inside = 0; for (const id of ['wildenjoch', 'bir-tamar', 'hudson']) { const w = new World({ map: MAPS.find((m) => m.id === id), seed: 5, credits: 0, players: [0, 1].map((i) => ({ faction: i, color: i, level: null, team: i, name: 'p' })) }), s = w.map.starts[0], U = [];
+    for (let i = 0; i < 12; i++) { const c = w.freeNear(s.x + (i % 4) * 9 - 14, s.z + 24 + Math.floor(i / 4) * 10, 'tank'); U.push(w.addUnit(['tank', 'ifv', 'jeep', 'truck', 'arty', 'apc'][i % 6], 0, c.x, c.z)); } w.command(0, U.map((u) => u.id), { t: 'move', x: 0, z: 0 });
+    while (w.time < 70) { w.step(); w.events.length = 0; if (w.tick % 5 || w.time < 5) continue; const D = U.filter((u) => u.moving && u.spd > 1); for (const a of D) { let g = 12; for (const b of D) { if (a === b || Math.cos(a.hd - b.hd) < .8) continue; const x = b.x - a.x, z = b.z - a.z, al = x * Math.sin(a.hd) + z * Math.cos(a.hd); if (al > 0 && Math.abs(x * Math.cos(a.hd) - z * Math.sin(a.hd)) < 3.6 /* wider than the rule looks, or the test would miss what it lets by */) g = Math.min(g, al - longOf(a.type) - longOf(b.type)); } if (g < 12) { n++; if (g < 0) inside++; } } } }
+  assert.ok(n > 900, `only ${n} looked at`); assert.ok(inside / n < .2, `${(inside / n * 100).toFixed(0)} % of ${n} drive inside the one in front`);
+});
 test('a tank parked with its nose or flank in a wall rolls clear of it, and stops', () => {
   for (const hd of [Math.PI, Math.PI / 2, Math.PI * .8]) {
     const w = make(0), hq = w.blds.find((b) => b.p === 0 && b.type === 'hq'); for (const o of w.units.slice()) w.remove(o);
