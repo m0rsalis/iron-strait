@@ -28,6 +28,7 @@ export const startSel = (s, may, n, f) => { const e = sel(s ?? 'any', [['any', '
 const CREDITS = [[5000, '5 000'], [10000, '10 000'], [20000, '20 000'], [50000, '50 000']];
 const btn = (cls, html, f) => { const b = el('button', cls, html); b.onclick = f; return b; };
 let last = 'home'; // who comes back from a skirmish finds its settings again, not the front page
+const REPO = 'https://github.com/m0rsalis/iron-strait';
 export class Menu {
   constructor(opt, onStart, audio, onNet, onMap) {
     this.o = opt; this.audio = audio; this.onStart = onStart; this.onNet = onNet; this.onMap = onMap; this.st = opt.setup ||= { map: 0, credits: 10000, me: { faction: 0, color: 0 }, foes: [{ faction: 1, color: 1, level: 1, team: 1 }] }; if (!MAPS[this.st.map]) this.st.map = 0; this.st.hold ??= true; this.st.sky ??= opt.sky !== 'still';
@@ -42,7 +43,7 @@ export class Menu {
   home(q) {
     const nav = el('div', 'nav'), it = (cls, t, d, f) => nav.append(btn(cls, `<b>${t}</b><small>${d}</small>`, f)); q.append(el('h1', '', 'Iron Strait <span>1985</span>'), el('p', 'lead', '24 October 1985, day 47. It began with a late ferry, and now the front runs from Norway to Egypt. Build a base, hold the supply dumps and break the other command.'));
     it('main', 'Single player', 'Against the computer, alone or with a computer ally', () => this.go('solo')); it('', 'Training', (this.o.taught ? '' : 'New here? ') + 'Twelve steps from moving the view to taking an enemy post', () => { this.audio.click(); this.onStart(training()); }); it('', 'Multiplayer', 'With other people, up to eight in a match', () => { this.audio.click(); this.onNet(); }); it('', 'Settings', 'Graphics, sound, full screen', () => this.go('options')); it('', 'Controls', 'Mouse and keyboard', () => this.go('keys')); it('', 'Jukebox', '', () => this.go('music')); nav.lastChild.lastChild.append(tune(this.audio, (s) => s ? `Now playing: ${s.title}` : 'All the music of the game')); q.append(nav); this.acc.ready = () => { if (nav.isConnected && !nav.querySelector('.best')) nav.append(btn('best', '<b>Leaderboard</b><small>The best players and their ranks</small>', () => { this.acc.b.sheet('leaders'); this.show('account'); })); }; if (this.acc.known) this.acc.ready();
-    this.acc.at = null; this.acc.b.open = false; this.acc.b.top = this.acc.b.other = null; this.el.append(this.acc.el);
+    this.acc.at = null; this.acc.b.open = false; this.acc.b.top = this.acc.b.other = null; this.el.append(this.acc.el); const a = el('a', 'repo', 'Like it, or have an idea to make it better? <b>The project is on GitHub</b>'); a.href = REPO; a.target = '_blank'; a.rel = 'noopener'; this.el.append(a);
   }
   account(q) { this.head(q, 'Your profile'); const d = el('div', 'lobby acct'); q.append(d); this.acc.at = d; this.acc.draw(); }
   options(q) {

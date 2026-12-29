@@ -1,5 +1,6 @@
 // The name of a game and its pass phrase: who gets in, who does not, and that the phrase never reaches those outside.
 import test from 'node:test'; import assert from 'node:assert/strict'; import http from 'node:http'; import { once } from 'node:events'; import { Play } from '../server/play.mjs'; import { MAPS, seatsOf } from '../src/sim/map.js';
+import { waits, terms, changed } from '../src/ui/waits.js';
 const sleep = (t) => new Promise((r) => setTimeout(r, t)), until = async (f, what) => { const e = Date.now() + 8000; while (!f()) { if (Date.now() > e) throw new Error('waited in vain for ' + what); await sleep(4); } };
 async function world(o = {}) {
   const p = new Play({ turn: 6, drop: 5000, ...o }), s = http.createServer().on('upgrade', (q, k, h) => p.upgrade(q, k, h)); s.listen(0, '127.0.0.1'); await once(s, 'listening');
@@ -31,4 +32,20 @@ test('a random army: the room shows that it is open, the match has a real one, t
 });
 test('all eight armies are drawn about equally often, and a chosen one stays', () => {
   const n = {}; let k = 0; for (let i = 0; i < 4000; i++) { const p = drawn({ rnd: true, faction: 0, nat: 0, color: 3 }, () => (k = (k * 16807 + 11) % 2147483647) / 2147483647); assert.equal(p.color, 3); n[p.faction + ',' + p.nat] = (n[p.faction + ',' + p.nat] || 0) + 1; } assert.equal(Object.keys(n).length, 8); assert.ok(Object.values(n).every((v) => v > 380 && v < 620), JSON.stringify(n)); assert.deepEqual(drawn({ faction: 1, nat: 2 }, () => 0), { faction: 1, nat: 2 }); assert.equal(drawn({ rnd: true }, () => .999999).nat, 3);
+});
+test('Ready stays until the player himself takes it back, whatever the host changes', async () => {
+  const w = await world(); try {
+    const a = await w.join('Ada'), b = await w.join('Ben'), c = await w.join('Eve'), six = MAPS.findIndex((m) => seatsOf(m) > 3), id = await w.host(a, { map: six }); await w.yes(b, { id }); a.send({ k: 'set', i: 2, f: { kind: 'open' } }); await until(() => a.room.seats[2].kind === 'open', 'the third seat'); await w.yes(c, { id }); const seat = (n) => a.room.seats[n];
+    b.send({ k: 'set', i: 1, f: { ready: true } }); await until(() => seat(1).ready, 'ready'); const other = MAPS.findIndex((m, i) => i !== six && seatsOf(m) > 3);
+    for (const [m, ok] of [[{ k: 'opt', map: other }, () => a.room.map === other], [{ k: 'opt', credits: 20000 }, () => a.room.credits === 20000], [{ k: 'opt', hold: true }, () => a.room.hold], [{ k: 'opt', sky: true }, () => a.room.sky], [{ k: 'set', i: 3, f: { kind: 'ai' } }, () => seat(3).kind === 'ai'], [{ k: 'set', i: 3, f: { level: 2 } }, () => seat(3).level === 2], [{ k: 'set', i: 0, f: { faction: 1 } }, () => seat(0).faction === 1], [{ k: 'set', i: 1, f: { team: 2 } }, () => seat(1).team === 2], [{ k: 'set', i: 1, f: { start: 3 } }, () => seat(1).start === 3]]) { a.send(m); await until(ok, JSON.stringify(m)); assert.equal(seat(1).ready, true, JSON.stringify(m)); }
+    c.send({ k: 'set', i: 2, f: { color: 6 } }); await until(() => seat(2).color === 6, 'the colour'); assert.equal(seat(1).ready, true, 'another player'); b.send({ k: 'set', i: 1, f: { nat: 2 } }); await until(() => seat(1).nat === 2, 'the army'); assert.equal(seat(1).ready, true, 'his own choice'); a.send({ k: 'set', i: 1, f: { ready: false } }); await sleep(40); assert.equal(seat(1).ready, true, 'the host cannot take it back');
+    a.send({ k: 'start' }); await until(() => a.err.length, 'the refusal'); assert.match(a.err[0], /Not ready yet: Eve/); assert.ok(!/Ben/.test(a.err[0])); b.send({ k: 'set', i: 1, f: { ready: false } }); await until(() => !seat(1).ready, 'taken back');
+  } finally { w.end(); }
+});
+test('the room says who is being waited for, and what has changed since', () => {
+  const s = (name, ready, kind = 'human') => ({ kind, name, ready, level: 1, team: 0, start: null }), room = (...l) => ({ host: 0, map: 0, credits: 10000, hold: true, sky: false, seats: l }), A = s('Ada', false), ai = s('', false, 'ai');
+  assert.equal(waits(room(A, ai), 0).s, ''); { const r = room(A, s('Ben', false), s('Eve', false)); assert.match(waits(r, 0).s, /Ben and Eve/); assert.ok(waits(r, 0).held); assert.ok(waits(r, 1).late && !waits(r, 1).call); }
+  { const r = room(A, s('Ben', true), s('Eve', false), ai); assert.ok(waits(r, 2).call, 'the last one is called'); assert.match(waits(r, 2).s, /Everybody else is ready/); assert.match(waits(r, 1).s, /Waiting for Eve/); assert.ok(!waits(r, 1).call); assert.ok(!/Ben/.test(waits(r, 0).s)); }
+  { const r = room(A, s('Ben', true), ai); assert.ok(waits(r, 0).call && !waits(r, 0).held); const t = terms(r, 1); assert.equal(changed(t, r, 1), ''); r.credits = 5000; r.map = 3; r.seats[1].team = 1; r.seats[2].level = 3; const q = changed(t, r, 1); for (const k of [MAPS[3].name, 'supplies', 'your team', 'who takes part']) assert.ok(q.includes(k), q); assert.ok(!/weather/.test(q)); }
+  assert.match(waits(room(A, s('Ben', false)), 1).s, /Ada is waiting for you/);
 });
