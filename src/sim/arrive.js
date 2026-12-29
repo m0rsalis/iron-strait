@@ -5,7 +5,7 @@
 import { sin, cos, atan2, hyp } from './dm.js';
 import { N, HALF } from './map.js';
 import { UNITS, unitDef } from './data.js';
-import { cellOf, cellPos } from './world.js';
+import { cellOf, cellPos } from './world.js'; import { ranks } from './lines.js';
 
 export const LASTS = { sea: 29, road: 20, air: 17 }; // the longest it may take, in seconds. The orders become the players' at the same moment for all of them
 const FIRST = [['tank', -6, 15], ['ifv', 4, 15], ['rifle', -7, 22], ['rifle', 5, 22]]; // who comes along, and where each stands when it begins
@@ -19,8 +19,8 @@ export const arriving = {
   // one more for the camp. to: where it goes once it has arrived; without one it is the command vehicle
   comes(p, c, type, x, z, hd, to, extra) { const u = this.addUnit(type, p.id, x, z, { hd, phd: hd, tur: hd, ptur: hd, ...(UNITS[type].top ? { top: hd, ptop: hd } : null), ...extra }); if (to) c.men.push([u.id, to.x, to.z, 0]); else c.mcv = u.id; return u; },
   places(p) { return FIRST.map(([t, x, z]) => ({ t, ...this.freeNear(p.start.x + x, p.start.z + z, t) })); },
-  // four abreast by two, as addSquad does it
-  inFile(i) { return [i & 1 ? .9 : -.9, i & 2 ? .9 : -.9]; },
+  // in loose ranks, as addSquad does it
+  inFile(i) { const [e, b] = ranks(i + 1)[i]; return [e, b - 3.6]; },
 
   // a squad on or in the vehicle that brings it. T: where its men stand when it begins
   mounts(p, c, car, T) { const n = Math.min(unitDef('rifle', p.faction).squad || 1, this.room(car)); let sq = 0; for (let i = 0; i < n; i++) { const [a, b] = this.inFile(i), u = this.comes(p, c, 'rifle', car.x, car.z, car.hd, { x: T.x + a, z: T.z + b }); this.join(u, sq ||= u.id); this.board(u, car); } car.climbT = 0; },

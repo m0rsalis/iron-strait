@@ -3,7 +3,7 @@
 // second line, guns, repair and anti-air at the back. Nobody waits for the others before setting off. Whoever is ahead of its place goes slower,
 // whoever is behind hurries a little. Where the ground leaves no room the places draw together until one drives behind the other, and open again after it.
 import { hyp, sq, atan2, sin, cos } from './dm.js';
-import { PAVE } from './data.js'; import { places, rowOf, DEEP, LANE } from './lines.js';
+import { PAVE } from './data.js'; import { places, ranks, rowOf, DEEP, DEPTH, HALT, LANE } from './lines.js';
 import { N } from './map.js';
 import { cellOf, turnTo, angDiff, DITCH, WIRE } from './world.js';
 
@@ -14,9 +14,9 @@ const IDLE = 10;            // seconds without getting any further
 const EVERY = 4;            // ticks between two looks at a formation
 export const marches = (u) => (u.d.cls === 'inf' || u.d.cls === 'veh') && !u.d.harv;
 export const forming = {
-  // Orders for a group. False if these do not make a formation: a single unit or squad, or no way there; then command() sends them as it always did
+  // Orders for a group. False if these do not make a formation: a single unit, or no way there; then command() sends them as it always did
   formUp(pid, us, o, give) {
-    const by = new Map(); for (const u of us) { const k = u.sq || -u.id, l = by.get(k); if (l) l.push(u); else by.set(k, [u]); } if (by.size < 2) return false;
+    const by = new Map(); for (const u of us) { const k = u.sq || -u.id, l = by.get(k); if (l) l.push(u); else by.set(k, [u]); } const alone = by.size < 2; if (alone && !(us.length > 2 && us[0].sq)) return false;
     // told the same again: they are on their way already
     const f0 = us[0].order.f, was = !o.queue && f0 && this.forms.get(f0); if (was && was.t === o.t && sq(was.x - o.x) + sq(was.z - o.z) < 4 && was.a === o.a && us.every((u) => u.order.f === f0 && !u.queue.length)) return true;
     const from = (u) => { if (!o.queue || u.order.t === 'idle') return u; for (let i = u.queue.length - 1; i >= -1; i--) { const q = i < 0 ? u.order : u.queue[i]; if (q.x !== undefined) return q; } return u; };
@@ -27,18 +27,19 @@ export const forming = {
     // which way it goes at first: over the first twenty metres, or the way they look if it is only a step
     let hx = o.x - mx, hz = o.z - mz; if (L > 6) { const s = Math.min(20, L); let i = 1; while (i < pts.length - 1 && cum[i] < s) i++; const k = (s - cum[i - 1]) / (cum[i] - cum[i - 1] || 1); hx = pts[i - 1].x + (pts[i].x - pts[i - 1].x) * k - a.x; hz = pts[i - 1].z + (pts[i].z - pts[i - 1].z) * k - a.z; } { const h = hyp(hx, hz); if (h > .01) { hx /= h; hz /= h; } else { hx = 0; hz = 1; } }
     let i = 0; const G = [...by.values()].map((m) => { let x = 0, z = 0; for (const u of m) { const p = from(u); x += p.x; z += p.z; } x = x / m.length - a.x; z = z / m.length - a.z; return { m, i: i++, k: rowOf(m[0].d), car: m[0].d.cls === 'veh', f: x * hx + z * hz, s: x * hz - z * hx }; }); places(G);
-    const wide = Math.max(...G.map((q) => q.l)) - Math.min(...G.map((q) => q.l)), shift = (Math.max(...G.map((q) => q.l)) + Math.min(...G.map((q) => q.l))) / 2; for (const q of G) q.l -= shift; F.wide = wide; this.survey(F, pts, cum, hx, hz, Math.max(...G.map((q) => q.b)) + 12);
+    const wide = Math.max(...G.map((q) => q.l)) - Math.min(...G.map((q) => q.l)), shift = (Math.max(...G.map((q) => q.l)) + Math.min(...G.map((q) => q.l))) / 2; for (const q of G) q.l -= shift; F.wide = wide; this.survey(F, pts, cum, hx, hz, Math.max(...G.map((q) => q.b)) + 12 + (alone ? DEPTH : 0));
     // everybody's place at the end, from the front to the back. Where it is narrow they stand further apart in depth instead
     const own = this.nodes.map((n) => ({ x: n.x, z: n.z, car: true })) /* nobody parks in the supply crates */, cells = new Set(); G.sort((p, q) => p.b - q.b || p.i - q.i);
     // The player has said which way to look: the places at the end are laid out along that direction. Whoever comes from the left stays on the left, or half of them would have to change sides
-    const turned = o.a !== undefined, tx = turned ? sin(o.a) : 0, tz = turned ? cos(o.a) : 0, T = F.X.length - 1, over = turned && F.B[T] * tz + F.A[T] * tx < 0 ? -1 : 1, put = (b, l, e) => { if (!turned) return this.placeAt(F, L - b, l, e); const s = (l + e) * over; return { x: o.x + tz * s - tx * b, z: o.z - tx * s - tz * b, a: o.a }; };
+    const turned = o.a !== undefined, tx = turned ? sin(o.a) : 0, tz = turned ? cos(o.a) : 0, T = F.X.length - 1, over = turned && F.B[T] * tz + F.A[T] * tx < 0 ? -1 : 1, mid1 = alone ? ranks(us.length, true).reduce((s, p) => s + p[1], 0) / us.length : 0, put = (b, l, e) => { if (alone && !turned) { const x = F.A[T], z = F.B[T]; return { x: o.x + z * e - x * (b - mid1), z: o.z - x * e - z * (b - mid1), a: atan2(x, z) }; } /* a squad on its own stands around the point it was sent to, not behind it */ if (!turned) return this.placeAt(F, L - b, l, e); b -= mid1; const s = (l + e) * over; return { x: o.x + tz * s - tx * b, z: o.z - tx * s - tz * b, a: o.a }; };
     for (const q of G) {
       let P; for (let n = 0; n < 60; n++, q.b += 2) { P = put(q.b, q.l, 0); if (!own.some((w) => sq(w.x - P.x) + sq(w.z - P.z) < (q.car && w.car ? 64 : q.car || w.car ? 27 : 30))) break; } own.push({ x: P.x, z: P.z, car: q.car }); F.at.push([P.x, P.z, q.car ? 1 : 0]);
-      // the men of a squad keep loose ranks inside its place: nobody stands exactly in line
-      const n = q.m.length, c = Math.min(n, 3), side = (u) => { const p = from(u); return p.x * hz - p.z * hx; }; if (n > 1) q.m.sort((x, y) => side(x) - side(y) || x.id - y.id);
-      q.m.forEach((u, k) => { const h = k / c | 0, w = Math.min(c, n - h * c), dl = n > 1 ? (k % c - (w - 1) / 2) * 2.1 + (u.id * 7 % 11 - 5) * .09 : 0, db = n > 1 ? h * 2.1 + (u.id * 5 % 9 - 4) * .13 : 0; let s = put(q.b + db, q.l, dl);
+      // the men of a squad keep their distance, nobody stands exactly in line, and each takes the place that is nearest to him, so that they do not run across each other
+      const n = q.m.length, R = ranks(n, alone), left = q.m.map((u) => { const p = from(u); return { u, e: p.x * hz - p.z * hx, b: -(p.x * hx + p.z * hz) }; }), me = left.reduce((s, p) => s + p.e, 0) / n, mb = left.reduce((s, p) => s + p.b, 0) / n, re = R.reduce((s, p) => s + p[0], 0) / n, rb = R.reduce((s, p) => s + p[1], 0) / n;
+      if (n > 1) q.m = R.map(([e, b]) => { let best = 0, bd = 1e9; left.forEach((p, i) => { const d = sq(p.e - me - e + re) + sq(p.b - mb - b + rb); if (d < bd - 1e-9) { bd = d; best = i; } }); return left.splice(best, 1)[0].u; });
+      q.m.forEach((u, k) => { const dl = n > 1 ? R[k][0] + (u.id * 7 % 11 - 5) * .11 : 0, db = n > 1 ? R[k][1] + (u.id * 5 % 9 - 4) * .13 : 0; let s = put(q.b + db, q.l, dl);
         for (let f = .75; f >= 0 && !this.passAt(s.x, s.z, u); f -= .25) s = put(q.b + db, q.l * f, dl * f); if (!this.passAt(s.x, s.z, u)) { const c = this.freeNear(s.x, s.z, u.type, 10, false); s = { ...s, x: c.x, z: c.z }; } while (cells.has((s.x | 0) + ',' + (s.z | 0))) s.x += 2; cells.add((s.x | 0) + ',' + (s.z | 0));
-        F.mem.push({ id: u.id, l: q.l, e: dl, b: q.b + db, k: F.M }); give(u, { t: u.d.w.length ? o.t : 'move', x: s.x, z: s.z, cap: 0, f: F.id, a: s.a, ...(turned ? { fix: 1 } : {}) }); });
+        F.mem.push({ id: u.id, l: q.l, e: dl, b: q.b + db, k: F.M }); give(u, { t: u.d.w.length ? o.t : 'move', x: s.x, z: s.z, cap: 0, f: F.id, a: s.a === undefined ? undefined : s.a - dl * HALT * (turned ? .4 : 1), ...(turned ? { fix: 1 } : {}) }); });
     }
     this.forms.set(F.id, F); return true;
   },
@@ -61,11 +62,11 @@ export const forming = {
     for (let i = 1; i < T; i++) W[i] = Math.min(W[i], W[i - 1] + F.step * .9); for (let i = T - 2; i >= 0; i--) W[i] = Math.min(W[i], W[i + 1] + F.step * .9);
     const inside = (i) => { C[i] = Math.max(lo[i] + W[i] / 2, Math.min(hi[i] - W[i] / 2, C[i])); }; for (let i = 0; i < T; i++) inside(i); for (let r = 0; r < 6; r++) { let p = C[0]; for (let i = 1; i < T - 1; i++) { const c = (p + C[i] * 2 + C[i + 1]) / 4; p = C[i]; C[i] = c; inside(i); } }
     for (let i = 0; i < T; i++) if (W[i] < Math.min(F.wide * FOLD - .01, LANE * 2)) for (let j = Math.max(0, i - 8); j <= Math.min(T - 1, i + 3); j++) near[j] = 1;
-    F.X = X; F.Z = Z; F.A = A; F.B = B; F.C = C; F.W = W; F.near = near;
+    F.X = X; F.Z = Z; F.A = A; F.B = B; F.C = C; F.W = W; F.near = near; F.lo = lo; F.hi = hi;
   },
   // which column somebody with this place to the side drives in where there is little room; -1: there is enough
   laneAt(F, i, l) { const w = F.W[i]; if (w >= F.wide * FOLD - .01) return -1; const m = 1 + Math.floor(w / LANE); return Math.max(0, Math.min(m - 1, Math.floor((l / (F.wide || 1) + .5) * m))); },
-  sideAt(F, i, l, e) { const w = F.W[i], j = this.laneAt(F, i, l); if (j < 0) return F.C[i] + (F.wide ? l * w / F.wide : 0) + e; const m = 1 + Math.floor(w / LANE), h = w / 2 + 1; return F.C[i] + Math.max(-h, Math.min(h, (m > 1 ? (j / (m - 1) - .5) * w : 0) + e)); },
+  sideAt(F, i, l, e) { const w = F.W[i], j = this.laneAt(F, i, l); if (j < 0) { const c = F.C[i] + (F.wide ? l * w / F.wide : 0); return e && F.lo ? Math.max(Math.min(c, F.lo[i]), Math.min(Math.max(c, F.hi[i]), c + e)) : c + e; } /* a squad draws together between two walls until its men go in file */ const m = 1 + Math.floor(w / LANE), h = w / 2 + 1; return F.C[i] + Math.max(-h, Math.min(h, (m > 1 ? (j / (m - 1) - .5) * w : 0) + e)); },
   // the place at s metres along the way, l to the side, with e inside a squad
   placeAt(F, s, l, e) { const T = F.X.length, q = Math.max(0, Math.min(T - 1, s / F.step + F.M)), i = Math.min(T - 2, Math.floor(q)), t = q - i, c = this.sideAt(F, i, l, e) * (1 - t) + this.sideAt(F, i + 1, l, e) * t, a = F.A[i] * (1 - t) + F.A[i + 1] * t, b = F.B[i] * (1 - t) + F.B[i + 1] * t; return { x: F.X[i] * (1 - t) + F.X[i + 1] * t + b * c, z: F.Z[i] * (1 - t) + F.Z[i + 1] * t - a * c, a: atan2(a, b) }; },
 
@@ -84,7 +85,7 @@ export const forming = {
       if (!(m.far > m.p - 5)) { m.far = m.p; m.since = this.time; } else if (this.time - m.since > IDLE && lag > 20 && !u.tgt) { o.f = 0; o.cap = 0; o.go = 1; u.path = null; u.wantPath = false; this.requestPath(u, o.x, o.z); continue; }
       const X = u.x - F.X[m.k], Z = u.z - F.Z[m.k], off = Math.abs(X * F.B[m.k] - Z * F.A[m.k] - this.sideAt(F, m.k, m.l, m.e)), s = m.p + (inf ? 6 : 10) + Math.min(24, off * .8);
       if (s >= F.L - m.b - (o.fix ? 12 : 0)) { o.f = 0; o.cap = V; o.go = 1; u.path = null; u.wantPath = false; if (this.straight(u, o.x, o.z)) { u.path = [{ x: o.x, z: o.z }]; u.pi = 0; u.gx = o.x; u.gz = o.z; u.linger = 0; } else this.requestPath(u, o.x, o.z); continue; }
-      const P = this.placeAt(F, s, m.l, m.e), Q = this.placeAt(F, Math.min(F.L - m.b, s + 6), m.l, m.e); o.ax = P.x; o.az = P.z; o.bx = Q.x; o.bz = Q.z; o.n = 1;
+      const P = this.placeAt(F, s, m.l, m.e), Q = this.placeAt(F, Math.min(F.L - m.b, s + 6), m.l, m.e); o.tight = F.near[m.k]; o.ax = P.x; o.az = P.z; o.bx = Q.x; o.bz = Q.z; o.n = 1;
     }
   },
   // nothing solid in the way from where it is to that place

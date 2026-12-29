@@ -24,10 +24,16 @@ export function between(a, b, [wa, la] = hullOf(a.type), [wb, lb] = hullOf(b.typ
   const c = ax * bz - az * bx, across = Math.abs(c) > .02 && Math.abs((x * bz - z * bx) / c) < A && Math.abs((x * az - z * ax) / c) < B; let l = Math.sqrt(best); // the keels cross: out sideways, over the side where most of it is
   if (across || l < .05) { const first = a.id < b.id, nx = first ? az : bz, nz = first ? -ax : -bx, s = x * nx + z * nz || (first ? 1 : -1), e = s > 0 ? 1 : -1; return [-wa - wb, nx * e, nz * e]; } /* both reckon by the same hull, so one goes left and the other right */ return [l - wa - wb, X / l, Z / l];
 }
-export const FILE = 6, LANE = 5.6; // squads among themselves; what one column of vehicles needs in a narrow place
+export const FILE = 6, FREE = 9.4, LANE = 5.6; // behind a line of vehicles; from one squad to the next where there are only squads; what one column of vehicles needs in a narrow place
 // 0 armour, 1 light vehicles, 2 soldiers, 3 what belongs behind the others
 export const rowOf = (d) => d.lays || d.aid || d.mend || d.deploy || d.setup || d.still && d.w.some((k) => WEAPONS[k].p === 'arc') || d.w.length && d.w.every((k) => k === 'flak' || k === 'manpad') ? 3 : d.cls === 'inf' ? 2 : d.crush ? 0 : 1;
 const split = (l, most) => { const k = Math.ceil(l.length / most), r = []; for (let i = 0, a = 0; i < k; i++) { const n = Math.ceil((l.length - a) / (k - i)); r.push(l.slice(a, a + n)); a += n; } return r; };
+
+// How the men of one squad stand among themselves, as soldiers are taught to: so far apart that one shell or one burst does not get all of them. [to the side, back], the first man at the point.
+// On its own a squad goes as two wedges of four, the second a little behind and open to the other side. Among other squads there is no room for that: three, two and three, each in the gaps of the row ahead
+const WEDGE = [[0, 0], [-3.7, 2.9], [3.6, 3.3], [7.1, 6.3], [-.6, 8.8], [3.2, 11.9], [-4.2, 11.6], [-7.6, 14.6]], BLOCK = [[.3, 0], [-3.1, .7], [3.2, .9], [-1.5, 3.3], [1.8, 3.6], [-3.3, 5.9], [.2, 6.4], [3.4, 5.8]];
+export const ranks = (n, alone) => { const l = alone ? WEDGE : BLOCK, r = l.slice(0, n).map((q) => q.slice()); for (let i = l.length; i < n; i++) r.push([(i % 3 - 1) * 3.4, (alone ? 17.6 : 10.8) + ((i - l.length) / 3 | 0) * 3.3]); return r; };
+export const DEPTH = 15, HALT = .05; // how far back the last of them is at most; how far a man at the side looks outwards when they stop, radians for each metre
 
 // Places for a group. Each of G: { k: its row, f: how far ahead it is now, s: how far to the left or right }. Gives each l (to the side) and b (behind the point)
 export function places(G) {
@@ -45,9 +51,9 @@ export function places(G) {
   gaps.sort((p, q) => p.r - q.r || Math.abs(p.l) - Math.abs(q.l) || p.l - q.l); const at = gaps.slice(0, I.length), left = I.slice(at.length);
   for (let i = 0; i < at.length;) { let j = i; while (j < at.length && at[j].r === at[i].r) j++; const g = at.slice(i, j).sort((p, q) => p.l - q.l), l = I.slice(i, j).sort((p, q) => p.s - q.s || p.i - q.i); l.forEach((q, n) => { q.l = g[n].l; q.b = g[n].b; }); i = j; }
   if (at.length && gaps[at.length - 1].r === rows.length - 1) b += 1.5;
-  for (const l of split(left, Math.max(3, cols))) { put(l, b, FILE + 1.5); b += FILE + 1.5; }
+  for (const l of split(left, Math.max(3, cols))) { put(l, b, FREE); b += FREE; }
   for (const g of G) if (g.k < 3) g.b += Math.abs(g.l) * .2; // the point of the wedge
-  if (rows.length || left.length) b += 1; for (const l of split(B, cols)) { if (l.some((g) => g.car)) { put(l, b, WIDE); step(l); odd = 1 - odd; } else put(l, b, FILE + 1.5); b += DEEP; }
+  if (rows.length || left.length) b += 1; for (const l of split(B, cols)) { if (l.some((g) => g.car)) { put(l, b, WIDE); step(l); odd = 1 - odd; } else put(l, b, FREE); b += DEEP; }
   return G;
 }
 
