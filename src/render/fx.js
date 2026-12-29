@@ -116,13 +116,17 @@ export class Fx {
   // the traces of the rotors, see rotor.js: how long, of the time one picture takes, a blade covers each spot
   makeRotors() {
     const g = new THREE.CircleGeometry(1, 48); g.rotateX(-Math.PI / 2);
-    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...G, ...DEPTH }, vertexShader: `attribute vec4 aN; varying vec3 vL; varying vec4 vN; void main(){ vL = position; vN = aN; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.); }`,
-      fragmentShader: DGL + `uniform vec3 uSunCol; varying vec3 vL; varying vec4 vN; /* blades, width, trace, strength */
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...G, ...DEPTH, uCD: { value: CAM_DIR } }, vertexShader: `attribute vec4 aN; varying vec3 vL, vB; varying vec4 vN; void main(){ vL = position; vB = mat3(instanceMatrix) * position; vN = aN; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.); }`,
+      fragmentShader: DGL + `uniform vec3 uSunCol, uSunDir, uCD; varying vec3 vL, vB; varying vec4 vN; /* blades, width, trace, strength */
         float cover(float a, float h, float s){ return max(0., min(a + h, 0.) - max(a - h, -s)); }
         /* drawn with the units, whose depth hides it where it should: room() is for what comes after them */ void main(){ float r = length(vL.xz); if (r > 1.) discard; float gap = 6.28318 / vN.x, s = abs(vN.z), h = vN.y * .5 / max(r, .05);
           float a = mod(atan(vL.x, vL.z) * sign(vN.z), gap), c = min(1., (cover(a, h, s) + cover(a - gap, h, s)) / s); c *= smoothstep(1., .985, r) * smoothstep(.09, .14, r); c = pow(c, .62); /* a little more than a camera would see, or it is lost over dark woods */
-          float even = smoothstep(.5, 1., s / gap), lead = clamp(1. + (a - gap) / s, 0., 1.); c *= mix(.26 + 1.9 * lead * lead, 1., even); /* a blade is a firm edge with its trail behind it: an even wedge looks like a stain on the ground */ c = max(min(c, .92), .17 * smoothstep(1., .985, r) * smoothstep(.09, .2, r)) * vN.w; /* and between the blades a faint disc */
-          vec3 k = mix(vec3(.018, .020, .022), uSunCol * .05, .16); /* nearly black: with more of the sun in it, it has the colour of the soil below */ k = mix(k, vec3(.42, .30, .05) * (uSunCol * .16 + .03), smoothstep(.955, .97, r) * .8); gl_FragColor = vec4(enc(k), c * .94); }` });
+          float even = smoothstep(.5, 1., s / gap), q = a < min(h, gap * .5) ? a : a - gap, u = clamp((h - q) / (s + 2. * h), 0., 1.); /* 0 where the blade is now, 1 where it was a picture ago */
+          /* as film sees it: it comes in softly, is densest just behind the front and thins out along the trail. A hard front with an even wedge behind it looks like a piece of card */ float film = smoothstep(0., .17, u) * (.14 + 4.6 * exp(-4.4 * u));
+          float arc = .92 + .16 * sin(r * 43. + 2. * sin(r * 17.)) * sin(r * 11. + 1.) + .05 * sin(r * 97. + 3. * sin(r * 23.)); /* every spot of a blade draws an arc of its own */ c *= mix(film, 1., even) * arc;
+          c = max(min(c, .90), .15 * arc * smoothstep(1., .97, r) * smoothstep(.09, .2, r)) * vN.w; /* and between the blades a faint disc */
+          vec3 k = mix(vec3(.018, .020, .022), uSunCol * .05, .16); /* nearly black: with more of the sun in it, it has the colour of the soil below */ k = mix(k, vec3(.42, .30, .05) * (uSunCol * .16 + .03), smoothstep(.955, .97, r) * .8);
+          vec3 H = normalize(uSunDir + uCD); float shine = pow(1. - min(1., abs(dot(normalize(vB), H)) * 2.2), 6.) * smoothstep(.2, .5, r); /* two places on the way round where a blade throws the sun at the camera */ k += uSunCol * .62 * shine; gl_FragColor = vec4(enc(k), c * .94); }` });
     keepAlpha(m); const me = this.rm = new THREE.InstancedMesh(g, m, 160); this.rn = new THREE.InstancedBufferAttribute(new Float32Array(640), 4); g.setAttribute('aN', this.rn); me.frustumCulled = false; me.count = 0; me.renderOrder = 9; this.scene.add(me);
   }
   updateRotors() { const l = this.en.rotors, n = Math.min(160, l.length); for (let i = 0; i < n; i++) { const o = l[i]; this.rm.setMatrixAt(i, o.M); this.rn.setXYZW(i, o.n, o.w, o.s, o.a); } this.rm.count = n; if (n) { this.rm.instanceMatrix.needsUpdate = true; this.rn.needsUpdate = true; } }
