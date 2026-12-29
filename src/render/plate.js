@@ -7,6 +7,9 @@ import { G, COMMON, ENC, CAM_DIR, CAM_RIGHT, CAM_UP } from './globals.js';
 import { HALF, HN } from '../sim/map.js';
 
 export const TILE = 512, PAD = 48, DIST = 500, NEAR = 20, FAR = 1000, FIRST = 5, FULL = 14, PART = 8, ROUGH = 4, QUICK = 2; // px, px, m, m, m, passes before a tile may replace another, passes until it is finished, passes of a spot redrawn inside a tile, the same while a fight goes on
+// By how much of a pixel each pass is shifted. The order was searched for by computer, so that outlines in all directions are as smooth as they can be after every single pass and not only
+// after the last: in a fight a tile gets four to seven of them. Seven of these leave smaller steps than fourteen of the usual evenly spread kind (test/steps).
+export const SHIFT = [[0, 0], [.294, -.343], [-.387, .17], [.346, .348], [-.296, -.352], [-.104, .353], [-.01, -.249], [.368, .085], [-.436, -.142], [.126, .275], [.436, -.158], [-.159, -.041], [-.309, .4], [.115, -.45]];
 const MAP = 32; // the look-up picture that says where a tile lies; larger than the whole map is wide in tiles
 const VERT = 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }';
 export const tri = () => { const m = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3))); m.frustumCulled = false; return m; };
@@ -132,7 +135,7 @@ export class Plate {
   // one picture of a tile, shifted by a fraction of a pixel; n: how many are already in it; s: half size for a quick first look
   // rc: only this spot of it
   pass(t, slot, n, s, rc) {
-    const r = this.r, K = this.K, c = this.cam, jx = n ? (.5 + n * .7548777) % 1 - .5 : 0, jy = n ? (.5 + n * .5698403) % 1 - .5 : 0, x = t.i * TILE - PAD + jx, y = t.j * TILE - PAD + jy, N = TILE + PAD * 2, m = Math.round(N * s); c.left = x / K; c.right = (x + N) / K; c.bottom = y / K; c.top = (y + N) / K; c.updateProjectionMatrix();
+    const r = this.r, K = this.K, c = this.cam, [jx, jy] = SHIFT[Math.floor(n) % FULL], x = t.i * TILE - PAD + jx, y = t.j * TILE - PAD + jy, N = TILE + PAD * 2, m = Math.round(N * s); c.left = x / K; c.right = (x + N) / K; c.bottom = y / K; c.top = (y + N) / K; c.updateProjectionMatrix();
     const R = [x / K, y / K, (x + N) / K, (y + N) / K]; this.S.viewport.set(0, 0, m, m); if (rc) { R[0] += rc[0] / K; R[1] += rc[1] / K; R[2] = R[0] + (rc[2] - rc[0] + PAD * 2) / K; R[3] = R[1] + (rc[3] - rc[1] + PAD * 2) / K; this.S.scissor.set(rc[0], rc[1], rc[2] - rc[0] + PAD * 2, rc[3] - rc[1] + PAD * 2); } else this.S.scissor.set(0, 0, m, m); this.host.tile(R, n); r.setRenderTarget(this.S); r.setClearColor(this.hz ||= new THREE.Color(...['r', 'g', 'b'].map((k) => Math.sqrt(this.haze[k] / (1 + Math.max(this.haze.r, this.haze.g, this.haze.b))))), 0); r.clear(); G.uJit.value = n; r.render(this.scene, c);
     const U = this.ao.uniforms, ax = slot[0] * TILE, ay = slot[1] * TILE; U.uAt.value.set(ax, ay); U.uS.value = s; U.uN.value = n; U.uK.value = K; this.ao.blendAlpha = 1 / (n + 1); const cut = (rt) => { rt.viewport.set(ax, ay, TILE, TILE); if (rc) rt.scissor.set(ax + rc[0], ay + rc[1], rc[2] - rc[0], rc[3] - rc[1]); else rt.scissor.set(ax, ay, TILE, TILE); }; cut(this.C); this.q.material = this.ao; r.setRenderTarget(this.C); r.render(this.sc, this.oc);
     if (!n) { cut(this.Z); this.q.material = this.zm; r.setRenderTarget(this.Z); r.render(this.sc, this.oc); } this.passes++; this.did++;
