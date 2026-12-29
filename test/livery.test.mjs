@@ -29,14 +29,19 @@ test('every vehicle, ship and aircraft points where it goes', () => {
     const mx = A.reduce((q, e) => q + e[0], 0) / A.length, my = A.reduce((q, e) => q + e[1], 0) / A.length, deg = Math.atan(A.reduce((q, e) => q + (e[0] - mx) * (e[1] - my), 0) / A.reduce((q, e) => q + (e[0] - mx) ** 2, 0)) * 57.3; if (Math.abs(deg) > 2.5) bad.push(`${t}${f} ${deg.toFixed(1)}`); } assert.ok(n > 60, 'looked at ' + n); assert.deepEqual(bad, []);
 });
 // ---- what the crew hangs on it (stowage.js), and the Shilka that is built by hand
-import { stowed } from '../src/render/stowage.js'; import { MUZZLE, TUR } from '../src/render/shilka.js';
+import { stowed } from '../src/render/stowage.js'; import * as SHILKA from '../src/render/shilka.js'; import { Entities } from '../src/render/entities.js'; import * as T80 from '../src/render/t80.js';
 test('every fighting vehicle carries things of its crew', () => {
   const H = ['tank', 'heavy', 'ifv', 'apc', 'td', 'spaa', 'arty', 'mlrs'], few = [];
   for (const [t, f] of ALL.filter(([t, f]) => H.includes(t) && !(t === 'spaa' && f & 1) /* the Shilka is built with its lockers on */)) { model(t, f); const p = stowed[t + f] || {}, n = ['grille', 'links', 'cans', 'crate', 'roll'].reduce((a, k) => a + (p[k] || 0), 0); if (n < 3 || (t === 'tank' || t === 'heavy') && !(p.gun > 2)) few.push(t + f + ' ' + JSON.stringify(p)); }
   assert.deepEqual(few, []);
 });
-test('the shells of the Shilka leave from the mouths of its guns', () => {
-  const m = model('spaa', 1), tur = m.parts.find((p) => p.spin === 'tur'), P = tur.geo.attributes.position.array; let tip = -1e9; for (let i = 2; i < P.length; i += 3) tip = Math.max(tip, P[i]);
-  assert.deepEqual(m.muzzle.map((v, i) => +(v + tur.pivot[i]).toFixed(4)), MUZZLE.map((v) => +v.toFixed(4))); assert.deepEqual(tur.pivot, TUR); assert.ok(Math.abs(m.muzzle[2] - tip) < .1, `mouth ${m.muzzle[2]} guns ${tip}`);
-  let near = 1e9; for (let i = 0; i < P.length; i += 3) near = Math.min(near, Math.hypot(P[i] - m.muzzle[0], P[i + 1] - m.muzzle[1], P[i + 2] - m.muzzle[2])); assert.ok(near < .35, 'in the middle of the four: ' + near);
+test('the shells of a hand-built vehicle leave from the mouths of its guns', () => {
+  for (const [t, f, S] of [['spaa', 1, SHILKA], ['heavy', 1, T80]]) { const who = t + f, m = model(t, f), tur = m.parts.find((p) => p.spin === 'tur'), g = m.parts.find((p) => p.spin === 'guns'), P = (g || tur).geo.attributes.position.array, z = g ? g.mouth : m.muzzle; let tip = -1e9, near = 1e9;
+    for (let i = 0; i < P.length; i += 3) { tip = Math.max(tip, P[i + 2]); near = Math.min(near, Math.hypot(P[i] - z[0], P[i + 1] - z[1], P[i + 2] - z[2])); } assert.ok(Math.abs(z[2] - tip) < .1, `${who}: mouth ${z[2]} guns ${tip}`); assert.ok(near < .35, who + ' ' + near);
+    assert.deepEqual(m.muzzle.map((v, i) => +(v + tur.pivot[i]).toFixed(4)), S.MUZZLE.map((v) => +v.toFixed(4)), who); assert.deepEqual(tur.pivot, S.TUR, who);
+    if (g) { const [, y, l] = g.mouth, c = Math.cos(g.rest), n = Math.sin(g.rest); assert.ok(Math.hypot(g.pivot[1] + y * c + l * n - m.muzzle[1], g.pivot[2] + l * c - y * n - m.muzzle[2]) < 1e-6, who + ': at rest the guns look elsewhere than the rules say'); assert.equal(m.mouth, g.mouth); } }
+});
+test('the radar of the Shilka looks around, then holds on to its target, and the guns rise to what flies', () => {
+  const m = model('spaa', 1), [g, r] = ['guns', 'radar'].map((n) => m.parts.find((p) => p.spin === n)), ents = new Map(), E = Object.assign(Object.create(Entities.prototype), { w: { ents } }), e = { id: 3, x: 0, y: 0, z: 0, tgt: 0 }, s = {}, run = (p, t) => { let v; for (let i = 0; i < t * 60; i++) v = E.aim(e, s, p, 1 / 60); return v; };
+  const a = run(r, .1), b = run(r, 1); assert.ok(Math.abs(b - a) > .5, 'it stands still'); assert.equal(run(g, 1), g.rest); ents.set(9, { x: 0, y: 24, z: 30, d: { alt: 20 } }); e.tgt = 9; assert.ok(Math.abs(Math.sin(run(r, 2))) < .02 && Math.cos(s.scan) > .9, 'not on the target: ' + s.scan); assert.ok(run(g, 2) > .5, 'guns stay down'); ents.set(9, { x: 0, y: 0, z: 30, d: {} }); assert.ok(Math.abs(run(g, 2) - g.rest) < 1e-6, 'guns stay up');
 });

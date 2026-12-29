@@ -24,13 +24,13 @@ export function barrel(geo) {
 const sleeve = (k, g) => { const s = [...g.half].sort((a, b) => a - b), r = s[s.length >> 1], a = g.tip - g.len + .12, b = g.tip - .34, n = Math.max(1, Math.round((b - a) / 1.1)); for (let i = 0; i < n; i++) { const z0 = a + (b - a) * i / n, z1 = a + (b - a) * (i + 1) / n - .07; k.cyl(r + .028, r + .028, z1 - z0, 0, g.y, (z0 + z1) / 2, 'z', SLEEVE, 10); } const e = Math.max(...g.half.slice(0, 4)) + .02; k.cyl(e, e, .36, 0, g.y, g.tip - .17, 'z', SOOT, 10); };
 export const stowed = {}; // what found its place on which vehicle, for the test
 // h and t: where there is room on hull and turret (Spots of livery.js, which know what is taken)
-export function stow(type, army, kh, h, kt, t, tur) {
+export function stow(type, army, kh, h, kt, t, tur, own) {
   const L0 = h.r.v0, L1 = h.r.v1, len = L1 - L0, wide = h.r.u1 - h.r.u0, P = stowed[type + army] = {}; let seed = army * 7 + type.length * 13 + type.charCodeAt(0) * 3 + 11; const pick = (l) => l[(seed = seed * 16807 % 2147483647) % l.length];
   const pv = tur?.pivot || [0, 0, 0], H = hatchOf(type, army & 1); // where soldiers sit and where the gunner stands nothing is tied down
   for (const [x, , z, , , up] of [...(SEATS[type]?.[army & 1] || []), ...(H ? [H] : [])]) { h.used.push([x, z, .66, .66]); if (t && (up || !SEATS[type] || H && x === H[0] && z === H[2])) t.used.push([x - pv[0], z - pv[2], .66, .66]); }
   const put = (name, k, S, u, v, sizes, reach, low, tol, slope, m) => { for (const [w, d] of sizes) if (lay(k, S.near(u, v, w, d, reach, low, tol, slope), () => PIECE[name](k, w, d, m))) { P[name] = (P[name] || 0) + 1; return true; } return false; };
   const gun = tur && (type === 'tank' || type === 'heavy') && barrel(tur.geo); if (gun) { sleeve(kt, gun); P.gun = +gun.len.toFixed(1); }
-  if (t && t.r.v1 - t.r.v0 > 1.4 && !(type === 'spaa' && army & 1)) { // not on the Shilka: dish, cupola and air box fill its roof
+  if (t && t.r.v1 - t.r.v0 > 1.4 && !own) {
     // the back of the turret is where a crew keeps what it owns
     const zb = t.r.v0, top = t.r.top(0, zb + .8, 1.4, 1.4); put('roll', kt, t, pick([-.25, .25]), zb + .25, [[1.5, .42], [1.15, .38], [.85, .34]], .8, top - 1.3, .10, .7, pick(CLOTH)); const s = pick([-1, 1]); put('crate', kt, t, s * .75, zb + .55, [[.72, .44], [.56, .38]], .8, top - 1.3, .09, .6, pick(WOOD)); put('roll', kt, t, -s * .8, zb + .7, [[.72, .32], [.56, .28]], .7, top - 1.3, .10, .7, pick(CLOTH));
   }
