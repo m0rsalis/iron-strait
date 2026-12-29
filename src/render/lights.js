@@ -3,8 +3,11 @@
 // flashes fall on ground, walls and vehicles alike.
 import * as THREE from 'three'; import { tipOf, strobe, beacon } from './trails.js';
 import { G, COMMON, CAM_RIGHT, CAM_UP, CAM_DIR } from './globals.js';
-import { DEPTH } from './fx.js'; import { BURST } from './lit.js'; import { SWELL_GLSL } from './swell.js'; import { model } from './models.js'; import { sweep } from './entities.js'; import { sizeOf } from './size.js'; import { lampsOf, shed, veil, blink, GLOW, KIND } from './lamps.js';
-const MAX = 340, v = new THREE.Vector3();
+import { DEPTH } from './fx.js'; import { BURST } from './lit.js'; import { SWELL_GLSL } from './swell.js'; import { model } from './models.js'; import { sweep } from './entities.js'; import { sizeOf } from './size.js'; import { hullOf } from '../sim/lines.js'; import { lampsOf, shed, veil, blink, GLOW, KIND } from './lamps.js';
+// two lamps at the front corners of a hull (half width, half length), turned a little outwards: place and direction on the map
+export const headlights = (x, z, a, W, L) => [-1, 1].map((e) => { const X = Math.sin(a), Z = Math.cos(a), o = (W - .35) * e, A = a + e * .05; return [x + X * (L - .5) + Z * o, z + Z * (L - .5) - X * o, Math.sin(A), Math.cos(A)]; });
+const HEAD = .915; // half the angle of a headlight, as a cosine
+const MAX = 460, v = new THREE.Vector3();
 export const shareLight = (n) => 1 / (1 + Math.max(0, n - 3) * .34);
 // The quad a light is drawn on. A lamp that shines all round needs the whole disc. A beam only reaches into its cone, so the quad is laid
 // around the outline of that cone on the screen: up to three quarters of the disc would be worked out for nothing.
@@ -26,7 +29,7 @@ export class Lights {
           float wet = texture2D(uHeight, mapUv(p.xz)).r; if (wet < .2) wet = smoothstep(.2, -.2, wet) * smoothstep(.65, .35, abs(p.y - .32 - swell(p.xz, uWind, uTime).x)); else wet = 0.;
           // one-sided differences on the nearer neighbour keep normals clean along silhouettes
           float a = dp(u + ivec2(1, 0)) - z0, b = z0 - dp(u - ivec2(1, 0)), c = dp(u + ivec2(0, 1)) - z0, d = z0 - dp(u - ivec2(0, 1)); vec3 k0 = vec3(length(uInv[0].xyz) / float(ts.x), length(uInv[1].xyz) / float(ts.y), length(uInv[2].xyz)) * vec3(4., 4., 2.); /* metres for two pixels, and for the whole depth */ vec3 N = normalize(uCD + uCR * ((abs(a) < abs(b) ? a : b) * k0.z / k0.x) + uCU * ((abs(c) < abs(d) ? c : d) * k0.z / k0.y));
-          float f = 1. - d2 / R2; f *= f; if (vD.w < -1.5) f *= ${BURST[0].toFixed(2)} / (1. + ${BURST[1].toFixed(2)} * d2 / R2) * mix(.5, 1., smoothstep(.5, 9., d2)); else f *= mix(.32, 1., smoothstep(1., 26., d2)); /* a hull right beside its own fire must not bleach */ vec3 l = normalize(L); float nl = max(dot(N, l), 0.) * .68 + .32; float sp = 1.; if (vD.w > -.5) { float k = dot(-l, normalize(vD.xyz)); sp = smoothstep(vD.w, 1., k); sp *= sp * 1.5; }
+          float f = 1. - d2 / R2; f *= f; if (vD.w < -1.5) f *= ${BURST[0].toFixed(2)} / (1. + ${BURST[1].toFixed(2)} * d2 / R2) * mix(.5, 1., smoothstep(.5, 9., d2)); else f *= mix(.32, 1., smoothstep(1., 26., d2)); /* a hull right beside its own fire must not bleach */ vec3 l = normalize(L); float nl = max(dot(N, l), 0.) * .68 + .32; float sp = 1.; if (vD.w > -.5) { float k = dot(-l, normalize(vD.xyz)); if (vD.w > .85) sp = smoothstep(vD.w, mix(vD.w, 1., .75), k) * 1.15; /* a headlight: an even patch with an edge, no soft spot */ else { sp = smoothstep(vD.w, 1., k); sp *= sp * 1.5; } }
           float fog = uFowOn > .5 ? smoothstep(.1, .7, texture2D(uFow, mapUv(p.xz)).r) : 1.; vec3 v = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]); float gl = pow(max(dot(N, normalize(l + v)), 0.), 40.) * uWet * .7;
           gl_FragColor = vec4(vC.rgb * f * (nl + gl) * sp * fog * (1. - .78 * wet), 1.); }` });
     this.me = new THREE.Mesh(g, m); this.me.frustumCulled = false; this.me.renderOrder = 1; group.add(this.me);
@@ -55,7 +58,8 @@ export class Lights {
       // aircraft: what their lamps throw on themselves and on the ground (the lamps are drawn in trails.js), and a landing light when they are low
       for (const u of w.units) { if (!u.d.alt || u.inside || u.ph === 'dock' || !u.shown || !en.inView(u.x, u.z, 14)) continue; const s = en.state(u); if (s.off || !s.M) continue; const { tip, tail, belly } = tipOf(en.modelOf(u)), at = (q, e, r, c, i, dy = 0) => { v.set(q[0] * e, q[1] + dy, q[2]).applyMatrix4(s.M); this.add(v.x, v.y, v.z, r, c, i * k); }; at(tip, 1, 3.4, [1, .10, .05], .55, .5); at(tip, -1, 3.4, [.08, 1, .30], .40, .5); const f = strobe(T, u.id); if (f) at(tail, 1, 7, [.9, .94, 1], .9, .6); at(belly, 1, u.alt > 12 ? 5 : 9, [1, .10, .05], 1.1 * beacon(T, u.id), -.4);
         const low = u.d.role ? u.ph === 'land' || u.ph === 'roll' || u.ph === 'taxi' || u.ph === 'in' && u.leg < 3 : u.alt < 9; if (low) { const X = Math.sin(u.hd), Z = Math.cos(u.hd), y = -.18 - Math.min(.5, u.alt * .05); this.add(u.x + X * 3, s.y + 1.3, u.z + Z * 3, 24 + u.alt, [1, .92, .78], 1.3 * k, X, y, Z, .80); } }
-      for (const u of w.units) { if (u.d.cls !== 'veh' || u.inside || !u.shown || !en.inView(u.x, u.z, 14)) continue; const s = en.state(u); if (s.off) continue; const a = u.hd, X = Math.sin(a), Z = Math.cos(a); this.add(s.x + X * 2.6, u.y + 1.5, s.z + Z * 2.6, 19, [1, .80, .52], 1.35 * k, X, -.16, Z, .74); }
+      const hk = k * Math.min(1, Math.max(0, (k - .18) / .17)); /* in bright daylight nobody sees a headlight on the ground, and a column of them costs time */
+      if (hk > 0) for (const u of w.units) { if (u.d.cls !== 'veh' || u.inside || !u.shown || !en.inView(u.x, u.z, 14)) continue; const s = en.state(u); if (s.off) continue; for (const h of headlights(s.x, s.z, s.hd ?? u.hd, ...hullOf(u.type, en.facOf(u)))) this.add(h[0], u.y + 1.35, h[1], 31, [1, .82, .56], 1.25 * hk, h[2], -.125, h[3], HEAD); }
     }
     for (const a of this.at) { a.clearUpdateRanges(); a.addUpdateRange(0, Math.max(1, this.n) * 4); a.needsUpdate = true; } this.g.instanceCount = this.n; this.me.visible = this.n > 0;
   }
