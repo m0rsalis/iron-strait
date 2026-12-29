@@ -5,7 +5,7 @@ import { build } from './sim/match.js';
 import { check, exec } from './sim/cmd.js';
 import { DT, LEVELS, FACTIONS, COLORS, NATIONS, mayHave } from './sim/data.js';
 import { MAPS, N, HALF } from './sim/map.js';
-import { QUALITY } from './render/engine.js';
+import { QUALITY, TALL } from './render/engine.js'; import { CAM_DIR, CAM_RIGHT } from './render/globals.js'; import { Stage } from './stage.js';
 import { BRIEF } from './ui/brief.js';
 import { loadAssets, unpack } from './render/assets.js';
 import { fitAll } from './render/fit.js'; import { trimAll, ready as trimReady } from './render/trim.js';
@@ -39,7 +39,7 @@ export class Game {
   // whose eyes the picture shows: the player's, with those of the team. When nobody of the team is left there is nothing to hide any more
   get eye() { const { me, world: w } = this; return me.alive || w.players.some((p) => p.team === me.team && p.alive) ? me.id : -1; }
   // the picture stands still again on whole pixels
-  rest() { this.eng.glide = false; this.eng.r.domElement.style.transform = ''; this.veil(); }
+  rest() { this.black = undefined; if (this.cut) this.cut.className = ''; this.eng.glide = false; this.eng.r.domElement.style.transform = ''; this.veil(); }
   // builds the scene piece by piece; the page can paint and answer in between
   async construct(w, as, theme, q, P) { let i = 0; for (const _ of this.eng.parts(w, as, theme, q)) { P(++i / 6); await frame(); } P(1); await frame(); }
   // the first pictures compile the shaders and draw the landscape: nobody needs to watch that
@@ -107,14 +107,26 @@ export class Game {
     const e = this.sign ||= (() => { const q = el('div', '', '<h2></h2><p></p><div class="bar"><i></i></div>'); q.id = 'place'; this.root.parentNode.append(q); return q; })(); if (m === undefined) { e.className = this.running || this.starting ? '' : 'on'; return; }
     if (e.className !== 'on busy') { const i = e.querySelector('i'); i.style.transition = 'none'; i.style.transform = 'translateX(-100%)'; void i.offsetWidth; i.style.transition = ''; e.className = 'on busy'; } e.querySelector('h2').textContent = MAPS[m].name; e.querySelector('p').textContent = MAPS[m].sub; e.querySelector('i').style.transform = `translateX(${Math.max(8, k * 100) - 100}%)`;
   }
-  // a still scene with a slow camera behind the main menu. P(share, what): progress for the title screen
+  // points the camera at the piece on the stage: the middle of the action goes where the menu leaves room, right of its panel
+  shoot(snap) { const E = this.eng, v = this.stage.view, k = Math.min(270, innerWidth * .18) * TALL / innerHeight, up = v.y / CAM_DIR.y; E.look2(v.x - CAM_DIR.x * up - CAM_RIGHT.x * k, v.z - CAM_DIR.z * up - CAM_RIGHT.z * k, snap); }
+  // one picture of what goes on behind the menu
+  roll(dt) {
+    const E = this.eng, st = this.stage, C = this.cut ||= (() => { const q = el('div'); q.id = 'cut'; E.r.domElement.after(q); return q; })(); let k = 1;
+    try {
+      if (st.over && this.black === undefined) { this.black = 0; C.className = 'on'; } if (this.black !== undefined) this.black += dt;
+      if (this.black > .5 && st.over) { st.next(); E.fresh(); if (E.hour) E.hour.force = E.hour.dark ? 0 : st.o.night || 0; /* a map that begins at night stays dark */ this.shoot(true); this.held = 0; } else if (this.black > .5 && ++this.held > 3 && (E.plate.ready() || this.held > 60)) { this.black = undefined; C.className = ''; }
+      if (this.black === undefined || !st.over) k = st.step(this.black === undefined ? dt : 0, (l) => { for (const o of l) try { E.event(o); } catch (x) { console.error('stage', o.t, x); } });
+    } catch (x) { if (!st.sick) console.error('stage', x); st.sick = true; /* the camera has to run whatever becomes of the piece */ }
+    this.shoot(); E.render(dt, k, -1);
+    /* the landscape is only ever drawn on whole pixels. A view that drifts this slowly would creep in steps, so the page itself moves the picture by what is missing */ const q = innerWidth / E.pw; E.r.domElement.style.transform = `translate(${(-E.rx * q).toFixed(3)}px,${(E.ry * q).toFixed(3)}px) scale(1.003)`;
+  }
+  // prepared pieces of war behind the main menu, see stage.js. P(share, what): progress for the title screen
   async backdrop(m, P = () => {}) {
     const off = () => this.running || this.starting || this.want !== m; this.want = this.shown = m;
     try {
-      const map = MAPS[m]; P(.02, 'Loading models and textures'); const as = await this.load(map.theme, (k) => P(k * .55)); if (off()) return; P(.58, 'Building the scene'); await frame(); const w = this.bw = new World({ map, seed: 3, credits: 0, players: [{ faction: 0, color: 0, level: 0, name: 'a' }, { faction: 1, color: 1, level: 0, name: 'b' }] }); const s = w.players[0].start; const put = (t, dx, dz, hd, f = 0) => { const c = w.freeNear(s.x + dx, s.z + dz, t); const u = w.addUnit(t, f, c.x, c.z); u.hd = u.phd = hd; return u; };
-      const bl = (t, a, b) => { const cx = Math.round((s.x + a + HALF) / 4), cz = Math.round((s.z + b + HALF) / 4); for (let r = 0; r < 5; r++) if (w.canPlace(0, t, cx + r, cz)) return w.addBuilding(t, 0, cx + r, cz, true); }; bl('factory', -34, -14); bl('power', 20, -18); bl('power', 20, 2); bl('radar', -18, 18); bl('barracks', -40, 14); bl('repair', 12, -34); for (let i = 0; i < 5; i++) put(['tank', 'tank', 'ifv', 'tank', 'truck'][i], -14 + i * 8, 26 + i * 2, 1.2); for (let i = 0; i < 8; i++) put(i % 3 ? 'rifle' : 'at', -6 + (i % 4) * 3, 36 + (i >> 2) * 3, 1.2); w.updateVision(); w.refreshPlayers(); const k = put('tank', 24, 34, 2, 1), k2 = put('ifv', 34, 26, .4, 1); w.events.length = 0;
-      this.eng.scaleK = 1; this.eng.turns = false; P(.64); await frame(); if (off()) return; await this.construct(w, as, map.theme, { ...QUALITY[this.opt.quality === 'low' ? 'low' : 'medium'] }, (k) => P(.64 + k * .16)); this.eng.look2(s.x + 4, s.z - 4, true); if (off()) return; P(.82, 'Warming up the graphics'); await frame(); await this.warm(-1, (k) => P(.82 + k * .18)); if (this.running || this.starting) return; w.kill(k, null); w.kill(k2, null); for (const e of w.events) try { this.eng.event(e); } catch (x) { console.error('backdrop', e.t, x); } /* the camera has to run whatever becomes of the two wrecks */ w.events.length = 0; let l = performance.now(), t0 = l; const loop = (t) => { if (this.running || this.starting || this.bw !== w || this.eng.world !== w) return; requestAnimationFrame(loop); const dt = Math.min(.05, (t - l) / 1000), E = this.eng; l = t; const a = (t - t0) / 1000; E.look2(s.x + 4 + Math.sin(a * .045) * 26, s.z + 14 + Math.cos(a * .037) * 18 - 18); E.render(dt, 1, -1);
-        /* the landscape is only ever drawn on whole pixels. A view that drifts this slowly would creep in steps, so the page itself moves the picture by what is missing */ const q = innerWidth / E.pw; E.r.domElement.style.transform = `translate(${(-E.rx * q).toFixed(3)}px,${(E.ry * q).toFixed(3)}px) scale(1.003)`; }; this.eng.glide = true; this.veil(m, 1); this.veil(); requestAnimationFrame(loop);
+      const map = MAPS[m]; P(.02, 'Loading models and textures'); const as = await this.load(map.theme, (k) => P(k * .55)); if (off()) return; P(.58, 'Building the scene'); await frame(); const w = this.bw = new World({ map, seed: 3, credits: 0, players: [{ faction: 0, color: 0, level: 0, name: 'a' }, { faction: 1, color: 1, level: 0, name: 'b' }] }); const s = w.players[0].start;
+      const bl = (t, a, b) => { const cx = Math.round((s.x + a + HALF) / 4), cz = Math.round((s.z + b + HALF) / 4); for (let r = 0; r < 5; r++) if (w.canPlace(0, t, cx + r, cz)) return w.addBuilding(t, 0, cx + r, cz, true); }; bl('factory', -34, -14); bl('power', 20, -18); bl('power', 20, 2); bl('radar', -18, 18); bl('barracks', -40, 14); bl('repair', 12, -34); w.updateVision(); w.refreshPlayers(); const st = this.stage = new Stage(w);
+      this.eng.scaleK = 1; this.eng.turns = true; w.cfg.sky = true; P(.64); await frame(); if (off()) return; await this.construct(w, as, map.theme, { ...QUALITY[this.opt.quality === 'low' ? 'low' : 'medium'] }, (k) => P(.64 + k * .16)); this.shoot(true); if (off()) return; P(.82, 'Warming up the graphics'); await frame(); await this.warm(-1, (k) => P(.82 + k * .18)); if (this.running || this.starting) return; let l = performance.now(); const loop = (t) => { if (this.running || this.starting || this.bw !== w || this.eng.world !== w) return; requestAnimationFrame(loop); const dt = Math.min(.05, (t - l) / 1000); l = t; this.roll(dt); }; this.eng.glide = true; this.veil(m, 1); this.veil(); requestAnimationFrame(loop);
     } catch (e) { console.warn('backdrop', e); }
   }
 }
