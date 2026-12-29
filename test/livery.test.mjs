@@ -28,3 +28,15 @@ test('every vehicle, ship and aircraft points where it goes', () => {
   const bad = []; let n = 0; for (const [t, f] of ALL) { const g = model(t, f).parts.find((p) => !p.spin && !p.load)?.geo; if (!g?.index) continue; n++; const r = new Relief(g, 1, 1, .1), A = []; for (let v = r.v0 + .1; v < r.v1; v += .1) { let a = 1e9, b = -1e9; for (let u = r.u0; u < r.u1; u += .1) if (r.at(u, v) > -1e8) { a = Math.min(a, u); b = Math.max(b, u); } if (b > a) A.push([v, (a + b) / 2]); }
     const mx = A.reduce((q, e) => q + e[0], 0) / A.length, my = A.reduce((q, e) => q + e[1], 0) / A.length, deg = Math.atan(A.reduce((q, e) => q + (e[0] - mx) * (e[1] - my), 0) / A.reduce((q, e) => q + (e[0] - mx) ** 2, 0)) * 57.3; if (Math.abs(deg) > 2.5) bad.push(`${t}${f} ${deg.toFixed(1)}`); } assert.ok(n > 60, 'looked at ' + n); assert.deepEqual(bad, []);
 });
+// ---- what the crew hangs on it (stowage.js), and the Shilka that is built by hand
+import { stowed } from '../src/render/stowage.js'; import { MUZZLE, TUR } from '../src/render/shilka.js';
+test('every fighting vehicle carries things of its crew', () => {
+  const H = ['tank', 'heavy', 'ifv', 'apc', 'td', 'spaa', 'arty', 'mlrs'], few = [];
+  for (const [t, f] of ALL.filter(([t, f]) => H.includes(t) && !(t === 'spaa' && f & 1) /* the Shilka is built with its lockers on */)) { model(t, f); const p = stowed[t + f] || {}, n = ['grille', 'links', 'cans', 'crate', 'roll'].reduce((a, k) => a + (p[k] || 0), 0); if (n < 3 || (t === 'tank' || t === 'heavy') && !(p.gun > 2)) few.push(t + f + ' ' + JSON.stringify(p)); }
+  assert.deepEqual(few, []);
+});
+test('the shells of the Shilka leave from the mouths of its guns', () => {
+  const m = model('spaa', 1), tur = m.parts.find((p) => p.spin === 'tur'), P = tur.geo.attributes.position.array; let tip = -1e9; for (let i = 2; i < P.length; i += 3) tip = Math.max(tip, P[i]);
+  assert.deepEqual(m.muzzle.map((v, i) => +(v + tur.pivot[i]).toFixed(4)), MUZZLE.map((v) => +v.toFixed(4))); assert.deepEqual(tur.pivot, TUR); assert.ok(Math.abs(m.muzzle[2] - tip) < .1, `mouth ${m.muzzle[2]} guns ${tip}`);
+  let near = 1e9; for (let i = 0; i < P.length; i += 3) near = Math.min(near, Math.hypot(P[i] - m.muzzle[0], P[i + 1] - m.muzzle[1], P[i + 2] - m.muzzle[2])); assert.ok(near < .35, 'in the middle of the four: ' + near);
+});
