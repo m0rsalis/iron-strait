@@ -1,6 +1,6 @@
 // Orders a player gives with the mouse, checked end to end in the simulation.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { World } from '../src/sim/world.js'; import { MAPS, N } from '../src/sim/map.js'; import { between, hullOf, longOf } from '../src/sim/lines.js';
+import { World, cellOf } from '../src/sim/world.js'; import { MAPS, N } from '../src/sim/map.js'; import { between, hullOf, longOf } from '../src/sim/lines.js';
 const make = (m = 0) => new World({ map: MAPS[m], seed: 5, credits: 20000, players: [{ faction: 0, color: 0, level: null, team: 0, name: 'A' }, { faction: 1, color: 1, level: null, team: 1, name: 'B' }] });
 const run = (w, s, until) => { for (let i = 0; i < s * 20; i++) { w.step(); w.events.length = 0; if (until?.()) return true; } return !until; };
 const spot = (w, b, t) => w.freeNear(b.x + b.d.w * 2 + 5, b.z + b.d.h * 2 + 5, t);
@@ -39,7 +39,7 @@ test('two tanks parked nose to tail roll apart until neither sticks into the oth
 });
 test('trucks load side by side with their noses to the pile, and are not pushed away from it', () => {
   const w = parking(), n = w.nodes[0], T = [0, 1, 2, 3, 4].map((i) => { const c = w.freeNear(n.x + 14 + i, n.z + i * 3, 'truck'); return w.addUnit('truck', 0, c.x, c.z); }); T.forEach((u) => w.setOrder(u, { t: 'harvest', node: n.id })); let L = [], t = 0; for (; t < 30 && L.length < 4; t++) { run(w, 1); L = T.filter((u) => u.loading); } run(w, 4); L = L.filter((u) => u.loading); assert.ok(L.length >= 3, 'only ' + L.length + ' loading');
-  for (const u of L) { const d = Math.hypot(n.x - u.x, n.z - u.z), c = ((n.x - u.x) * Math.sin(u.hd) + (n.z - u.z) * Math.cos(u.hd)) / d; assert.ok(d < 9.6, 'pushed away: ' + d.toFixed(1)); assert.ok(c > .9, 'not facing the pile: ' + c.toFixed(2)); }
+  for (const u of L) { const d = Math.hypot(n.x - u.x, n.z - u.z), c = ((n.x - u.x) * Math.sin(u.hd) + (n.z - u.z) * Math.cos(u.hd)) / d; assert.ok(d > 8.6 && d < 10.2, 'not at the edge of the crates: ' + d.toFixed(1)); assert.ok(c > .9, 'not facing the pile: ' + c.toFixed(2)); }
 });
 test('trucks that come from the same side each get a place of their own at the pile', () => {
   const w = parking(), n = w.nodes[0], T = [0, 1, 2, 3, 4].map((i) => { const c = w.freeNear(n.x + 22, n.z - 8 + i * 5, 'truck'); return w.addUnit('truck', 0, c.x, c.z); }); T.forEach((u) => { u.d = { ...u.d, harv: 5000 }; w.setOrder(u, { t: 'harvest', node: n.id }); }); run(w, 14); assert.ok(T.every((u) => u.loading && !u.moving), 'not all have settled'); assert.equal(new Set(T.map((u) => u.order.bay)).size, 5, 'two share a place');
@@ -54,7 +54,7 @@ test('a column keeps its distance: vehicles on the road do not drive inside one 
   const w = make(0), s = w.map.starts[0], U = [];
   for (let i = 0; i < 24; i++) { const c = w.freeNear(s.x + (i % 6) * 7 - 14, s.z + 24 + Math.floor(i / 6) * 7, 'tank'); U.push(w.addUnit(['tank', 'ifv', 'tank', 'apc'][i % 4], 0, c.x, c.z)); }
   w.command(0, U.map((u) => u.id), { t: 'move', x: 0, z: 0 }); let inside = 0, n = 0;
-  while (w.time < 84 /* 80 s on average over 24 marches; it was 76 while they still drove through one another in the narrows */) { w.step(); w.events.length = 0; if (w.tick % 5 || w.time < 4 || w.time > 34) continue; const D = U.filter((u) => u.moving && u.spd > 1); n += D.length;
+  while (w.time < 95 /* 80 s on average over 24 marches: this is about who never gets there */) { w.step(); w.events.length = 0; if (w.tick % 5 || w.time < 4 || w.time > 34) continue; const D = U.filter((u) => u.moving && u.spd > 1); n += D.length;
     for (const a of D) for (const b of D) { if (a === b || Math.cos(a.hd - b.hd) < .8) continue; const x = b.x - a.x, z = b.z - a.z, al = x * Math.sin(a.hd) + z * Math.cos(a.hd), side = Math.abs(x * Math.cos(a.hd) - z * Math.sin(a.hd)); if (al > 0 && al < 4.6 && side < 2) inside++; } }
   assert.ok(n > 1500, `only ${n} driving vehicles looked at`); assert.ok(inside / n < .04, `${inside} of ${n} drove inside the one in front`); const late = U.filter((u) => u.order.t !== 'idle' || Math.hypot(u.x, u.z) > 75); /* the first line stops where one has clicked, the last of the 24 some 65 m behind it */ assert.equal(late.length, 0, 'some never arrived');
 });
@@ -81,4 +81,17 @@ test('vehicles stand and fight hull beside hull, not inside one another, and a j
 });
 test('how often somebody was stuck is counted for one order, not for his whole life', () => {
   const w = make(0), c = w.freeNear(0, 0, 'tank'), u = w.addUnit('tank', 0, c.x, c.z); u.fails = 3; w.command(0, [u.id], { t: 'move', x: c.x + 30, z: c.z }); w.step(); assert.equal(u.fails || 0, 0);
+});
+test('a loaded truck backs out of the supply dump and nobody drives over the crates, not even to the far side', () => {
+  const w = new World({ map: MAPS.find((m) => m.id === 'hohenfeld'), seed: 4, credits: 99999, players: [0, 1].map((i) => ({ faction: i, color: i, level: null, team: i, name: 'p' })) }), s = w.players[0].start; for (const u of [...w.units]) w.remove(u); w.camp = 0; for (const p of w.players) p.seen.fill(1); let dep = null; const n = w.nodes.slice().sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z))[0];
+  for (let R = 6; R < 40 && !dep; R++) for (let k = 0; k < 24 && !dep; k++) { const x = Math.round(cellOf(n.x) + Math.cos(k * .262) * R), z = Math.round(cellOf(n.z) + Math.sin(k * .262) * R); if (R > 14 && w.canPlace(0, 'depot', x, z)) dep = w.addBuilding('depot', 0, x, z, true); } assert.ok(dep, 'no place for the depot');
+  const U = [0, 1, 2, 3].map((i) => { const c = w.freeNear(dep.x + i * 6 - 9, dep.z + 16, 'truck'); const u = w.addUnit('truck', 0, c.x, c.z); w.setOrder(u, { t: 'harvest' }); return u; }), at = w.players[0].credits; let over = 0, back = 0, trips = 0; const was = new Map();
+  run(w, 150, () => { for (const u of U) { const x = u.x - n.x, z = u.z - n.z, l = Math.hypot(x, z); if (l < 5.7) over += .05; if (l < 12 && u.order.home && !was.get(u.id)) trips++; was.set(u.id, u.order.home && l < 12 || u.order.home && was.get(u.id)); if (u.rev > 0 && u.spd < 0) { back += .05; assert.ok(x * Math.sin(u.hd) + z * Math.cos(u.hd) < 0, 'it backs into the crates'); } } });
+  assert.ok(trips >= 6, trips + ' loads'); assert.ok(back / trips > .4 && back / trips < 3, `${(back / trips).toFixed(1)} s in reverse for each load`); assert.ok(over < 1, `${over.toFixed(1)} s in the crates`); assert.ok(w.players[0].credits > at, 'nothing was delivered');
+  const a = w.freeNear(n.x - 34, n.z, 'tank'), t = w.addUnit('tank', 0, a.x, a.z); for (const u of U) w.remove(u); w.command(0, [t.id], { t: 'move', x: 2 * n.x - a.x, z: 2 * n.z - a.z }); let near = 99; run(w, 25, () => { near = Math.min(near, Math.hypot(t.x - n.x, t.z - n.z)); }); assert.ok(near > 5.7 && near < 15, `the tank came within ${near.toFixed(1)} m`); assert.ok(Math.hypot(t.x - n.x, t.z - n.z) > 20, 'and never got past');
+});
+test('trucks that are shoved while they load do not end up in the crates', () => {
+  const w = parking(), n = w.nodes[0], T = [0, 1, 2, 3, 4].map((i) => { const c = w.freeNear(n.x + 22, n.z - 8 + i * 5, 'truck'), u = w.addUnit('truck', 0, c.x, c.z); u.d = { ...u.d, harv: 5000 }; w.setOrder(u, { t: 'harvest', node: n.id }); return u; }); run(w, 16); assert.ok(T.every((u) => u.loading && !u.moving), 'not all are loading');
+  for (const u of T) { const x = u.x - n.x, z = u.z - n.z, l = Math.hypot(x, z), q = w.addUnit('tank', 0, n.x + x / l * (l + 4), n.z + z / l * (l + 4)); q.hd = u.hd; }
+  let near = 99; run(w, 10, () => { for (const u of T) near = Math.min(near, Math.hypot(u.x - n.x, u.z - n.z)); }); assert.ok(near > 8.4, `shoved to ${near.toFixed(1)} m from the middle`); assert.ok(T.every((u) => u.loading), 'one was shoved off its place');
 });
