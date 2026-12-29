@@ -1,6 +1,6 @@
 // Orders a player gives with the mouse, checked end to end in the simulation.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { World } from '../src/sim/world.js'; import { MAPS, N } from '../src/sim/map.js'; import { longOf } from '../src/sim/lines.js';
+import { World } from '../src/sim/world.js'; import { MAPS, N } from '../src/sim/map.js'; import { between, hullOf, longOf } from '../src/sim/lines.js';
 const make = (m = 0) => new World({ map: MAPS[m], seed: 5, credits: 20000, players: [{ faction: 0, color: 0, level: null, team: 0, name: 'A' }, { faction: 1, color: 1, level: null, team: 1, name: 'B' }] });
 const run = (w, s, until) => { for (let i = 0; i < s * 20; i++) { w.step(); w.events.length = 0; if (until?.()) return true; } return !until; };
 const spot = (w, b, t) => w.freeNear(b.x + b.d.w * 2 + 5, b.z + b.d.h * 2 + 5, t);
@@ -54,7 +54,7 @@ test('a column keeps its distance: vehicles on the road do not drive inside one 
   const w = make(0), s = w.map.starts[0], U = [];
   for (let i = 0; i < 24; i++) { const c = w.freeNear(s.x + (i % 6) * 7 - 14, s.z + 24 + Math.floor(i / 6) * 7, 'tank'); U.push(w.addUnit(['tank', 'ifv', 'tank', 'apc'][i % 4], 0, c.x, c.z)); }
   w.command(0, U.map((u) => u.id), { t: 'move', x: 0, z: 0 }); let inside = 0, n = 0;
-  while (w.time < 75) { w.step(); w.events.length = 0; if (w.tick % 5 || w.time < 4 || w.time > 34) continue; const D = U.filter((u) => u.moving && u.spd > 1); n += D.length;
+  while (w.time < 84 /* 80 s on average over 24 marches; it was 76 while they still drove through one another in the narrows */) { w.step(); w.events.length = 0; if (w.tick % 5 || w.time < 4 || w.time > 34) continue; const D = U.filter((u) => u.moving && u.spd > 1); n += D.length;
     for (const a of D) for (const b of D) { if (a === b || Math.cos(a.hd - b.hd) < .8) continue; const x = b.x - a.x, z = b.z - a.z, al = x * Math.sin(a.hd) + z * Math.cos(a.hd), side = Math.abs(x * Math.cos(a.hd) - z * Math.sin(a.hd)); if (al > 0 && al < 4.6 && side < 2) inside++; } }
   assert.ok(n > 1500, `only ${n} driving vehicles looked at`); assert.ok(inside / n < .04, `${inside} of ${n} drove inside the one in front`); const late = U.filter((u) => u.order.t !== 'idle' || Math.hypot(u.x, u.z) > 75); /* the first line stops where one has clicked, the last of the 24 some 65 m behind it */ assert.equal(late.length, 0, 'some never arrived');
 });
@@ -71,4 +71,14 @@ test('a tank parked with its nose or flank in a wall rolls clear of it, and stop
     const u = w.addUnit('tank', 0, hq.x, hq.z + hq.d.h * 2 + .3); u.hd = u.phd = hd; const out = () => [[3, 1.4], [3, -1.4], [-3, 1.4], [-3, -1.4]].every(([f, s]) => w.passAt(u.x + Math.sin(u.hd) * f + Math.cos(u.hd) * s, u.z + Math.cos(u.hd) * f - Math.sin(u.hd) * s, u));
     assert.ok(!out(), 'the test starts with the tank clear of the wall'); run(w, 12); assert.ok(out(), `still in the wall, facing ${hd.toFixed(1)}`); const x = u.x, z = u.z; run(w, 5); assert.ok(Math.hypot(u.x - x, u.z - z) < .05, 'keeps creeping');
   }
+});
+test('vehicles stand and fight hull beside hull, not inside one another, and a jam does not hold anybody for ever', () => {
+  const side = (w, u) => hullOf(u.type, w.players[u.p].faction), gap = (w, a, b) => between(a, b, side(w, a), side(w, b))[0]; let rest = 0, n = 0, drive = 0, m = 0, late = 0; for (const [id, seed, size] of [['hohenfeld', 1, 16], ['hudson', 2, 12] /* one on the inside of a street corner */, ['bir-tamar', 6, 16] /* one behind parked neighbours */]) for (const p of [0, 1]) {
+    const w = new World({ map: MAPS.find((q) => q.id === id), seed, credits: 0, players: [0, 1].map((i) => ({ faction: i, color: i, level: null, team: i, name: 'p' })) }); for (const u of [...w.units]) w.remove(u); w.camp = 0; const s = w.players[p].start, g = w.players[1 - p].start, U = ['tank', 'tank', 'ifv', 'heavy', 'jeep', 'tank', 'apc', 'ifv', 'tank', 'spaa', 'arty', size > 12 ? 'tank' : 'mlrs', 'ifv', 'mlrs', 'heavy', 'ifv'].slice(0, size).map((t, i) => { const c = w.freeNear(s.x + (i % 4 - 1.5) * 8, s.z + ((i >> 2) - 1.5) * 9, t, 40); return w.addUnit(t, p, c.x, c.z); }); w.command(p, U.map((u) => u.id), { t: 'move', x: (s.x + g.x) / 2, z: (s.z + g.z) / 2 });
+    const look = () => { let bad = 0, all = 0; for (let i = 0; i < U.length; i++) for (let j = 0; j < i; j++) if (Math.hypot(U[i].x - U[j].x, U[i].z - U[j].z) < 13) { all++; bad += gap(w, U[i], U[j]) < -.5; } return [bad, all]; };
+    while (w.time < 190) { w.over = null; w.step(); w.events.length = 0; if (w.tick % 20 === 0 && w.time > 6 && w.time < 45) { const [b, a] = look(); drive += b; m += a; } } const [b, a] = look(); rest += b; n += a; late += U.filter((u) => u.moving).length;
+  } assert.ok(n > 40 && m > 2000, `only ${n} and ${m} pairs`); assert.equal(rest, 0, 'they stand inside one another'); assert.ok(drive / m < .05, `${(100 * drive / m).toFixed(1)} % drive inside one another`); assert.equal(late, 0, 'still under way');
+});
+test('how often somebody was stuck is counted for one order, not for his whole life', () => {
+  const w = make(0), c = w.freeNear(0, 0, 'tank'), u = w.addUnit('tank', 0, c.x, c.z); u.fails = 3; w.command(0, [u.id], { t: 'move', x: c.x + 30, z: c.z }); w.step(); assert.equal(u.fails || 0, 0);
 });
