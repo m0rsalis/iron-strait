@@ -1,0 +1,7 @@
+// The supply dump on screen has to tell how much is left, and nothing in it may stand where a truck drives.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { ALL, lay, plan } from '../src/render/dump.js';
+import { model } from '../src/render/models.js';
+const count = (l, n) => { const c = { goods: 0, bare: 0, tarp: 0, far: 0, hang: 0 }, low = new Set(); lay(l, n, (k, x, z, y) => { const at = x.toFixed(3) + ' ' + z.toFixed(3); c.far = Math.max(c.far, Math.hypot(x, z)); if (k === 8) c.bare++; else if (k > 8) c.tarp++; else { c.goods++; if (y < .5) low.add(at); } }); lay(l, n, (k, x, z, y) => { if (k < 8 && y > .5 && !low.has(x.toFixed(3) + ' ' + z.toFixed(3))) c.hang++; }); return c; };
+test('every load that is still there is drawn, for every dump and every amount', () => { for (let id = 0; id < 24; id++) { const l = plan(id); assert.equal(l.length, ALL); for (let n = 1; n <= ALL; n++) { const c = count(l, n); assert.equal(c.goods, n, `dump ${id}, ${n} left`); assert.equal(c.bare, ALL / 2); assert.equal(c.hang, 0, `dump ${id}, ${n} left: a load hangs in the air`); } assert.deepEqual(count(l, 0), { goods: 0, bare: 0, tarp: 0, far: 0, hang: 0 }); } });
+test('nothing stands outside the ring that vehicles keep clear of', () => { for (let id = 0; id < 24; id++) assert.ok(count(plan(id), ALL).far + .9 < 7.3, `dump ${id}`); });
+test('there is a model for every part', () => { const m = model('dump', 0); assert.equal(m.parts.length, 11); for (const p of m.parts) assert.ok(p.geo.attributes.position.count > 0); });

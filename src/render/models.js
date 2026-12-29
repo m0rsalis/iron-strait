@@ -188,7 +188,8 @@ export function walls(type, f) {
   const top = [...by.values()].sort((a, b) => b.a - a.a)[0], m = top ? { l: top.l, me: 0, r: .9, f: 0, c: new THREE.Color(...top.c.map((v) => Math.round(v / top.a * 20) / 20 || .03)) } : M.concD; let stuff = stuffs.findIndex((o) => o.l === m.l && o.c.equals(m.c)); if (stuff < 0) stuff = stuffs.push(m) - 1;
   return plans[key] = { m, plan: [cut(X, .03), cut(Z, .03), cut(X, .97), cut(Z, .97)], stuff };
 }
-export function model(type, fac) { fac = kin(type, fac); const key = type + fac; if (cache[key]) return cache[key]; const m = type === 'spill' ? V.spill(stuffs[fac]) : detail?.(type, fac, simple) || simple(type, fac & 1); m.parts.push(...rig(type, fac, M)); m.isB = !!B[type] || !!BUILDINGS[type] || type === 'ruin' || type === 'slab' || type === 'spill'; return (cache[key] = m); }
+export const extra = {}; // things that are neither unit nor building and have a file of their own, see dump.js
+export function model(type, fac) { fac = kin(type, fac); const key = type + fac; if (cache[key]) return cache[key]; const m = extra[type] ? extra[type]() : type === 'spill' ? V.spill(stuffs[fac]) : detail?.(type, fac, simple) || simple(type, fac & 1); m.parts.push(...rig(type, fac, M)); m.isB = !!B[type] || !!BUILDINGS[type] || type === 'ruin' || type === 'slab' || type === 'spill' || !!extra[type]; return (cache[key] = m); }
 export const lib = { stad,  tracks, cloth, round, M, rgb, win, wheel, mg, jerry, hatch, antenna, gable, gableWall, bags, drums, cratesP, ac, lampP, flag, fence, stack, slab, door };
 export const EXTRA = ['jet', 'plane', 'missile', 'bombs', 'bigmissile', 'chute'];
 // Main colour, blotches, second blotches, dust, for every army: sides 0 and 1, then the next army of each. Lighter than the real paint, which is as dark as the

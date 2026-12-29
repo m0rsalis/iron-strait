@@ -1,7 +1,7 @@
 // Draws units, buildings, wrecks, supply piles and projectiles with instancing.
 import { BONES, Cast, SCALE, STRIDE, act, extra, falling, lastOf } from './body.js';
 import { crash, fall, shade } from './crash.js'; import { FULL, TAIL, SOLID, turn, trace, smear } from './rotor.js';
-import { thin } from './far.js'; import { rigOf, raised, berth, crew } from './battery.js';
+import { rigOf, raised, berth, crew } from './battery.js';
 import * as THREE from 'three';
 import { model, palette, walls } from './models.js';
 import { elite, held, inside, isHeld } from './fit.js';
@@ -12,7 +12,7 @@ import { SPRING, PIVOT, newSway, sway } from './sway.js';
 import { keepAlpha } from './post.js';
 import { heightAt, HALF, HN, N } from '../sim/map.js';
 import { FACE, DITCH } from '../sim/world.js';
-import { COLORS } from '../sim/data.js'; import { REACH, remains, spill } from './ruin.js'; import { VEH, sizeOf } from './size.js';
+import { COLORS } from '../sim/data.js'; import { REACH, remains, spill } from './ruin.js'; import { ALL, lay, plan } from './dump.js'; import { VEH, sizeOf } from './size.js';
 import { HELM, hatchOf, hullOf, onWay, seatOf, wayIn, wayOver, wayUp } from './seats.js';
 
 const eu = new THREE.Euler(), m4 = new THREE.Matrix4(), m5 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
@@ -57,7 +57,7 @@ export class Entities {
   constructor(world, assets, theme, scene) { this.rotors = [];
     this.w = world; this.scene = scene; this.group = new THREE.Group(); scene.add(this.group); this.batches = new Map(); this.cast = new Cast(); this.lead = new Map(); this.st = new Map(); this.wrecks = []; this.ruins = []; this.corpses = []; this.assets = assets; this.view = { x: 0, z: 0, r: 200 };
     this.mats = []; for (const f of new Set([0, 1, ...world.players.map((p) => armyOf(p))])) this.mats[f] = ((f) => { const pal = palette(f, theme); const o = { u: uberMaterial(assets, { pal }), i: uberMaterial(assets, { pal, infantry: 1 }), b: uberMaterial(assets, { pal, building: 1 }), s: uberMaterial(assets, { pal, building: 1, solid: 1 }) }; o.b.userData.bld = o.s.userData.bld = 1; return o; })(f); this.ghostMat = uberMaterial(assets, { pal: palette(0, theme), ghost: 1 });
-    this.colors = world.players.map((p) => new THREE.Color(COLORS[p.color])); this.neutral = new THREE.Color(0x8d8a80); this.kept = new Map(); this.makeNodes(assets); this.makeContacts(); this.bigM = [];
+    this.colors = world.players.map((p) => new THREE.Color(COLORS[p.color])); this.neutral = new THREE.Color(0x8d8a80); this.kept = new Map(); this.makeNodes(); this.makeContacts(); this.bigM = [];
   }
   // how a building stands and looks: turned by quarters, one of several models, one of several paints. Only the picture, never the game.
   look(b) {
@@ -87,20 +87,13 @@ export class Entities {
   // still: belongs to the kept landscape (plate.js) and is only handed over when a tile is drawn
   // i: number of the part, 'h' what makes a house held, 'e' + number what the third rank adds (fit.js)
   batch(type, fac, i, solid, still) { if (i === 'h' || i === 'n') solid = 0; /* the city's quicker paint knows no colours */ const k = type + fac + '_' + i + (solid ? 's' : '') + (still ? '#' : ''); let b = this.batches.get(k); if (!b) { const m = model(type, fac); b = new Batch(i === 'h' ? held(type, fac).geo : i === 'n' ? inside(type, fac).geo : i[0] === 'e' ? elite(type, fac)[i.slice(1)].geo : m.parts[i].geo, m.inf ? this.mats[fac].i : m.isB || m.bb ? this.mats[fac & 1][solid ? 's' : 'b'] : this.mats[fac].u, m.inf, this.group, still); this.batches.set(k, b); } return b; }
-  makeNodes(as) {
-    this.piles = this.w.nodes.map((n) => { const items = []; let s = n.id * 97 + 13; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 40; i++) { const a = i * 2.39996, d = Math.sqrt(i / 40) * 5.4 + .3; items.push({ x: n.x + Math.cos(a) * d + (r() - .5) * .5, z: n.z + Math.sin(a) * d + (r() - .5) * .5, r: r() * 6.28, k: r() < .56 ? 0 : 1, s: r(), st: r() }); } items.sort((a, b) => Math.hypot(b.x - n.x, b.z - n.z) - Math.hypot(a.x - n.x, a.z - n.z)); return items; });
-    const crateParts = as.crate, bar = as.barrel[0]; const prep = (m, key, tint) => { const q = m.clone(); patch(q, { key, color: `#include <map_fragment>\n{ float l = dot(diffuseColor.rgb, vec3(.3, .59, .11)); vec4 n = texture2D(uNoise, vWPos.xz * .31 + vWPos.y * .2); ${tint} diffuseColor.rgb *= mix(1., .7, uWet); }` }); return q; };
-    // army stores: weathered planks and olive drums with rust showing through
-    const cm = prep(crateParts[0].mat, 'crate', 'diffuseColor.rgb = mix(vec3(l), diffuseColor.rgb, .42) * vec3(1.04, 1., .84) * (.75 + .5 * n.r);'), bm = prep(bar.mat, 'barrel', 'diffuseColor.rgb = mix(vec3(.95, 1., .60) * (l * .75 + .035), diffuseColor.rgb * vec3(.55, .62, .55), smoothstep(.55, .72, n.g) * .8);');
-    const mk = (g, m, n) => { const im = new THREE.InstancedMesh(g, m, n); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.layers.set(1); this.group.add(im); return im; }; const tot = this.w.nodes.length * 60; this.crateIM = crateParts.map((c) => mk(thin(c.geo, .1), cm, tot)); this.barIM = mk(thin(bar.geo, .2), bm, tot * 2); this.nodeK = this.w.nodes.map(() => 0);
-  }
+  makeNodes() { this.piles = this.w.nodes.map((n) => plan(n.id)); this.nodeK = this.w.nodes.map(() => 0); }
   // piles are part of the kept landscape; every crate that is carried off has its tiles drawn again
   updateNodes() {
-    this.nodeN ||= this.w.nodes.map(() => undefined); this.w.nodes.forEach((n, i) => { const k = Math.ceil(n.amt / n.max * 40); if (k === this.nodeN[i]) return; const first = this.nodeN[i] === undefined; this.nodeN[i] = k; if (first) { this.nodeK[i] = k; return; } this.plate.change(rectOf(n.x, n.z, 8, 8, heightAt(this.w.H, n.x, n.z), heightAt(this.w.H, n.x, n.z) + 3), () => { this.nodeK[i] = k; }, null, 1); });
+    this.nodeN ||= this.w.nodes.map(() => undefined); this.w.nodes.forEach((n, i) => { const k = Math.ceil(n.amt / n.max * ALL); if (k === this.nodeN[i]) return; const first = this.nodeN[i] === undefined; this.nodeN[i] = k; if (first) { this.nodeK[i] = k; return; } this.plate.change(rectOf(n.x, n.z, 8, 8, heightAt(this.w.H, n.x, n.z), heightAt(this.w.H, n.x, n.z) + 3), () => { this.nodeK[i] = k; }, null, 1); });
   }
   nodesIn(test) {
-    let c = 0, b = 0; this.w.nodes.forEach((n, i) => { const y0 = heightAt(this.w.H, n.x, n.z); if (!test(sx(n.x, n.z), sy(n.x, y0, n.z), 12)) return; const cnt = this.nodeK[i], l = this.piles[i]; for (let k = l.length - cnt; k < l.length; k++) { const p = l[Math.max(0, k)], y = heightAt(this.w.H, p.x, p.z); if (p.k === 0) { const lay = p.st > .6 ? 3 : p.st > .25 ? 2 : 1; for (let q = 0; q < lay; q++) { q4.setFromAxisAngle(Y, p.r + q * .1); m4.compose(v1.set(p.x, y + q * .82, p.z), q4, v2.set(1.75, 1.75, 1.75)); this.crateIM.forEach((im) => im.setMatrixAt(c, m4)); c++; } } else { for (let q = 0; q < 3; q++) { const a = p.r + q * 2.09; q4.setFromAxisAngle(Y, a); m4.compose(v1.set(p.x + Math.cos(a) * .45, y, p.z + Math.sin(a) * .45), q4, v2.set(1.3, 1.3, 1.3)); this.barIM.setMatrixAt(b++, m4); } } } });
-    for (const [im, k] of [...this.crateIM.map((m) => [m, c]), [this.barIM, b]]) { im.count = k; im.visible = k > 0; if (k) { im.instanceMatrix.clearUpdateRanges(); im.instanceMatrix.addUpdateRange(0, k * 16); im.instanceMatrix.needsUpdate = true; } }
+    this.w.nodes.forEach((n, i) => { if (!test(sx(n.x, n.z), sy(n.x, heightAt(this.w.H, n.x, n.z), n.z), 12)) return; lay(this.piles[i], this.nodeK[i], (k, x, z, y, a) => { x += n.x; z += n.z; m4.compose(v1.set(x, heightAt(this.w.H, x, z) + y, z), q4.setFromAxisAngle(Y, a), v2.set(1, 1, 1)); this.batch('dump', 0, k, 0, 1).add(m4, .15, 1, 4, 0, this.neutral); }); });
   }
   state(e) { let s = this.st.get(e.id); if (!s) { s = { ph: Math.random() * 6, tr: 0, kick: 0, aim: 0, mv: 0, n: new THREE.Vector3(0, 1, 0), M: new THREE.Matrix4(), tM: new THREE.Matrix4(), px: e.x, pz: e.z, dish: Math.random() * 6 }; this.st.set(e.id, s); } return s; }
   facOf(e) { return e.p < 0 ? 0 : armyOf(this.w.players[e.p]); } // the side plus twice the army, see kin in models.js
