@@ -15,7 +15,7 @@ export const G = {
   uPlate: { value: 0 }, uSh2: { value: null }, uSh2M: { value: new THREE.Matrix4() }, uSh2On: { value: 0 }, uGC: { value: new THREE.Vector2() },
   uLit: { value: null }, uLitB: { value: new THREE.Vector3() }, uLitN: { value: 0 }, // light of lamps and fires on smoke, see lit.js; how much more sky light it gets by night
   uSunDirW: { value: null }, uWake: { value: null }, uSwell: { value: null }, uSwK: { value: 0 },
-  uShS: { value: new THREE.Vector4(0, 0, 459, .08) }, uJit: { value: 0 }, uBnc: { value: new THREE.Color(0, 0, 0) }, uRim: { value: new THREE.Color(0, 0, 0) }, uKey: { value: 1 }, uAmbK: { value: 1 }, uSeaS: { value: .12 }, uMoon: { value: 1 }, // light that changes during a match, see sky.js
+  uShS: { value: new THREE.Vector4(0, 0, 459, .08) }, uJit: { value: 0 }, uBnc: { value: new THREE.Color(0, 0, 0) }, uRim: { value: new THREE.Color(0, 0, 0) }, uKey: { value: 1 }, uAmbK: { value: 1 }, uSeaS: { value: .12 }, uMoon: { value: 1 }, uSeaN: { value: 0 }, // light that changes during a match, see sky.js
 };
 
 // Pictures in between hold brightness squeezed into 0..1, darks spread out: edges average the way the eye sees them and nothing sparkles.
