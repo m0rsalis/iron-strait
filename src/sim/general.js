@@ -1,13 +1,15 @@
 // How the computer leads its army as a whole: which way an attack goes, that it goes in together, where paratroopers are of use, and when all is lost.
 // Methods of AI, kept in a file of their own.
 import { hyp } from './dm.js';
-import { BUILDINGS } from './data.js';
+import { BUILDINGS, UNITS } from './data.js';
 import { N, HALF } from './map.js';
 import { cellOf } from './world.js';
 import { val } from './ai.js';
 const WAY = { from: 150, at: .6, side: .42, most: 96, wide: 48, near: 34, wait: 28, gap: 30 }; // shortest attack that gets a way of its own; how far along it the army forms up; how far out the ways to the left and right lead, as a share of the distance and at most; how near the way a loss counts; how close to the place is there; how long those in front wait; how far apart they may be
 const DROP = { near: 30, late: 14 }, SOFT = { silo: 34, fuel: 30, howpit: 26, depot: 24, tech: 22, power: 16, radar: 16, oil: 14, hospital: 10 };
-const LOST = { from: 480, share: .15, most: 4500, near: 150, wait: 25, long: { from: 660, share: .22, most: 9000, quiet: 240, wait: 100 } }; // not before; so much of the enemy's army is left, and no more than that; how close he has to be; seconds without hope. long: the same without anybody at the gates, when he has been there within `quiet` seconds and it has lasted
+const LOST = { share: .4, hit: 30, wait: 40 }; // so much of the enemy's army and it can still turn a match by fighting; how long ago its base was last hit; seconds without hope
+const SPARE = ['silo', 'hospital', 'tech', 'hangar', 'airport', 'airfield', 'yard', 'repair', 'radar', 'fuel']; // what it sells first when no money comes in
+export const DRY = { purse: 3500, from: 240 }; // below this much, and not while the base is only being set up
 const worth = (u) => val(u) / (u.d.squad || 1), fights = (u) => u.d.w.length && !u.guest && !u.d.harv;
 export const general = {
   // where its own vehicles and soldiers have died, kept for some minutes
@@ -40,11 +42,25 @@ export const general = {
     const J = this.jump, T = this.w.time; if (!J) return pool; if (T - J.t > DROP.late) { this.jump = null; return pool; } const l = pool.filter((u) => u.d.cls === 'inf' && hyp(u.x - J.X, u.z - J.Z) < DROP.near); if (!l.length) return pool; let s = J.join ? this.squads.find((q) => q.kind === 'main' && hyp(q.x - J.X, q.z - J.Z) < 70) : J.s && this.squads.includes(J.s) ? J.s : null;
     if (!s) this.squads.push(s = J.s = this.mk([], 'drop', { x: J.x, z: J.z, id: J.id }, J.X, J.Z)); s.ids.push(...l.map((u) => u.id)); s.v0 += l.reduce((a, u) => a + worth(u), 0); s.ord = -99; return pool.filter((u) => !l.includes(u));
   },
-  // Beaten: next to nothing left against an army at the gates, and nothing coming that could change it
+  // What it could still fight back with. That takes money that comes in, or the means to make it come in again, and a hall that turns it into soldiers or vehicles, or the means to put one up
+  means() {
+    const w = this.w, p = this.p, c = p.count, has = (t) => (c[t] || 0) + (c['_' + t] || 0), cost = (t) => w.cost(p, t), own = (f) => w.units.some((u) => u.p === p.id && f(u)), l = w.blds.filter((b) => b.p === p.id), queued = Object.values(p.q).flat().filter((i) => !i.done);
+    const cash = p.credits + queued.reduce((a, i) => a + w.refund(i), 0), purse = cash + (this.lv < 1 ? 0 : l.reduce((a, b) => a + (b.build >= 1 && SPARE.includes(b.type) ? w.sellValue(b) : 0), 0)), land = has('power') ? 0 : cost('power');
+    const earns = has('depot') > 0 && (own((u) => u.d.harv) || w.quota(p) > 0) || l.some((b) => b.d.income) || w.points.some((o) => o.p === p.id), hq = c.hq > 0 || own((u) => u.d.deploy) || this.lv >= 1 && w.canBuild(p, 'mcv') && (earns || purse >= cost('mcv')), hall = ['barracks', 'factory', 'airfield', 'airport', 'yard'].some((t) => has(t));
+    const need = c.factory && c.depot ? cost('truck') : hq ? cost('depot') + land : 1e9, again = purse >= need, cheap = Math.min(...Object.keys(UNITS).filter((t) => UNITS[t].w.length && w.canBuild(p, t)).map(cost), 1e9), first = hq ? cost('barracks') + land : 1e9;
+    return { earns, again, need, cash, purse, hall, cheap, first, hope: earns || again ? hall || hq : purse >= (hall ? cheap : first) };
+  },
+  // No money comes in and little is left: what there is goes into a truck or a depot, and if it does not reach for that, into the last soldiers it buys
+  dry(M) {
+    const w = this.w, p = this.p, q = p.q, s = q.s[0]; if (s?.done) this.placeIt(s.type); if (M.cash < (M.again ? M.need : M.hall ? M.cheap : M.first) && this.lv >= 1) { const b = SPARE.map((t) => this.blds.find((o) => o.type === t && o.build >= 1)).find(Boolean); if (b) w.sell(p.id, b); }
+    const want = M.again ? p.count.factory && p.count.depot ? 'truck' : p.count.power ? 'depot' : 'power' : M.hall ? null : p.count.power ? 'barracks' : 'power'; for (const k in q) for (const i of q[k].slice()) if (!i.done && i.type !== want && (want || i.cost - i.paid > p.credits)) w.cancelProd(p.id, i.type);
+    if (want) { if (!(p.count['_' + want] > 0) && !Object.values(q).flat().some((i) => i.type === want)) w.startProd(p.id, want); return; }
+    if (Object.values(q).flat().some((i) => !i.done)) return; let t = null, v = 0; for (const k in UNITS) { const d = UNITS[k], c = w.cost(p, k); if (d.w.length && d.cls !== 'ship' && !d.role && c <= p.credits && c > v && w.canBuild(p, k)) { t = k; v = c; } } if (t) w.startProd(p.id, t);
+  },
+  // Beaten: nothing left to turn the match with, neither an army nor a way to get one, while the enemy is taking its base apart
   beaten() {
-    const w = this.w, p = this.p, T = w.time; if (T < LOST.from || w.alone) return false; const sum = (f) => w.units.reduce((a, u) => a + (fights(u) && f(u) ? worth(u) : 0), 0), mine = sum((u) => u.p === p.id), home = this.blds.find((b) => b.type === 'hq') || this.blds.find((b) => b.d.prod) || p.start; let foe = 0; for (const e of this.enemies()) foe = Math.max(foe, sum((u) => u.p === e.id));
-    const near = sum((u) => w.enemy(p.id, u.p) && hyp(u.x - home.x, u.z - home.z) < LOST.near), no = mine < LOST.most && mine < foe * LOST.share && near > mine * 2 && (p.credits < 6000 || !p.count.factory && !p.count.barracks), L = LOST.long, thin = T > L.from && mine < L.most && mine < foe * L.share && !!this.threat && T - this.threat.t < L.quiet;
-    if (!no) this.lostT = 0; else this.lostT ||= T; if (!thin) this.thinT = 0; else this.thinT ||= T; return no && T - this.lostT > LOST.wait || thin && T - this.thinT > L.wait;
+    const w = this.w, p = this.p, T = w.time; if (w.alone || w.camp) return false; const sum = (id) => w.units.reduce((a, u) => a + (fights(u) && u.p === id ? worth(u) : 0), 0), no = !this.means().hope && sum(p.id) < Math.max(0, ...this.enemies().map((e) => sum(e.id))) * LOST.share;
+    if (!no) this.lostT = 0; else this.lostT ||= T; return no && T - this.lostT > LOST.wait && T - (this.hitT ?? -99) < LOST.hit;
   },
   // a side gives up together: as long as one of them can still fight, or a person plays on it, the others hold out
   yielding() { const w = this.w, l = w.players.filter((q) => q.alive && q.team === this.p.team); this.gone = this.beaten(); if (l.every((q) => q.ai?.gone)) for (const q of l) { q.gave = 1; w.later(.5, 'yield', q.id); } },
