@@ -1,14 +1,18 @@
 // Which way a vehicle stands. Armour is thick in front and thin behind, so whoever stands still turns his front to the one who can hurt him most.
 // Methods of World, kept in a file of their own.
-import { atan2, sq } from './dm.js';
+import { atan2, hyp, sq } from './dm.js';
 import { DT, WEAPONS, WARHEAD } from './data.js';
 import { angDiff, turnTo, flying } from './world.js';
 
 // how much more a shot does from the side and from behind; from where on it counts as that; how far a vehicle looks round for guns, and how far off
 // an ordered direction the danger has to be before it turns away from it
 export const FLANK = { side: 1.15, rear: 1.6, sideAt: 1.05, rearAt: 2.1, see: 72, keep: 1.05, turn: .55 };
+// driving backwards: how fast, at most this far on when nobody can hit it, how much further than his gun reaches the danger counts, and how much more once it is on its way
+// The speed is measured: at .62 a tank stayed in range so long that it took more damage than one that turned and ran, at .82 it takes a third less
+export const BACK = { speed: .82, near: 26, room: 3, more: 11 };
 // what goes through armour. A building keeps its weapons in wp: its w is how wide it is
 const bites = (d) => (d.wp || d.w).reduce((m, k) => Math.max(m, WARHEAD[WEAPONS[k].wh].heavy || 0), 0) >= .6;
+const reach = (d) => (d.wp || d.w).reduce((m, k) => Math.max(m, (WARHEAD[WEAPONS[k].wh].heavy || 0) >= .6 ? WEAPONS[k].range : 0), 0);
 export const facing = {
   // a shot from src, level: what it does to this hull. Shells that fall from above find the roof, whichever way it stands
   flank(t, src) {
@@ -19,6 +23,13 @@ export const facing = {
     let b = null, bd = 1e9; this.near(u.x, u.z, FLANK.see, (e, d) => { if (d < bd && this.enemy(u.p, e.p) && !flying(e) && !e.inside && bites(e.d) && this.visible(u.p, e)) { b = e; bd = d; } });
     for (const e of this.blds) if (this.enemy(u.p, e.p) && (e.d.wp.length && bites(e.d) || e.inside.some((i) => { const m = this.ents.get(i); return m && bites(m.d); }))) { const d = sq(e.x - u.x) + sq(e.z - u.z); if (d < bd && d < FLANK.see * FLANK.see && this.visible(u.p, e)) { b = e; bd = d; } }
     if (b) return b; const t = this.ents.get(u.tgt); if (t && !flying(t)) return t; const s = this.time - (u.lastHit ?? -99) < 5 && this.ents.get(u.lastBy); return s && !flying(s) ? s : null;
+  },
+  // gx, gz: the way it is about to drive. True when it should do so backwards: it has its front to somebody who can hurt it, is told to go away from him, and he could still
+  // reach it, or it is not far. Once it is out of his reach it turns round and drives on as usual. An order to attack on the way is no order to fall back
+  backs(u, gx, gz) {
+    if (u.d.cls !== 'veh' || !u.d.turret || !u.d.w.length || u.order.t !== 'move' || this.camp || u.fails > 1) return false; if ((this.tick + u.id) % 10 === 0 || !u.order.seen) { u.order.seen = 1; /* a new order is judged at once */ u.dng = this.danger(u)?.id || 0; }
+    const e = u.dng && this.ents.get(u.dng); if (!e) return false; const x = e.x - u.x, z = e.z - u.z, a = atan2(x, z), way = Math.abs(angDiff(a, atan2(gx, gz))); if (u.bk ? way < 1.45 : way < 1.85 || Math.abs(angDiff(u.hd, a)) > FLANK.sideAt) return false;
+    return hyp(x, z) < reach(e.d) + BACK.room + (u.bk ? BACK.more : 0) || hyp(u.gx - u.x, u.gz - u.z) < BACK.near;
   },
   // every tick for a vehicle that stands. Guns without a turret aim with the hull and are not touched while they do. Artillery with its spades in the ground (u.dep)
   // cannot turn at all, and what the player has told it goes before the danger: it is about to dig in that way
