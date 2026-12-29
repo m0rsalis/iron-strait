@@ -19,7 +19,7 @@ export const seatOf = (type, f, n) => { const l = (SEATS[type] || SEATS.tank)[f 
 const HULL = { tank: [[1.95, 3.8], [1.75, 3.5]], heavy: [[1.85, 3.6], [1.75, 3.5]], ifv: [[1.85, 3.5], [1.65, 3.45]], apc: [[1.4, 2.4], [1.45, 3.05]], jeep: [[1.15, 2.5], [1.4, 3.7]], rhib: [[1.57, 4.5], [1.57, 4.5]] };
 export const hullOf = (type, f) => (HULL[type] || HULL.jeep)[f & 1];
 // The gunner: [x, y, z of the middle of his hatch, 1 if it turns with the turret, 1 if his gun turns by itself]. The guns of the others belong to the turret itself
-export const HATCH = { tank: [[-.5, 2.38, -.32, 1, 1], [-.6, 2.2, -.05, 1, 1]], heavy: [[.55, 2.44, -.1, 1, 1], [.45, 2.3, -.1, 1, 1]], jeep: [[0, 2.08, -.45, 1, 0], null], apc: [[0, 1.98, -.12, 1, 0], null], arv: [[1.05, 2.62, .1, 1, 0], null], rhib: [0, 1].map(() => [0, 2.21, 2.48, 1, 0, 1]) /* 1: with the gun of a tank's roof */ };
+export const HATCH = { tank: [[-.5, 2.38, -.32, 1, 1], [-.6, 2.2, -.05, 1, 1]], heavy: [[.55, 2.44, -.1, 1, 1], [-.45, 2.3, -.1, 1, 1]], jeep: [[0, 2.08, -.45, 1, 0], null], apc: [[0, 1.98, -.12, 1, 0], null], arv: [[1.05, 2.62, .1, 1, 0], null], rhib: [0, 1].map(() => [0, 2.21, 2.48, 1, 0, 1]) /* 1: with the gun of a tank's roof */ };
 // who steers a boat: [x, y, z of his boots]
 export const HELM = { rhib: [0, .54, -2.05] };
 export const hatchOf = (type, f) => HATCH[type]?.[f & 1] || null;
