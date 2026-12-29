@@ -3,7 +3,7 @@ import { BONES, Cast, SCALE, STRIDE, act, extra, falling, lastOf } from './body.
 import { crash, fall, shade } from './crash.js'; import { FULL, TAIL, SOLID, turn, trace, smear } from './rotor.js';
 import { thin } from './far.js'; import { rigOf, raised, berth, crew } from './battery.js';
 import * as THREE from 'three';
-import { model, palette } from './models.js';
+import { model, palette, walls } from './models.js';
 import { elite, held, inside, isHeld } from './fit.js';
 import { uberMaterial } from './kit.js';
 import { HALF_GLSL, G, patch } from './globals.js';
@@ -12,7 +12,7 @@ import { SPRING, PIVOT, newSway, sway } from './sway.js';
 import { keepAlpha } from './post.js';
 import { heightAt, HALF, HN, N } from '../sim/map.js';
 import { FACE, DITCH } from '../sim/world.js';
-import { COLORS } from '../sim/data.js'; import { remains } from './ruin.js'; import { VEH, sizeOf } from './size.js';
+import { COLORS } from '../sim/data.js'; import { REACH, remains, spill } from './ruin.js'; import { VEH, sizeOf } from './size.js';
 import { HELM, hatchOf, hullOf, onWay, seatOf, wayIn, wayOver, wayUp } from './seats.js';
 
 const eu = new THREE.Euler(), m4 = new THREE.Matrix4(), m5 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
@@ -202,6 +202,7 @@ export class Entities {
       const f = e.d.neutral ? lk.f : this.facOf(e), m = model(e.type, f), c = this.color(e), dmg = this.dmg(e), town = CITY.has(e.type); q4.setFromAxisAngle(Y, lk.r * Math.PI / 2);
       if (town) { if ((s.ht = (s.ht || 0) - dt) <= 0) { s.ht = .15; if (this.hides(e)) { s.hide = 1; s.hideT = 1.6; } else if ((s.hideT -= .15) < 0 || s.hideT !== s.hideT) s.hide = 0; } if (s.live !== false) { lk.sw[1] += ((s.hide || 0) - lk.sw[1]) * Math.min(1, dt * 7); if (lk.sw[1] < .01) lk.sw[1] = 0; if (s.hide && lk.sw[1] > .995) { lk.sw[1] = 1; s.cut = (s.cut || 0) + dt; } else s.cut = 0; } }
       s.M.compose(v1.set(e.x, e.y + (e.type === 'oil' && w.map.city ? .16 : 0), e.z), q4, lk.up && lk.up !== 1 ? v2.set(1, lk.up, 1) : v2.setScalar(sizeOf(e.type))); if (e.d.set && !e.d.dig && !e.d.hidden) this.slope(e, s.M); else if (e.d.strip || e.d.slab) tilt(s.M, lk.g ||= w.grade(e.cx, e.cz, e.d)); const on = e.p < 0 || w.powered(w.players[e.p]); if (on && e.build >= 1) s.dish += dt; this.keep(e, s, lk); if (!seen) continue;
+      if (town && s.live !== false && e.build >= 1) for (const [g, M] of (s.fell?.dmg === dmg ? s.fell : s.fell = { dmg, l: this.fallen(e, s.M, f, dmg) }).l) this.batch('spill', g, 0).add(M, .3, 1, RUBBLE, 0, this.neutral);
       m.parts.forEach((p, i) => { let M = s.M; if (!p.spin && s.live === false) return; if (p.spin && e.build < 1 || p.shape >= 0 && p.shape !== lk.shape) return; if (p.charge >= 0 && e.hp / e.mhp * e.d.charges < p.charge + .02) return; if (p.spin === 'tur') M = this.partM(s, p, lerpA(e.ptur, e.tur, a) + sweep(e, G.uTime.value) - lk.r * Math.PI / 2 /* the work may have been built facing any way, the gun is laid by the compass */, s.tM); else if (p.spin === 'dish') M = this.partM(s, p, s.dish * .9, m4.clone()); else if (p.spin === 'move') { M = m4.clone(); p.pose(s.dish + e.id * 3.7, M, Math.atan2(G.uWind.value.x, G.uWind.value.y) - lk.r * Math.PI / 2 + Math.PI); M.premultiply(s.M); } else if (p.spin === 'float') M = this.bob(e, p, i, m4.clone()); else if (p.spin === 'crane') M = this.partM(s, p, Math.sin(s.dish * .3) * 1.1 + .5, m4.clone()); else if (p.spin === 'pump') M = this.partM(s, p, Math.sin(s.dish * 1.8) * .24, m4.clone()); else if (p.pivot) M = this.partM(s, p, 0, m4.clone()); this.batch(e.type, f, i, town && dmg <= 0 && lk.sw[1] <= 0 && e.build >= 1).add(M, dmg, e.build, m.h + 1, 0, c, null, lk.sw); if (p.shape === lk.shape && lk.ports) for (const q of lk.ports) this.batch(e.type, f, 6).add(this.port(e, q), dmg, e.build, m.h + 1, 0, c, null, lk.sw); if (p.gunner) p.gunner.forEach((q, j) => this.batch('crew', f, 0).add(m4.makeRotationY(q[3] || 0).setPosition(q[0], q[1], q[2]).premultiply(M).scale(v2.setScalar(INF_S / sizeOf(e.type))), 0, 0, 0, 0, c, this.cast.row(extra(q[4] ? 'work' : 'serve', G.uTime.value + e.id + j * 5), 'none'))); }); if (town && s.live !== false && lk.sw[1] > .3 && lk.sw[1] <= 1 && inside(e.type, f)) this.batch(e.type, f, 'n').add(s.M, 0, 1, m.h + 1, 0, c, null, lk.sw); if (s.live !== false && e.build >= 1 && isHeld(e) && held(e.type, f)) this.batch(e.type, f, 'h').add(s.M, dmg, 1, m.h + 1, 0, c, null, lk.sw);
     }
     // sold or taken over by something else: whatever is no longer in the world leaves the picture too
@@ -215,6 +216,8 @@ export class Entities {
   port(e, q) { return new THREE.Matrix4().makeRotationY(q * Math.PI / 2).setPosition(e.x, e.y, e.z); }
   // what stands in a line follows the slope, so that the pieces meet
   slope(e, M) { const H = this.w.H, r = e.d.w * 2, gx = (heightAt(H, e.x + r, e.z) - heightAt(H, e.x - r, e.z)) / (2 * r), gz = (heightAt(H, e.x, e.z + r) - heightAt(H, e.x, e.z - r)) / (2 * r), m = { gx, gz }; tilt(M, m); }
+  // what has come off the walls of a house and lies at their foot, as [kind of rubble, where]
+  fallen(e, M, f, dmg) { if (!e.d.neutral || !e.d.slots || e.d.tall === 14 || dmg <= .1) return []; const { plan, stuff } = walls(e.type, f); return spill(plan, dmg, e.id).map(([x, z, q, l, h]) => [stuff, new THREE.Matrix4().makeRotationY(q).scale(v2.set(l, h, l)).setPosition(x, 0, z).premultiply(M)]); }
   // the piece of screen a building and its shadow take up
   rect(e, pad = 1.5) { const h = e.d.tall ?? Math.min(14, 6 + Math.max(e.d.w, e.d.h) * 1.6); return rectOf(e.x, e.z, e.d.w * 2, e.d.h * 2, e.y, e.y + h, pad); }
   redraw(e, pad) { this.plate.change(this.rect(e, pad)); }
@@ -223,13 +226,13 @@ export class Entities {
   // What it looks like is put into one word: only when that changes, its tiles are drawn again.
   keep(e, s, lk) {
     const how = shown(s, lk.sw[1], this.plate.war), cut = how === 'cut', still = e.build >= 1 && !!how, dmg = this.dmg(e), n = e.d.charges ? Math.floor((e.hp / e.mhp * e.d.charges - .02)) : 0, k = still ? e.p + '|' + dmg + '|' + n + (lk.mask === undefined ? '' : '|' + lk.mask) + (cut ? '|cut' : '') : ''; if (k === s.kept) return; const first = s.kept === undefined; s.kept = k; if (first && !k) return;
-    const f = e.d.neutral ? lk.f : this.facOf(e), m = model(e.type, f), solid = CITY.has(e.type) && dmg <= 0 && !cut, M = s.M.clone(), parts = []; if (k) m.parts.forEach((p, i) => { if (p.spin || p.shape >= 0 && p.shape !== lk.shape || p.charge >= 0 && e.hp / e.mhp * e.d.charges < p.charge + .02) return; parts.push([i, p.pivot ? this.partM(s, p, 0, new THREE.Matrix4()) : M]); }); if (k && lk.ports) for (const q of lk.ports) parts.push([6, this.port(e, q)]); if (k && isHeld(e) && held(e.type, f)) parts.push(['h', M]); if (cut && inside(e.type, f)) parts.push(['n', M]);
-    const rec = k && { id: e.id, type: e.type, f, solid, parts, dmg, h: m.h + 1, c: this.color(e), sw: lk.sw.map((v, i) => (i === 1 ? +cut : v)), X: sx(e.x, e.z), Y: sy(e.x, e.y, e.z), r: Math.max(e.d.w, e.d.h) * 2.6 + 3, t: (e.d.tall || 14) * .75, l: (e.d.tall || 9) * 2 };
-    this.plate.change(this.rect(e), () => { if (rec) this.kept.set(e.id, rec); else this.kept.delete(e.id); }, () => { if (s.kept !== k) return; s.live = !k; s.jump = 0; if (k) lk.sw[1] = +cut; });
+    const f = e.d.neutral ? lk.f : this.facOf(e), m = model(e.type, f), solid = CITY.has(e.type) && dmg <= 0 && !cut, M = s.M.clone(), parts = []; if (k) m.parts.forEach((p, i) => { if (p.spin || p.shape >= 0 && p.shape !== lk.shape || p.charge >= 0 && e.hp / e.mhp * e.d.charges < p.charge + .02) return; parts.push([i, p.pivot ? this.partM(s, p, 0, new THREE.Matrix4()) : M]); }); if (k && lk.ports) for (const q of lk.ports) parts.push([6, this.port(e, q)]); if (k && isHeld(e) && held(e.type, f)) parts.push(['h', M]); if (cut && inside(e.type, f)) parts.push(['n', M]); const heaps = k ? this.fallen(e, M, f, dmg) : [];
+    const rec = k && { id: e.id, type: e.type, f, solid, parts, heaps, dmg, h: m.h + 1, c: this.color(e), sw: lk.sw.map((v, i) => (i === 1 ? +cut : v)), X: sx(e.x, e.z), Y: sy(e.x, e.y, e.z), r: Math.max(e.d.w, e.d.h) * 2.6 + 3, t: (e.d.tall || 14) * .75, l: (e.d.tall || 9) * 2 };
+    const pad = e.d.neutral ? 1.5 + REACH : 1.5; this.plate.change(this.rect(e, pad), () => { if (rec) this.kept.set(e.id, rec); else this.kept.delete(e.id); }, () => { if (s.kept !== k) return; s.live = !k; s.jump = 0; if (k) lk.sw[1] = +cut; });
   }
   // hands over whatever still stands in a region. far: also what only throws its shadow into it
   still(test, far) {
-    for (const o of this.kept.values()) if (test(o.X, o.Y + o.t * .5, o.r + o.t * .5 + (far ? o.l : 0))) for (const [i, M] of o.parts) this.batch(o.type, o.f, i, o.solid, 1).add(M, i === 'n' ? 0 : o.dmg, 1, o.h, 0, o.c, null, o.sw); this.nodesIn(test);
+    for (const o of this.kept.values()) if (test(o.X, o.Y + o.t * .5, o.r + o.t * .5 + (far ? o.l : 0))) for (const [i, M] of o.parts) this.batch(o.type, o.f, i, o.solid, 1).add(M, i === 'n' ? 0 : o.dmg, 1, o.h, 0, o.c, null, o.sw); for (const o of this.kept.values()) if (o.heaps.length && test(o.X, o.Y, o.r)) for (const [g, M] of o.heaps) this.batch('spill', g, 0, 0, 1).add(M, .3, 1, RUBBLE, 0, this.neutral); this.nodesIn(test);
   }
   flushStill() { for (const b of this.batches.values()) if (b.still) b.flush(); }
   // soft dark patches where wheels, tracks and boots meet the ground: without them everything would seem to float over the kept landscape

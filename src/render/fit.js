@@ -2,7 +2,7 @@
 // Nothing here knows a model in particular. Its surface is read as pictures of depth from five sides, and the pieces are laid onto what is found there.
 import { Vector3 as V3 } from 'three';
 import { Kit } from './kit.js'; import { BONES } from './man.js';
-import { model, lib } from './models.js';
+import { model, lib, walls } from './models.js';
 import { UNITS, BUILDINGS, mayHave } from '../sim/data.js';
 const { M, rgb, flag } = lib, tone = (m, r, g, b) => ({ ...m, c: rgb(r, g, b) });
 const BAG = [tone(M.sand, .86, .74, .50), tone(M.sand, .70, .60, .41), tone(M.sand, .98, .86, .60)], TILE = [tone(M.tan, .25, .205, .125), tone(M.tan, .19, .165, .10), tone(M.tan, .225, .175, .105)]; // light against the paint: this has to be read from far above
@@ -114,7 +114,7 @@ const E = new Map(), H = new Map(), I = new Map(), once = (map, fn) => (type, f)
 export const elite = once(E, (t, f) => eliteOf(t, f) || []), held = once(H, heldOf), inside = once(I, insideOf);
 // Every one of these takes a noticeable moment to make, and would be made just when the fight begins: so they are made while the match loads. variants: kinds of each house
 export function* fitAll(w, variants) {
-  const has = new Set(w.blds.filter((b) => b.d.neutral && b.d.slots).map((b) => b.type)), fac = new Set(w.players.map((p) => p.faction + 2 * (p.nat || 0))); for (const t of has) for (let f = 0; f < (variants[t] || 2); f++) { held(t, f); yield; if (BUILDINGS[t].tall > 8 && variants[t] === 5) { inside(t, f); yield; } }
+  const has = new Set(w.blds.filter((b) => b.d.neutral && b.d.slots).map((b) => b.type)), fac = new Set(w.players.map((p) => p.faction + 2 * (p.nat || 0))); for (const t of has) for (let f = 0; f < (variants[t] || 2); f++) { held(t, f); yield; model('spill', walls(t, f).stuff); yield; if (BUILDINGS[t].tall > 8 && variants[t] === 5) { inside(t, f); yield; } }
   for (const f of fac) for (const t in UNITS) { if (!mayHave(UNITS[t], { faction: f & 1, nat: f >> 1 })) continue; elite(t, f); yield; }
 }
 export const isHeld = (b) => b.p >= 0 && b.d.neutral && !!b.d.slots;
