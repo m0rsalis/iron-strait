@@ -4,7 +4,7 @@ import { Vector3 as V3 } from 'three';
 import { Kit } from './kit.js';
 import { lib } from './models.js';
 import { UNITS } from '../sim/data.js';
-import { Relief, paint } from './fit.js';
+import { Relief, paint } from './fit.js'; import { stow } from './stowage.js';
 const { M, rgb } = lib, pt = (r, g, b) => ({ ...M.white, c: rgb(r, g, b), r: .9 }), W = pt(.36, .35, .32), R = pt(.25, .024, .026), B = pt(.020, .038, .145), K = pt(.016, .016, .017), Y = pt(.38, .245, .026);
 export const INKS = [W, R, B, K, Y].map((m) => [m.c.r, m.c.g, m.c.b]); // for the test
 
@@ -34,8 +34,8 @@ class Spots {
   near(u, v, w, d, reach = .8, low = 0, tol = .05, slope = .4) { let best = null, bd = 1e9; const { r } = this; for (let b = v - reach; b <= v + reach; b += .08) for (let a = u - reach; a <= u + reach; a += .08) { const q = (a - u) ** 2 + (b - v) ** 2; if (q >= bd || q > reach * reach || this.over?.(a, b, w, d)) continue; if (this.used.some(([x, z, e, f]) => Math.abs(x - a) < (e + w) / 2 && Math.abs(z - b) < (f + d) / 2)) continue; const f = r.flat(a, b, w, d, tol); if (!f || f.d < low || Math.abs(f.du) + Math.abs(f.dv) > slope) continue; best = { u: a, v: b, f }; bd = q; } if (best) this.used.push([best.u, best.v, w, d]); return best; }
 }
 const lay = (k, s, fn, up = 0) => s && k.at(s.u, s.f.d + up, s.v, 0, fn, -Math.atan(s.f.dv), Math.atan(s.f.du)), T = M.team;
-const lid = (k, r) => { k.cyl(r, r * .94, .07, 0, .035, 0, 'y', T, 14, 2); k.box(r * .7, .05, .09, 0, .05, -r * .95, M.dark, { b: 0 }); k.box(r * .5, .04, .05, 0, .07, r * .35, M.dark, { b: 0 }); };
-const plate = (k, w, d) => { k.box(w, .045, d, 0, 0, 0, T, { b: 0 }); for (const x of [-1, 1]) k.box(.05, .035, d * .5, x * w * .36, .04, 0, M.dark, { b: 0 }); };
+const lid = (k, r) => { k.cyl(r * 1.16, r * 1.16, .035, 0, .018, 0, 'y', M.dark, 14, 2); k.cyl(r, r * .94, .07, 0, .035, 0, 'y', T, 14, 2); k.box(r * .7, .05, .09, 0, .05, -r * .95, M.dark, { b: 0 }); k.box(r * .5, .04, .05, 0, .07, r * .35, M.dark, { b: 0 }); };
+const plate = (k, w, d) => { k.box(w + .12, .03, d + .12, 0, 0, 0, M.dark, { b: 0 }); k.box(w, .045, d, 0, 0, 0, T, { b: 0 }); for (const x of [-1, 1]) k.box(.05, .035, d * .5, x * w * .36, .04, 0, M.dark, { b: 0 }); };
 // a bin on the wall of a turret or a cab, s = side
 const bin = (k, g, s, z, l, h, t, y0, y1) => { const r = new Relief(g, 0, s, .06, y0, y1); let b = null; for (let v = y1 - h / 2; v >= y0 + h / 2 && !b; v -= .1) for (const e of [0, -.2, .2, -.4, .4]) { const u = z + e, o = r.top(u, v, l, h); if (o < -1e8) continue; let n = 0; for (const x of [-.45, -.25, 0, .25, .45]) for (const q of [-.4, 0, .4]) if (r.at(u + x * l, v + q * h) > o - .22) n++; if (n > 11) { b = [u, v, o]; break; } /* a wall behind nearly all of it, or it would hang in the air */ } if (!b) return false; const [u, v, o] = b; k.box(t, h, l, s * (o + t / 2 - .06), v - h / 2, u, T, { b: 0 }); for (const e of [-.3, .3]) k.box(t + .02, h * .9, .045, s * (o + t / 2 - .06), v - h / 2 + .02, u + e * l, M.dark, { b: 0 }); return true; };
 // plates over the wheels: pick = which of them, counted from the front, wear the colour
@@ -56,7 +56,7 @@ export function livery(type, army, m) {
       if (P.lid + P.bin < 3) panel(kt, t, 0, zb + .5, 1.6, top - 1.0, 1.1, .07);
     } else lids(kh, h, .5, .3, 1.4, 1.2);
     panel(kh, h, 0, L0 + .95, 1.3, .7); if (P.plate < 2 && P.lid + P.bin < 3) panel(kh, h, 0, L0 + len * .5, 2.2, .9, 1.2, .07);
-    mark(kh, h, 0, L1 - 1.5, 1.5, .6, .06) || roomy && mark(kt, t, 0, t.r.v0 + .7, 1.5, .8) || mark(kh, h, 0, L0 + len * .4, 2.6, .8, .08);
+    mark(kh, h, 0, L1 - 1.5, 1.5, .6, .06) || roomy && mark(kt, t, 0, t.r.v0 + .7, 1.5, .8) || mark(kh, h, 0, L0 + len * .4, 2.6, .8, .08); stow(type, army, kh, h, kt, t, tur);
   } else if (['jeep', 'truck', 'mcv'].includes(type)) { // cars: bonnet or cab roof, doors
     const w = type === 'jeep' ? 1.0 : 1.4; panel(kh, h, 0, L1 - (type === 'jeep' ? .9 : 1.1), 1.2, .7, w, .07); if (type === 'mcv') panel(kh, h, 0, L0 + 1.4, 2.0, 1.4, 1.6, .07); mark(kh, h, 0, L0 + len * .35, 2.0, .7, .07); for (const s of [-1, 1]) P.bin += bin(kh, hull.geo, s, L0 + len * (type === 'jeep' ? .3 : .55), .9, .42, .10, .7, 1.6) ? 1 : 0;
   } else if (type === 'fixer' || type === 'ambu') { // lorry and ambulance: bonnet, cab roof, doors and lockers; the red cross stays free
