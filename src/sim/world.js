@@ -8,7 +8,7 @@ import { arriving } from './arrive.js';
 import { fleet } from './fleet.js';
 import { sapping } from './mines.js';
 import { helping } from './aid.js';
-import { paving } from './pave.js'; import { spade } from './spade.js'; import { posture } from './posture.js'; import { refill } from './refill.js'; import { storm } from './storm.js'; import { riding, RIDE } from './riding.js'; import { topgun } from './topgun.js'; import { facing, BACK } from './facing.js'; import { parking } from './park.js'; import { works, DITCH, WIRE, BAGS, FACE } from './works.js'; export { DITCH, WIRE, FACE, lineCells, runOf } from './works.js';
+import { paving } from './pave.js'; import { spade } from './spade.js'; import { posture } from './posture.js'; import { refill } from './refill.js'; import { storm } from './storm.js'; import { riding, RIDE } from './riding.js'; import { topgun } from './topgun.js'; import { facing, BACK } from './facing.js'; import { parking } from './park.js'; import { weather } from './weather.js'; import { works, DITCH, WIRE, BAGS, FACE } from './works.js'; export { DITCH, WIRE, FACE, lineCells, runOf } from './works.js';
 import { sky } from './ballistic.js';
 import { sides } from './sides.js'; import { ground } from './ground.js';
 import { aimed } from './aimed.js'; import { emplacing, DEP } from './deploy.js';
@@ -338,7 +338,7 @@ export class World {
   }
   fire(e, wid, t) {
     const w = WEAPONS[wid]; if (w.p === 'arc') this.trace(e, t); if (e.d.dep) this.heard(e); const dmg = w.dmg * (e.d.dmgMul || 1) * FORCE[e.rank] * (twice(e, w) ? TWIN : 1) * (e.inside ? w.p === 'missile' ? HOUSE.roof : HOUSE.dmg : 1);
-    const ty = t.y + (t.kind === 'b' ? 2 : t.d?.cls === 'inf' ? 1 : t.d?.alt ? 0 : 1.2); const o = { e, w: wid, x: t.x, y: ty, z: t.z, id: t.id }; this.ev('fire', o);
+    const ty = t.y + (t.kind === 'b' ? 2 : t.d?.cls === 'inf' ? 1 : t.d?.alt ? 0 : 1.2); const o = { e, w: wid, x: t.x, y: ty, z: t.z, id: t.id }; if (this.air) e.shotT = this.time; this.ev('fire', o);
     if (w.sup && t.id && t.kind === 'u' && !(t.alt > 3)) this.near(t.x, t.z, 3.5, (u) => { if (u.d.cls === 'inf' && this.enemy(e.p, u.p) && !this.dug(u)) { u.sup = this.time + w.sup; this.down(u, w.sup + 2); } });
     if (w.p === 'hitscan') { const hurt = (q) => this.damage(q, dmg * WARHEAD[w.wh][armorOf(q)], e, w); if (t.id) hurt(t); else this.strikes(e, t.x, t.z, hurt); return; }
     const d = hyp(t.x - e.x, t.z - e.z); let x = t.x, z = t.z; if (w.spread) { const a = this.rnd() * 6.28, r = Math.sqrt(this.rnd()) * w.spread * (e.d.spreadMul || 1) * (.4 + d / 90); x += cos(a) * r; z += sin(a) * r; }
@@ -518,7 +518,7 @@ export class World {
       const last = u.pi === u.path.length - 1; const w = u.path[u.pi]; gx = w.x - u.x; gz = w.z - u.z; const dist = hyp(gx, gz);
       if (dist < (d.cls === 'ship' ? last ? 4 : 9 : last ? (air ? 1.5 : .7) : d.cls === 'inf' ? 1.2 : 2.6) || (last && u.stuck > .7 && dist < 6) || last && !air && dist < (d.cls === 'ship' ? 13 : 6) && (u.linger = (u.linger || 0) + DT) > (d.cls === 'ship' ? 2.5 : 4) /* somebody else is on the spot, or it cannot turn that tightly */ || last && air && !d.role && dist < 6.5 && !u.queue.length && (u.order.t === 'move' || u.order.t === 'amove') && this.beside(u)) { u.pi++; u.linger = 0; if (u.pi >= u.path.length) { u.path = null; } return this.moveUnit2(u, 0, 0, 0); }
       gx /= dist; gz /= dist; want = Math.min(d.speed * (u.rank > 1 ? 1.12 : 1), u.order.cap || 99); if (u.order.f && u.order.cap > want) want = Math.min(u.order.cap, want * 1.12); /* catching up with its place in the formation */ if (last) want = Math.min(want, d.stop ? Math.max(1.3, Math.sqrt(1.3 * d.stop * dist)) /* brakes in time */ : Math.max(1.5, dist * (air ? 1.1 : 2)));
-      if (!air) { const k = cellOf(u.z) * N + cellOf(u.x); if (d.loc === 'sea') { if (u.dive) want *= .8; } else if (d.loc === 'foot') { if (this.block[k] === 2) want *= .7; else if (this.block[k] === WIRE) want *= .22; } else if (this.block[k] === DITCH) want *= .42; else if (this.block[k] === WIRE || this.block[k] === BAGS) { want *= .6; this.flatten(k, u); } else if (this.map.roadCell[k]) want *= d.loc === 'wheel' ? 1.25 : 1.08; }
+      if (!air) { const k = cellOf(u.z) * N + cellOf(u.x); if (d.loc === 'sea') { if (u.dive) want *= .8; } else if (d.loc === 'foot') { if (this.block[k] === 2) want *= .7; else if (this.block[k] === WIRE) want *= .22; } else if (this.block[k] === DITCH) want *= .42; else if (this.block[k] === WIRE || this.block[k] === BAGS) { want *= .6; this.flatten(k, u); } else if (this.map.roadCell[k]) want *= d.loc === 'wheel' ? 1.25 : 1.08; if (this.air) want *= this.going(d, k); }
       if (d.cls === 'inf') want = this.gait(u, want); if (u.hp < u.mhp * .3 && d.cls === 'veh') want *= .75; u.moving = true; u.goal = dist;
     }
     this.moveUnit2(u, gx, gz, want);
@@ -616,7 +616,7 @@ export class World {
     if (u.take > this.time && (u.path || u.wantPath) && (o.t === 'amove' || o.t === 'attack' || o.t === 'guard' || o.t === 'idle')) { this.tickWeapons(u, t, false); this.moveUnit(u); return; } // into cover first, then on with it
     switch (u.order.t) {
       case 'idle':
-        if (armed) { if (scan && !u.burst) u.tgt = this.acquire(u, Math.max(maxR, Math.min(u.d.sight, maxR + 12))) || this.foe(u, maxR)?.id || 0; t = this.ents.get(u.tgt);
+        if (armed) { if (scan && !u.burst) u.tgt = this.acquire(u, Math.max(maxR, Math.min(this.sightOf(u), maxR + 12))) || this.foe(u, maxR)?.id || 0; t = this.ents.get(u.tgt);
           if (t) { const d = this.distTo(u, t), post = hyp(u.x - u.hx, u.z - u.hz); if (d > maxR && post < (u.helpT > this.time ? AID : 18) && !u.d.still && !u.hold && !u.pit) { if (scan && (!u.path || u.chase !== t.id)) { u.chase = t.id; this.requestPath(u, t.x, t.z); } } else if (d > maxR && post > 18) { if (scan && u.chase !== -1) { u.chase = -1; this.requestPath(u, u.hx, u.hz); } } else { u.path = null; u.chase = 0; } }
           else if (scan && u.chase > 0 && !u.pit) { u.chase = -1; this.requestPath(u, u.hx, u.hz); } // whoever it was after is gone: back to its post
           else if (scan && !u.path && !u.pit && hyp(u.x - u.hx, u.z - u.hz) > (u.hold ? 1.2 : 7)) this.requestPath(u, u.hx, u.hz);
@@ -635,7 +635,7 @@ export class World {
       case 'refill': if (armed) { if (scan) u.tgt = this.acquire(u, maxR); this.tickWeapons(u, this.ents.get(u.tgt), false); } this.tickRefill(u, o); break;
       case 'pit': if (armed) { if (scan) u.tgt = this.acquire(u, maxR); this.tickWeapons(u, this.ents.get(u.tgt), !u.d.still); } this.tickPit(u, o); if (o.in || u.pit) return; break;
       case 'amove': {
-        if (scan && !u.burst && !u.d.dep) u.tgt = this.acquire(u, Math.max(maxR, Math.min(u.d.sight, maxR + 8))) || this.foe(u, maxR)?.id || 0; t = u.d.dep ? null : this.ents.get(u.tgt); /* artillery only drives here: see tickDep */
+        if (scan && !u.burst && !u.d.dep) u.tgt = this.acquire(u, Math.max(maxR, Math.min(this.sightOf(u), maxR + 8))) || this.foe(u, maxR)?.id || 0; t = u.d.dep ? null : this.ents.get(u.tgt); /* artillery only drives here: see tickDep */
         if (t) { const inR = this.tickWeapons(u, t, false); if (inR) { u.path = null; u.chase = 0; } else if (scan) { if (!u.path || u.chase !== t.id) { u.chase = t.id; this.requestPath(u, t.x, t.z); } } }
         else { this.tickWeapons(u, null); if (u.chase) { u.chase = 0; u.path = null; } if (!(o.f && this.march(u, o)) && !u.path && !u.wantPath) { if (o.go && hyp(u.x - o.x, u.z - o.z) < 8 || u.nopath > 2 || (o.tries || 0) > 14) { if (this.faces(u, o)) break; u.nopath = 0; this.nextOrder(u); break; } o.go = true; o.tries = (o.tries || 0) + 1; this.requestPath(u, o.x, o.z); } }
         break; }
@@ -715,17 +715,17 @@ export class World {
     const p = this.players[u.p], l = []; this.near(u.x, u.z, u.d.mend, (q) => { if (q !== u && q.p === u.p && q.d.cls === 'veh' && !q.d.alt && q.hp < q.mhp && !q.inside && q.spd < 1) l.push(q); }); l.sort((a, b) => a.hp / a.mhp - b.hp / b.mhp || a.id - b.id); u.busy = 0;
     for (const q of l.slice(0, 3)) { const h = q.mhp * .035 * DT * 4, c = h / q.mhp * q.d.cost * .25 * DOCTRINE[p.faction].mend; if (p.credits < c) break; p.credits -= c; q.hp = Math.min(q.mhp, q.hp + h); q.fix = this.time; u.busy = q.id; }
   }
-  updateVision() {
+  updateVision() { this.tickLamps();
     for (const p of this.players) p.vis.fill(0);
     const stamp = (team, x, z, r) => { const c = cellOf(x), d = cellOf(z), R = Math.ceil(r / CELL), r2 = sq(r / CELL); for (let j = -R; j <= R; j++) { const zz = d + j; if (zz < 0 || zz >= N) continue; const w = Math.floor(Math.sqrt(Math.max(0, r2 - j * j))); const a = Math.max(0, c - w), b = Math.min(N - 1, c + w); for (const p of team) { p.vis.fill(1, zz * N + a, zz * N + b + 1); p.seen.fill(1, zz * N + a, zz * N + b + 1); } } };
     const teams = this.players.map((p) => this.players.filter((q) => q.team === p.team));
-    for (const u of this.units) if (!u.inside) stamp(teams[u.p], u.x, u.z, u.d.sight); for (const b of this.blds) if (b.p >= 0) stamp(teams[b.p], b.x, b.z, b.build < 1 ? 28 : b.d.sight);
+    for (const u of this.units) if (!u.inside) stamp(teams[u.p], u.x, u.z, this.sightOf(u)); for (const b of this.blds) if (b.p >= 0) stamp(teams[b.p], b.x, b.z, b.build < 1 ? 28 : this.sightOf(b)); this.flashes((e, u) => stamp(teams[e.p], u.x, u.z, 5));
     for (const p of this.players) { p.reveals = p.reveals.filter((r) => r.until > this.time); for (const r of p.reveals) stamp([p], r.x, r.z, r.r); }
     // remember enemy buildings as last seen
     for (const p of this.players) { for (const b of this.blds) if (this.visible(p.id, b)) p.known.set(b.id, { id: b.id, type: b.type, p: b.p, x: b.x, z: b.z }); for (const [id, k] of p.known) if (!this.ents.has(id) && p.vis[cellOf(k.z) * N + cellOf(k.x)]) p.known.delete(id); }
   }
   step() { fit(this.map.N);
-    if (this.over && this.time > this.over.t + 4) return; this.time += DT; this.tick++; if (this.camp) this.tickArrival();
+    if (this.over && this.time > this.over.t + 4) return; this.time += DT; this.tick++; if (this.tick % 20 === 1) this.tickAir(); if (this.camp) this.tickArrival();
     for (const u of this.units) { u.px = u.x; u.pz = u.z; u.py = u.y; u.phd = u.hd; u.ptur = u.tur; if (u.d.top) u.ptop = u.top; } for (const b of this.blds) b.ptur = b.tur;
     for (let i = this.delayed.length - 1; i >= 0; i--) if (this.delayed[i].t <= this.time) { const [o] = this.delayed.splice(i, 1); LATE[o.k].call(this, ...o.a); }
     for (let n = 0, k = 0; k < 5 && n < this.pathQ.length; n++) { if (!this.along(this.pathQ[n])) { this.solvePath(this.pathQ[n]); k++; } if (k === 5 || n === this.pathQ.length - 1) this.pathQ.splice(0, n + 1); }
@@ -746,4 +746,4 @@ export class World {
   sum() { let h = this.tick | 0; const add = (v) => { F[0] = v; h = Math.imul(h ^ I[0], 0x9e3779b1); h = Math.imul(h ^ I[1] ^ h >>> 15, 0x85ebca6b); }; for (const u of this.units) { add(u.id); add(u.x); add(u.z); add(u.hp); add(u.hd); } for (const b of this.blds) { add(b.id); add(b.hp); add(b.p); add(b.build); } for (const p of this.players) add(p.credits); for (const n of this.nodes) add(n.amt); add(this.projs.length); add(this.bms.length); return h >>> 0; }
   surrender(pid) { if (this.camp && this.players[pid].alive) { this.players[pid].alive = false; this.ev('defeat', { p: pid }); } for (const b of this.blds.slice()) if (b.p === pid) { if (b.d.neutral) { this.eject(b); b.p = -1; } else this.kill(b, null); } for (const u of this.units.slice()) if (u.p === pid) this.kill(u, null); if (this.alone && !this.over) { this.players[pid].alive = false; this.over = { team: -1, t: this.time }; this.ev('over', { team: -1 }); } this.checkEnd(); }
 }
-for (const part of [arriving, sides, ground, wings, fleet, sky, sapping, helping, works, aimed, paving, spade, posture, refill, storm, forming, riding, topgun, facing, parking, emplacing]) for (const k in part) { if (Object.hasOwn(World.prototype, k)) throw new Error(`two parts of the rules both have ${k}()`); World.prototype[k] = part[k]; } // one of them would quietly win
+for (const part of [arriving, sides, ground, wings, fleet, sky, sapping, helping, works, aimed, paving, spade, posture, refill, storm, forming, riding, topgun, facing, parking, weather, emplacing]) for (const k in part) { if (Object.hasOwn(World.prototype, k)) throw new Error(`two parts of the rules both have ${k}()`); World.prototype[k] = part[k]; } // one of them would quietly win
