@@ -23,7 +23,7 @@ test('nothing sways where a building stands, and the wood beside it still does',
   for (const [x, z] of [[20, -30], [27.8, -30], [12.2, -30], [20, -24.2], [20, -35.8], [27.8, -24.2]]) assert.equal(v(x, z), 0, `${x} ${z}`); for (const [x, z] of [[31, -30], [9, -30], [20, -21], [20, -39]]) assert.equal(v(x, z), 255, `${x} ${z}`); blank(d, n, { ...b, x: 149, z: 149 }, size); assert.equal(d.length, n * n);
 });
 test('pale ground gets less of the moon, or the night there is grey', () => {
-  const N = (t) => otherLook(t, LOOK[t], false), g = N('summer'); for (const t of ['desert', 'dust', 'steppe', 'winter', 'firstsnow']) { assert.ok(N(t).int < g.int * .75, t); assert.ok(N(t).env < g.env * .7, t); } assert.ok(g.int < 2.5 && g.env < .5);
+  const N = (t) => otherLook(t, LOOK[t], false), g = N('summer'); for (const t of ['desert', 'dust', 'steppe', 'winter', 'firstsnow']) { assert.ok(N(t).int < g.int * .75, t); assert.ok(N(t).env < g.env * .7, t); } for (const t of ['desert', 'dust', 'steppe', 'winter', 'firstsnow']) assert.ok(N(t).int < 1.95 && N(t).env < .42, `${t} turns grey: ${N(t).int} ${N(t).env}`); assert.ok(g.int < 3.2 && g.env < .9); /* raised on 29 Dec: below this, water and soldiers were lost in the dark */
 });
 test('the menu says what is playing, and what was on before', () => {
   assert.equal(playing(null), 'No music is playing'); const s = Object.create(Music.prototype); assert.equal(s.sleeve(), null); Object.assign(s, { held: null, c: { currentTime: 71 }, index: { tracks: { a: { title: 'Able Archer', sec: 85 } } }, deck: { n: 'a', T: { sec: 85 }, t0: 10 }, before: 'Dead Hand' });

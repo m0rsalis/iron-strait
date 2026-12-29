@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { Sky, phase, TIMES, LEAD, DARK, FALL, shower, storm, CALM } from '../src/render/sky.js';
 import { GRADE } from '../src/render/post.js';
 import { LOOK, otherLook } from '../src/render/engine.js';
+import { G } from '../src/render/globals.js';
 
 const all = Object.entries(LOOK).map(([n, L]) => [n, new Sky(L, otherLook(n, L, false), n)]);
 const lum = (S) => { const o = S.now; return (o.int * (o.col.r * .3 + o.col.g * .59 + o.col.b * .11) * .45 / Math.PI + o.env * .5) * o.exp; };
@@ -26,3 +27,7 @@ test('sandstorms: only in the desert, never at the start, rare, without a jump, 
 });
 test('heavier clouds take the sun, not the colour of the map', () => { for (const [n, S] of all) { S.force = 0; S.wet = FALL[n][0]; S.update(0); const a = S.now.int, c = S.now.col.getHex(); S.wet = FALL[n][1]; S.update(0); assert.ok(S.now.int < a && S.now.int > a * .3, n); assert.equal(S.now.col.getHex(), c); assert.ok(S.sunK.x > 0); delete S.force; delete S.wet; } });
 test('the very first moment of a match already has its light: no black screen', () => { for (const n of Object.keys(LOOK)) { const L = LOOK[n], S = new Sky(L, otherLook(n, L, false), n, 5); GRADE.exp_.value = 0; GRADE.sat.value = 0; S.update(0); assert.ok(Math.abs(GRADE.exp_.value - L.exp) < 1e-9, `${n} ${GRADE.exp_.value}`); assert.ok(Math.abs(GRADE.sat.value - L.sat) < 1e-9, n); } });
+test('rain at night does not turn the night black, and water never lies there without a shine once the last light is gone', () => {
+  for (const [n, S] of all) { const night = (x) => S.fill({}, 1, x), dry = night(0), wet = night(.8); assert.ok(wet.env > dry.env * 1.2, `${n}: clouds give nothing back, ${wet.env} ${dry.env}`); assert.ok(wet.int > dry.int * .6, `${n}: the moon is gone`); const day = S.fill({}, 0, .8), clear = S.fill({}, 0, 0); assert.ok(day.env < clear.env && day.int < clear.int * .6, n + ': rain by day has to be grey'); }
+  const S = new Sky(LOOK.harvest, otherLook('harvest', LOOK.harvest, false), 'harvest'), at = (k) => { S.force = k; S.wet = 0; S.update(0); S.set(false); return G.uSeaN.value; }; assert.equal(at(0), 0); assert.ok(at(.65) > .3); assert.equal(at(.85), 1); assert.equal(at(1), 1);
+});
