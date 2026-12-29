@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Kit, mat } from './kit.js';
 import { KIND, lampsOf } from './lamps.js';
-import { lib, useDetail } from './models.js'; import { BONES, JOINTS, boneAt, skin } from './man.js'; import { livery, badge } from './livery.js'; import { made } from './forge.js'; import * as SHILKA from './shilka.js'; import * as GEPARD from './gepard.js'; import * as T80 from './t80.js'; import { BUILDINGS } from '../sim/data.js';
+import { lib, useDetail } from './models.js'; import { BONES, JOINTS, boneAt, skin } from './man.js'; import { livery, badge } from './livery.js'; import { made } from './forge.js'; import * as SHILKA from './shilka.js'; import * as GEPARD from './gepard.js'; import { blackhawk, hip } from './choppers.js'; import { feel } from './feel.js'; import * as T80 from './t80.js'; import { BUILDINGS } from '../sim/data.js';
 const { cloth, round, M, rgb, mg, jerry, hatch, antenna, bags, drums, cratesP, ac, lampP, flag, fence, slab } = lib;
 let D = null, BIN = null, HB = null, BB = null, S0 = 0;
 // models baked by tools/models/hero.py replace the older ones of the same name; their skins follow the older sheets
@@ -68,7 +68,7 @@ const T = {
   heavy: [veh('heavy0', [0, 0, -.1], [.07, 2.03, 5.56], 3, { tur: (k) => { roll(k, 1.5, .15, -.1, 2.42, -2.9); }, hull: (k) => k.cyl(1.25, 1.25, .4, 0, 1.15, -.1, 'y', M.camo, 28) }), made(part, K, T80, 2.9)],
   apc: [veh('apc0', [0, 0, 0], [0, 2.31, 1.96], 2.7, { back: ['ramp', 1.7, 1.28, .46, -2.36, 1.93], hull: (k) => { roll(k, 1.6, .15, 0, 1.95, -2.25); } }), veh('apc1', [-.7, 0, .97], [-.73, 1.93, 1.95], 2.5, { back: ['doors', 1.84, .98, .5, -3.14, 1.9], hull: (k) => { roll(k, 1.4, .15, 0, 1.88, -2.3); }, tur: (k) => { k.cyl(.50, .34, .34, -.7, 1.88, .97, 'y', M.camo, 18); k.cyl(.12, .12, .05, -.8, 2.07, .85, 'y', M.dark, 10); k.cyl(.045, .03, .85, -.73, 1.93, 1.5, 'z', M.black, 8); k.box(.16, .16, .3, -.73, 1.86, 1.2, M.camo, { b: .03 }); } })],
   td: [veh('td0', [0, 0, 0], [.36, 2.98, 1.05], 3.4, { hull: (k) => { roll(k, 1.6, .15, 0, 1.95, -2.4); } }), veh('td1', [0, 0, 0], [0, 2.7, .72], 2.9, { hull: (k) => { } })],
-  lift: [() => ({ parts: [part([{ n: 'lift0' }], K((k) => patchT(k, .7, 1.1, 0, 2.66, -1.2))), ...rotor(4, 8.1, .53, [0, 3.7, 3.01]), ...tail(4, 1.65, .24, [-.36, 3.85, -6.87])], muzzle: [1.2, 1.5, 2.6], h: 4.4 }), () => ({ parts: [part([{ n: 'lift1' }], K((k) => patchT(k, .8, 1.0, 0, 3.42, -.6))), ...rotor(5, 9.4, .52, [0, 4.6, 3.47]), ...tail(3, 1.9, .27, [-.42, 3.72, -8.7])], muzzle: [0, 1.4, 5.6], h: 5 })],
+  lift: [() => ({ parts: [part([{ n: 'lift0' }], K((k) => blackhawk(k, feel(fuse([{ n: 'lift0' }], null))))), ...rotor(4, 8.1, .53, [0, 3.7, 3.01]), ...tail(4, 1.65, .24, [-.36, 3.85, -6.87])], muzzle: [1.2, 1.5, 2.6], h: 4.4 }), () => ({ parts: [part([{ n: 'lift1', cut: (x, y, z) => z < -5 && y < 2.1 /* a crumb of the scan under its tail */ }], K((k) => hip(k, feel(fuse([{ n: 'lift1' }], null))))), ...rotor(5, 9.4, .52, [0, 4.6, 3.47]), ...tail(3, 1.9, .27, [-.42, 3.72, -8.7])], muzzle: [0, 1.36, 9.6], h: 5 })],
   jet: [() => ({ parts: [part([{ n: 'jet0', at: [0, -1.6, 0] }])], h: 3 }), () => ({ parts: [part([{ n: 'jet1', at: [0, -1.8, 0] }])], h: 3 })],
   // the propellers stood still in the hull of either machine. They are cut away here and drawn as the trace of turning blades (props: the hubs, see drawFly in entities.js)
   plane: [prop4(0, 4.42, [[9.59, 5.2], [4.82, 5.2]], 2.04), prop4(1, 3.12, [[8.76, 5.28], [4.23, 6.08]], 2.04)],
