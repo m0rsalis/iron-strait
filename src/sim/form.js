@@ -10,6 +10,7 @@ import { cellOf, turnTo, angDiff, DITCH, WIRE } from './world.js';
 const STEP = 4;             // metres between two points of the way
 const FOLD = .72;           // with less than this share of its width a group goes in columns
 const LOST = 45;            // whoever is that far behind catches up alone, nobody waits for him
+const IDLE = 10;            // seconds without getting any further
 const EVERY = 4;            // ticks between two looks at a formation
 export const marches = (u) => (u.d.cls === 'inf' || u.d.cls === 'veh') && !u.d.harv;
 export const forming = {
@@ -79,6 +80,8 @@ export const forming = {
     q.sort((a, b) => a - b); const lim = q[q.length >> 1] - LOST; let a = 0; while (q[a] < lim) a++; const v = van.sort((a, b) => a - b).filter((x) => x >= lim), R = Math.min(q[a + Math.floor((q.length - a) / 2)], v.length ? v[v.length >> 1] + 3 : 1e9); let V = 99; for (const m of F.mem) if (m.p + m.b >= lim) { const d = this.ents.get(m.id).d; V = Math.min(V, d.cls === 'inf' ? d.speed * 1.08 : d.speed); } F.V = V;
     for (const [m, u] of on) {
       const o = u.order, inf = u.d.cls === 'inf', lag = R - m.p - m.b; o.cap = V * (F.near[m.k] && lag > (inf ? -12 : -30) ? 2 : Math.max(this.laneAt(F, m.k, m.l) < 0 ? .35 : 1, Math.min(1.25, 1 + lag * .07))); // in a narrow place nobody is held back: the others could not get past, and the sooner the first are through, the less they wait
+      // On the inside of a sharp bend the places far from the middle run backwards for a while, and whoever has one drives in circles there. Who has got no further for a time and is behind finds the rest of the way alone
+      if (!(m.far > m.p - 5)) { m.far = m.p; m.since = this.time; } else if (this.time - m.since > IDLE && lag > 20 && !u.tgt) { o.f = 0; o.cap = 0; o.go = 1; u.path = null; u.wantPath = false; this.requestPath(u, o.x, o.z); continue; }
       const X = u.x - F.X[m.k], Z = u.z - F.Z[m.k], off = Math.abs(X * F.B[m.k] - Z * F.A[m.k] - this.sideAt(F, m.k, m.l, m.e)), s = m.p + (inf ? 6 : 10) + Math.min(24, off * .8);
       if (s >= F.L - m.b - (o.fix ? 12 : 0)) { o.f = 0; o.cap = V; o.go = 1; u.path = null; u.wantPath = false; if (this.straight(u, o.x, o.z)) { u.path = [{ x: o.x, z: o.z }]; u.pi = 0; u.gx = o.x; u.gz = o.z; u.linger = 0; } else this.requestPath(u, o.x, o.z); continue; }
       const P = this.placeAt(F, s, m.l, m.e), Q = this.placeAt(F, Math.min(F.L - m.b, s + 6), m.l, m.e); o.ax = P.x; o.az = P.z; o.bx = Q.x; o.bz = Q.z; o.n = 1;
