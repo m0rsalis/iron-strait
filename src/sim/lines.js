@@ -8,6 +8,18 @@ export const WIDE = 11, DEEP = 13; // from one vehicle to the next: a tank is dr
 const LONG = { truck: 4.2, jeep: [3.1, 4.6], apc: [3.2, 3.8], ifv: 4.3, tank: [4.6, 4.3], td: 3.4, heavy: 4.3, spaa: [4.4, 3.8], arty: [4.6, 5], mlrs: [4.2, 5.5], scud: [3.7, 6.9], fixer: 4.7, ambu: [3.3, 2.7], mlay: [4.1, 5.7], mcv: [4.5, 5.1], arv: 4.7, tos: 5.1, dana: 6.2 };
 export const NOSE = 1.8; // free ground between two vehicles in a column
 export const longOf = (type, side = 0) => { const l = LONG[type]; return l?.length ? l[side] : l ?? 4; };
+// Ships are long and narrow, and no circle can stand for that: half the beam and half the length as they are drawn
+const SHIP = { boat: [1.9, 8.5], lander: [3, 9], rhib: [1.6, 4.9], sweep: [2.1, 11], sub: [1.7, 10.3], frigate: [2.3, 15.1], cruiser: [3.7, 20.2] };
+export const hullOf = (type) => SHIP[type] || [3, 9];
+export const FARTHEST = 21, BERTH = 1.5; // the longest of them; free water between two hulls
+// The water between two ships: [metres between the hulls, less than nothing if one is inside the other, and the way from b to a]. A hull is a line from bow to stern with a width.
+export function between(a, b) {
+  const [wa, la] = hullOf(a.type), [wb, lb] = hullOf(b.type), ax = sin(a.hd), az = cos(a.hd), bx = sin(b.hd), bz = cos(b.hd), x = a.x - b.x, z = a.z - b.z, A = la - wa, B = lb - wb; let best = 1e9, X = 0, Z = 0;
+  const cut = (v, m) => Math.max(-m, Math.min(m, v)), see = (dx, dz) => { const q = dx * dx + dz * dz; if (q < best) { best = q; X = dx; Z = dz; } };
+  for (const e of [-1, 1]) { let px = x + ax * A * e, pz = z + az * A * e, t = cut(px * bx + pz * bz, B); see(px - bx * t, pz - bz * t); px = bx * B * e - x; pz = bz * B * e - z; t = cut(px * ax + pz * az, A); see(ax * t - px, az * t - pz); }
+  const c = ax * bz - az * bx, across = Math.abs(c) > .02 && Math.abs((x * bz - z * bx) / c) < A && Math.abs((x * az - z * ax) / c) < B; let l = Math.sqrt(best); // the keels cross: out sideways, over the side where most of it is
+  if (across || l < .05) { const first = a.id < b.id, nx = first ? az : bz, nz = first ? -ax : -bx, s = x * nx + z * nz || (first ? 1 : -1), e = s > 0 ? 1 : -1; return [-wa - wb, nx * e, nz * e]; } /* both reckon by the same hull, so one goes left and the other right */ return [l - wa - wb, X / l, Z / l];
+}
 export const FILE = 6, LANE = 5.6; // squads among themselves; what one column of vehicles needs in a narrow place
 // 0 armour, 1 light vehicles, 2 soldiers, 3 what belongs behind the others
 export const rowOf = (d) => d.lays || d.aid || d.mend || d.deploy || d.setup || d.still && d.w.some((k) => WEAPONS[k].p === 'arc') || d.w.length && d.w.every((k) => k === 'flak' || k === 'manpad') ? 3 : d.cls === 'inf' ? 2 : d.crush ? 0 : 1;
