@@ -71,9 +71,9 @@ export function hind(k, F) {
   const C = cover(k, F);
   bubble(k, 1.32, 6.14, .45, .93, .74); bubble(k, 1.92, 5.04, .47, .88, .66); // gunner and pilot, each under his own
   both((s) => {
-    for (const z of [3.92, 3.32, 2.72, 2.12]) pane(C, s, box(z + .19, 2.08, z - .19, 2.50), .05); // windows of the cabin
+    for (const z of [3.92, 3.32, 2.72, 2.12]) pane(C, s, box(z + .19, 2.02, z - .19, 2.42), .05); // windows of the cabin
     C.line(s, [4.14, 1.20], [4.14, 2.62], SEAM, .05); C.line(s, [1.90, 1.20], [1.90, 2.62], SEAM, .05); C.line(s, [4.14, 1.86], [1.90, 1.86], SEAM, .04); // its door opens in two halves
-    k.at(s * .60, 2.76, 2.96, 0, () => { k.cyl(.27, .24, .34, 0, 0, 0, 'x', M.dark, 14); k.cyl(.21, .21, .03, s * .18, 0, 0, 'x', SOOT, 14); });
+    k.at(s * .56, 2.86, 2.96, 0, () => { k.cyl(.27, .24, .34, 0, 0, 0, 'x', M.dark, 14); k.cyl(.21, .21, .03, s * .18, 0, 0, 'x', SOOT, 14); });
     C.line(s, [4.6, 2.72], [.4, 2.68], SEAM, .05, .015, 12); for (const z of [-.9, -2.3, -3.7, -5.1]) C.line(s, [z, 2.0], [z, 2.8], SEAM, .05); C.rect(s, -2.4, 2.12, -3.3, 2.66, M.team, .04, 6, 6);
   });
   C.rect('top', -.26, -.75, .26, -1.65, M.team, .04, 8, 10); for (const z of [1.45, .55]) C.line('top', [-.5, z], [.5, z], SEAM, .05); C.rect('top', -.30, 1.25, .30, .75, WALK, .02, 6, 4);
