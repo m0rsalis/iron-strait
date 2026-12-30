@@ -123,7 +123,7 @@ export class Game {
     const E = this.eng, st = this.stage, C = this.cut ||= (() => { const q = el('div'); q.id = 'cut'; E.r.domElement.after(q); return q; })(); let k = 1;
     try {
       if (st.over && this.black === undefined) { this.black = 0; C.className = 'on'; } if (this.black !== undefined) this.black += dt;
-      if (this.black > .5 && st.over) { st.next(); E.fresh(); if (E.hour) E.hour.force = E.hour.dark ? 0 : st.o.night || 0; /* a map that begins at night stays dark */ this.shoot(true); this.held = 0; } else if (this.black > .5 && ++this.held > 3 && (E.plate.ready() || this.held > 60)) { this.black = undefined; C.className = ''; }
+      if (this.black > .5 && st.over) { st.next(); E.fresh(); if (E.hour) E.hour.force = E.hour.dark ? 0 : st.o.night || 0; /* a map that begins at night stays dark */ this.shoot(true); this.dim = 0; /* pictures drawn while the screen is black. Its own name: stop() calls held() */ } else if (this.black > .5 && ++this.dim > 3 && (E.plate.ready() || this.dim > 60)) { this.black = undefined; C.className = ''; }
       if (this.black === undefined || !st.over) k = st.step(this.black === undefined ? dt : 0, (l) => { for (const o of l) try { E.event(o); } catch (x) { console.error('stage', o.t, x); } });
     } catch (x) { if (!st.sick) console.error('stage', x); st.sick = true; /* the camera has to run whatever becomes of the piece */ }
     this.shoot(); E.render(dt, k, -1);
