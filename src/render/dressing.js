@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { Kit, mat } from './kit.js';
 import { lib, model } from './models.js';
-import { Batch } from './entities.js';
+import { Batch, INDUSTRY } from './entities.js';
 import { keepAlpha } from './post.js';
 import { rectOf, sx, sy } from './plate.js';
 import { fuse } from './real.js';
@@ -23,7 +23,7 @@ const iron2 = mat(0, rgb(.032, .040, .036), .6, .4), glow = mat(4, rgb(1.0, .80,
 const cabbie = (k) => { k.box(.72, .20, .24, 0, 1.42, -.30, M.white, { b: .03 }); k.box(.50, .09, .252, 0, 1.475, -.30, M.black, { b: 0 }); for (const s of [-1, 1]) for (let i = 0; i < 16; i++) k.box(.012, .055, .11, s * .945, .70 + (i % 2) * .055, .95 - i * .11, M.black, { b: 0 }); };
 // the finish of the cars, darker than a brochure would show them
 const PAINTC = { r: [.150, .026, .020], w: [.33, .315, .275], b: [.036, .060, .098], g: [.048, .070, .042], s: [.165, .168, .165], t: [.180, .130, .075], k: [.022, .023, .026], o: [.235, .098, .030], y: [.42, .245, .028], c: [.105, .150, .160] };
-const box20 = (k, c) => { const p = mat(1, c, 1.0, .2), d = mat(1, c.clone ? c.clone().multiplyScalar(.6) : c.map((v) => v * .6), 1.0, .2); k.box(2.44, 2.5, 6.05, 0, .08, 0, p, { b: .02 }); for (let i = 0; i < 20; i++) for (const s of [-1, 1]) k.box(.05, 2.2, .13, s * 1.235, .22, -2.8 + i * .295, i % 2 ? p : d, { b: 0 }); for (let i = 0; i < 20; i++) k.box(2.2, .035, .13, 0, 2.575, -2.8 + i * .295, d, { b: 0 }); for (const x of [-1.2, 1.2]) for (const z of [-3, 3]) k.box(.16, 2.62, .16, x, .04, z, d, { b: .01 }); for (const x of [-.6, .6]) { k.box(1.08, 2.25, .06, x, .22, 3.04, p, { b: .01 }); for (const q of [-.2, .2]) k.cyl(.025, .025, 2.3, x + q, 1.35, 3.1, 'y', chrome, 5); } };
+const box20 = (k, c) => { const p = mat(0, c, .85, 0), d = mat(0, c.clone().multiplyScalar(.72), .9, 0); /* plain paint: the scanned sheet metal made them nearly black from above */ k.box(2.44, 2.5, 6.05, 0, .08, 0, p, { b: .02 }); for (let i = 0; i < 20; i++) for (const s of [-1, 1]) k.box(.05, 2.2, .13, s * 1.235, .22, -2.8 + i * .295, i % 2 ? p : d, { b: 0 }); for (let i = 0; i < 20; i++) k.box(2.2, .035, .13, 0, 2.575, -2.8 + i * .295, d, { b: 0 }); for (const x of [-1.2, 1.2]) for (const z of [-3, 3]) k.box(.16, 2.62, .16, x, .04, z, d, { b: .01 }); for (const x of [-.6, .6]) { k.box(1.08, 2.25, .06, x, .22, 3.04, p, { b: .01 }); for (const q of [-.2, .2]) k.cyl(.025, .025, 2.3, x + q, 1.35, 3.1, 'y', chrome, 5); } };
 // name: [builder, radius, how it falls: 1 tips over, 2 is flattened, 0 stays]
 const MODELS = {
   // a strongpoint: a flagpole in a ring of sandbags, with what a squad leaves lying about
@@ -63,21 +63,26 @@ const MODELS = {
   stand: [(k) => { for (let i = 0; i < 6; i++) { k.box(1.0, .55 + i * .52, 11.9, 2.6 - i * 1.0, 0, 0, i % 2 ? M.concD : stone, { b: .03 }); for (let z = -5.4; z < 5.6; z += .62) k.box(.42, .08, .5, 2.45 - i * 1.0, .62 + i * .52, z, (i * 7 + Math.round(z * 3)) % 9 ? blue : old, { b: 0 }); } k.box(.3, 4.6, 11.9, -3.1, 0, 0, M.concD, { b: .03 }); k.at(-3.1, 4.6, 0, 0, () => k.box(3.4, .12, 11.9, 1.4, 0, 0, iron2, { b: .02 }), 0, .10); for (const z of [-5, 0, 5]) k.box(.12, 4.4, .12, -.6, .4, z, iron2, { b: 0 }); }, 0, 0],
   chimney: [(k) => { k.box(5.2, 2.2, 5.2, 0, -.1, 0, brickD, { b: .06 }); const n = 13; for (let i = 0; i < n; i++) k.cyl(1.95 - i * .075, 1.875 - i * .075, 2.5, 0, 3.3 + i * 2.5, 0, 'y', i > 10 ? (i % 2 ? M.white : redP) : i % 3 ? brick : brickD, 22); for (const y of [12, 21, 30]) k.cyl(2.06 - y * .03, 2.06 - y * .03, .22, 0, y, 0, 'y', iron2, 22); k.cyl(1.12, 1.12, .5, 0, 34.6, 0, 'y', iron2, 20); k.cyl(.85, .85, .06, 0, 34.87, 0, 'y', M.black, 18); for (let y = 2; y < 34; y += .8) k.box(.5, .05, .05, 0, y, 2.05 - y * .030, iron2, { b: 0 }); }, 0, 0],
   wall: [(k) => { for (const x of [-4, 0]) { k.box(3.9, 2.5, .16, x + 2, -.05, 0, stone, { b: .02 }); for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) k.at(x + .52 + i * .6, .52 + j * .58, .08, 0, () => k.box(.34, .34, .09, 0, -.17, 0, (i + j) % 5 ? stone : M.concD, { b: .03, t: [.4, .4] }), 0, .785); k.box(.34, 2.7, .34, x, -.1, 0, M.concD, { b: .03 }); } for (const y of [2.62, 2.8]) k.box(8, .025, .025, 0, y, .12, iron2, { b: 0 }); }, 0, 0],
+  drums: [(k) => { for (const [x, z, m, l] of [[0, 0, 0, 0], [.64, .05, 1, 0], [.30, .58, 2, 0], [-.60, .30, 1, 0], [-.35, -.58, 0, 0], [.95, .95, 2, 1]]) { const c = [iron, iron2, gar[1]][m]; if (l) { k.cyl(.29, .29, .88, x, .30, z, 'x', c, 12); k.cyl(.31, .31, .05, x - .16, .30, z, 'x', c, 12); continue; } k.cyl(.29, .29, .88, x, .44, z, 'y', c, 12); for (const y of [.28, .60]) k.cyl(.31, .31, .05, x, y, z, 'y', c, 12); k.cyl(.25, .25, .03, x, .885, z, 'y', iron2, 12); } }, .95, 1],
+  pallet: [(k) => { for (const x of [-.5, 0, .5]) k.box(.12, .12, 1.2, x, 0, 0, old, { b: .01 }); k.box(1.25, .05, 1.2, 0, .12, 0, old, { b: .01 }); for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) k.at((i % 2 ? .30 : -.30) + j * .02, .17 + j * .21, i < 2 ? .28 : -.28, (i + j) % 3 * .05, () => k.box(.56, .22, .52, 0, 0, 0, M.sand, { b: .07 })); k.box(.62, .5, .62, 1.15, 0, .2, M.crate, { b: .03 }); k.box(.66, .07, .1, 1.15, .22, .5, old, { b: .01 }); }, .9, 1],
+  reel: [(k) => { for (const s of [-1, 1]) { k.cyl(.82, .82, .09, s * .48, .82, 0, 'x', old, 18); k.cyl(.20, .20, .12, s * .50, .82, 0, 'x', iron2, 10); } k.cyl(.54, .54, .88, 0, .82, 0, 'x', M.black, 16); k.box(.3, .16, .3, -.1, 0, .95, old, { b: .02 }); }, .85, 1],
   garage: [(k) => { for (let i = 0; i < 4; i++) { const x = -4.35 + i * 2.9, c = [gar[0], gar[1], gar[2], gar[0]][i]; k.box(2.8, 2.15, 5.4, x, -.05, 0, c, { b: .03 }); k.box(2.95, .16, 5.7, x, 2.1, 0, iron, { b: .04, t: [.9, 1] }); for (const s of [-.62, .62]) { k.box(1.18, 1.9, .06, x + s, .08, 2.72, i % 2 ? c : gar[3], { b: .01 }); k.box(.06, 1.8, .05, x + s, .1, 2.76, iron2, { b: 0 }); } k.box(.16, .2, .08, x, .95, 2.78, M.black, { b: 0 }); } }, 0, 0],
   taxi: [{ n: 'auto0', tint: PAINTC.y }, 2.3, 2, cabbie],
-  cont0: [(k) => box20(k, rgb(.30, .075, .045)), 3.6, 0], cont1: [(k) => box20(k, rgb(.055, .115, .19)), 3.6, 0], cont2: [(k) => box20(k, rgb(.09, .15, .08)), 3.6, 0], cont3: [(k) => box20(k, rgb(.36, .33, .27)), 3.6, 0], cont4: [(k) => box20(k, rgb(.38, .22, .045)), 3.6, 0],
+  cont0: [(k) => box20(k, rgb(.20, .072, .048)), 3.6, 0], cont1: [(k) => box20(k, rgb(.078, .112, .140)), 3.6, 0], cont2: [(k) => box20(k, rgb(.088, .120, .078)), 3.6, 0], cont3: [(k) => box20(k, rgb(.255, .245, .215)), 3.6, 0], cont4: [(k) => box20(k, rgb(.225, .155, .065)), 3.6, 0],
 };
 // saloons, estates, vans and small hatchbacks, each in several colours
 const CARS = []; for (const [n, l] of [['auto0', 'rwbsk'], ['auto1', 'tgw'], ['auto2', 'wbo'], ['auto3', 'orcy']]) for (const c of l) { MODELS[n + c] = [{ n, tint: PAINTC[c] }, n === 'auto3' ? 1.9 : 2.3, 2]; CARS.push(n + c); } const TOWN = ['taxi', 'taxi', 'taxi', 'taxi', ...CARS], VILLAGE = CARS.filter((c) => /[13][^y]$/.test(c));
 Object.assign(MODELS, railModels); const cache = {};
 const geoOf = (n) => cache[n] ||= (() => { const [b, , , extra] = MODELS[n], k = new Kit(); if (typeof b !== 'function') { extra?.(k); return fuse([b], k); } b(k); return k.geo(); })();
 
+const HULL = { fighter: 1.9, cas: 2.0, bomber: 2.4, lift: 0 }; // machines left on the apron: how high their middle is above the ground
+
 export class Dressing {
   constructor(world, ents, fx, scene, theme) {
     this.w = world; this.en = ents; this.fx = fx; this.theme = theme; this.group = new THREE.Group(); scene.add(this.group); this.items = []; this.grid = new Map(); this.hulks = []; this.spans = []; this.anim = new Set(); this.bat = {};
     let s = world.map.def.seed * 7919 + 17; this.r = () => (s = (s * 16807) % 2147483647) / 2147483647; this.occ = new Uint8Array(N * N); for (const b of world.map.neutral) { const { w, h } = BUILDINGS[b.t]; for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) this.occ[(b.cz + z) * N + b.cx + x] = 1; }
     this.steam = []; for (const b of world.map.bridges || []) { const n = `bridge ${b.kind} ${b.len} ${b.w} ${b.h}`; MODELS[n] ||= [(k) => bridgeModel[b.kind](k, b), b.len / 2, 0]; this.put(n, b.x, b.z, Math.atan2(b.ux, b.uz), 1, { y: 0 }); } for (const l of world.map.lines || (world.map.own?.line ? [world.map.own.line] : [])) layLine(this, l);
-    for (const p of world.points || []) this.put('post', p.x, p.z, p.id % 2 * Math.PI, 1); if (world.map.city) { this.streets(); this.wires(); } else { this.poles(); if (fx.lamps?.night > .55 || fx.lamps?.turns) this.village(); if (world.map.arid) this.oasis(); else { this.yards(); this.fields(); } this.roadside(); this.wires(); this.ruts(); }
+    for (const p of world.points || []) this.put('post', p.x, p.z, p.id % 2 * Math.PI, 1); if (world.map.city) { this.streets(); this.wires(); } else { if (world.map.paved) this.works(); this.poles(); if (fx.lamps?.night > .55 || fx.lamps?.turns) this.village(); if (world.map.arid) this.oasis(); else { this.yards(); this.fields(); } this.roadside(); this.wires(); this.ruts(); }
   }
   cell(x, z) { const i = Math.floor((x + HALF) / CELL), j = Math.floor((z + HALF) / CELL); return i < 2 || j < 2 || i > N - 3 || j > N - 3 ? -1 : j * N + i; }
   road(x, z) { const i = Math.round((x + HALF) / 2), j = Math.round((z + HALF) / 2); return this.w.map.road[Math.max(0, Math.min(HN - 1, j)) * HN + Math.max(0, Math.min(HN - 1, i))]; }
@@ -89,7 +94,7 @@ export class Dressing {
     const all = []; for (const pts of this.w.map.roadLines) {
       let d = 0, last = null, chain = []; const side = this.r() < .5 ? 1 : -1; for (let i = 1; i < pts.length - 1; i++) {
         const a = pts[i - 1], b = pts[i + 1]; d += Math.hypot(pts[i].x - a.x, pts[i].z - a.z); if (d < 21) continue; const l = Math.hypot(b.x - a.x, b.z - a.z) || 1, dx = (b.x - a.x) / l, dz = (b.z - a.z) / l, x = pts[i].x + dz * 6.4 * side, z = pts[i].z - dx * 6.4 * side;
-        if (!this.free(x, z) || this.inBase(x, z, .95) || all.some((p) => !chain.includes(p) && Math.hypot(p.x - x, p.z - z) < 17)) { if (d > 30) { last = null; chain = []; } continue; } d = 0; const it = this.put('pole', x, z, Math.atan2(dx, dz) + (this.r() - .5) * .1, 1, { lean: (this.r() - .5) * .09 }); all.push(it); chain.push(it); if (last && Math.hypot(last.x - x, last.z - z) < 34) this.spans.push([last, it]); last = it;
+        if (this.w.map.paved?.[Math.round((z + HALF) / 2) * HN + Math.round((x + HALF) / 2)] || !this.free(x, z) || this.inBase(x, z, .95) || all.some((p) => !chain.includes(p) && Math.hypot(p.x - x, p.z - z) < 17)) { if (d > 30) { last = null; chain = []; } continue; } d = 0; const it = this.put('pole', x, z, Math.atan2(dx, dz) + (this.r() - .5) * .1, 1, { lean: (this.r() - .5) * .09 }); all.push(it); chain.push(it); if (last && Math.hypot(last.x - x, last.z - z) < 34) this.spans.push([last, it]); last = it;
       }
     }
   }
@@ -102,6 +107,15 @@ export class Dressing {
     const m = this.w.map, L = this.fx.lamps, at = []; for (const v of [m.village, ...m.hamlets]) for (const l of m.roadLines) { let run = 9, side = 1; for (let i = 1; i < l.length - 1; i++) { const a = l[i], b = l[i + 1], d = Math.hypot(b.x - a.x, b.z - a.z); run += d; if (run < 21 || Math.hypot(a.x - v.x, a.z - v.z) > (v.r || 26) + 14) continue; const nx = (b.z - a.z) / d * side, nz = -(b.x - a.x) / d * side; for (const k of [5.4, 6.4, 7.6]) { const x = a.x + nx * k, z = a.z + nz * k; if (!this.free(x, z, .3) || at.some((q) => Math.hypot(q.x - x, q.z - z) < 17)) continue; at.push(this.put('lamp', x, z, Math.atan2(-nx, -nz), 1)); run = 0; side = -side; break; } } }
     L.street = at; L.fronts = []; for (const b of this.w.blds) if (b.d.neutral && b.type !== 'oil' && b.type !== 'barn' && b.id % 4) for (const s of [1, -1]) L.fronts.push({ b, x: b.x + (b.id * 37 % 5 - 2), z: b.z + s * (b.d.h * 2 + 1.4), c: [[.42, .27, .14], [.36, .27, .17], [.42, .24, .12]][b.id % 3] });
   }
+  // what is too heavy to be driven away: containers, walls, floodlights
+  heavy() {
+    const m = this.w.map, r = this.r; for (const p of m.props) { if (p.n[0] === '@') { const type = p.n.slice(1); this.hulks.push({ type, f: p.c & 1, x: p.x, z: p.z, M: new THREE.Matrix4().makeRotationY(p.ry).setPosition(p.x, heightAt(m.H, p.x, p.z) + (HULL[type] || 0), p.z), tur: 0 }); continue; } if (p.n !== 'cont') { this.put(p.n, p.x, p.z, p.ry, 1); continue; } const y = Math.round(r()) * Math.PI; this.put('cont' + p.c, p.x, p.z, y + (r() - .5) * .04, 1); if (p.up) this.put('cont' + (p.c + 2) % 5, p.x + (r() - .5) * .3, p.z + (r() - .5) * .3, y + (r() - .5) * .06, 1, { lift: 2.62 }); }
+  }
+  // the yards of a plant or an airfield: drums, pallets and lorry loads along the walls of the halls
+  works() {
+    this.heavy(); const m = this.w.map; for (const b of m.neutral) { if (!INDUSTRY.includes(b.t) || /^(pipe|flare|digger)/.test(b.t)) continue; const { w, h } = BUILDINGS[b.t], x = (b.cx + w / 2) * CELL - HALF, z = (b.cz + h / 2) * CELL - HALF;
+      for (let i = 0, n = 2 + this.r() * 3 | 0; i < n; i++) for (let t = 0; t < 6; t++) { const s = this.r() < .5, q = this.r() < .5 ? 1 : -1, px = x + (s ? q * (w * 2 + 1.7) : (this.r() - .5) * w * 4), pz = z + (s ? (this.r() - .5) * h * 4 : q * (h * 2 + 1.7)); if (!this.free(px, pz, .3) || !m.paved[Math.round((pz + HALF) / 2) * HN + Math.round((px + HALF) / 2)]) continue; const o = this.r(); this.put(o < .36 ? 'drums' : o < .68 ? 'pallet' : o < .9 ? 'reel' : VILLAGE[this.r() * VILLAGE.length | 0], px, pz, this.r() * 6.28, .95 + this.r() * .15); break; } }
+  }
   // the same for mud houses: broken garden walls, jars, wells and a car now and then; and the tents of people who are only passing through
   oasis() {
     const m = this.w.map, near = (n, x, z, a, d, s) => { for (let t = 0; t < 9; t++) { const px = x + Math.cos(a + t * .8) * d, pz = z + Math.sin(a + t * .8) * d; if (this.free(px, pz)) return this.put(n, px, pz, this.r() * 6.28, s); } };
@@ -112,7 +126,7 @@ export class Dressing {
   yards() {
     for (const b of this.w.map.neutral) {
       const x = b.cx * CELL - HALF, z = b.cz * CELL - HALF, near = (n, a, d, s) => { for (let t = 0; t < 8; t++) { const px = x + 5 + Math.cos(a + t) * d, pz = z + 4 + Math.sin(a + t) * d; if (this.free(px, pz)) { this.put(n, px, pz, this.r() * 6.28, s); return; } } };
-      if (/^(oil|halt|mag|wtower|t34)$/.test(b.t)) continue; if (b.t === 'church') { // graveyard on the first free side
+      if (/^(oil|halt|mag|wtower|t34)$/.test(b.t) || INDUSTRY.includes(b.t)) continue; if (b.t === 'church') { // graveyard on the first free side
         for (const [ox, oz] of [[-10, 0], [14, 0], [0, 14], [0, -10]]) { let n = 0; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const px = x + ox + i * 2.5 + (this.r() - .5) * .5, pz = z + oz + j * 2.9 + (this.r() - .5) * .5; if (this.free(px, pz) && this.r() < .85) { this.put(this.r() < .55 ? 'cross' : 'grave', px, pz, (this.r() - .5) * .3, .85 + this.r() * .3, { lean: (this.r() - .5) * .22 }); n++; } } if (n > 7) break; }
         this.rect(b.cx - 3, b.cz - 3, b.cx + 6, b.cz + 6, 'picket', .7); continue; }
       const w = b.t === 'house' || b.t === 'dacha' ? 2 : 3; this.rect(b.cx - 2, b.cz - 1, b.cx + w + 1, b.cz + 4, b.t === 'barn' ? 'fence' : 'picket', .72);
@@ -124,7 +138,7 @@ export class Dressing {
     const L = this.fx.lamps; if (L) { L.fronts = []; for (const b of this.w.blds) if (b.d.neutral && !/^(oil|church|t34|wtower)$/.test(b.type)) { const s = b.face === 2 ? -1 : 1, d = b.d.h * 2 + 1.6; if (b.id % 4) L.fronts.push({ b, x: b.x + ((b.id * 37) % 5 - 2), z: b.z + s * d, c: [[1, .66, .34], [1, .74, .46], [.62, .86, 1], [1, .58, .28]][(b.id * 13) & 3] }); } }
     const m = this.w.map, r = this.r, on = (x, z) => this.road(x, z) > .5, open = (x, z) => { const c = this.cell(x, z); return c >= 0 && !m.block[c] && !this.occ[c]; }, far = (x, z) => !m.starts.some((s) => Math.hypot(s.x - x, s.z - z) < 54) && !m.nodes.some((s) => Math.hypot(s.x - x, s.z - z) < 16);
     const mos = m.krasny, park = mos ? CARS.filter((c) => !/y$/.test(c)) : TOWN; if (mos) this.embankment(on);
-    for (const p of m.props) { if (p.n !== 'cont') { this.put(p.n, p.x, p.z, p.ry, 1); continue; } const y = Math.round(r()) * Math.PI; this.put('cont' + p.c, p.x, p.z, y + (r() - .5) * .04, 1); if (p.up) this.put('cont' + (p.c + 2) % 5, p.x + (r() - .5) * .3, p.z + (r() - .5) * .3, y + (r() - .5) * .06, 1, { lift: 2.62 }); }
+    this.heavy();
     const row = (from, by, most) => { const l = []; for (let v = from; v < most; v += by) l.push(v); return l; }, A = row(-Math.floor((HALF - 20) / 72) * 72, 72, HALF - 20), Q = row(28 - Math.floor((HALF - 2) / 56) * 56, 56, HALF - 30), cross = (v, l) => Math.min(...l.map((c) => Math.abs(v - c)));
     const walk = (fix, lines, others, vert) => { for (const c of lines) for (let t = 26 - HALF; t < HALF - 26; t += 3) { const at = (o, tt = t) => vert ? [c + o, tt] : [tt, c + o]; const [mx, mz] = at(0); if (!on(mx, mz) || !far(mx, mz)) continue; const d = cross(t, others); if (d < 12.5) continue; const n = Math.round(t / 3), yaw = vert ? 0 : Math.PI / 2;
       for (const s of [-1, 1]) { const [px, pz] = at(s * 6.8), [kx, kz] = at(s * 4.75), q = r(); if (!open(px, pz)) continue; const face = yaw + (s > 0 ? -Math.PI / 2 : Math.PI / 2);
@@ -143,7 +157,7 @@ export class Dressing {
     for (const b of BRIDGES) for (const s of [-1, 1]) for (const [x, z] of [[-7, 24], [7.2, 25], [-7.4, 27.5]]) this.put('trap', b + x * s, z * s, this.r() * 6, 1.1);
   }
   fields() { // fenced meadows with rows of bales, away from roads and bases
-    const m = this.w.map; let n = 0; for (let t = 0; t < 900 && n < 9; t++) { const w = 7 + this.r() * 6 | 0, h = 6 + this.r() * 5 | 0, cx = 4 + this.r() * (N - w - 8) | 0, cz = 4 + this.r() * (N - h - 8) | 0; let bad = 0; for (let z = cz; z < cz + h; z++) for (let x = cx; x < cx + w; x++) { const i = z * N + x; if (m.block[i] || m.roadCell[i] || this.occ[i] || m.nobuild[i]) bad++; } if (bad > w * h * .07) continue; const X = (cx + w / 2) * CELL - HALF, Z = (cz + h / 2) * CELL - HALF; if (this.inBase(X, Z, 1.5) || (this.fl ||= []).some((f) => Math.hypot(f[0] - X, f[1] - Z) < 52)) continue; this.fl.push([X, Z]); n++; this.rect(cx, cz, cx + w, cz + h, 'fence', .8); if (n % 3 === 0) continue;
+    const m = this.w.map; let n = 0; for (let t = 0; t < 900 && n < 9; t++) { const w = 7 + this.r() * 6 | 0, h = 6 + this.r() * 5 | 0, cx = 4 + this.r() * (N - w - 8) | 0, cz = 4 + this.r() * (N - h - 8) | 0; let bad = 0; for (let z = cz; z < cz + h; z++) for (let x = cx; x < cx + w; x++) { const i = z * N + x; if (m.block[i] || m.roadCell[i] || this.occ[i] || m.nobuild[i] || m.paved?.[(z * 2 + 1) * HN + x * 2 + 1] || m.own?.coal?.(x * CELL - HALF, z * CELL - HALF) > 0) bad++; } if (bad > w * h * .07) continue; const X = (cx + w / 2) * CELL - HALF, Z = (cz + h / 2) * CELL - HALF; if (this.inBase(X, Z, 1.5) || (this.fl ||= []).some((f) => Math.hypot(f[0] - X, f[1] - Z) < 52)) continue; this.fl.push([X, Z]); n++; this.rect(cx, cz, cx + w, cz + h, 'fence', .8); if (n % 3 === 0) continue;
       for (let j = 1; j < h; j += 3) for (let i = 1; i < w; i += 2) { const px = (cx + i + this.r() * .8) * CELL - HALF, pz = (cz + j + this.r() * .8) * CELL - HALF; if (this.r() < .6 && this.free(px, pz)) this.put('bale', px, pz, 1.57 * (this.r() < .8 ? 0 : 1) + (this.r() - .5) * .5, .95 + this.r() * .12); } }
   }
   roadside() {
