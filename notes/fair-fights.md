@@ -1,0 +1,13 @@
+# Damage, ranges and computer opponents reworked
+- Fights last long enough to react. A tank takes about seven hits from the front of another tank and four from behind. An infantry fighting vehicle takes three or four.
+- A mistake gave every defensive building the bonus of soldiers in a house, so an anti-tank post destroyed a tank in two hits. It now takes five from the front.
+- Machine gun nests and the Vulcan pin infantry down as before but kill it more slowly, so a squad can pull back.
+- Soldiers in holes and trenches last about three times as long as in the open instead of seven. Mortars and shells that go off beside the hole do more.
+- Units left to themselves spread their fire over several targets. Give an attack order to have all of them shoot at one.
+- Artillery and mortars reach much further: howitzers 140 metres, rocket launchers 150, mortars 70. Their shells spread more at long range.
+- Machine gun teams beat riflemen for the same money and do almost nothing to tanks. Anti-aircraft vehicles do less damage on the ground.
+- Tanks dig in on B when they stand still: nine seconds, then hits from the front do 30% less damage. They leave the hole when they drive off.
+- Conscript and Regular attack again and again with part of their army, where they used to send one large attack and then very little. Both earn less than you do.
+- A computer that captured an oil pump could leave its whole army standing beside it for the rest of the match. Fixed at all levels.
+- Shots no longer start from where a turret was last seen, which looked like units firing across half the screen. Machine guns stop firing at an aircraft that has flown out of range.
+- Shells are visible in flight as shells, on a proper arc with a thin wake. Rockets and missiles launch with a dull bang and a rush of air instead of a metallic clang.
