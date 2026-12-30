@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { Kit, mat } from './kit.js';
 import { lib, model } from './models.js';
-import { Batch } from './entities.js';
+import { Batch, INDUSTRY } from './entities.js';
 import { keepAlpha } from './post.js';
 import { rectOf, sx, sy } from './plate.js';
 import { fuse } from './real.js';
@@ -112,7 +112,7 @@ export class Dressing {
   yards() {
     for (const b of this.w.map.neutral) {
       const x = b.cx * CELL - HALF, z = b.cz * CELL - HALF, near = (n, a, d, s) => { for (let t = 0; t < 8; t++) { const px = x + 5 + Math.cos(a + t) * d, pz = z + 4 + Math.sin(a + t) * d; if (this.free(px, pz)) { this.put(n, px, pz, this.r() * 6.28, s); return; } } };
-      if (/^(oil|halt|mag|wtower|t34)$/.test(b.t)) continue; if (b.t === 'church') { // graveyard on the first free side
+      if (/^(oil|halt|mag|wtower|t34)$/.test(b.t) || INDUSTRY.includes(b.t)) continue; if (b.t === 'church') { // graveyard on the first free side
         for (const [ox, oz] of [[-10, 0], [14, 0], [0, 14], [0, -10]]) { let n = 0; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const px = x + ox + i * 2.5 + (this.r() - .5) * .5, pz = z + oz + j * 2.9 + (this.r() - .5) * .5; if (this.free(px, pz) && this.r() < .85) { this.put(this.r() < .55 ? 'cross' : 'grave', px, pz, (this.r() - .5) * .3, .85 + this.r() * .3, { lean: (this.r() - .5) * .22 }); n++; } } if (n > 7) break; }
         this.rect(b.cx - 3, b.cz - 3, b.cx + 6, b.cz + 6, 'picket', .7); continue; }
       const w = b.t === 'house' || b.t === 'dacha' ? 2 : 3; this.rect(b.cx - 2, b.cz - 1, b.cx + w + 1, b.cz + 4, b.t === 'barn' ? 'fence' : 'picket', .72);

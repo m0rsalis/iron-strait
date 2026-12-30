@@ -215,7 +215,7 @@ function make(def) {
   }
   // neutral buildings (cell coordinates of the top-left corner), mirrored
   const neutral = [], used = new Uint8Array(N * N);
-  const SZ = { house: [2, 2], house2: [3, 2], barn: [3, 2], church: [3, 3], oil: [2, 2], mud: [2, 2], mudh: [3, 2], fort: [3, 3], inn: [4, 3], chalet: [3, 2], han: [4, 4], dacha: [2, 2], halt: [4, 2], mag: [4, 3], wtower: [2, 2], t34: [2, 2] };
+  const SZ = { house: [2, 2], house2: [3, 2], barn: [3, 2], church: [3, 3], oil: [2, 2], mud: [2, 2], mudh: [3, 2], fort: [3, 3], inn: [4, 3], chalet: [3, 2], han: [4, 4], dacha: [2, 2], halt: [4, 2], mag: [4, 3], wtower: [2, 2], t34: [2, 2], hall: [5, 4], column: [4, 3], tankf: [3, 3], flare: [2, 2], pipes: [5, 1], pipev: [1, 5], ctower: [3, 3], bighang: [6, 5], shelter: [4, 4], wind: [4, 3], washer: [4, 4], digger: [7, 4], cooler: [7, 7], turb: [6, 4], swyd: [4, 3] };
   const tryPut = (t, cx, cz, rot) => {
     const [w, h] = SZ[t]; const cells = [];
     for (let z = -1; z <= h; z++) for (let x = -1; x <= w; x++) { const gx = cx + x, gz = cz + z, i = gz * N + gx; if (gx < 2 || gz < 2 || gx > N - 3 || gz > N - 3 || used[i]) return false; const inn = x >= 0 && z >= 0 && x < w && z < h; if (inn && (nobuild[i] || roadCell[i])) return false; if (inn) cells.push(i); }
