@@ -56,7 +56,7 @@ export function livery(type, army, m) {
       if (P.lid + P.bin < 3 && !m.tubes) panel(kt, t, 0, zb + .5, 1.6, top - 1.0, 1.1, .07);
     } else lids(kh, h, .5, .3, 1.4, 1.2);
     panel(kh, h, 0, L0 + .95, 1.3, .7); if (P.plate < 2 && P.lid + P.bin < 3) panel(kh, h, 0, L0 + len * .5, 2.2, .9, 1.2, .07);
-    mark(kh, h, 0, L1 - 1.5, 1.5, .6, .06) || roomy && mark(kt, t, 0, t.r.v0 + .7, 1.5, .8) || mark(kh, h, 0, L0 + len * .4, 2.6, .8, .08); stow(type, army, kh, h, kt, t, tur, m.own);
+    const [on, cu, cv] = m.crest || []; /* where a vehicle built by hand has room for its badge */ on && (on === 'tur' ? mark(kt, t, cu, cv - pv[2], .6, .8) : mark(kh, h, cu, cv, .5, .8)) || mark(kh, h, 0, L1 - 1.5, 1.5, .6, .06) || roomy && mark(kt, t, 0, t.r.v0 + .7, 1.5, .8) || mark(kh, h, 0, L0 + len * .4, 2.6, .8, .08); stow(type, army, kh, h, kt, t, tur, m.own);
   } else if (['jeep', 'truck', 'mcv'].includes(type)) { // cars: bonnet or cab roof, doors
     const w = type === 'jeep' ? 1.0 : 1.4; panel(kh, h, 0, L1 - (type === 'jeep' ? .9 : 1.1), 1.2, .7, w, .07); if (type === 'mcv') panel(kh, h, 0, L0 + 1.4, 2.0, 1.4, 1.6, .07); mark(kh, h, 0, L0 + len * .35, 2.0, .7, .07); for (const s of [-1, 1]) P.bin += bin(kh, hull.geo, s, L0 + len * (type === 'jeep' ? .3 : .55), .9, .42, .10, .7, 1.6) ? 1 : 0;
   } else if (type === 'fixer' || type === 'ambu') { // lorry and ambulance: bonnet, cab roof, doors and lockers; the red cross stays free
