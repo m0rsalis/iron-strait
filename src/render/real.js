@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Kit, mat } from './kit.js';
 import { KIND, lampsOf } from './lamps.js';
-import { lib, useDetail } from './models.js'; import { BONES, JOINTS, boneAt, skin } from './man.js'; import { livery, badge } from './livery.js'; import { made } from './forge.js'; import * as SHILKA from './shilka.js'; import * as GEPARD from './gepard.js'; import { blackhawk, hip } from './choppers.js'; import { feel } from './feel.js'; import * as T80 from './t80.js'; import { BUILDINGS } from '../sim/data.js';
+import { lib, useDetail } from './models.js'; import { BONES, JOINTS, boneAt, skin } from './man.js'; import { livery, badge } from './livery.js'; import { made } from './forge.js'; import * as SHILKA from './shilka.js'; import * as GEPARD from './gepard.js'; import { M109, GVOZDIKA, howitzer } from './howitzers.js'; import { m270, pods } from './launchers.js'; import { blackhawk, hip } from './choppers.js'; import { feel } from './feel.js'; import * as T80 from './t80.js'; import { BUILDINGS } from '../sim/data.js';
 const { cloth, round, M, rgb, mg, jerry, hatch, antenna, bags, drums, cratesP, ac, lampP, flag, fence, slab } = lib;
 let D = null, BIN = null, HB = null, BB = null, S0 = 0;
 // models baked by tools/models/hero.py replace the older ones of the same name; their skins follow the older sheets
@@ -61,8 +61,8 @@ const T = {
   jeep: [veh('jeep0', [0, 2.02, -.15], [0, 2.42, 1.25], 2.6, { hull: (k) => { } , steal: 'jeep' }), veh('jeep1', [0, 0, .85], [.05, 2.1, 2.2], 2.5, { hull: (k) => { roll(k, 1.5, .14, 0, 2.05, -.5); k.cyl(.8, .8, .3, 0, 1.6, .85, 'y', M.camo, 24); }, tur: (k) => { k.cyl(.05, .036, 1.3, .06, 2.1, 1.6, 'z', M.black, 8); k.cyl(.03, .03, .8, -.13, 2.08, 1.5, 'z', M.black, 6); } })],
   truck: [veh('truck0', null, null, 3.2, { hull: () => {}, load: cargo(1.38, -2.7) }), veh('truck1', null, null, 3.3, { hull: () => {}, piece: { yaw: 7.6, at: [.04, 0, 0] } /* the scan stands askew; straightened here */, load: cargo(1.4, -2.75) })],
   spaa: [GEPARD.scan(part, K, (k) => { k.cyl(1.2, 1.2, .3, 0, 1.4, 0, 'y', M.camo, 26); roll(k, 1.7, .16, 0, 1.93, -2.3); }), SHILKA.scan(part, K)],
-  arty: [veh('arty0', [0, 0, -.95], [-.27, 2.08, 4.5], 3.3, { hull: (k) => { dark(k, 2.2, .75, 4.4, 0, .5, -.1); k.box(2.7, .12, 5.2, 0, 1.5, -.2, M.camo, { b: .04 }); }, tur: (k) => { long(k, -.27, 2.08, 2.3, 4.5); roll(k, 1.6, .16, 0, 2.0, -2.85); } }), veh('arty1', [0, 0, -1.25], [-.24, 2.0, 4.1], 3, { tur: (k) => { long(k, -.24, 2.0, 1.9, 4.1); } })],
-  mlrs: [veh('mlrs0', [0, 0, -1.6], [0, 2.6, .7], 3.6, { hull: (k) => { dark(k, 2.8, .3, 6.0, 0, 1.05, -.4); } }), veh('mlrs1', [.05, 0, -1.9], [0, 2.2, .9], 3.1, { hull: () => {} })],
+  arty: [howitzer(part, K, M109), howitzer(part, K, GVOZDIKA)],
+  mlrs: [veh('mlrs0', [0, 0, -1.6], [0, 2.6, .7], 3.6, { hull: (k) => { dark(k, 2.8, .3, 6.0, 0, 1.05, -.4); m270(k, feel(fuse([{ n: 'mlrs0' }], null))); }, tur: (k) => k.at(0, 0, -1.6, 0, () => pods(k)) }), veh('mlrs1', [.05, 0, -1.9], [0, 2.2, .9], 3.1, { hull: () => {} })],
   mcv: [veh('mcv0', null, null, 3.6, { hull: (k) => { dark(k, 1.5, .5, 6.6, 0, .6, -.2); antenna(k, -1.0, 2.75, -3.4, 3); antenna(k, 1.0, 2.8, -3.4, 2.4); k.cyl(.05, .05, 2.2, .7, 3.12, -1.6, 'z', M.steel, 7); roll(k, 1.2, .15, 0, 3.12, -2.9); } }), veh('mcv1', null, null, 4, { hull: (k) => { antenna(k, -1.0, 3.2, -3.8, 3); antenna(k, 1.0, 3.2, -3.8, 2.4); k.cyl(.05, .05, 2.6, .6, 3.5, -1.6, 'z', M.steel, 7); } })],
   heli: [() => ({ parts: [part([{ n: 'heli0', cut: (x, y, z) => x > .72 && y > 2.1 && z < -4.6 /* the scan's own tail rotor, which cannot turn */ }], K((k) => { patchT(k, .8, 1.0, 0, 3.32, -.4); })), ...rotor(4, 7.4, .54, [0, 4.45, 1.7]), ...tail(4, 1.4, .24, [.86, 3.67, -6.27])], muzzle: [0, 1.3, 3.5], h: 4.2 }), () => ({ parts: [part([{ n: 'heli1', yaw: 11.9, at: [-.26, 0, 0] }] /* the scan stands askew; straightened here, or it flies sideways with its tail rotor beside the tail */, K((k) => patchT(k, .8, .8, 0, 3.15, .1))), ...rotor(5, 8.2, .58, [0, 3.98, 2.31]), ...tail(3, 1.8, .26, [-.4, 3.9, -7.9])], muzzle: [0, 1.2, 4], h: 4.4 })],
   heavy: [veh('heavy0', [0, 0, -.1], [.07, 2.03, 5.56], 3, { tur: (k) => { roll(k, 1.5, .15, -.1, 2.42, -2.9); }, hull: (k) => k.cyl(1.25, 1.25, .4, 0, 1.15, -.1, 'y', M.camo, 28) }), made(part, K, T80, 2.9)],
@@ -77,7 +77,9 @@ const T = {
 // arv, tos and dana come from tools/models/special.py; the first two sit on the hull of a tank
 T.arv = [() => ({ parts: [part([{ n: 'heavy0' }, { n: 'arv' }], K((k) => { })), part([{ n: 'arv', p: 'tur' }], null, 'tur', [1.02, 0, .22])], muzzle: [0, 2.95, 1.75], h: 3.2, wreck: 1 }), null];
 T.tos = [null, () => ({ parts: [part([{ n: 'tank1' }, { n: 'tos' }]), part([{ n: 'tos', p: 'tur' }], K((k) => { }), 'tur', [0, 0, -.3])], muzzle: [0, 3.18, 2.0], h: 3.6, wreck: 1 })];
-T.dana = [null, () => ({ parts: [part([{ n: 'dana' }]), part([{ n: 'dana', p: 'tur' }], K((k) => { }), 'tur', [0, 0, -.1])], muzzle: [0, 3.2, 6.4], h: 3.3, wreck: 1 })];
+// what lies in the slot between the two halves of its turret is the gun: a piece of its own, so it stays straight when it rises. The limits count from the hull, a cut from the pivot of its part
+const danaGun = (px, py, pz) => (x, y, z) => Math.abs(x + px) < .245 && y + py > 2.25 && z + pz > -1.12, danaAxle = [0, 2.90, -.25];
+T.dana = [null, () => ({ parts: [part([{ n: 'dana' }]), part([{ n: 'dana', p: 'tur', cut: danaGun(0, 0, -.1) }], K((k) => { }), 'tur', [0, 0, -.1]), { ...part([{ n: 'dana', p: 'tur', cut: (x, y, z) => !danaGun(...danaAxle)(x, y, z) }], null, 'guns', danaAxle), pivot: [0, 2.90, -.15], rest: 0, high: 1, on: 1 }], muzzle: [0, 3.2, 6.4], h: 3.3, wreck: 1 })];
 // the missile lies on a cradle that tips up about the bar at the back; base: where its tail is, seen from that bar
 const tel = (n, pv, base, foot) => () => ({ parts: [part([{ n }]), part([{ n, p: 'tur' }], null, 'lift', pv), { ...part([{ n, p: 'srbm' }], null, 'lift', pv), round: 1, base }], h: 3.4, wreck: 1, foot });
 T.scud = [tel('scud0', [0, 1.52, -2.28], [0, .38, -.34], [1.35, 2.7]), tel('scud1', [0, 1.62, -5.10], [0, .68, 0], [1.5, 5.5])];
