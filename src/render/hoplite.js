@@ -29,12 +29,10 @@ export function hoplite(k, F) {
     // the rack with its rocket pod
     bar(k, [s * .78, 1.20, .85], [s * POD[0], 1.26, .85], .05, M.dark); bar(k, [s * .78, 1.20, .15], [s * POD[0], 1.26, .15], .05, M.dark); bar(k, [s * .74, .78, .5], [s * POD[0], 1.24, .5], .04, M.dark); k.box(.12, .10, 1.2, s * POD[0], 1.20, .5, M.camo, { b: .02 });
     k.cyl(.21, .21, 1.35, s * POD[0], POD[1], .62, 'z', M.olive, 16); k.cyl(.21, .10, .28, s * POD[0], POD[1], -.19, 'z', M.olive, 16); k.cyl(.215, .215, .05, s * POD[0], POD[1], 1.0, 'z', PIT, 16); k.cyl(.215, .20, .10, s * POD[0], POD[1], 1.34, 'z', M.dark, 16); for (let i = 0; i < 8; i++) k.cyl(.038, .038, .03, s * POD[0] + Math.cos(i * .785) * .13, POD[1] + Math.sin(i * .785) * .13, 1.40, 'z', PIT, 7); for (let i = 0; i < 3; i++) k.cyl(.038, .038, .03, s * POD[0] + Math.cos(i * 2.09) * .05, POD[1] + Math.sin(i * 2.09) * .05, 1.40, 'z', PIT, 7);
-    C.rect(s, -3.35, 1.80, -4.15, 2.26, M.team, .035, 6, 6);
   });
   bar(k, [0, .62, 2.5], [0, .18, 2.55], .05, M.dark); k.box(.24, .22, 1.3, .66, .52, 1.75, M.camo, { b: .05 }); k.cyl(.045, .036, 1.35, .70, .62, 2.95, 'z', GUN, 8); k.cyl(.06, .06, .14, .70, .62, 3.60, 'z', GUN, 8); // the 23 mm cannon
   k.cyl(.20, .20, .04, 0, 3.02, 1.86, 'z', PIT, 12); // air for the oil cooler, between the engines
   k.cyl(.24, .17, .34, HUB[0], 3.52, HUB[2], 'y', M.dark, 12);
-  C.rect('top', -.34, -.60, .34, -1.40, M.team, .04, 10, 10); // the owner's colour
   for (const z of [-2.7, -4.6, -6.2]) { C.line('top', [-.14, z], [.14, z], SEAM, .04); both((s) => C.line(s, [z, 1.95], [z, 2.25], SEAM, .04)); }
   bar(k, [.20, 1.02, 3.3], [.20, 1.02, 3.95], .018, M.steel); k.cyl(.02, .012, .8, 0, 2.7, -2.75, 'y', M.dark, 5); k.cyl(.06, .06, .10, 0, 3.36, -7.72, 'y', M.red, 8);
 }
