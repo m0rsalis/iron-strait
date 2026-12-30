@@ -204,9 +204,17 @@ add('smallmid1 smallmid2 smallmid3', 'shot', lambda i, r: fade(limit(hp(lp(mix(1
 def sniper(i, r): a = unit(rate(shot('c50', .95, 2.6), 1.0 - .06 * i)); return fade(limit(hp(mix(2.5, 2, (a, .85), (decay(hp(unit(shot('m4', M4[i], .3)), 2200), .03), .7), (thump(140, 62, .02, .09, .3), .7), (tail('wl_cannon', WL[i], 2.4, r, 6), .25), (hp(unit(shot('saiga', [2.25, 7.8, 13.4][i], .4)), 500), .05, .95)), 40), 5), 1.4)
 add('sniper1 sniper2 sniper3', 'shot', sniper)
 def roar(r, ln, q, lo=90, hi=6500): x = rate(seg('taj_jet', 14 + r.random(), 14 + 1.2 + ln * q, 2), q); return bp(x[:int(ln * SR)] if len(x) >= ln * SR else np.pad(x, ((0, int(ln * SR) - len(x)), (0, 0))), lo, hi, 2)
-def launch(i, r, q=1.0, ln=2.0, big=0):
-    a = unit(rate(shot('rocket', 0, 2.4), q * (.94 + .06 * i))); f = unit(hp(rate(seg('flame', .52, 2.6, 2), q * 1.3), 140)); j = unit(roar(r, ln, 1.5)); t = np.arange(len(j)) / SR; j = j * (np.minimum(1, t / .05) * np.exp(-t / (ln * .3)))[:, None]; c = decay(hp(unit(shot('m4', M4[i % 3], .3)), 1200), .03)
-    return fade(limit(hp(mix(ln, 2, (a, .8), (c, .5), (f * np.exp(-np.arange(len(f)) / SR / .5)[:, None], .35, .03), (j, .75), (thump(110, 44, .04, .16 + big * .2, .7), .7 + big * .3), (tail('wl_cannon', WL[i % 6], ln - .3, r, 8), .2 + big * .25)), 32), 5), ln * .5)
+def still(x, over=2.0, n=2048, wide=41):  # take the ringing out: whatever sings on one note above its surroundings (a pipe, a sheet of iron, a turbine) is pressed down to them, noise is left alone
+    from scipy.signal import stft, istft; from scipy.ndimage import median_filter
+    o = []
+    for c in range(x.shape[1]): _, _, Z = stft(x[:, c], SR, nperseg=n, noverlap=n * 3 // 4); m = np.abs(Z); f = median_filter(m, (wide, 3)) * over + 1e-12; _, y = istft(Z * np.minimum(1, f / np.maximum(m, 1e-12)), SR, nperseg=n, noverlap=n * 3 // 4); o.append(np.pad(y, (0, max(0, len(x) - len(y))))[:len(x)])
+    return np.stack(o, 1)
+def rush(r, ln, a, b, dec, sw):  # air torn open: noise whose colour falls from a to b Hz while it fades
+    x = np.concatenate([noise(ln * SR, r), noise(ln * SR, r)], 1); t = np.arange(len(x)) / SR; hi = bp(x, a * .45, a * 1.6, 1); lo = bp(x, b * .4, b * 1.8, 1); k = np.exp(-t / sw)[:, None]; return unit(hi * k + lo * (1 - k)) * np.exp(-t / dec)[:, None]
+def launch(i, r, q=1.0, ln=2.0, big=0):  # a hard dull bang as the charge throws it out, the blast behind the tube, and then the motor tearing away. No recording of anything made of iron in it
+    bang = decay(lp(unit(rate(shot('gm3', 0, .7), q * (1.25 + .08 * i))), 7000, 1), .10 + big * .05, .012); back = rush(r, .7, 2600 * q, 420 * q, .11 + big * .05, .05); j = still(unit(roar(r, ln, 1.35 + .1 * i, 110, 5200))); n = rush(r, ln, 3000 * q, 620 * q, ln * .26, .35); t = np.arange(len(j)) / SR
+    up = lambda x, a, d: x * (np.clip((np.arange(len(x)) / SR - .035) / a, 0, 1) * np.exp(-np.arange(len(x)) / SR / d))[:, None]
+    return fade(limit(hp(mix(ln, 2, (bang, 1.0), (back, .7), (up(j, .06, ln * .3), .85), (up(n, .05, ln * .34), .75), (thump(125 * q, 46, .035, .13 + big * .2, .7), .85 + big * .3), (still(tail('wl_cannon', WL[i % 6], ln - .3, r, 8)), .22 + big * .25)), 34), 7), ln * .5)
 add('launch1 launch2 launch3', 'shot', lambda i, r: launch(i, r, 1.05, 1.9))
 add('mlrs1 mlrs2 mlrs3 mlrs4', 'shot', lambda i, r: launch(i, r, .82, 2.3, 1))
 add('sam1 sam2', 'shot', lambda i, r: launch(i, r, .7, 2.8, 1.5))

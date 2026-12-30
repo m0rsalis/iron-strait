@@ -8,11 +8,12 @@ import { admiral } from './admiral.js';
 import { gunner } from './gunner.js'; import { general, DRY } from './general.js'; import { posts } from './posts.js';
 
 const CFG = [
-  { econ: 4.5, army: 5, trucks: 3, depots: 1, wave: 3400, waveMax: 8000, grow: 1.1, def: 1, factories: 1, first: 330, idle: .5, react: 6 },
-  { econ: 2.2, army: 2.5, trucks: 4, depots: 1, wave: 5000, waveMax: 13000, grow: 1.18, def: 2, factories: 1, first: 250, idle: .5, react: 3 },
+  { econ: 3, army: 4, trucks: 4, depots: 1, wave: 2600, waveMax: 7500, grow: 1.12, every: 170, share: .33, all: 960, def: 1, factories: 1, first: 360, idle: .7, react: 6 },
+  { econ: 2.2, army: 2.5, trucks: 4, depots: 1, wave: 4200, waveMax: 12000, grow: 1.15, every: 160, share: .55, all: 780, def: 2, factories: 1, first: 330, idle: .6, react: 3 },
   { econ: 1.1, army: 1.2, trucks: 8, depots: 2, wave: 7000, waveMax: 22000, grow: 1.22, def: 3, factories: 2, first: 200, idle: 1, react: 1.2, harass: 1, retreat: 1, counter: 1 },
   { econ: .6, army: .6, trucks: 11, depots: 3, wave: 9000, waveMax: 30000, grow: 1.25, def: 3, factories: 4, first: 170, idle: 1, react: .5, harass: 2, retreat: 1, counter: 1, micro: 1 },
 ];
+// every (the two easier levels): so many seconds after an attack the next one goes out with whoever is there, and only as many go as the attack is meant to be big, or this share of the army once there are more; the others guard the base. all: not before this time does it go all in, however weak the enemy looks. So they keep coming, and never all at once
 // How it plays each side (see DOCTRINE). tech, first and wave: when the Division HQ comes, when the first attack goes out and how big it is, as shares of the numbers above (mass: that size for the two easier levels); halls: further
 // works and barracks; inf: share of soldiers; back and lose: an attack is called off when this much of it is left, or when the enemy is so many times stronger; fix: at this share of
 // its strength a vehicle drives home for repairs; like: what it prefers to build; trucks and per: how many of them, as a share and for each depot; run: how readily it goes on with what is in the works already
@@ -28,7 +29,7 @@ const heads = (l) => l.reduce((a, u) => a + 1 / (u.d.squad || 1), 0); // a squad
 export const howitzer = (u) => !u.d.alt && WEAPONS[u.d.w[0]]?.p === 'arc' && WEAPONS[u.d.w[0]].range > 70; // reaches further than guns in concrete
 const gunship = (d) => !!d.alt && !d.role && !!d.ammo; // helicopters that fight, and the jet that hovers
 export const val = (u) => u.d.cost * (.3 + .7 * u.hp / u.mhp);
-const worth = (u) => val(u) / (u.d.squad || 1); // the same for one man of a squad: whoever counts eight riflemen as eight tanks thinks himself strong
+const worth = val; // a soldier has the price of one man, so a squad is worth what it cost
 
 // what it is worth to hit
 const WORTH = { hq: 40, factory: 45, depot: 35, power: 25, tech: 25, silo: 60, radar: 15, barracks: 20, airfield: 25, airport: 34, runway: 22, hangar: 26, yard: 6, fuel: 38, howpit: 30, abm: 22, hospital: 10, tower: 3, oil: 5 };
@@ -79,7 +80,7 @@ export class AI {
     const d = q.d[0], c = p.count; if (d) { if (this.job?.type === d.type) this.laying(d); else if (d.done || w.ready(p, d.type)) this.placeIt(d.type); } else if (this.job && T < this.job.until) { if (!w.startProd(p.id, this.job.type)) this.job = null; } else if (c.factory && T > 150 && p.credits > 900) {
       const nd = (c.bunker || 0) + (c.atgun || 0) + (c.sam || 0), lv = this.lv, few = (t, a, from) => (c[t] || 0) + (c['_' + t] || 0) < a[lv] && T > from && w.canBuild(p, t), cap = this.c.def + Math.floor(T / 480) * (this.lv >= 1 ? 1 : 0); const air = this.enemyAir();
       // the great strongpoint of its side comes first, once there is money and power for it
-      const own = this.own, fort = p.faction ? 'gunfort' : 'vulcan'; if (p.credits > 4000 && p.pow - p.use > 90 && few(fort, [0, 1, 1, 1], 300)) w.startProd(p.id, fort); else if (c.tech && this.rocketsFeared() && p.credits > 2600 && p.pow - p.use > 90 && few('abm', [0, 1, 1, 1], 0)) w.startProd(p.id, 'abm'); else if (own === 'redoubt' && p.credits > 4600 && p.pow - p.use > 80 && few(own, [0, 1, 1, 2], 380)) w.startProd(p.id, own); else if (own === 'border' && few(own, [1, 1, 2, 2], 200)) w.startProd(p.id, own);
+      const own = this.own, fort = p.faction ? 'gunfort' : 'vulcan'; if (p.credits > 4000 && p.pow - p.use > 90 && few(fort, [0, 1, 1, 1], 300)) w.startProd(p.id, fort); else if (c.tech && this.rocketsFeared() && p.credits > 2600 && p.pow - p.use > 90 && few('abm', [0, 1, 1, 1], 0)) w.startProd(p.id, 'abm'); else if (own === 'redoubt' && p.credits > 2600 /* it is paid for while it goes up */ && p.pow - p.use > 80 && few(own, [0, 1, 1, 2], 380)) w.startProd(p.id, own); else if (own === 'border' && few(own, [1, 1, 2, 2], 200)) w.startProd(p.id, own);
       else if (nd < cap) { let t = (c.bunker || 0) <= (c.atgun || 0) ? 'bunker' : 'atgun'; if (c.radar && ((air && (c.sam || 0) < 2 + Math.min(2, Math.floor((this.airV || 0) / 6000))) || (this.lv >= 1 && !(c.sam) && T > 420))) t = 'sam'; if (w.canBuild(p, t)) w.startProd(p.id, t); }
       // beyond the guns: mines on the way in, a tower to see far, and howitzers that use what it sees
       else if (p.credits > 1500 && few('tower', [0, 1, 1, 2], 260)) w.startProd(p.id, 'tower'); else if (p.credits > 1300 && few('mines', [0, 2, 4, 6], 280)) w.startProd(p.id, 'mines'); else if (p.credits > 3600 && p.pow - p.use > 60 && few('howpit', [0, 1, 1, 2], 420)) w.startProd(p.id, 'howpit');
@@ -220,7 +221,8 @@ export class AI {
     for (const u of pool) { if (!u.sq || seen.has(u.sq) || u.order.t !== 'idle' || u.tgt || u.lastHit > T - 10) continue; seen.add(u.sq); if (w.short(u) < u.d.squad * .25) continue; const b = w.recruits(this.p.id, u.x, u.z); if (b && hyp(b.x - u.x, b.z - u.z) < 90) { this.cmd(w.mates(u).filter((m) => !m.inside), { t: 'refill' }); return; } }
   }
   foxholes(pool, hq) {
-    const w = this.w, T = w.time, most = [0, 12, 24, 32][this.lv]; if (T < (this.foxT || 150) || !most) return; this.foxT = T + 14; const men = pool.filter((u) => u.d.cls === 'inf' && !u.d.eng && !u.d.dep && u.order.t === 'idle' && !u.hold && !u.path && !u.tgt && hyp(u.x - hq.x, u.z - hq.z) > 26); if (!men.length || (this.mine || pool).reduce((n, u) => n + (u.hole ? 1 : 0), 0) >= most) return;
+    const w = this.w, T = w.time, most = [0, 12, 24, 32][this.lv]; if (T < (this.foxT || 150) || !most) return; this.foxT = T + 14;
+    if (w.berms.size < 40) { const t = pool.find((u) => u.d.berm && !u.berm && u.order.t === 'idle' && !u.hold && !u.path && !u.tgt && hyp(u.x - hq.x, u.z - hq.z) > 26); if (t) this.cmd([t], { t: 'dig' }); } const men = pool.filter((u) => u.d.cls === 'inf' && !u.d.eng && !u.d.dep && u.order.t === 'idle' && !u.hold && !u.path && !u.tgt && hyp(u.x - hq.x, u.z - hq.z) > 26); if (!men.length || (this.mine || pool).reduce((n, u) => n + (u.hole ? 1 : 0), 0) >= most) return;
     const u = men[Math.floor(w.rnd() * men.length)], sq = u.sq ? men.filter((q) => q.sq === u.sq) : [u]; if (sq.length > 1) this.cmd(sq, { t: 'dig' });
   }
   // who holds the earthworks: soldiers for every line, one tank for every position. They stay there; the attack goes on without them.
@@ -247,7 +249,8 @@ export class AI {
     // launch attacks
     const v = pool.reduce((a, u) => a + val(u), 0), L = PRESS[this.lv], press = this.weigh(fighters), calm = !(this.threat && T - this.threat.t < 12) || press && this.threatV < v * .5; /* a few shots at the base do not keep a much stronger army at home */
     const since = T - Math.max(this.lastWave, this.c.first), quiet = this.threat ? T - this.threat.t : 999, blow = this.lv >= 2 && quiet > 12 && quiet < 50 && since > 90, /* an attack has just broken on the defences: whoever sent it has little left, so go after him now */ need = this.wave * (blow ? .55 : 1) * (T > 900 && !blow ? 1.3 : 1) * Math.max(.65, 1 - Math.max(0, since - 220) / 400), here = pool.reduce((a, u) => a + worth(u), 0), out = this.squads.reduce((a, s) => a + (s.kind === 'main' && s.state === 'go' ? this.might(s) : 0), 0), weak = !blow && since < L.hold && (here < Math.min(this.foe * (this.lv >= 2 ? 1.15 - Math.max(0, since - 200) / 600 : 1), this.c.waveMax) || this.stone && pool.filter(howitzer).length < 3); /* one wave after another into guns that are stronger than each of them only wastes what together would be enough */
-    if (this.isle) { /* nobody can walk there: see invade() */ } else if (press && calm && T > this.c.first && T - this.lastWave > L.gap && here + out > this.foe * L.sure /* those who are out there and those who follow are enough together */ && v > Math.max(Math.min(need, this.c.wave * L.least), this.foe * .2) /* reinforcements in twos and threes only die on the way */) this.launch(pool, 'main'); else if (T > this.c.first && v > need && v > fighters.reduce((a, u) => a + val(u), 0) * (this.lv >= 2 ? .5 : 0) /* the army goes, not a part of it */ && !weak && (blow || since > 100) && calm) { this.launch(pool, 'main'); if (!blow) this.wave = Math.min(this.c.waveMax, this.wave * this.c.grow); }
+    if (this.c.every && !this.isle && !press && (this.p.count.hq || this.p.count.factory)) { /* the easier levels, see CFG */ if (T > this.c.first && calm && since > this.c.every * .55 && v > (since > this.c.every ? Math.min(this.wave, this.c.wave) * .6 : this.wave * 1.25)) { this.launch(this.part(pool, Math.max(this.wave, v * this.c.share)), 'main'); this.wave = Math.min(this.c.waveMax, this.wave * this.c.grow); } }
+    else if (this.isle) { /* nobody can walk there: see invade() */ } else if (press && calm && T > this.c.first && T - this.lastWave > L.gap && here + out > this.foe * L.sure /* those who are out there and those who follow are enough together */ && v > Math.max(Math.min(need, this.c.wave * L.least), this.foe * .2) /* reinforcements in twos and threes only die on the way */) this.launch(pool, 'main'); else if (T > this.c.first && v > need && v > fighters.reduce((a, u) => a + val(u), 0) * (this.lv >= 2 ? .5 : 0) /* the army goes, not a part of it */ && !weak && (blow || since > 100) && calm) { this.launch(pool, 'main'); if (!blow) this.wave = Math.min(this.c.waveMax, this.wave * this.c.grow); }
     else if (!this.p.count.hq && !this.p.count.factory && pool.length) this.launch(pool, 'main');
     if (this.c.harass && !this.isle && T > 210 && heads(pool) > 6 && this.squads.filter((s) => s.kind === 'harass').length < this.c.harass && T - (this.lastHarass || 0) > 100) { const r = pool.filter((u) => u.type === 'ifv' || u.type === 'jeep').slice(0, 3); if (r.length >= 2) { this.lastHarass = T; this.launch(r, 'harass'); } }
     const hel = mine.filter((u) => gunship(u.d) && !inSquad.has(u.id) && u.id !== this.raid?.car && !u.cargo?.length && u.ammo >= u.d.ammo * .8); if (hel.length >= [9, 2, 2, 3][this.lv]) this.launch(hel, 'air');
@@ -260,7 +263,7 @@ export class AI {
     const w = this.w, T = w.time, p = this.p, met = this.met ||= new Map(), look = this.look ||= {}, k = this.known(), dt = T - (this.weighT ?? T); this.weighT = T; for (const u of this.enemySeen()) if (u.d.w.length && !u.d.alt && u.d.cls !== 'ship') met.set(u.id, { p: u.p, v: worth(u), x: u.x, z: u.z, t: T });
     for (const [id, m] of met) if (T - m.t > 240 || !w.ents.has(id) && p.vis[cellOf(m.z) * N + cellOf(m.x)]) met.delete(id);
     let e = null, foe = 0, stone = 0, bs = 1e9; for (const q of this.enemies()) { const l = k.filter((b) => b.p === q.id); if (!l.length && !look[q.id]) continue; look[q.id] ||= 1; if (l.some((b) => p.vis[cellOf(b.z) * N + cellOf(b.x)])) look[q.id] += (T - look[q.id]) * Math.min(1, dt / 12); /* one glance over the fence does not tell much */ let f = (T - look[q.id]) * 25, c = 0; for (const m of met.values()) if (m.p === q.id || hyp(m.x - q.start.x, m.z - q.start.z) < 90) f += m.v; for (const b of l) if (BUILDINGS[b.type].wp.length) c += BUILDINGS[b.type].cost * 1.3; /* concrete is worth more than it costs */ f += c; const s = f + hyp(q.start.x - p.start.x, q.start.z - p.start.z) * 20; if (s < bs) { bs = s; e = q; foe = f; stone = c; } }
-    const own = fighters.reduce((a, u) => a + worth(u), 0); this.prey = e ? e.id : -1; this.foe = foe; this.stone = stone > 6000 && stone > foe * .55; /* he sits behind his guns */ return this.press = !!e && own > this.c.wave * .4 && own > Math.max(foe, 1500) * PRESS[this.lv].push * (this.press ? .78 : 1);
+    const own = fighters.reduce((a, u) => a + worth(u), 0); this.prey = e ? e.id : -1; this.foe = foe; this.stone = stone > 6000 && stone > foe * .55; /* he sits behind his guns */ return this.press = !!e && T > (this.c.all || 0) && own > this.c.wave * .4 && own > Math.max(foe, 1500) * PRESS[this.lv].push * (this.press ? .78 : 1);
   }
   // An ally whose base is under attack gets everybody who is waiting at home, if that is not too far and it can change anything
   rescue(pool) {
@@ -313,6 +316,8 @@ export class AI {
       for (const b of k) { if (BUILDINGS[b.type].slots) continue; const d = hyp(b.x - u.x, b.z - u.z); if (d < W.min + 6 || d > W.range + 210) continue; const s = (WORTH[b.type] || 8) - Math.max(0, d - W.range) * .16 - (this.lv >= 2 && guard.some((g) => hyp(g.x - b.x, g.z - b.z) < WEAPONS.abm.range) ? 34 : 0) + this.w.rnd() * 12; if (s > bs) { bs = s; best = b; } }
       if (best) this.cmd([u], { t: 'shell', x: best.x, z: best.z }); }
   }
+  // whole squads and vehicles in the order they came, until together they are worth so much
+  part(pool, most) { const by = new Map(); for (const u of pool) { const k = u.sq || u.id, l = by.get(k); if (l) l.push(u); else by.set(k, [u]); } const out = []; let v = 0; for (const l of by.values()) { if (v >= most) break; for (const u of l) { out.push(u); v += worth(u); } } return out; }
   launch(us, kind) {
     const x = us.reduce((a, u) => a + u.x, 0) / us.length, z = us.reduce((a, u) => a + u.z, 0) / us.length, all = kind === 'main' && this.press, lead = all && this.squads.filter((s) => s.kind === 'main' && s.state === 'go').sort((a, b) => hyp(a.x - a.t.x, a.z - a.t.z) - hyp(b.x - b.t.x, b.z - b.t.z))[0], t = lead ? { ...lead.t } : this.target(kind, x, z); if (!t) return; if (kind === 'main') this.lastWave = this.w.time;
     // veterans and above split large armies into two prongs
@@ -355,7 +360,7 @@ export class AI {
         this.battery(s, guns); if (this.gather(s, men, wide, foes)) return;
         // keep the column together before contact
         const dT = hyp(s.x - s.t.x, s.z - s.t.z);
-        const gone = s.t.id && !w.ents.has(s.t.id) && !this.p.known.has(s.t.id); if (gone || dT < 14 && !foes.length && T - s.ord > 5) { const n = this.target(s.kind, s.x, s.z); if (n) { s.t = n; s.ord = -99; } }
+        const its = s.t.id && w.ents.get(s.t.id), gone = s.t.id && (its ? !w.enemy(this.p.id, its.p) /* an engineer was faster: whole armies stood guard at their own oil pump for the rest of the match */ : !this.p.known.has(s.t.id)); if (gone || dT < 14 && !foes.length && T - s.ord > 5) { const n = this.target(s.kind, s.x, s.z); if (n) { s.t = n; s.ord = -99; } }
         const idle = men.filter((u) => u.order.t === 'idle' && !u.tgt); if (T - s.ord > (this.lv >= 2 ? 9 : 16) || idle.length > men.length * .4) {
           s.ord = T; const te = s.t.id && w.ents.get(s.t.id);
           if (te && w.visible(this.p.id, te) && (s.kind === 'air' || s.kind === 'drop' || this.press && s.kind === 'main' && fv < v * .35 && dT < 60)) this.cmd(men.filter((u) => u.order.t !== 'rearm'), { t: 'attack', id: te.id }); /* nobody is left to defend it: all of them on this one */

@@ -191,7 +191,7 @@ export function walls(type, f) {
 export const extra = {}; // things that are neither unit nor building and have a file of their own, see dump.js
 export function model(type, fac) { fac = kin(type, fac); const key = type + fac; if (cache[key]) return cache[key]; const m = extra[type] ? extra[type]() : type === 'spill' ? V.spill(stuffs[fac]) : detail?.(type, fac, simple) || simple(type, fac & 1); m.parts.push(...rig(type, fac, M)); m.isB = !!B[type] || !!BUILDINGS[type] || type === 'ruin' || type === 'slab' || type === 'spill' || !!extra[type]; return (cache[key] = m); }
 export const lib = { stad,  tracks, cloth, round, M, rgb, win, wheel, mg, jerry, hatch, antenna, gable, gableWall, bags, drums, cratesP, ac, lampP, flag, fence, stack, slab, door };
-export const EXTRA = ['jet', 'plane', 'missile', 'bombs', 'bigmissile', 'chute'];
+export const EXTRA = ['jet', 'plane', 'missile', 'bombs', 'round', 'finned', 'bigmissile', 'chute'];
 // Main colour, blotches, second blotches, dust, for every army: sides 0 and 1, then the next army of each. Lighter than the real paint, which is as dark as the
 // grass it stands on: from this high up nobody would find his own tanks. Sand next to green and black is what the eye catches on a meadow
 const PAINT = [null, null,
