@@ -1,6 +1,6 @@
 // Authoritative game simulation. Runs headless in Node (tests, AI-vs-AI) and in the browser.
 import { sin, cos, atan2, hyp, sq } from './dm.js';
-import { CELL, DT, UNITS, BUILDINGS, WEAPONS, WARHEAD, POWERS, LEVELS, unitDef, homeOf, FACTION_MOD, NATIONS, mayHave, HOUSE, INDOORS, FORCE, HIDE, TWIN, LOAD, laid, mayTurn, PAVE, UNEVEN, DOCTRINE, powersOf, away } from './data.js';
+import { CELL, DT, UNITS, BUILDINGS, WEAPONS, WARHEAD, POWERS, LEVELS, unitDef, homeOf, FACTION_MOD, NATIONS, mayHave, HOUSE, INDOORS, FORCE, HIDE, TWIN, LOAD, laid, mayTurn, PAVE, UNEVEN, DOCTRINE, powersOf, away, HOLE, TRENCH } from './data.js';
 import { N, HN, HALF, heightAt, mulberry, generateMap, fit, HNc } from './map.js';
 import { astar } from './path.js';
 import { wings } from './wing.js';
@@ -302,7 +302,7 @@ export class World {
   // a strongpoint has more than one weapon: the one that hurts this target most
   bestVs(b, t) { let r = null, m = 0; for (const k of this.weaponsOf(b)) { const w = WEAPONS[k], v = WARHEAD[w.wh][armorOf(t)]; if (reaches(w, t) && v > m) { m = v; r = w; } } return r; }
   canHit(u, t) { return !!this.weaponVs(u, t) || (u.d.demo && t.kind === 'b'); }
-  range(e, w) { return w.range * (e.d.rangeMul || 1) * (e.rank >= 2 ? 1.15 : 1) + (e.inside ? HOUSE.range : e.pit ? 4 : 0); }
+  range(e, w) { return w.range * (e.d.rangeMul || 1) * (e.rank >= 2 ? 1.15 : 1) + (away(e) ? HOUSE.range : e.pit ? 4 : 0); }
   distTo(e, t) { if (t.kind === 'b') { const dx = Math.max(0, Math.abs(e.x - t.x) - t.d.w * CELL / 2), dz = Math.max(0, Math.abs(e.z - t.z) - t.d.h * CELL / 2); return hyp(dx, dz); } return hyp(e.x - t.x, e.z - t.z); }
   // Towers stop direct fire. The line runs from muzzle to target, so men on an upper floor shoot over lower roofs.
   sees(e, t) {
@@ -339,11 +339,11 @@ export class World {
     return inR;
   }
   fire(e, wid, t) {
-    const w = WEAPONS[wid]; if (w.p === 'arc') this.trace(e, t); if (e.d.dep) this.heard(e); const dmg = w.dmg * (e.d.dmgMul || 1) * FORCE[e.rank] * (twice(e, w) ? TWIN : 1) * (e.inside ? w.p === 'missile' ? HOUSE.roof : HOUSE.dmg : 1);
+    const w = WEAPONS[wid]; if (w.p === 'arc') this.trace(e, t); if (e.d.dep) this.heard(e); const dmg = w.dmg * (e.d.dmgMul || 1) * FORCE[e.rank] * (twice(e, w) ? TWIN : 1) * (away(e) ? w.p === 'missile' ? HOUSE.roof : HOUSE.dmg : 1); // away: a soldier in a house. A building has a list of its guests, empty or not, and is no guest itself
     const ty = t.y + (t.kind === 'b' ? 2 : t.d?.cls === 'inf' ? 1 : t.d?.alt ? 0 : 1.2); const o = { e, w: wid, x: t.x, y: ty, z: t.z, id: t.id }; if (this.air) e.shotT = this.time; this.ev('fire', o);
     if (w.sup && t.id && t.kind === 'u' && !(t.alt > 3)) this.near(t.x, t.z, 3.5, (u) => { if (u.d.cls === 'inf' && this.enemy(e.p, u.p) && !this.dug(u)) { u.sup = this.time + w.sup; this.down(u, w.sup + 2); } });
     if (w.p === 'hitscan') { const hurt = (q) => this.damage(q, dmg * WARHEAD[w.wh][armorOf(q)], e, w); if (t.id) hurt(t); else this.strikes(e, t.x, t.z, hurt); return; }
-    const d = hyp(t.x - e.x, t.z - e.z); let x = t.x, z = t.z; if (w.spread) { const a = this.rnd() * 6.28, r = Math.sqrt(this.rnd()) * w.spread * (e.d.spreadMul || 1) * (.4 + d / 90); x += cos(a) * r; z += sin(a) * r; }
+    const d = hyp(t.x - e.x, t.z - e.z); let x = t.x, z = t.z; if (w.spread) { const a = this.rnd() * 6.28, r = Math.sqrt(this.rnd()) * w.spread * (e.d.spreadMul || 1) * (.5 + d / 150); x += cos(a) * r; z += sin(a) * r; }
     if (e.d.dive) { e.dive = 0; e.upT = this.time + 6; }
     if (w.p === 'bomb') { this.projs.push({ w, wid, x: t.x, z: t.z, y: this.h(t.x, t.z), tid: 0, src: e, p: e.p, dmg, t: 0, T: 1.15, ev: o }); return; }
     this.projs.push({ w, wid, x, z, y: ty, tid: w.p === 'arc' ? 0 : t.id, src: e, p: e.p, dmg, t: 0, T: Math.max(.12, w.p === 'arc' ? d / w.speed + .5 : d / w.speed), ev: o });
@@ -408,7 +408,7 @@ export class World {
   damage(t, amt, src, w, how = 'flat', wh = w?.wh || (how === 'fire' ? 'fire' : '')) {
     if (t.dead || away(t)) return; const wood = t.kind === 'u' && t.d.cls === 'inf' && this.block[cellOf(t.z) * N + cellOf(t.x)] === 2; if (wood && this.burnt?.[cellOf(t.z) * N + cellOf(t.x)] > 1) amt *= 1.35; // black trunks hide less
     if (how === 'flat') amt *= this.flank(t, src); // thin armour behind, see facing.js
-    if (t.kind === 'u' && how !== 'fire') { if (t.pit) amt *= how === 'flat' ? .5 : .8; else if (t.hole) amt *= how === 'flat' ? (t.out > this.time ? .4 : .2) : .5; /* down in it he is hardly to be hit */ else if (this.dug(t)) amt *= how === 'flat' ? .3 : .55; else { const c = this.cover(t) || (wood ? 1 : 0); if (t.d.cls === 'inf') { amt *= this.shelter(t, c, how === 'flat', src?.alt > 3); if (!c) this.duck(t, src); this.down(t); } } }
+    if (t.kind === 'u' && how !== 'fire') { if (t.pit) amt *= how === 'flat' ? .5 : .8; else if (t.hole) amt *= how === 'flat' ? HOLE.flat[t.out > this.time ? 1 : 0] : HOLE.steep; else if (this.dug(t)) amt *= how === 'flat' ? TRENCH.flat : TRENCH.steep; else { const c = this.cover(t) || (wood ? 1 : 0); if (t.d.cls === 'inf') { amt *= this.shelter(t, c, how === 'flat', src?.alt > 3); if (!c) this.duck(t, src); this.down(t); } } }
     if (t.dep > 0 && how === 'flat' && t.d.cls === 'veh' && !t.pit) amt *= DEP.hurt; amt *= HIDE[t.rank]; if (t.kind === 'b') { if (t.build < 1) amt *= 1.4; else if (t.inside.length) amt = this.indoors(t, amt, wh, src); if (t.dead) return; }
     t.hp -= amt; t.lastHit = this.time; if (src && src.p >= 0 && src.p !== t.p) t.lastBy = src.id || 0;
     const sp = src && src.p; if (t.p >= 0 && sp !== t.p) { const p = this.players[t.p]; if (this.time - (p.lastAlert || -99) > 12 && (t.kind === 'b' && !t.d.minor || t.d.harv)) { p.lastAlert = this.time; this.ev('alert', { p: t.p, e: t, x: t.x, z: t.z }); } if (p.ai) p.ai.onHit(t, src); }

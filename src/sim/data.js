@@ -10,8 +10,8 @@ export const WARHEAD = {
   auto:   { inf: 1.4, light: 1.3, heavy: .35, air: .7, bldg: .7, ship: .4 },
   ap:     { inf: .45, light: 3.3, heavy: 2.3, air: 0, bldg: 1.5, ship: .75 },
   heat:   { inf: .06, light: 2.2, heavy: 2.2, air: .8, bldg: 1.1, ship: .8 },
-  he:     { inf: .8, light: .8, heavy: .5, air: 0, bldg: 1.8, ship: .6 },
-  rocket: { inf: .8, light: .9, heavy: .55, air: 0, bldg: 1.9, ship: .7 },
+  he:     { inf: .8, light: 1.1, heavy: .7, air: 0, bldg: 1.8, ship: .6 },
+  rocket: { inf: .8, light: 1.15, heavy: .7, air: 0, bldg: 1.9, ship: .7 },
   sam:    { inf: 0, light: 0, heavy: 0, air: 1, bldg: 0, ship: 0 },
   demo:   { inf: 1.9, light: 1.9, heavy: 1.9, air: 0, bldg: 1, ship: 1 },
   fire:   { inf: 1.25, light: .6, heavy: .25, air: 0, bldg: 1.3, ship: .3 },
@@ -37,29 +37,29 @@ export const WEAPONS = {
   gun:    W({ p: 'shell', wh: 'ap', dmg: 125, cd: 3.6, range: 31, speed: 160, splash: 3, snd: 'cannon', prio: 'veh' }),
   gunS:   W({ p: 'shell', wh: 'ap', dmg: 120, cd: 3.7, range: 30, speed: 160, splash: 3, snd: 'cannon', prio: 'veh' }),
   flak:   W({ p: 'hitscan', wh: 'flak', dmg: 16, cd: .55, burst: 4, gap: .05, range: 42, a: 1, snd: 'flak', prio: 'air' }),
-  how:    W({ p: 'arc', wh: 'he', dmg: 190, cd: 10, range: 100, min: 18, speed: 45, splash: 7.5, spread: 3.2, snd: 'howitzer', prio: 'bldg' }),
-  mlrs:   W({ p: 'arc', wh: 'rocket', dmg: 98, cd: 44, burst: 10, gap: .22, range: 108, min: 24, speed: 55, splash: 5.5, spread: 7, snd: 'rocket', prio: 'bldg' }),
+  how:    W({ p: 'arc', wh: 'he', dmg: 215, cd: 9, range: 140, min: 18, speed: 45, splash: 7.5, spread: 3.2, snd: 'howitzer', prio: 'bldg' }),
+  mlrs:   W({ p: 'arc', wh: 'rocket', dmg: 105, cd: 44, burst: 10, gap: .22, range: 150, min: 24, speed: 55, splash: 5.5, spread: 7, snd: 'rocket', prio: 'bldg' }),
   heli:   W({ p: 'missile', wh: 'heat', dmg: 100, cd: 2.8, use: 2, burst: 2, gap: .25, range: 32, speed: 55, snd: 'launch', prio: 'veh' }),
   hmg:    W({ p: 'hitscan', wh: 'hmg', dmg: 7, cd: 1.6, burst: 9, gap: .075, range: 30, snd: 'mg', a: 1, sup: 2 }),
-  mortar: W({ p: 'arc', wh: 'he', dmg: 84, cd: 5.2, range: 58, min: 14, speed: 27, splash: 5.4, spread: 3, snd: 'mortar' }),
+  mortar: W({ p: 'arc', wh: 'he', dmg: 104, cd: 5.2, range: 70, min: 14, speed: 27, splash: 5.4, spread: 3, snd: 'mortar' }),
   flame:  W({ p: 'shell', wh: 'fire', dmg: 75, cd: 5.2, range: 23, speed: 55, splash: 4.6, snd: 'launch', fire: [4.4, 7, 19] }),
   tow:    W({ p: 'missile', wh: 'heat', dmg: 260, cd: 7, range: 46, speed: 52, snd: 'launch', prio: 'veh' }),
   gunH:   W({ p: 'shell', wh: 'ap', dmg: 190, cd: 3.9, range: 33, speed: 170, splash: 3.2, snd: 'cannon', prio: 'veh' }),
-  howP:   W({ p: 'arc', wh: 'he', dmg: 212, cd: 7.5, range: 116, min: 22, speed: 52, splash: 8, spread: 3.4, snd: 'howitzer' }),
-  bunker: W({ p: 'hitscan', wh: 'hmg', dmg: 27, cd: .75, burst: 5, gap: .08, range: 45, snd: 'mg', a: 1 }),
-  atEmp:  W({ p: 'missile', wh: 'heat', dmg: 200, cd: 3.4, range: 60, speed: 80, snd: 'launch', prio: 'veh' }),
-  vulcan: W({ p: 'hitscan', wh: 'auto', dmg: 24, cd: .62, burst: 6, gap: .05, range: 54, a: 1, snd: 'flak', sup: 1.5 }),
-  towF:   W({ p: 'missile', wh: 'heat', dmg: 260, cd: 4.2, range: 66, speed: 70, snd: 'launch', prio: 'veh' }),
-  gunF:   W({ p: 'shell', wh: 'ap', dmg: 240, cd: 4.6, range: 64, speed: 170, splash: 5, snd: 'cannon', prio: 'veh' }),
-  mgF:    W({ p: 'hitscan', wh: 'hmg', dmg: 27, cd: .8, burst: 6, gap: .08, range: 48, snd: 'mg', a: 1, sup: 2 }),
+  howP:   W({ p: 'arc', wh: 'he', dmg: 212, cd: 7.5, range: 130, min: 22, speed: 52, splash: 8, spread: 3.4, snd: 'howitzer' }),
+  bunker: W({ p: 'hitscan', wh: 'hmg', dmg: 27, cd: .75, burst: 5, gap: .08, range: 50, snd: 'mg', a: 1 }),
+  atEmp:  W({ p: 'missile', wh: 'heat', dmg: 200, cd: 3.4, range: 64, speed: 80, snd: 'launch', prio: 'veh' }),
+  vulcan: W({ p: 'hitscan', wh: 'auto', dmg: 24, cd: .62, burst: 6, gap: .05, range: 58, a: 1, snd: 'flak', sup: 1.5 }),
+  towF:   W({ p: 'missile', wh: 'heat', dmg: 320, cd: 4.2, range: 66, speed: 70, snd: 'launch', prio: 'veh' }),
+  gunF:   W({ p: 'shell', wh: 'ap', dmg: 240, cd: 4.6, range: 68, speed: 170, splash: 5, snd: 'cannon', prio: 'veh' }),
+  mgF:    W({ p: 'hitscan', wh: 'hmg', dmg: 27, cd: .8, burst: 6, gap: .08, range: 52, snd: 'mg', a: 1, sup: 2 }),
   // what only one army has (NATIONS)
   sneb:   W({ p: 'shell', wh: 'rocket', dmg: 42, cd: 2.6, burst: 6, gap: .09, range: 30, speed: 85, splash: 3.2, spread: 2.4, snd: 'rocket' }),
-  how3:   W({ p: 'arc', wh: 'he', dmg: 165, cd: 20, burst: 3, gap: .95, range: 98, min: 20, speed: 46, splash: 6.3, spread: 3.6, snd: 'howitzer', prio: 'bldg' }),
-  tos:    W({ p: 'arc', wh: 'fire', dmg: 95, cd: 46, burst: 12, gap: .17, range: 50, min: 15, speed: 40, splash: 6, spread: 6, snd: 'rocket', prio: 'bldg', fire: [4.6, 8, 15] }),
+  how3:   W({ p: 'arc', wh: 'he', dmg: 180, cd: 20, burst: 3, gap: .95, range: 136, min: 20, speed: 46, splash: 6.3, spread: 3.6, snd: 'howitzer', prio: 'bldg' }),
+  tos:    W({ p: 'arc', wh: 'fire', dmg: 95, cd: 46, burst: 12, gap: .17, range: 64, min: 15, speed: 40, splash: 6, spread: 6, snd: 'rocket', prio: 'bldg', fire: [4.6, 8, 15] }),
   lgb:    W({ p: 'bomb', wh: 'demo', dmg: 620, cd: 9, burst: 2, gap: .13, range: 14, splash: 7, snd: 'howitzer', prio: 'bldg' }),
   roof:   W({ p: 'hitscan', wh: 'hmg', dmg: 6, cd: 1.0, burst: 4, gap: .1, range: 26, snd: 'mg', a: 1 }), // on top of a tank, see topgun.js
-  mgT:    W({ p: 'hitscan', wh: 'hmg', dmg: 22, cd: .85, burst: 5, gap: .08, range: 42, snd: 'mg', a: 1 }),
-  fort:   W({ p: 'arc', wh: 'he', dmg: 221, cd: 7, burst: 2, gap: .4, range: 104, min: 20, speed: 52, splash: 6.8, spread: 3.2, snd: 'howitzer' }),
+  mgT:    W({ p: 'hitscan', wh: 'hmg', dmg: 22, cd: .85, burst: 5, gap: .08, range: 48, snd: 'mg', a: 1 }),
+  fort:   W({ p: 'arc', wh: 'he', dmg: 221, cd: 7, burst: 2, gap: .4, range: 134, min: 20, speed: 52, splash: 6.8, spread: 3.2, snd: 'howitzer' }),
   // aircraft
   aam:    W({ p: 'missile', wh: 'sam', dmg: 310, cd: 1.5, range: 76, speed: 135, sharp: .55, g: 0, a: 1, snd: 'launch' }),
   gau:    W({ p: 'hitscan', wh: 'gau', dmg: 36, cd: 1.1, burst: 14, gap: .045, range: 48, snd: 'flak', prio: 'veh' }),
@@ -76,12 +76,12 @@ export const WEAPONS = {
   gun76:  W({ p: 'shell', wh: 'naval', dmg: 112, cd: 1.9, range: 64, speed: 150, splash: 3.2, snd: 'cannon' }),
   samN:   W({ p: 'missile', wh: 'sam', dmg: 170, cd: 3, range: 72, speed: 100, g: 0, a: 1, snd: 'launch' }),
   asroc:  W({ p: 'arc', wh: 'depth', dmg: 280, cd: 4.4, burst: 2, gap: .3, range: 50, speed: 26, splash: 6, spread: 2, g: 0, u: 1, snd: 'mortar' }),
-  navy:   W({ p: 'arc', wh: 'he', dmg: 260, cd: 7.5, burst: 3, gap: .3, range: 124, min: 20, speed: 60, splash: 7.5, spread: 4, snd: 'howitzer', prio: 'bldg' }),
+  navy:   W({ p: 'arc', wh: 'he', dmg: 260, cd: 7.5, burst: 3, gap: .3, range: 145, min: 20, speed: 60, splash: 7.5, spread: 4, snd: 'howitzer', prio: 'bldg' }),
   torp:   W({ p: 'torp', wh: 'torp', dmg: 450, cd: 7, burst: 2, gap: .7, range: 60, speed: 17, g: 0, n: 1, u: 1, snd: 'mortar' }),
   // ballistic: a truck's missile, and what brings one down. hit: how often an interceptor hits
   srbm:   W({ p: 'bal', wh: 'demo', dmg: 460, cd: 70, range: 300, min: 60, splash: 13, spread: 7, g: 1, snd: 'howitzer', prio: 'bldg' }),
   abm:    W({ p: 'missile', wh: 'sam', dmg: 0, cd: 14, range: 56, speed: 95, hit: .75, g: 0, snd: 'launch' }),
-  sam:    W({ p: 'missile', wh: 'sam', dmg: 240, cd: 2.4, range: 84, speed: 100, g: 0, a: 1, snd: 'launch' }),
+  sam:    W({ p: 'missile', wh: 'sam', dmg: 340, cd: 2.4, range: 92, speed: 100, g: 0, a: 1, snd: 'launch' }),
 };
 
 // cls: inf | veh | air.  loc: foot | wheel | track | air.  pull / stop: how fast a vehicle gathers and loses speed, m/s per second. A tank needs its time.
@@ -197,7 +197,10 @@ export const FORCE = [1, 1.12, 1.3]; export const TWIN = .65; // what each of an
 export const HIDE = [1, .92, .75]; // what gets through to a veteran, by rank
 // a soldier in a house or on a vehicle: nobody can aim at him. Of a house, `inside` is the list of who is in it, and a list with one man in it is greater than 0 as well
 export const away = (e) => !!e && e.kind === 'u' && e.inside > 0;
-export const HOUSE = { range: 11, dmg: 1.3, roof: 2.4, firm: 2.2 };
+// What is left of a hit on a man who has dug in: [down in it, leaning out to shoot] for what comes in flat, and for shells from above. In the open it is two to four times the hit (POSE in posture.js), so a hole makes him
+// live about four times as long, and mortars are the answer to it
+export const HOLE = { flat: [.42, .82], steep: 1 }, TRENCH = { flat: .5, steep: .95 };
+export const HOUSE = { range: 11, dmg: 1.3, roof: 1.8, firm: 2.2 };
 // Who is hit when somebody shoots at a house with soldiers in it: what is left of the shot for the men behind the walls, how many of them it reaches, and what the walls take.
 // Bullets come through the windows and leave the bricks alone, shells and rockets open the wall and hurt whoever is behind it. For the men it is cover, about as good as a trench.
 export const INDOORS = { bullet: [.5, 1, .02], hmg: [.5, 1, .06], flak: [.4, 1, .15], auto: [.8, 1, .35], gau: [.6, 2, .5], ap: [.7, 2, .9], heat: [.7, 2, .7], he: [.6, 3, .9], rocket: [.6, 3, .9], naval: [.7, 4, 1], demo: [.5, 6, 1], fire: [.5, 4, 1.3] };
@@ -242,7 +245,7 @@ export const BUILDINGS = {
   wall:    B({ w: 1, h: 1, hp: 2400, cost: 90, set: 4, sec: 7, pow: 0, tab: 'd', sight: 8, block: 4, minor: 1, lee: 2, shapes: 1, reach: 11, tall: 2.6, req: ['barracks'], name: 'Wall', tip: 'Drag a line. Nobody gets through, not even your own. Soldiers right behind it take 55 % less from bullets.' }),
   wire:    B({ w: 1, h: 1, hp: 200, cost: 25, set: 4, sec: 3, pow: 0, tab: 'd', sight: 6, block: 7, minor: 1, shapes: 1, reach: 11, tall: 1, req: ['barracks'], name: 'Barbed Wire', tip: 'Drag a line. Soldiers get through very slowly. Every vehicle that drives over it rolls it flat, your own too. Engineers cut it.' }),
   traps:   B({ w: 1, h: 1, hp: 1150, cost: 50, set: 4, sec: 4, pow: 0, tab: 'd', sight: 6, block: 5, minor: 1, reach: 11, tall: 1.4, req: ['barracks'], name: 'Tank Traps', tip: 'Drag a line. Welded steel beams that stop vehicles, not soldiers. Cheaper than concrete teeth, but easier to blast away.' }),
-  trench:  B({ w: 1, h: 1, hp: 900, cost: 60, set: 4, sec: 5, pow: 0, tab: 'd', sight: 14, block: 6, minor: 1, dig: 1, reach: 11, tall: 1.4, req: ['barracks'], name: 'Trench', tip: 'Drag a line. Joins the defences beside it. Right-click it with soldiers to man it: bullets do 70 % less harm, shells 45 %. No help against fire. Vehicles crawl across.' }),
+  trench:  B({ w: 1, h: 1, hp: 900, cost: 60, set: 4, sec: 5, pow: 0, tab: 'd', sight: 14, block: 6, minor: 1, dig: 1, reach: 11, tall: 1.4, req: ['barracks'], name: 'Trench', tip: 'Drag a line. Joins the defences beside it. Right-click it with soldiers to man it: under fire they live three to four times as long as in the open. Shells and fire still get at them. Vehicles crawl across.' }),
   tankpit: B({ w: 2, h: 2, hp: 2600, cost: 300, set: 4, sec: 16, pow: 0, tab: 'd', sight: 14, block: 4, minor: 1, dig: 1, pit: 1, reach: 11, tall: 2, req: ['factory'], name: 'Tank Position', tip: 'Drag to set the front. Right-click it with a tank to drive in: half the damage, and a longer reach.' }),
   // the last word in defence, one for each side
   vulcan:  B({ w: 2, h: 2, hp: 5400, cost: 4200, pow: -90, tab: 'd', wp: ['vulcan', 'towF'], sight: 78, turret: 3.4, fac: 0, req: ['tech'], name: 'Vulcan Strongpoint', tip: 'Six-barrel cannon and heavy TOW missiles behind sandbags. Stops infantry, tanks and helicopters. Needs power.' }),
