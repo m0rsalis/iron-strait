@@ -4,7 +4,7 @@ import { hyp } from './dm.js';
 import { BUILDINGS } from './data.js';
 import { val } from './ai.js';
 const MOST = [1, 2, 4, 6], FIRST = [150, 90, 45, 30]; // parties at once, and seconds before the first one leaves, by level
-const worth = (u) => val(u) / (u.d.squad || 1);
+const worth = (u) => val(u);
 export const posts = {
   // Takes squads out of those who wait at home and sends them; returns who is left
   hold(pool) {

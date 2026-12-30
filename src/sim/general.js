@@ -10,7 +10,7 @@ const DROP = { near: 30, late: 14 }, SOFT = { silo: 34, fuel: 30, howpit: 26, de
 const LOST = { share: .4, hit: 30, wait: 40 }; // so much of the enemy's army and it can still turn a match by fighting; how long ago its base was last hit; seconds without hope
 const SPARE = ['silo', 'hospital', 'tech', 'hangar', 'airport', 'airfield', 'yard', 'repair', 'radar', 'fuel']; // what it sells first when no money comes in
 export const DRY = { purse: 3500, from: 240 }; // below this much, and not while the base is only being set up
-const worth = (u) => val(u) / (u.d.squad || 1), fights = (u) => u.d.w.length && !u.guest && !u.d.harv;
+const worth = (u) => val(u), fights = (u) => u.d.w.length && !u.guest && !u.d.harv;
 export const general = {
   // where its own vehicles and soldiers have died, kept for some minutes
   graves() {
