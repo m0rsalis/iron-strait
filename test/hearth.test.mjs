@@ -31,3 +31,13 @@ test('what strikes a building shows on the outside of the wall, on the side of t
   for (let a = 0; a < 6.28; a += .4) { const bx = Math.sin(a), bz = Math.cos(a), f = fx.facing(b, bx, bz); if (!f) continue; const out = (f.x - b.x) * bx + (f.z - b.z) * bz; assert.ok(out > 1, `from ${a.toFixed(1)}: ${out.toFixed(1)} m in front of the middle`); assert.ok(f.y > b.y && f.y < b.y + 5, 'at the height of a gun'); } assert.ok([...st.walls.values()].filter(Boolean).length > 8, 'too few walls found');
   assert.equal(fx.housed(b.x, b.z), b); assert.equal(fx.housed(b.x + b.d.w * 2 - .2, b.z, -.8), undefined); assert.equal(fx.housed(b.x + 60, b.z), undefined);
 });
+test('a bullet in a wall knocks pale plaster away from the wall, more of it the heavier the round', () => {
+  const chips = (k, nx, nz) => { const l = []; Object.assign(Object.create(Fx.prototype), { p: (t, x, y, z, vx, vy, vz, life, a, b, c) => l.push({ x, z, vx, vz, c }), light() {} }).chip(5, 3, 5, { nx, ny: 0, nz }, k); return l; }, mean = (l, f) => l.reduce((a, q) => a + f(q), 0) / l.length;
+  for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const l = []; for (let i = 0; i < 40; i++) l.push(...chips(1, nx, nz)); assert.ok(l.every((q) => (q.x - 5) * nx + (q.z - 5) * nz >= 0), 'never inside the wall'); assert.ok(mean(l, (q) => q.vx * nx + q.vz * nz) > 1.2, 'away from the wall'); assert.ok(Math.abs(mean(l, (q) => q.vx * nz + q.vz * nx)) < .4, 'to no side in particular'); assert.ok(l.every((q) => q.c[0] > q.c[2]), 'plaster, not blue'); }
+  const n = (k) => { let a = 0; for (let i = 0; i < 40; i++) a += chips(k, 1, 0).length; return a / 40; }; assert.ok(n(2) > n(1) * 1.4, 'a cannon tears out more'); assert.ok(n(2) < 26, 'and still not too much for a long burst: ' + n(2));
+});
+import { G } from '../src/render/globals.js';
+test('a building under the fire of many guns does not vanish in its own dust', () => {
+  const st = {}, f = Object.assign(Object.create(Fx.prototype), { en: { state: () => st } }), t0 = G.uTime.value; assert.equal(f.thick({}, 1), 1, 'one rifle');
+  let q = 1; for (let i = 0; i < 200; i++) { G.uTime.value += .02; q = f.thick({}, 2); } assert.ok(q < .2, 'a company firing: ' + q); G.uTime.value += 5; assert.equal(f.thick({}, 1), 1, 'and after a pause it is as before'); G.uTime.value = t0;
+});
