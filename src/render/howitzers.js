@@ -14,7 +14,9 @@ const torn = (x0, y0) => (x, y) => y < y0 && Math.abs(x) > x0;
 
 export const M109 = {
   scan: 'arty0', TUR: [0, 0, -.95], OLD: .85, GUN: { x: -.27, y: 2.08, z: .42, step: 1.95, bore: [4.05, .38], z1: 6.0, r: .118, br: [.205, .64] }, MUZZLE: [-.27, 2.08, 6.0], cut: torn(.98, 1.04), h: 3.3,
-  hull(k) { run(k, 2.32, 5.95, 1.06, .42, 7, .305, 2.06, -2.36); k.box(2.2, .75, 4.4, 0, .5, -.1, M.camo, { b: .05 }); k.box(2.7, .12, 5.2, 0, 1.5, -.2, M.camo, { b: .04 }); both((s) => k.box(.06, .10, 5.4, s * 1.34, 1.08, -.1, PIT, { b: 0 })); }
+  hull(k) { run(k, 2.32, 5.95, 1.06, .42, 7, .305, 2.06, -2.36); k.box(2.2, .75, 4.4, 0, .5, -.1, M.camo, { b: .05 }); k.box(2.7, .12, 5.2, 0, 1.5, -.2, M.camo, { b: .04 }); both((s) => k.box(.06, .10, 5.4, s * 1.34, 1.08, -.1, PIT, { b: 0 }));
+    // the walls over the tracks, the stern with its door, and the deck left of the gun: the scan has holes there, and one looked through them to the ground
+    both((s) => k.box(.42, .56, 4.55, s * 1.17, 1.10, -.50, M.camo, { b: .03 })); k.box(2.62, .92, .10, 0, .74, -2.76, M.camo, { b: .03 }); k.box(.72, .74, .05, 0, .84, -2.82, PIT, { b: 0 }); k.box(.68, .70, .06, 0, .86, -2.83, M.camo, { b: .02 }); k.box(1.24, .16, 1.60, -.72, 1.50, 1.42, M.camo, { b: .03 }); }
 };
 export const GVOZDIKA = {
   scan: 'arty1', TUR: [0, 0, -1.25], OLD: .38, GUN: { x: -.24, y: 2.0, z: .02, step: 1.25, bore: [3.05, .30], z1: 4.7, r: .100, br: [.170, .54] }, MUZZLE: [-.24, 2.0, 4.7], cut: torn(.90, 1.0), h: 3,
