@@ -324,7 +324,7 @@ export class World {
   tickWeapons(e, t, canMoveFire) {
     // returns true while the target is inside range (so movement can stop)
     const l = this.weaponsOf(e); for (let i = 0; i < l.length; i++) if (e.cd[i] > 0) e.cd[i] -= e.sup > this.time ? DT * .6 : DT;
-    if (e.burst) { const b = e.burst; b.t -= DT; if (b.t <= 0) { const bt = this.ents.get(b.id); if (bt || !b.id || WEAPONS[b.w].p === 'arc') { this.fire(e, b.w, bt || b.last); if (bt) b.last = { x: bt.x, z: bt.z, y: bt.y, id: 0, kind: 'g', d: bt.d }; } b.n--; b.t = WEAPONS[b.w].gap || .3; if (b.n <= 0) e.burst = null; } }
+    if (e.burst) { const b = e.burst, q = b.id && this.ents.get(b.id); if (q && WEAPONS[b.w].p === 'hitscan' && this.distTo(e, q) > this.range(e, WEAPONS[b.w]) + 3) e.burst = null; /* it does not follow an aircraft over the horizon */ else b.t -= DT; if (e.burst && b.t <= 0) { const bt = this.ents.get(b.id); if (bt || !b.id || WEAPONS[b.w].p === 'arc') { this.fire(e, b.w, bt || b.last); if (bt) b.last = { x: bt.x, z: bt.z, y: bt.y, id: 0, kind: 'g', d: bt.d }; } b.n--; b.t = WEAPONS[b.w].gap || .3; if (b.n <= 0) e.burst = null; } }
     if (!t) return false; const d = this.distTo(e, t), many = l.length > 1 && (e.kind === 'b' || e.d.cls === 'ship'); let inR = false; const ox = t.x - e.x, oz = t.z - e.z, want = atan2(ox, oz); let aim = true;
     if (e.cargo?.length && this.riders(e)) aim = false; /* first everybody is off the deck, then the turret turns */ else if (e.d.turret) { e.tur = turnTo(e.tur, want, e.d.turret * DT); aim = Math.abs(angDiff(e.tur, want)) < .12; }
     else if (!e.inside && e.kind === 'u') { if (!e.moving) e.hd = turnTo(e.hd, want, e.d.turn * DT); aim = Math.abs(angDiff(e.hd, want)) < .2; }
