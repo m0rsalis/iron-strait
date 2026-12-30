@@ -6,7 +6,7 @@ import { keepAlpha, GRADE, GRADE_GL, OVER } from './post.js';
 import { heightAt, HALF, SIZE, HN, N } from '../sim/map.js';
 import { cellOf } from '../sim/world.js';
 import { WEAPONS, BM } from '../sim/data.js'; import { bmAt } from '../sim/ballistic.js'; import { model } from './models.js';
-import { shove } from './sway.js'; import { ROCKET, SALVO } from './entities.js'; import { plumeOf } from './missile.js';
+import { shove } from './sway.js'; import { swing, WHEEL } from './real.js'; import { ROCKET, SALVO } from './entities.js'; import { plumeOf } from './missile.js';
 import { Push } from './push.js'; import { Sea } from './sea.js'; import { fires } from './ruin.js'; import { alight, hearths, face, ready, seats, aflame } from './hearth.js'; import { sizeOf } from './size.js';
 import { Yards } from './yard.js'; import { Trails, aircraft } from './trails.js'; import { Flames, Muzzles } from './flame.js'; import { Shells } from './shell.js'; import { KINDS } from './sheet.js';
 const MAXP = 16000, MAXT = 700, R = Math.random, v = new THREE.Vector3(), v2 = new THREE.Vector3();
@@ -336,6 +336,12 @@ export class Fx {
   }
   // a man hits the ground: a little dust pressed out from under him. k: how hard
   thud(x, y, z, k) { if (!this.seen(x, z) || this.w.h(x, z) < .05) return; const c = (this.dirt || [.3, .25, .18]).map((v) => v * .8 + .08), n = k > .8 ? 9 : 5; for (let i = 0; i < n; i++) { const a = i / n * 6.28 + R(), q = Math.sin(a), l = Math.cos(a); this.p(T.SMOKE, x + l * .7, y + .25, z + q * .7, l * (1 + 1.6 * k), .35 + R() * .4, q * (1 + 1.6 * k), .8 + R() * .7, .3, .7 + .7 * k + R() * .4, c, .28 + .16 * k, 0); } }
+  // what the bucket wheel of a digger spills: lumps that drop from the buckets and the dust they raise
+  spill(b, s, dt) {
+    if (!(s.run > .3)) return; s.spill = (s.spill || 0) - dt; if (s.spill > 0) return; s.spill = .05; const v = s.dugV ||= new THREE.Vector3(), a = swing(s.dish + b.id * 3.7, s.run), c = Math.cos(a), n = Math.sin(a), D = this.dirt || [.3, .25, .18], at = (x, y, z) => { const X = x + 1; return v.set(-1 + X * c + z * n, y, -X * n + z * c).applyMatrix4(s.M); };
+    for (let i = 0; i < 3; i++) { const w = R() * 2.2 - .5, q = at(WHEEL[0] + Math.cos(w) * 3.1, WHEEL[1] + Math.sin(w) * 3.1, WHEEL[2] + (R() - .5) * 1.1), g = .07 + R() * R() * .2; this.p(T.DIRT, q.x, q.y, q.z, (R() - .5) * 1.4, -.5 - R() * 1.5, (R() - .5) * 1.4, .55 + R() * .5, g, g * .9, tone(D, .45 + R() * .5), 1); }
+    if (R() < .3) { const q = at(WHEEL[0] + 1.6 + R(), 1.3, WHEEL[2] + (R() - .5) * 2.4), dry = 1 - Math.min(1, G.uWet.value) * .7; this.p(T.SMOKE, q.x, q.y, q.z, (R() - .5) * .8, .3 + R() * .5, (R() - .5) * .8, 2.2 + R() * 1.6, .7, 2.2 + R() * 1.4, D.map((k) => k * .8 + .06), .26 * dry); }
+  }
   puff(x, y, z, r) { const c = (this.dirt || [.3, .25, .18]).map((k) => k * .8 + .1); for (let i = 0; i < 14; i++) { const a = R() * 6.28; this.p(T.SMOKE, x + Math.cos(a) * r * .6, y + .4, z + Math.sin(a) * r * .6, Math.cos(a) * r * 1.2, .6 + R(), Math.sin(a) * r * 1.2, 1.4 + R() * 1.4, r * .4, r * (.9 + R() * .5), c, .45, R() * .2); } }
   fires = [];
   // muzzle flashes behind the windows of a house that is being taken, dust out of them, sometimes a grenade
@@ -416,7 +422,7 @@ export class Fx {
     if (u.spd > 4 && R() < sp) for (const e of [-1, 1]) for (let i = 0; i < 2; i++) { const b = hl * (.72 + R() * .2), l = 1.2 + R() * 2.2; this.p(T.DIRT, s.x + fx * b + fz * e * .8, .5 + (this.sea?.h(s.x + fx * b, s.z + fz * b) || 0), s.z + fz * b - fx * e * .8, fz * e * l + fx * u.spd * .5, 1.2 + R() * 2.6 * sp, -fx * e * l + fz * u.spd * .5, .4 + R() * .4, .05 + R() * .07, .03, [.72, .77, .79], 1); if (R() < .5) this.p(T.SMOKE, s.x + fx * b + fz * e, .6 + (this.sea?.h(s.x + fx * b, s.z + fz * b) || 0), s.z + fz * b - fx * e, fz * e * l + fx * u.spd * .3, .9, -fx * e * l + fz * u.spd * .3, .8 + R() * .5, .4, 1.5 + sp * .9 + R() * .6, [.84, .89, .92], 2.36 + .34 * Math.min(1, sp)); }
     const hp = u.hp / u.mhp; if (hp < .55) { const b = s.brn ||= Array.from({ length: 3 }, () => [(R() - .5) * m.hull[0], 2.6 + R(), (R() - .5) * hl]); for (let i = 0; i < (hp < .28 ? 3 : 1); i++) { q.set(...b[i]).applyMatrix4(s.M); if (R() < .6) this.p(T.SMOKE, q.x, q.y + .6, q.z, .3, 2.2, .3, 3 + R() * 2, .7, 3.2, [.06, .056, .052], .55); this.p(T.FIRE, q.x, q.y, q.z, 0, 1.6, 0, .55, .5, 1.2, [1.1, 1, 1], 1); } }
   }
-  update(dt, pid) { this.yards.update(dt);
+  update(dt, pid) { this.yards.update(dt); for (const b of this.digs ||= this.w.blds.filter((b) => b.type === 'digger')) if (!b.dead && this.en.inView(b.x, b.z, 18)) this.spill(b, this.en.state(b), dt);
     this.pid = pid; const w = this.w, T0 = G.uTime.value; { const l = []; for (const u of w.units) if (u.d.alt && !u.d.role && u.shown && !u.inside && u.alt > .6 && u.alt < 24 && this.en.inView(u.x, u.z, 26)) l.push([u.x, u.z, DISC[u.type] || 7, u.alt]); this.push.update(dt, l); } this.updateFly(dt); this.updateFlares(dt);
     for (let i = this.later.length - 1; i >= 0; i--) { const l = this.later[i]; l.t -= dt; if (l.t <= 0) { this.later.splice(i, 1); l.f(); } }
     this.acc += dt; const tick = this.acc > .05; if (tick) this.acc = 0; if (tick) { let n = 0; for (const u of w.units) if (u.shown && u.moving && u.d.cls === 'veh' && !this.en.state(u).off) n++; this.busy = Math.min(1, 34 / (n + 1)); /* a whole column would vanish in its own dust */ this.thin = Math.min(1, .16 + 3.6 / (n + 1)); let m = 0; for (const u of w.units) if (u.shown && u.moving && u.d.cls === 'inf') m++; this.thin2 = Math.min(1, 40 / (m + 1)); }
