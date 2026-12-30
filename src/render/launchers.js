@@ -7,14 +7,16 @@ const { M } = lib;
 const TUBE = tone(.052, .058, .042, { r: .55 }), HEAT = tone(.16, .072, .036, { r: .9 }), SEAM = tone(.030, .032, .028, { r: 1 });
 export const RING = [0, 0, -1.9], MOUTH = [0, 2.36, 1.72]; // where the Grad's launcher turns, and its middle tubes end
 const ROWS = 4, COLS = 10, STEP = .186, R = .080, LOW = 2.06, BACK = -1.42, FRONT = 1.68;
+// the end of a tube: its rim, and the dark inside it
+const mouth = (k, x, y, z, s) => { for (const [r, m, d] of [[R, IRON, 0], [R * .78, PIT, .012]]) { const P = (i) => new V3(x + s * Math.cos(i * Math.PI / 3) * r, y + Math.sin(i * Math.PI / 3) * r, z + s * d); k.quad(P(0), P(1), P(2), P(3), m); k.quad(P(0), P(3), P(4), P(5), m); } };
 export function grad(k) {
   const L = FRONT - BACK, mid = (FRONT + BACK) / 2, W = COLS * STEP + .06, H = ROWS * STEP;
   k.cyl(.78, .78, .16, 0, 1.32, 0, 'y', M.camo, 24); k.cyl(.84, .84, .04, 0, 1.25, 0, 'y', PIT, 24); k.box(1.18, .30, 1.35, 0, 1.40, .05, M.camo, { b: .04, t: [.86, .9] }); // ring and foot
   both((s) => { k.box(.12, .58, 1.5, s * .62, 1.46, .02, M.camo, { b: .03, t: [1, .62] }); k.at(s * .40, 1.66, .55, 0, () => k.cyl(.06, .06, 1.0, 0, 0, 0, 'z', M.steel, 8), -.34); k.box(.10, .12, L * .72, s * .62, 1.92, mid, M.camo, { b: .02 }); });
   for (let i = 0; i < COLS; i++) for (let j = 0; j < ROWS; j++) {
     const x = (i - (COLS - 1) / 2) * STEP, y = LOW + j * STEP + R, out = !i || i === COLS - 1 || !j || j === ROWS - 1, d = (i + j) % 3 * .012; // no two are cut to quite the same length
-    if (out) k.cyl(R, R, L + d, x, y, mid + d / 2, 'z', M.camo, 8); else for (const z of [FRONT - .15, BACK + .15]) k.cyl(R, R, .30, x, y, z, 'z', M.camo, 8);
-    k.cyl(R * .80, R * .80, .02, x, y, FRONT + d + .012, 'z', PIT, 8); k.cyl(R * .80, R * .80, .02, x, y, BACK - .012, 'z', PIT, 8);
+    if (out) k.cyl(R, R, L + d, x, y, mid + d / 2, 'z', M.camo, 7, 0); else for (const z of [FRONT - .15, BACK + .15]) k.cyl(R, R, .30, x, y, z, 'z', M.camo, 7, 0);
+    mouth(k, x, y, FRONT + d + .004, 1); mouth(k, x, y, BACK - .004, -1);
   }
   k.box(W - .1, H - .1, .05, 0, LOW + .05, mid, PIT, { b: 0 }); // no daylight between the tubes
   for (const [z, w, m] of [[-1.12, .34, M.camo], [-.42, .24, M.team], [.94, .24, M.team]]) { k.box(W + .06, .035, w, 0, LOW + H + .005, z, m, { b: 0 }); k.box(W + .06, .05, w, 0, LOW - .055, z, m, { b: 0 }); both((s) => k.box(.045, H + .06, w, s * (W / 2 + .02), LOW - .03, z, m, { b: 0 })); }

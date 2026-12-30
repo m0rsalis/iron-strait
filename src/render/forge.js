@@ -28,8 +28,8 @@ export const drum = (k, x, y, z, w, r = .29) => { k.cyl(r, r, w, x, y, z, 'x', M
 // ({ spin: 'radar' | 'guns', pivot, kit, rest: how far guns look up at rest, mouth: their muzzle }). on: the number of the part it stands on.
 export const made = (part, K, S, h) => () => ({ parts: [part([], K(S.hull)), part([], K((k) => k.at(...S.TUR, 0, () => S.turret(k))), 'tur', S.TUR), ...(S.MOVES || []).map(({ kit, ...o }) => ({ ...part([], K(kit)), ...o, on: 1 }))],
   muzzle: S.MUZZLE.map((v, i) => v - S.TUR[i]), mouth: S.MOVES?.find((o) => o.mouth)?.mouth, wear: S.wear, own: 1 /* it has its own lockers on the turret */, h, wreck: 1 });
-// A smooth body drawn from its cross sections: st = [z, half its width, lower edge, upper edge, how square it is (2 round, 4 nearly a box)] from front to back, rounded between them. The ends are closed.
-export const loft = (k, st, m, { x = 0, n = 26, step = .16 } = {}) => {
+// A smooth body drawn from its cross sections: st = [z, half its width, lower edge, upper edge, how square it is (2 round, 4 nearly a box)] from front to back, rounded between them. The ends are closed, unless open says that nobody sees them. From where the game looks a metre is twelve pixels: more corners than these are never seen, and every one is paid for.
+export const loft = (k, st, m, { x = 0, n = 18, step = .36, open = 0 } = {}) => {
   st = st.map((q) => [...q, 2].slice(0, 5)); // round where nothing is said
   if (st[0][0] < st[st.length - 1][0]) st.reverse(); // listed from the back, it would come out with its inside turned out
   const mid = (a, b, c, d, u) => { const l = (c - b), p = (l * (b - a) <= 0) ? 0 : (c - a) / 2, q = (l * (d - c) <= 0) ? 0 : (d - b) / 2, w = 3 * Math.abs(l), g = (v) => Math.max(-w, Math.min(w, v)); return (2 * u ** 3 - 3 * u * u + 1) * b + (u ** 3 - 2 * u * u + u) * g(p) + (3 * u * u - 2 * u ** 3) * c + (u ** 3 - u * u) * g(q); }, R = [];
@@ -37,6 +37,6 @@ export const loft = (k, st, m, { x = 0, n = 26, step = .16 } = {}) => {
   const P = R.map(([z, w, lo, hi, e = 2]) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), g = (v) => Math.sign(v) * Math.abs(v) ** (2 / e); return new V3(x + g(s) * w, (lo + hi) / 2 + g(c) * (hi - lo) / 2, z); }));
   const N = P.map((r, j) => r.map((_, i) => { const a = P[Math.min(P.length - 1, j + 1)][i].clone().sub(P[Math.max(0, j - 1)][i]), b = r[(i + 1) % n].clone().sub(r[(i + n - 1) % n]); return b.cross(a).normalize(); }));
   for (let j = 0; j + 1 < P.length; j++) for (let i = 0; i < n; i++) { const q = (i + 1) % n; k.tri(P[j][i], P[j + 1][q], P[j + 1][i], m, 0, N[j][i], N[j + 1][q], N[j + 1][i]); k.tri(P[j][i], P[j][q], P[j + 1][q], m, 0, N[j][i], N[j][q], N[j + 1][q]); }
-  for (const [r, f] of [[P[0], 0], [P[P.length - 1], 1]]) { const c = r.reduce((a, q) => a.add(q), new V3()).multiplyScalar(1 / n); for (let i = 0; i < n; i++) { const a = r[i], b = r[(i + 1) % n]; f ? k.tri(c, a, b, m) : k.tri(c, b, a, m); } }
+  if (!open) for (const [r, f] of [[P[0], 0], [P[P.length - 1], 1]]) { const c = r.reduce((a, q) => a.add(q), new V3()).multiplyScalar(1 / n); for (let i = 0; i < n; i++) { const a = r[i], b = r[(i + 1) % n]; f ? k.tri(c, a, b, m) : k.tri(c, b, a, m); } }
   return (z) => { for (let j = 0; j + 1 < R.length; j++) if (z <= R[j][0] && z >= R[j + 1][0]) { const u = (R[j][0] - z) / (R[j][0] - R[j + 1][0] || 1); return R[j].map((v, q) => v + (R[j + 1][q] - v) * u); } return null; }; // its cross section at z
 };
