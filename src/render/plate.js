@@ -4,7 +4,7 @@
 // The camera looks straight along one direction without perspective, which is what makes a tile valid wherever it stands on the screen.
 import * as THREE from 'three';
 import { G, COMMON, ENC, CAM_DIR, CAM_RIGHT, CAM_UP } from './globals.js';
-import { HALF, HN } from '../sim/map.js';
+import { HALF, HN } from '../sim/map.js'; import { PUSH_GLSL } from './push.js';
 
 export const TILE = 512, PAD = 48, DIST = 500, NEAR = 20, FAR = 1000, FIRST = 5, FULL = 14, PART = 8, ROUGH = 4, QUICK = 2; // px, px, m, m, m, passes before a tile may replace another, passes until it is finished, passes of a spot redrawn inside a tile, the same while a fight goes on
 // By how much of a pixel each pass is shifted. The order was searched for by computer, so that outlines in all directions are as smooth as they can be after every single pass and not only
@@ -49,7 +49,7 @@ export class Plate {
     // lays the tiles under everything live and gives them what changes from moment to moment: drifting clouds, the shadows of whatever
     // moves, wheel tracks and scorch marks, fog of war, wind in the crowns
     const V = this.U = { ...G, tC: U(null), tZ: U(null), tI: U(this.it), uO: U(new THREE.Vector2()), uK: U(13), uRat: U(new THREE.Vector3()), uSunK: U(new THREE.Vector3(1, 1, 1)), uAmbV: U(new THREE.Vector3(1, 1, 1)), uMoves: U(0), uFlash: U(0), uShB: U(null), uShBM: U(new THREE.Matrix4()), uShBS: U(new THREE.Vector4(1, 1, 639, .03)), uCan: U(null), uHz: U(this.haze), uSway: U(1), uCR: U(CAM_RIGHT), uCU: U(CAM_UP), uCD: U(CAM_DIR), uSea: U(0), uDry: U(0), uMud: U(new THREE.Vector3(.60, .52, .43)) };
-    this.mat = new THREE.ShaderMaterial({ uniforms: V, depthTest: true, depthFunc: THREE.AlwaysDepth, vertexShader: VERT, fragmentShader: 'precision highp float; precision highp int;\n' + COMMON + /* glsl */`
+    this.mat = new THREE.ShaderMaterial({ uniforms: V, depthTest: true, depthFunc: THREE.AlwaysDepth, vertexShader: VERT, fragmentShader: 'precision highp float; precision highp int;\n' + COMMON + PUSH_GLSL + /* glsl */`
       uniform highp sampler2D tZ, tC; uniform sampler2D tI, uShB, uCan, uHeight, uGround; uniform vec2 uO; uniform float uK, uFlash, uSway, uSea, uDry; uniform float uMoves; uniform vec3 uSunK, uAmbV, uRat, uHz, uCR, uCU, uCD, uMud, uSunDir; uniform mat4 uShBM; uniform vec4 uShBS;
       bool find(ivec2 p, out ivec2 q) { ivec2 t = ivec2(floor(vec2(p) / ${TILE.toFixed(1)})); vec4 s = texelFetch(tI, t & ${MAP - 1}, 0); q = ivec2(s.rg * 255. + .5) * ${TILE} + (p - t * ${TILE}); return s.a > .5; }
       vec3 at(vec2 p, float z) { return uCR * (p.x / uK) + uCU * (p.y / uK) + uCD * (${(DIST - NEAR).toFixed(1)} - z * ${(FAR - NEAR).toFixed(1)}); }
@@ -60,6 +60,10 @@ export class Plate {
       float softSh(vec3 c) { if (c.x < .002 || c.y < .002 || c.x > .998 || c.y > .998 || c.z > 1.) return 1.; vec2 S = vec2(textureSize(uShB, 0)), M = S * uShBS.xy; float z = c.z - .0004, sum = 0., n = 0.;
         for (int i = 0; i < 7; i++) { vec2 o = TP[i < 3 ? i * 2 : i + 5] * (i < 3 ? .8 : 1.7); float g = (z - texelFetch(uShB, ivec2(c.xy * S + o * M), 0).r) * uShBS.z; if (g > 0. && g * uShBS.w * 1.5 > length(o) - .30) { sum += g; n++; } } if (n < .5) return smoothSh(uShB, c, .0004);
         float w = min(max(sum / n * uShBS.w, .07), .34 + .012 * sum / n); if (w < .11) return smoothSh(uShB, c, .0004); float s = 0.; for (int i = 0; i < 12; i++) s += lit(c.xy * S + TP[i] * w * M, z); return s / 12.; }
+      // the kept picture between its pixels; how far something h metres up is thrown by a push, in pixels
+      bool pic(vec2 e, out vec4 c, out float z) { vec2 b = floor(e), f = smoothstep(.12, .88, e - b); ivec2 i = ivec2(b), q0, q1, q2, q3; if (!(find(i, q0) && find(i + ivec2(1, 0), q1) && find(i + ivec2(0, 1), q2) && find(i + ivec2(1), q3))) return false; c = mix(mix(texelFetch(tC, q0, 0), texelFetch(tC, q1, 0), f.x), mix(texelFetch(tC, q2, 0), texelFetch(tC, q3, 0), f.x), f.y); z = texelFetch(tZ, f.x < .5 ? (f.y < .5 ? q0 : q2) : (f.y < .5 ? q1 : q3), 0).r; return true; }
+      vec2 thrown(vec2 u, float h) { u *= min(h * h * .0052, h * .07); return vec2(dot(u, uCR.xz), dot(u, uCU.xz) * .6) * uK; }
+      float tall(vec3 w) { return w.y - texture2D(uHeight, (mapUv(w.xz) * uHalf + .5) / (uHalf + 1.)).r; }
       void main(){ vec2 P = floor(gl_FragCoord.xy) + uO; ivec2 p = ivec2(P), q; if (!find(p, q)) { gl_FragColor = vec4(enc(uHz * .5), 0.); gl_FragDepth = 1.; return; } // nought in alpha: this belongs to the landscape and is smooth already, see Late in engine.js
         vec4 c = texelFetch(tC, q, 0); float z = texelFetch(tZ, q, 0).r; if (z > .9999) { gl_FragColor = vec4(c.rgb, 0.); gl_FragDepth = 1.; return; } vec3 w = at(P + .5, z);
         // the bed under deep water: three parts in a hundred of it come through, so it does without moving shadows, clouds, tracks and drifting fog, only the hour and the dark of unseen places are laid on. What counts is how deep the water is where the line of sight goes in, not where it meets the bed: off a steep coast these are far apart
@@ -67,11 +71,16 @@ export class Plate {
         vec2 mu = mapUv(w.xz); float H = texture2D(uHeight, (mu * uHalf + .5) / (uHalf + 1.)).r, h = w.y - H;
         if (uFowOn > .5 && seenAt(w, h).g < .003) { /* nobody has been here: only the cloud over it */ gl_FragColor = vec4(enc(veil(w).rgb), 0.); gl_FragDepth = z; return; }
         // crowns lean and swing with the gusts: the picture is bent by a few pixels, more towards the tops
-        float can = texture2D(uCan, mu).r; if (can > .04 && h > .4) { float g = texture2D(uNoise, w.xz * .012 - uWind * uTime * .06).g, s = floor(w.x * .25) * .84 + floor(w.z * .25) * .68, k = min(h * h * .0052, h * .07) * smoothstep(.04, .4, can) * uSway;
-          vec2 sw = uWind * k * ((g - .3) * 1.7 + .30 * sin(uTime * 1.5 + w.x * .21 + w.z * .17) * (.4 + g)) + vec2(sin(uTime * 2.9 + w.x * .9 + w.y * .8), cos(uTime * 2.3 + w.z * .9 + w.y * .7)) * min(h * .008, .07) * (.5 + g) * smoothstep(.04, .4, can) * uSway; vec2 d = vec2(dot(sw, uCR.xz), dot(sw, uCU.xz) * .6) * uK;
-          vec2 e = P + .5 - d - .5, b = floor(e), f = e - b; f = smoothstep(.12, .88, f); ivec2 i = ivec2(b), q0, q1, q2, q3; bool ok = find(i, q0) && find(i + ivec2(1, 0), q1) && find(i + ivec2(0, 1), q2) && find(i + ivec2(1), q3);
-          if (ok) { c = mix(mix(texelFetch(tC, q0, 0), texelFetch(tC, q1, 0), f.x), mix(texelFetch(tC, q2, 0), texelFetch(tC, q3, 0), f.x), f.y); z = texelFetch(tZ, f.x < .5 ? (f.y < .5 ? q0 : q2) : (f.y < .5 ? q1 : q3), 0).r; w = at(P + .5, z); } }
-        vec3 C = dec(c.rgb); float a = min(c.a, .98), v = cloudShadow(w.xz); { vec4 s = uShBM * vec4(w + uSunDir * .10, 1.); v *= softSh(s.xyz); }
+        float can = texture2D(uCan, mu).r; vec4 pu = vec4(0.); if (uPushOn > .5) { pu = pushAt(w.xz);
+          // a crown thrown sideways comes to stand in front of ground, and of walls, that it did not cover before: first a guess how far it went, then its own way
+          if (dot(pu.xy, pu.xy) > .04 && (can < .04 || h < .4)) { vec4 c1; float z1; if (pic(P - thrown(pu.xy, 6.5), c1, z1)) { vec3 w1 = at(P + .5, z1); float h1 = tall(w1); if (h1 > 1.2 && texture2D(uCan, mapUv(w1.xz)).r > .04 && pic(P - thrown(pushAt(w1.xz).xy, h1), c1, z1)) { w1 = at(P + .5, z1); float h2 = tall(w1); if (h2 > 1.2 && z1 < z && texture2D(uCan, mapUv(w1.xz)).r > .04) { c = c1; z = z1; w = w1; h = h2; mu = mapUv(w.xz); can = 0.; } } } } }
+        if (can > .04 && h > .4) { float g = texture2D(uNoise, w.xz * .012 - uWind * uTime * .06).g, s = floor(w.x * .25) * .84 + floor(w.z * .25) * .68, k = min(h * h * .0052, h * .07) * smoothstep(.04, .4, can) * uSway;
+          vec2 sw = uWind * k * ((g - .3) * 1.7 + .30 * sin(uTime * 1.5 + w.x * .21 + w.z * .17) * (.4 + g)) + vec2(sin(uTime * 2.9 + w.x * .9 + w.y * .8), cos(uTime * 2.3 + w.z * .9 + w.y * .7)) * min(h * .008, .07) * (.5 + g) * smoothstep(.04, .4, can) * uSway; sw += pu.xy * min(h * h * .0052, h * .07) * smoothstep(.04, .4, can); vec2 d = vec2(dot(sw, uCR.xz), dot(sw, uCU.xz) * .6) * uK;
+          vec4 c1; float z1; if (dot(pu.xy, pu.xy) > .04 && pic(P - d, c1, z1)) { /* what comes to lie here is another leaf than the one that lay here, and goes its own way: without this second look the foliage is drawn out to threads */ vec3 w1 = at(P + .5, z1); float h1 = tall(w1); if (h1 > .4) d += thrown(pushAt(w1.xz).xy * smoothstep(.04, .4, texture2D(uCan, mapUv(w1.xz)).r), h1) - thrown(pu.xy * smoothstep(.04, .4, can), h); }
+          if (pic(P - d, c1, z1)) { c = c1; z = z1; w = at(P + .5, z); } }
+        vec3 C = dec(c.rgb); if (uPushOn > .5 && h < 1.3 && uSnow < .5) { /* grass under a push lies down and shows its pale side; under a rotor streaks run outwards through it */
+          float m = length(pu.xy); if (m > .05) { vec2 o = pu.xy / m; float l = max(dot(C, vec3(.3, .59, .11)), .002), veg = smoothstep(-.02, .16, (C.g - C.r * .86 - C.b * .22) / l), n = texture2D(uNoise, w.xz * .115 - o * uTime * .62).r * .6 + texture2D(uNoise, w.xz * .31 - o * uTime * 1.25).b * .4; m = min(m * .55, 1.); C *= 1. + (veg * .8 + .2 * step(.3, uDry)) * m * mix(.42, (n - .46) * 2.6 + .16, pu.z); } }
+        float a = min(c.a, .98), v = cloudShadow(w.xz); { vec4 s = uShBM * vec4(w + uSunDir * .10, 1.); v *= softSh(s.xyz); }
         vec3 hour = vec3(1.); if (uMoves > .5) { /* another hour than the one it was drawn in, see sky.js */ vec3 x = uRat * (a / (1. - a)), s = x / (1. + x); hour = uAmbV * (1. - s) + uSunK * s * v; /* laid on at the end: wheel tracks tell grass from sand by its colour in the light of the map */ }
         else if (v < .999 && a > .004) { vec3 x = uRat * (a / (1. - a)); C *= 1. - x / (1. + x) * (1. - v); }
         vec3 gw = texture2D(uGround, mu).rgb; if (gw.b > .02 && abs(h) < .7) { /* yards and ways of a base, see yard.js: packed mud, pale where it dries on the humps, dark and damp in the hollows, tufts left standing in between */

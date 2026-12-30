@@ -7,7 +7,7 @@ import { CELL } from '../sim/data.js';
 import { keepAlpha } from './post.js';
 import { HALF_GLSL, CLOUD_GLSL, G, patch, depthPatch, COMMON, CAM_DIR, CAM_RIGHT, CAM_UP } from './globals.js';
 import { Swell, SWELL_GLSL, ripples, RIP } from './swell.js';
-import { under, rectOf } from './plate.js';
+import { under, rectOf } from './plate.js'; import { PUSH_GLSL } from './push.js';
 import { Dig } from './dig.js'; import { Openness } from './openness.js';
 
 const THEME = {
@@ -31,7 +31,7 @@ const TREE_VERT = /* glsl */`
   vec3 iPos = aT.xyz; float sc = aT.w; vec2 ext = aE.xy * sc; float mir = aV.y > .5 ? -1. : 1.;
   vec2 hb = uHull[int(aV.x) * 7 + int(position.z)]; vec2 q = vec2(mix(hb.x, hb.y, position.x) * mir, position.y); vTU = vec2(mod(aV.x, 8.) + (mir > 0. ? q.x + .5 : .5 - q.x), floor(aV.x / 8.) + 1. - q.y) / vec2(8., 4.);
   float hgt = max(q.y * ext.y - aE.z * sc, 0.); // the same gusts that run through the grass bend the crowns; between them a tree swings back, and its twigs never rest
-  float gust = texture2D(uNoise, iPos.xz * .012 - uWind * uTime * .06).g, sph = iPos.x * .21 + iPos.z * .17; vec2 sway = uWind * min(hgt * hgt * .0052, hgt * .07) * ((gust - .3) * 1.7 + .30 * sin(uTime * 1.5 + sph) * (.4 + gust)) * uSway + vec2(sin(uTime * 2.9 + sph * 3. + q.y * 7. + q.x * 9.), cos(uTime * 2.3 + sph * 2. + q.x * 8.)) * min(hgt * .010, .13) * (.5 + gust) * uSway; float fallK = clamp((uTime - aV.w) * .8, 0., 1.) * step(.001, aV.w); fallK *= fallK;
+  float gust = texture2D(uNoise, iPos.xz * .012 - uWind * uTime * .06).g, sph = iPos.x * .21 + iPos.z * .17; vec2 sway = uWind * min(hgt * hgt * .0052, hgt * .07) * ((gust - .3) * 1.7 + .30 * sin(uTime * 1.5 + sph) * (.4 + gust)) * uSway + vec2(sin(uTime * 2.9 + sph * 3. + q.y * 7. + q.x * 9.), cos(uTime * 2.3 + sph * 2. + q.x * 8.)) * min(hgt * .010, .13) * (.5 + gust) * uSway; if (uPushOn > .5 && uPlate < .5) sway += pushAt(iPos.xz).xy * min(hgt * hgt * .0052, hgt * .07); /* the kept picture is bent afterwards, see plate.js */ float fallK = clamp((uTime - aV.w) * .8, 0., 1.) * step(.001, aV.w); fallK *= fallK;
 `;
 const NX = 170, NZ = 130;
 const NIL = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -344,8 +344,8 @@ ${this.flowing ? `        if (rv > .5) { /* foam in threads: along the banks, ov
     const BL = 40, bk = (t) => Math.floor((t.x + 600) / BL) * 100 + Math.floor((t.z + 600) / BL), far = (k) => -((k / 100 | 0) + k % 100) * 1e4 + k; for (const t of l) t.b = bk(t); l.sort((a, b) => far(a.b) - far(b.b) || (b.x + b.z) - (a.x + a.z)); const T = new Float32Array(n * 4), E = new Float32Array(n * 4), V = new Float32Array(n * 4); this.byCell = new Map();
     l.forEach((t, i) => { const v = tr.meta.v[t.v]; T.set([t.x, (t.out ? this.outer(t.x, t.z) : heightAt(this.m.H, t.x, t.z)) - .1, t.z, t.s], i * 4); E.set([v.w, v.h, v.dn, v.dr], i * 4); V.set([t.v, t.m, t.t, 0], i * 4); if (t.c >= 0) { if (!this.byCell.has(t.c)) this.byCell.set(t.c, []); this.byCell.get(t.c).push(i); } });
     const IB = { aT: T, aE: E, aV: V }; for (const k in IB) { IB[k] = new THREE.InstancedInterleavedBuffer(IB[k], 4, 1); g.setAttribute(k, new THREE.InterleavedBufferAttribute(IB[k], 4, 0)); } g.instanceCount = n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
-    const th = this.th, U = { uHull: { value: tr.hull }, tT: { value: tr.a }, tTN: { value: tr.n }, tTS: { value: tr.s }, uCR: { value: CAM_RIGHT }, uCU: { value: CAM_UP }, uTC: { value: new THREE.Vector3(...th.tree) }, uLC: { value: new THREE.Vector3(...th.leaf) }, uSway: { value: this.theme === 'rain' ? 1.1 : 1 }, uTime: G.uTime, uCD: { value: CAM_DIR }, uSunDir: G.uSunDir };
-    const vp = 'uniform vec2 uHull[224]; attribute vec4 aT, aV, aE; uniform float uSway; varying vec2 vTU;\n';
+    const th = this.th, U = { uHull: { value: tr.hull }, tT: { value: tr.a }, tTN: { value: tr.n }, tTS: { value: tr.s }, uCR: { value: CAM_RIGHT }, uCU: { value: CAM_UP }, uTC: { value: new THREE.Vector3(...th.tree) }, uLC: { value: new THREE.Vector3(...th.leaf) }, uSway: { value: this.theme === 'rain' ? 1.1 : 1 }, uTime: G.uTime, uCD: { value: CAM_DIR }, uSunDir: G.uSunDir, uPush: G.uPush, uPushOn: G.uPushOn, uPlate: G.uPlate };
+    const vp = PUSH_GLSL + 'uniform float uPlate; uniform vec2 uHull[224]; attribute vec4 aT, aV, aE; uniform float uSway; varying vec2 vTU;\n';
     const mat = new THREE.MeshStandardMaterial({ roughness: .9, envMapIntensity: .9, side: THREE.DoubleSide });
     patch(mat, { key: 'tree', uniforms: U, project: '#include <project_vertex>\n gl_Position.z = (cc.z + oc.z * 1.02) / (cc.w + oc.w * 1.02) * gl_Position.w; /* the card itself goes where its foremost leaf is */', vpars: 'uniform float uTime; uniform vec2 uWind; uniform sampler2D uNoise; uniform vec3 uCR, uCU, uCD, uSunDir; varying float vMir, vTint, vHg, vLeaf, vChar; varying vec4 vDC; varying vec3 vSO, vSS;\n' + vp,
       vert: TREE_VERT + 'transformed = iPos + uCR * (q.x * ext.x + dot(sway, uCR.xz) + hgt * fallK * .9) + uCU * (dot(sway, uCU.xz) * .6 + (q.y * ext.y - aE.z * sc) * (1. - fallK * .93)); vMir = mir; vTint = mod(aV.z, 2.); vChar = aV.z > 3.5 ? .3 : step(1.5, aV.z); vHg = hgt / 9.; vLeaf = step(15.5, aV.x) * step(aV.x, 23.5); /* leaves stand off the card: in the depth buffer, and where they look up their shadow */ vec3 off = uCD * aE.w * sc * (1. - fallK); vec4 oc = projectionMatrix * viewMatrix * vec4(off, 0.), cc = projectionMatrix * modelViewMatrix * vec4(transformed, 1.); vDC = vec4(cc.zw, oc.zw);\n#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0\n vSO = (directionalShadowMatrix[0] * vec4(off, 0.)).xyz; vSS = (directionalShadowMatrix[0] * vec4(uSunDir * aE.w * sc * .7, 0.)).xyz;\n#endif\n',
