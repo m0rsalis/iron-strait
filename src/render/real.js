@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Kit, mat } from './kit.js';
 import { KIND, lampsOf } from './lamps.js';
-import { lib, useDetail } from './models.js'; import { BONES, JOINTS, boneAt, skin } from './man.js'; import { livery, badge } from './livery.js'; import { made } from './forge.js'; import * as SHILKA from './shilka.js'; import * as GEPARD from './gepard.js'; import { grad, gradHull, lockers, m270, pods, RING, MOUTH } from './launchers.js'; import { JUMP, PLANES, wheels } from './planes.js'; import { M109, GVOZDIKA, howitzer } from './howitzers.js'; import { hoplite, body as poleSkin, HUB, TAIL, POD } from './hoplite.js'; import { blackhawk, hip, apache, hind } from './choppers.js'; import { feel } from './feel.js'; import * as T80 from './t80.js'; import { BUILDINGS } from '../sim/data.js';
+import { lib, useDetail } from './models.js'; import { BONES, JOINTS, boneAt, skin } from './man.js'; import { livery, badge } from './livery.js'; import { made } from './forge.js'; import * as SHILKA from './shilka.js'; import * as GEPARD from './gepard.js'; import { grad, gradHull, lockers, m270, pods, RING, MOUTH } from './launchers.js'; import { PLANES, wheels } from './planes.js'; import { M109, GVOZDIKA, howitzer } from './howitzers.js'; import { hoplite, body as poleSkin, HUB, TAIL, POD } from './hoplite.js'; import { blackhawk, hip, apache, hind } from './choppers.js'; import { feel } from './feel.js'; import * as T80 from './t80.js'; import { BUILDINGS } from '../sim/data.js';
 const { cloth, round, M, rgb, mg, jerry, hatch, antenna, bags, drums, cratesP, ac, lampP, flag, fence, slab } = lib;
 let D = null, BIN = null, HB = null, BB = null, S0 = 0;
 // models baked by tools/models/hero.py replace the older ones of the same name; their skins follow the older sheets
@@ -260,13 +260,15 @@ T.rhib = [0, 1].map((f) => () => ({ parts: [shrink(part([{ n: 'rhib' + f, L: 2 }
 // ---- planes, standing on their wheels at height 0
 const wings = (k, w, l, x, y, z, up = 0) => { for (const s of [-1, 1]) k.at(s * x, y + .03, z, 0, () => badge(k, ARMY, Math.max(w, l) * .56), 0, Math.atan(s * up)); }; // up: how much the wing rises for every metre outwards
 const plane = (n, h, y, x, z, w, l, fn, mz, jets, side) => [0, 1].map((f) => () => ({ parts: [part([{ n: n + (side ?? f), L: 2 }], K((k) => { wings(k, w, l, x[f], y[f], z[f]); fn?.(k, f); }))], muzzle: mz, h, bb: 1, wreck: 1, jets: jets[f] }));
-const built = (t, f) => { const { kit, gear, ...o } = PLANES[t][f]; return () => ({ parts: [part([], K((k) => kit(k, (k, r) => badge(k, ARMY, r)))), { ...part([], K(wheels(gear))), gear: 1 }], ...o, tips: 1 /* the owner's colour is part of the model */, wreck: 1 }); };
-T.fighter = [built('fighter', 0), built('fighter', 1)]; T.bomber = [built('bomber', 0), built('bomber', 1)];
+// what flies: planes.js says which model, and where its emblems and wheels go
+const flown = (t, f) => { const { n, wing, fin, gear, ...o } = PLANES[t][f]; return () => { const skin = [{ n }], F = feel(fuse(skin, null)); return { parts: [part(skin, K((k) => { if (wing) for (const s of [-1, 1]) { const [x, z, r] = wing, y = (e) => F.top(s * (x + e), z) ?? 2; k.at(s * x, y(0) + .035, z, 0, () => badge(k, ARMY, r), 0, Math.atan2(y(.3) - y(-.3), .6) * s); }
+    if (fin) for (const s of [-1, 1]) { const [y, z, r] = fin, x = F.side(s, y, z); if (x !== undefined) k.at(x + s * .03, y, z, 0, () => badge(k, ARMY, r), 0, -s * Math.PI / 2); } })), { ...(gear ? part([], K(wheels(gear))) : part([{ n, p: 'gear' }])), gear: 1 }], tips: 1 /* the owner's colour is part of the model */, skin: n, wreck: 1, ...o }; }; };
+T.fighter = [flown('fighter', 0), flown('fighter', 1)]; T.bomber = [flown('bomber', 0), flown('bomber', 1)];
 T.stealth = [plane('stealth', 4, [2.1, 0], [3.0, 0], [-2.6, 0], .9, .8, null, [0, 1.0, 0], [[[.9, 1.8, -5.4], [-.9, 1.8, -5.4]], []], '')[0], null];
 // the jump jet hangs in the air like a helicopter, but it has nothing that turns
-T.harrier = [() => ({ parts: [part([], K((k) => JUMP.kit(k, (k, r) => badge(k, ARMY, r)))), { ...part([], K(JUMP.legs)), gear: 1 }], muzzle: JUMP.muzzle, h: 4, wreck: 1, jets: JUMP.jets, tips: 1 }), null];
+T.harrier = [flown('harrier', 0), null];
 T.cas = [0, 1].map((f) => () => ({ parts: [part([{ n: 'jet' + f }], K((k) => { wings(k, 1.2, .9, f ? 4.65 : 5, f ? 1.95 : 2.36, f ? -2.25 : -.35, f ? -.07 : .08); /* the eastern one lies on the star its paint came with */ for (const [x, z, r] of [[1.5, -.6, .42], [-1.5, -.6, .42], [0, 4.4, .32]]) { k.cyl(r, r, .24, x, r, z, 'x', M.dark, 14); k.cyl(.07, .07, 1.3, x, r + .6, z, 'y', M.steel, 7); } }))], muzzle: [0, 1.4, f ? 8 : 7.6], h: 5, jets: f ? [[.9, 1.9, -5.4], [-.9, 1.9, -5.4]] : [[1.5, 3.2, -4.6], [-1.5, 3.2, -4.6]] }));
-T.cas[1] = built('cas', 1); // the scan that stood here was a MiG-27
+T.cas[1] = flown('cas', 1); // the scan that stood here was a MiG-27
 // The A-10 to the scale of the other large planes: at full size its wing tips stood outside the walls of its own hangar
 const thunder = T.cas[0], A10 = .85; T.cas[0] = () => { const m = thunder(), k = (v) => v.map((q) => q * A10); for (const p of m.parts) { p.geo.scale(A10, A10, A10); if (p.pivot) p.pivot = k(p.pivot); } return { ...m, muzzle: k(m.muzzle), ...(m.jets && { jets: m.jets.map(k) }) }; };
 T.bombs = both([], (k) => { k.cyl(.17, .17, 1.0, 0, 0, 0, 'z', M.olive, 10); k.cyl(.17, .02, .5, 0, 0, .75, 'z', M.olive, 10); k.box(.62, .03, .3, 0, -.015, -.55, M.olive, { b: 0 }); k.box(.03, .62, .3, 0, -.31, -.55, M.olive, { b: 0 }); }, 1);
