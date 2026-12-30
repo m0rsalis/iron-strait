@@ -22,7 +22,7 @@ export const KEYS = [['Left-click, drag', 'Select units'], ['Right-click', 'Move
 export const RES = [['full', 'Every screen pixel'], ['sharp', '80 %, faster'], ['std', '60 %, fastest'], ['auto', 'Automatic: 100 to 80 %, as speed allows']];
 export const resK = (res) => ({ sharp: .8, std: .6 })[res] || 1;
 export class Game {
-  constructor(eng, audio, opt, onExit) { this.eng = eng; this.audio = audio; eng.onThunder = (d, k) => audio.thunder(d, k); this.opt = opt; this.onExit = onExit; this.root = document.getElementById('ui'); this.cache = {}; this.running = false; this.speed = 1; this.last = performance.now(); this.errs = 0; const tick = (t) => { requestAnimationFrame(tick); this.real = Math.min(1, Math.max(0, (t - this.last) / 1000)); const dt = Math.min(.1, this.real); this.last = t; if (this.running) this.frame(dt); }; requestAnimationFrame(tick); }
+  constructor(eng, audio, opt, onExit) { this.eng = eng; this.audio = audio; eng.onThunder = (d, k) => audio.thunder(d, k); eng.onNoise = (k, x, z, o) => { if (!document.hidden) audio.fx(k, x, z, o); }; this.opt = opt; this.onExit = onExit; this.root = document.getElementById('ui'); this.cache = {}; this.running = false; this.speed = 1; this.last = performance.now(); this.errs = 0; const tick = (t) => { requestAnimationFrame(tick); this.real = Math.min(1, Math.max(0, (t - this.last) / 1000)); const dt = Math.min(.1, this.real); this.last = t; if (this.running) this.frame(dt); }; requestAnimationFrame(tick); }
   async load(theme, onP) { return unpack(this.eng.r, this.cache[theme] ||= await loadAssets(theme, onP), this.opt.quality === 'low'); }
   // cfg: { map, credits, players:[{faction,color,level|null,team,name}] }, first human player is "me"
   async start(cfg) {
