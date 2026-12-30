@@ -77,12 +77,18 @@ export class World {
       stats: { built: 0, lost: 0, kills: 0, razed: 0, earned: 0, spent: 0 },
     }));
     for (const n of this.map.neutral) { const b = this.addBuilding(n.t, -1, n.cx, n.cz, true); b.rot = n.rot; b.face = n.face; }
-    this.layPoints();
+    this.layPoints(); this.outposts();
     this.go = 0; this.camp = null; if (cfg.arrive) this.arrivals(); else for (const p of this.players) this.setupStart(p); // go: when the players take over, see arrive.js
     this.updateVision(); this.refreshPlayers();
   }
   h(x, z) { return heightAt(this.H, x, z); }
   ev(t, o) { o.t = t; this.events.push(o); return o; }
+  // Some landscapes come with a line that has been held for a while: a few posts at the gates, for whoever starts behind them. [seat, type, x, z], and the same turned round for the seat opposite
+  outposts() {
+    for (const [seat, type, X, Z] of this.map.own?.posts || []) for (const s of [1, -1]) { const at = this.map.starts[s > 0 ? seat : seat + 1], p = this.players.find((q) => q.start === at); if (!p) continue; const d = BUILDINGS[type], x = cellOf(X * s) - (s < 0 ? d.w - 1 : 0), z = cellOf(Z * s) - (s < 0 ? d.h - 1 : 0); let put = false;
+      for (let r = 0; r < 6 && !put; r++) for (let j = -r; j <= r && !put; j++) for (let i = -r; i <= r && !put; i++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; let ok = true; for (let b = 0; b < d.h; b++) for (let a = 0; a < d.w; a++) { const k = (z + j * s + b) * N + x + i * s + a; if (this.block[k] || this.nobuild[k] || this.owner[k] || this.map.roadCell[k]) ok = false; } if (ok) { this.addBuilding(type, p.id, x + i * s, z + j * s, true).given = 1; put = true; } }
+    }
+  }
   setupStart(p) {
     const cx = cellOf(p.start.x) - 2, cz = cellOf(p.start.z) - 2;
     this.addBuilding('hq', p.id, cx, cz, true);
@@ -140,7 +146,7 @@ export class World {
   refreshPlayers() {
     this.dirtyPlayers = false;
     for (const p of this.players) { p.pow = 0; p.use = 0; p.count = {}; }
-    for (const b of this.blds) { if (b.p < 0) continue; const p = this.players[b.p]; if (b.build < 1 && b.type !== 'hq') { p.count['_' + b.type] = (p.count['_' + b.type] || 0) + 1; continue; } p.count[b.type] = (p.count[b.type] || 0) + 1; if (b.d.pow > 0) p.pow += b.d.pow; else p.use -= b.d.pow || 0; }
+    for (const b of this.blds) { if (b.p < 0) continue; const p = this.players[b.p]; if (b.build < 1 && b.type !== 'hq') { p.count['_' + b.type] = (p.count['_' + b.type] || 0) + 1; continue; } p.count[b.type] = (p.count[b.type] || 0) + 1; if (b.d.pow > 0) p.pow += b.d.pow; else if (!b.given) p.use -= b.d.pow || 0; }
     for (const p of this.players) for (const k in p.powers) { const o = p.powers[k], ok = !!p.count[POWERS[k].req]; if (ok && !o.ok) o.t = POWERS[k].cd; o.ok = ok; }
   }
   powered(p) { return p.pow >= p.use; }
@@ -709,7 +715,7 @@ export class World {
     if (b.type === 'yard' && this.powered(p) && this.tick % 4 === 0) this.near(b.x, b.z, 26, (u) => { if (u.p === b.p && u.d.cls === 'ship' && u.hp < u.mhp && !u.moving) { const h = u.mhp * .03 * DT * 4, c = h / u.mhp * u.d.cost * .25 * DOCTRINE[p.faction].mend; if (p.credits >= c) { p.credits -= c; u.hp = Math.min(u.mhp, u.hp + h); u.fix = this.time; } } });
     if (b.type === 'hospital' && this.powered(p) && this.tick % 4 === 0) this.near(b.x, b.z, 18, (u) => { if (u.p === b.p && u.d.cls === 'inf' && u.hp < u.mhp) { const h = u.mhp * .06 * DT * 4, c = h / u.mhp * u.d.cost * .15 * DOCTRINE[p.faction].mend; if (p.credits >= c) { p.credits -= c; u.hp = Math.min(u.mhp, u.hp + h); u.fix = this.time; } } });
     if (b.d.charges && this.tick % 3 === 0 && !(b.wait > this.time)) { this.tickMines(b); if (b.dead) return; }
-    if (b.d.wp.length) { b.think -= DT; const on = b.d.pow === 0 || this.powered(p), R = Math.max(...b.d.wp.map((k) => WEAPONS[k].range)); let t = this.ents.get(b.tgt); if (b.think <= 0) { b.think = .35; b.tgt = on ? this.acquire(b, R) : 0; t = this.ents.get(b.tgt); } if (t && this.distTo(b, t) > R + 2) t = null; this.tickWeapons(b, on ? t : null, true); }
+    if (b.d.wp.length) { b.think -= DT; const on = b.d.pow === 0 || b.given /* it has a generator of its own */ || this.powered(p), R = Math.max(...b.d.wp.map((k) => WEAPONS[k].range)); let t = this.ents.get(b.tgt); if (b.think <= 0) { b.think = .35; b.tgt = on ? this.acquire(b, R) : 0; t = this.ents.get(b.tgt); } if (t && this.distTo(b, t) > R + 2) t = null; this.tickWeapons(b, on ? t : null, true); }
   }
 
   // ---------- vision ----------

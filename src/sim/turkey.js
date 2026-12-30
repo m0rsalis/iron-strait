@@ -4,7 +4,7 @@ import { smooth } from './map.js';
 import { mix, noises, pour, chain } from './lay.js';
 const Q = Math.SQRT1_2, P = (x, z) => ({ x, z }), back = (l) => l.map((p) => P(-p.x, -p.z));
 // thorn on the gravel, an acacia here and there, stones below every wall
-const flora = (rock, green) => ({ i, wx, wz, rnd, block, roadCell, trees, rocks, nearFlat, span }) => {
+export const flora = (rock, green) => ({ i, wx, wz, rnd, block, roadCell, trees, rocks, nearFlat, span }) => {
   if (span(wx + 2, wz + 2, 5)) return;
   const put = (v, s) => trees.push({ x: wx + rnd() * 4, z: wz + rnd() * 4, v, s, m: rnd() < .5 ? 1 : 0, t: rnd(), c: -1 }), g = green(wx + 2, wz + 2), r = rock(wx + 2, wz + 2);
   if (!block[i] && !roadCell[i] && !nearFlat(wx, wz, .7)) { if (rnd() < .03 + g * .03) put(6, .5 + rnd() * .6); if (rnd() < .003 + g * .005) put(4, .8 + rnd() * .5); } if (!roadCell[i] && rnd() < (block[i] === 1 ? .10 : r > .4 ? .2 : .02)) rocks.push({ x: wx + rnd() * 4, z: wz + rnd() * 4, s: (block[i] === 1 ? .5 : .2) + rnd() * (block[i] === 1 ? 1.1 : .5), r: rnd() * 6.28, v: Math.floor(rnd() * 6) });
