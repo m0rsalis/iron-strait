@@ -60,6 +60,10 @@ What the setup screen tells about each place. The formations are invented and ca
 | 24 October | Wildenjoch | NATO's 4th Mountain Battle Group; the Pact's 8th Mountain Brigade |
 | 24 October | Hexenklippen | NATO's 17th Battle Group; the Pact's 23rd Tank Regiment |
 | 24 October | Kilometre 41 | NATO's 82nd Air Landing Group; a Pact tank regiment on its way west |
+| 23 October | Kranichau | NATO's 31st Battle Group; the Pact's 20th Tank Division |
+| 23 October | Schwarzgrube | NATO's 5th Battle Group; the Pact's 27th Motor Rifle Division |
+| 24 October | Falkenried | NATO's 40th Battle Group; the Pact's 9th Air Assault Brigade |
+| 24 October | Block Nine | NATO's 84th Air Landing Group; the Pact's 13th Guards Tank Regiment |
 | 24 October | Krasny Val | NATO troops on the points; the Pact's 4th Guards Tank Group |
 
 ## The front today
@@ -162,3 +166,13 @@ Every map has its twin half, so each thing named once below exists on both sides
 **Kilometre 41** (Moscow region, Soviet Union; 55.88 N, 37.08 E). Six players. `Moscow region · wet snow`. Long Weekend / Dachnik, a summer-house guest. A halt on the line to Riga, named after its distance from the terminus. NATO came to block the line. The Pact needs it for the divisions that go west. *Ground:* flat, birch and fir woods, wet snow on brown grass. A railway on a bank six metres high crosses the map from west to east. Vehicles pass it at a level crossing in the middle, by the halt, and through two underpasses on either side of it. Soldiers can climb it. North and south of it a road runs parallel to the line. Three bases lie north of the railway and three south, in clearings, so allies are on the same side of the bank and reach each other by their road. Wooden summer houses stand in rows between the bases. Beside the halt are a shop, a bus shelter, a water tower and a T-34 on a plinth. A goods train stands on either side further out. Supplies: one site by each base, two at the halt, the rest along the line and between the woods at the back.
 
 **Krasny Val** (Moscow; 55.73 N, 37.72 E). Eight players. `Moscow · evening, lights on`. Return Ticket / Zastava, town gate. Three main lines meet the ring railway here. NATO wants the points locked and then a way out. The Pact wants its railway back. *Ground:* a river with stone embankments winds across the map, too deep to ford. Five bridges cross it, one in the middle and two on either side. Four bases lie on each bank in the few open places: a stadium, a park, a factory yard and a goods yard with tracks. Allies share a bank and are joined by a broad avenue along it, with a second avenue behind. Between the avenues stand rows of panel flats of nine to sixteen storeys with yards between them. A square with a tall tower in the style of the fifties stands at each end of the middle bridge. Snow lies in the yards and the windows are lit. Supplies: one site by each base, one on each square, the rest between the bases and in the far corners.
+
+### Works
+
+**Kranichau** (Bavaria, West Germany; 48.8 N, 11.75 E). Four players. `Oil refinery · evening`. Night Shift / Vakhta, the same. The Pact's divisions in Bavaria fill up here. *Ground:* flat fields and small woods on the Danube. In the middle a refinery, 260 by 210 metres, with straight streets that divide it into eight blocks: tank farms, distillation columns, workshops, pipe bridges. A flare burns at two corners. One base in each corner of the map.
+
+**Falkenried** (Hunsrück, West Germany; 49.95 N, 7.25 E). Six players, 768 metres across. `Air base · steady rain`. Duty Free / Posadka, landing. An American base far behind the front. *Ground:* a runway of 670 metres lies across the middle. On either side of it a taxiway, a wide apron with a control tower and bomber hangars, and two rows of concrete shelters. Woods and villages behind. Three bases north of the runway and three south of it.
+
+**Schwarzgrube** (Helmstedt, inner German border; 52.12 N, 10.95 E). Four players. `Opencast coal mine · clear autumn day`. Coal Face / Razrez, opencast mine. The border ran through the pit. *Ground:* an oval pit, nineteen metres deep in three steps, with two ramps on each side of the middle. Excavators and the richest supplies at the bottom. The winding towers and the washery of the older deep mine stand on the rim. One base in each corner of the map.
+
+**Block Nine** (Moscow region, Soviet Union; 55.6 N, 39.1 E). Two players, 448 metres across. `Power station · wet snow`. Meter Reader / Rubilnik, knife switch. NATO's landing of 18 October took it on the third day. *Ground:* a power station among peat bogs and birches. Two pairs of cooling towers in opposite corners, turbine halls around the middle, coal yard and switchyards. A ring road goes round the works. The bases lie outside in the other two corners.
