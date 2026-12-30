@@ -42,6 +42,8 @@ function radar(k) {
 export const MOVES = [{ spin: 'guns', pivot: [0, GUNS.y, GUNS.z], kit: guns, rest: LIFT, mouth: [GUNS.x, 0, GUNS.reach] }, { spin: 'radar', pivot: [0, 2.90, -1.52], kit: radar }];
 // what is left out of the scan: guns and pods, the box in front that stood for the tracking radar, the old search radar above its foot
 const old = (x, y, z) => Math.abs(x) > .76 && y > (z < -.5 ? 1.95 : 2.06) || z > 1.62 && y > 1.78 || y > 2.93 && z < -.9;
+// the scan left the foot of the turret's basket on the hull: the turret turned through it
+const tail = (x, y, z) => Math.abs(x) < .9 && y > 1.825 && z > -2.32 && z < -1.05;
 // what is new on the turret itself
 function dress(k) {
   // the tracking radar: a round chin, on it the head, a flat round lid on each side of it, the big dome in front
@@ -52,5 +54,5 @@ function dress(k) {
     for (let i = 0; i < 4; i++) k.at(s * 1.02, 2.06, 1.16 - i * .20, s * .9, () => { k.cyl(.070, .070, .26, 0, 0, .06, 'z', GUN, 8); k.cyl(.080, .080, .05, 0, 0, .17, 'z', IRON, 8); }, -.75);
     k.cyl(.44, .44, .10, s * .72, GUNS.y - .02, GUNS.z, 'x', PIT, 22); });
 }
-export const scan = (part, K, hull) => () => ({ parts: [part([{ n: 'spaa0' }], K(hull)), part([{ n: 'spaa0', p: 'tur', cut: old }], K(dress), 'tur', TUR), ...MOVES.map(({ kit, ...o }) => ({ ...part([], K(kit)), ...o, on: 1 }))],
+export const scan = (part, K, hull) => () => ({ parts: [part([{ n: 'spaa0', cut: tail }], K(hull)), part([{ n: 'spaa0', p: 'tur', cut: old }], K(dress), 'tur', TUR), ...MOVES.map(({ kit, ...o }) => ({ ...part([], K(kit)), ...o, on: 1 }))],
   muzzle: MUZZLE, mouth: MOVES[0].mouth, twin: 1 /* the guns fire in turn */, bins: 2 /* the colour is on the pods, bins would stand in their way */, own: 1 /* nothing is tied to this turret: its shape is what one knows it by */, h: 3.2, wreck: 1 });
