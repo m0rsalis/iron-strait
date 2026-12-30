@@ -665,7 +665,12 @@ export class World {
     }
     if (u.dead || u.inside) return; if (u.pit) { u.path = null; u.spd = 0; } if (u.d.turret && !u.tgt && !(u.order.t === 'fire' && u.order.on)) u.tur = turnTo(u.tur, u.hd, u.d.turret * .5 * DT); if (!u.pit) { this.moveUnit(u); this.front(u); }
   }
-  approach(u, t) { if (t.kind === 'u' || u.d.alt) return this.requestPath(u, t.x, t.z); const w = t.d.w * 2 + 1.6, h = t.d.h * 2 + 1.6; let dx = Math.max(-w, Math.min(w, u.x - t.x)), dz = Math.max(-h, Math.min(h, u.z - t.z)); if (Math.abs(dx) < w && Math.abs(dz) < h) dz = h; const c = this.freeNear(t.x + dx, t.z + dz, u.type, 6, false); this.requestPath(u, c.x, c.z); }
+  approach(u, t) { if (t.kind === 'u' || u.d.alt) return this.requestPath(u, t.x, t.z); const w = t.d.w * 2 + 1.6, h = t.d.h * 2 + 1.6; let dx = Math.max(-w, Math.min(w, u.x - t.x)), dz = Math.max(-h, Math.min(h, u.z - t.z)); if (Math.abs(dx) < w && Math.abs(dz) < h) dz = h; let c = this.freeNear(t.x + dx, t.z + dz, u.type, 6, false);
+    if (this.distTo(c, t) >= REACH) c = this.wallSpot(u, t) || c; this.requestPath(u, c.x, c.z); }
+  // Something stands at the nearest place on the wall: the nearest free square along all four walls, and after a try that led nowhere one further on
+  wallSpot(u, b) {
+    const foot = u.d.loc === 'foot', l = []; for (let q = -1; q <= b.d.h; q++) for (let p = -1; p <= b.d.w; p++) { if (p >= 0 && q >= 0 && p < b.d.w && q < b.d.h) continue; const x = b.cx + p, z = b.cz + q; if (x > 0 && z > 0 && x < N - 1 && z < N - 1 && this.passable(z * N + x, foot)) l.push({ x: cellPos(x), z: cellPos(z) }); }
+    l.sort((g, h) => sq(g.x - u.x) + sq(g.z - u.z) - sq(h.x - u.x) - sq(h.z - u.z) || g.z - h.z || g.x - h.x); return l[Math.min(l.length - 1, Math.max(0, (u.order.tries || 1) - 1) * 3)]; }
   tickHarvest(u, o) {
     const p = this.players[u.p];
     if (u.walled && !u.wantPath && !o.home && o.node != null) { (p.shut ??= {})[o.node] = this.time + 60; u.walled = false; u.path = null; o.node = o.at = null; } // no way leads there: nobody tries again for a minute
