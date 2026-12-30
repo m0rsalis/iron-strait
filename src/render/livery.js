@@ -4,7 +4,7 @@ import { Vector3 as V3 } from 'three';
 import { Kit } from './kit.js';
 import { lib } from './models.js';
 import { UNITS } from '../sim/data.js';
-import { Relief, paint } from './fit.js'; import { stow } from './stowage.js'; import { COAT, coat, crisp, cross, regions, shade } from './coat.js';
+import { Relief } from './fit.js'; import { stow } from './stowage.js'; import { COAT, coat, crisp, cross, plated, regions, roofs, shade } from './coat.js';
 const { M, rgb } = lib, pt = (r, g, b) => ({ ...M.white, c: rgb(r, g, b), r: .9 }), W = pt(.36, .35, .32), R = pt(.25, .024, .026), B = pt(.020, .038, .145), K = pt(.016, .016, .017), Y = pt(.38, .245, .026);
 export const INKS = [W, R, B, K, Y].map((m) => [m.c.r, m.c.g, m.c.b]); // for the test
 
@@ -35,16 +35,11 @@ class Spots {
   // the even spot nearest to the wanted one; not under something taller close by, not where a piece lies already
   near(u, v, w, d, reach = .8, low = 0, tol = .05, slope = .4) { let best = null, bd = 1e9; const { r } = this; for (let b = v - reach; b <= v + reach; b += .08) for (let a = u - reach; a <= u + reach; a += .08) { const q = (a - u) ** 2 + (b - v) ** 2; if (q >= bd || q > reach * reach || this.over?.(a, b, w, d)) continue; if (this.used.some(([x, z, e, f]) => Math.abs(x - a) < (e + w) / 2 && Math.abs(z - b) < (f + d) / 2)) continue; const f = this.dense ? r.rest(a, b, w, d, tol * .6, .10) : r.flat(a, b, w, d, tol); if (!f || f.d < low || Math.abs(f.du) + Math.abs(f.dv) > slope) continue; best = { u: a, v: b, f }; bd = q; } if (best) this.used.push([best.u, best.v, w, d]); return best; }
 }
-const lay = (k, s, fn, up = 0) => s && k.at(s.u, s.f.d + up, s.v, 0, fn, -Math.atan(s.f.dv), Math.atan(s.f.du)), T = M.team;
-const lid = (k, r) => { k.cyl(r * 1.16, r * 1.16, .035, 0, .018, 0, 'y', M.dark, 14, 2); k.cyl(r, r * .94, .07, 0, .035, 0, 'y', T, 14, 2); k.box(r * .7, .05, .09, 0, .05, -r * .95, M.dark, { b: 0 }); k.box(r * .5, .04, .05, 0, .07, r * .35, M.dark, { b: 0 }); };
-const plate = (k, w, d) => { k.box(w + .12, .03, d + .12, 0, 0, 0, M.dark, { b: 0 }); k.box(w, .045, d, 0, 0, 0, T, { b: 0 }); for (const x of [-1, 1]) k.box(.05, .035, d * .5, x * w * .36, .04, 0, M.dark, { b: 0 }); };
 // what each type wears. hull and turret are the two parts of the model; numbers are metres in the model's own axes, z forward
 const heavy = new Set(['tank', 'heavy', 'ifv', 'spaa', 'arty', 'dana', 'tos', 'arv', 'apc', 'td', 'mlrs', 'scud', 'mlay']);
 export const placed = {}; // what found its place on which vehicle, for the test
 export function livery(type, army, m) {
-  const hull = m.parts.find((p) => !p.spin && !p.load), tur = m.parts.find((p) => p.spin === 'tur' && p.geo.index); if (!hull?.geo.index) return; const kh = new Kit(), kt = new Kit(), h = new Spots(hull.geo), keep = m.keep && h.used.push(...m.keep) /* places that stay free: [x, z, width, depth] */, t = tur && new Spots(tur.geo), pv = tur?.pivot || [0, 0, 0], L0 = h.r.v0, L1 = h.r.v1, len = L1 - L0, P = placed[type + army] = { lid: 0, plate: 0, bin: 0, side: 0, badge: 0 };
-  const panel = (k, S, u, v, reach, low, W = 1.6, tol = .05, slope = .6) => { for (const [w, d] of [[W, .8], [W * .8, .66], [W * .64, .5], [W * .45, .42]]) { const s = S.near(u, v, w, d, reach, low, tol, slope); if (s) { lay(k, s, () => plate(k, w, d), tol * .5); P.plate++; return true; } } };
-  const mark = (k, S, u, v, reach, low, tol = .05, slope = .75) => { for (const w of [1.1, .92, .76, .60]) { const s = S.near(u, v, w, w, reach, low, tol + (1.1 - w) * .06, slope); if (s) { lay(k, s, () => badge(k, army, w * .41), .02 + tol + (1.1 - w) * .06); /* above whatever unevenness was let pass */ P.badge++; return true; } } };
+  const hull = m.parts.find((p) => !p.spin && !p.load), tur = m.parts.find((p) => p.spin === 'tur' && p.geo.index); if (!hull?.geo.index) return; const kh = new Kit(), kt = new Kit(), h = new Spots(hull.geo), keep = m.keep && h.used.push(...m.keep) /* places that stay free: [x, z, width, depth] */, t = tur && new Spots(tur.geo), pv = tur?.pivot || [0, 0, 0], L0 = h.r.v0, L1 = h.r.v1, len = L1 - L0, P = placed[type + army] = { badge: 0 };
   const list = COAT[type + army] || COAT[type + (army & 1)];
   if (list) { hull.geo = crisp(hull.geo); if (tur) tur.geo = crisp(tur.geo); // on wheels or tracks: paint on its own parts (coat.js), and the badge painted where there is an even place left
     if (m.plain && tur) { const c = tur.geo.attributes.aCol, w = tur.geo.attributes.aMat; for (let i = 0; i < c.count; i++) if (Math.round(w.getW(i)) === 9 && c.getX(i) <= 1) c.setX(i, 0); } /* tubes come from the factory in one green, whatever the crew paints on the hull */
@@ -52,15 +47,14 @@ export function livery(type, army, m) {
     if (t) h.over = (x, z, w, d) => { for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (t.r.at(x + a * w * .45 - pv[0], z + b * d * .45 - pv[2]) > -1e8) return true; }; // the turret and its gun lie over it when they look ahead
     const spot = (S, l, u, v, reach, low, slope = .75) => { for (const w of [1.1, .92, .76, .60]) { const s = S.near(u, v, w, w, reach, low, .10, slope); if (s) { l.push(...decal(army, w * .43, s.u, s.v)); P.badge++; return true; } } }, room = t && !m.arms && t.r.v1 - t.r.v0 > 1.4;
     if (m.cross) lh.push(...cross(0, ...m.cross));
-    const [on, cu, cv] = m.crest || []; /* where a vehicle built by hand has room for its badge */ on && (on === 'tur' ? spot(t, lt, cu, cv - pv[2], .6, .8) : spot(h, lh, cu, cv, .5, .8)) || spot(h, lh, 0, L1 - 1.5, 1.5, .6) || room && spot(t, lt, 0, t.r.v0 + .7, 1.5, .8) || spot(h, lh, 0, L0 + len * .4, 2.6, .8);
+    const [on, cu, cv] = m.crest || []; /* where a vehicle built by hand has room for its badge */ if (UNITS[type].role) P.badge = 2; /* an aeroplane has them on its wings already */ else on && (on === 'tur' ? spot(t, lt, cu, cv - pv[2], .6, .8) : spot(h, lh, cu, cv, .5, .8)) || spot(h, lh, 0, L1 - 1.5, 1.5, .6) || room && spot(t, lt, 0, t.r.v0 + .7, 1.5, .8) || spot(h, lh, 0, L0 + len * .4, 2.6, .8); 
     if (heavy.has(type)) stow(type, army, kh, h, kt, t, tur, m.own || m.arms); let up = 0, side = 0; for (const [p, l] of [[hull, lh], [tur, lt]]) if (p && l.length) { const [g, [a, b]] = coat(p.geo, l); p.geo = g; up += a; side += b; } P.up = +up.toFixed(2); P.side = +side.toFixed(2);
-  } else if (m.tips) { P.badge = 2; return;
-  } else if (UNITS[type]?.alt) { // aircraft: the tips of the wings and of the tailplane, or a ring around the boom and the lid over the engines
-    const r = h.r, B = r.u1, hel = !UNITS[type].role; let tail = 0; for (let v = L0; v < L0 + len * .12; v += .06) for (let u = tail; u < B; u += .06) if (r.at(u, v) > -1e8) tail = u; paint(kh, hull.geo, .12, (u, v) => hel ? (v > L0 + len * .19 && v < L0 + len * .245 && Math.abs(u) < 1.0 ? T : null) : Math.abs(u) > B * (B > 5 ? .80 : .74) || (v < L0 + len * .16 && Math.abs(u) > tail * .52) ? T : null, .4, hel ? .2 : .4); P.side = kh.p.length; if (hel) panel(kh, h, 0, L1 - len * .36, 2.2, 1.2, 1.1, .11, .8); if (hel) mark(kh, h, 0, L0 + len * .42, 2.0, 1.2, .09, .7); else P.badge = 2;
+  } else if (m.tips) { P.badge = 2; return; // an aeroplane wears it in its skin, see planes.js
   } else if (UNITS[type]?.open) { P.badge = 1; P.side = kh.p.length; return; /* an open boat has bands on its collar, the badge on its console and patches of its own (real.js): covers on the deck would lie under the boots of the men */
-  } else if (UNITS[type]?.cls === 'ship') { // ships: the roofs of the gun houses, covers along the middle line and beside it, and the badge on the foredeck
-    const w = h.r.u1 - h.r.u0, out = [[hull, kh]], W = Math.min(2.6, w * .42); for (const p of m.parts) { if (!p.spin || !p.geo.index) continue; const q = new Spots(p.geo), k = new Kit(), a = q.r.u1 - q.r.u0, b = Math.min(q.r.v1, 1.4) - q.r.v0; if (a < .9 || b < .9) continue; if (panel(k, q, 0, q.r.v0 + b * .4, b * .5, q.r.top(0, q.r.v0 + b * .5, a, b) * .55, a * .8, .10, 1)) out.push([p, k]); }
-    for (const e of [.16, .34, .48, .62, .74]) panel(kh, h, 0, L0 + len * e, len * .08, .5, W, .07); for (const e of [-1, 1]) for (const f of [.26, .56]) panel(kh, h, e * w * .28, L0 + len * f, len * .10, .5, W * .6, .07); mark(kh, h, 0, L0 + len * .80, len * .12, .4, .08); return out;
+  } else if (UNITS[type]?.cls === 'ship') { // ships: the roofs of the gun houses and of some deckhouses, and the badge on the foredeck
+    h.dense = true; const wide = h.r.u1 - h.r.u0, l = roofs(h.r, .5, len * wide * .07, len * wide * .05).filter(({ q }) => !m.parts.some((p) => p.spin === 'tur' && p.pivot && q.a < 1.5 && Math.hypot((q.x0 + q.x1) / 2 - p.pivot[0], (q.z0 + q.z1) / 2 - p.pivot[2]) < .5)) /* not the ring a gun stands on */, lead = []; for (const { q } of l) h.used.push([(q.x0 + q.x1) / 2, (q.z0 + q.z1) / 2, q.x1 - q.x0, q.z1 - q.z0]); for (const p of m.parts) { if (!p.spin || p.load || !p.geo.index || p.spin === 'radar') continue; const q = new Relief(p.geo, 1, 1, .06), g = roofs(q, 0, 60, 1e9, .12).slice(0, 1); if (!g.length) continue; const [n, [a]] = coat(p.geo, g); p.geo = n; P.up = (P.up || 0) + a; }
+    for (const [v, reach] of [[.82, .10], [.70, .10], [.40, .36]]) { for (const w of [1.9, 1.5, 1.2, .9]) { const s = h.near(0, L0 + len * v, w, w, len * reach, .2, .10, .3); if (s) { lead.push(...decal(army, w * .43, s.u, s.v)); P.badge++; break; } } if (P.badge) break; }
+    const [g, [a]] = coat(hull.geo, [...l, ...lead]); hull.geo = type === 'sub' ? g : plated(g); P.up = +((P.up || 0) + a).toFixed(2); return;
   } else return;
   return [[hull, kh], [tur, kt]];
 }
