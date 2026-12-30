@@ -49,6 +49,8 @@ export const armyOf = (p) => p.faction + 2 * (p.nat || 0), ROCKET = new Set(['ml
 // the searchlight of a border tower wanders over the ground until there is something to shoot at. Only the picture
 export const sweep = (e, T) => e.type === 'border' && !e.tgt ? Math.sin(T * .33 + e.id * 1.7) * 1.25 : 0;
 const tilt = (M, g) => { const m = M.elements; for (const c of [0, 4, 8]) m[c + 1] += g.gx * m[c] + g.gz * m[c + 2]; };
+// how far the front wheels stand into a bend, from how fast it turns and drives. Backwards they stand the other way
+const steer = (yaw, v) => Math.max(-.55, Math.min(.55, Math.atan2(yaw * 3.2, Math.max(1.5, Math.abs(v))) * (v < -.1 ? -1 : 1)));
 const WHEELS = [1.1, 3.6]; // an aeroplane stands on three legs: only its belly is close to the ground
 const isPost = (e) => e.d.tab === 'd' && !e.d.minor || !!e.d.pit;
 const RUBBLE = .6; // in place of a building's height: tells the paint that this is a ruin (see kit.js)
@@ -115,7 +117,7 @@ export class Entities {
     m4.makeBasis(v3, s.n, v2); s.y = y + sink; s.M.copy(m4).scale(v2.clone().setScalar(VEH)).setPosition(x, y + sink + .02, z); const w = s.sw ||= newSway(), k = SPRING[e.type] || SPRING.ifv, far = s.wx == null || Math.abs(x - s.wx) + Math.abs(z - s.wz) > 6; if (far) { w.gp = -v2.y; w.gr = v3.y; }
     if (dt > 0) { sway(w, k, { spd: e.spd, yaw: far ? 0 : lerpA(0, hd - s.whd, 1) / dt, gp: -v2.y, gr: v3.y, x, z }, dt); s.wx = x; s.wz = z; s.whd = hd; }
     // the shader lifts and tilts everything above the running gear; turrets ride along on this matrix
-    const o = s.so ||= [0, 0, 0, 0]; o[0] = w.p; o[1] = w.r; o[2] = w.h; m4.makeRotationAxis(AZ, w.r); m5.makeRotationAxis(AX, w.p); m4.multiply(m5).multiply(m5.makeTranslation(0, -PIVOT, 0)); m4.elements[13] += PIVOT + w.h; (s.hM ||= new THREE.Matrix4()).multiplyMatrices(s.M, m4);
+    const o = s.so ||= [0, 0, 0, 0]; o[0] = w.p; o[1] = w.r; o[2] = w.h; if (dt > 0) o[3] += (steer(w.yw, e.spd) - o[3]) * Math.min(1, dt * 6); /* the front wheels, see tyres.js */ m4.makeRotationAxis(AZ, w.r); m5.makeRotationAxis(AX, w.p); m4.multiply(m5).multiply(m5.makeTranslation(0, -PIVOT, 0)); m4.elements[13] += PIVOT + w.h; (s.hM ||= new THREE.Matrix4()).multiplyMatrices(s.M, m4);
   }
   // a vehicle hangs under three big parachutes that lean outwards and breathe a little; the whole load swings
   canopies(e, s) { const T = G.uTime.value, op = opened(s), f = this.facOf(e), a0 = e.id * 1.7; for (let i = 0; i < 3; i++) { const a = a0 + i * 2.094, k = .42 + Math.sin(T * 1.3 + i * 2 + e.id) * .035, r = 2.55 + Math.sin(T * 2.1 + i) * .08; q4.setFromAxisAngle(v3.set(Math.cos(a), 0, -Math.sin(a)), k); m4.compose(v1.set(s.x, s.y + 1.7, s.z), q4, v2.set(r * op, r * (.5 + .7 * op), r * op)); this.batch('chute', f, 0).add(m4, 0, 1, 1, 0, this.color(e), null); } }
@@ -189,7 +191,7 @@ export class Entities {
     const w = this.w, T = G.uTime.value, spec = pid < 0; this.updateNodes(); this.rotors.length = 0; this.cast.begin(); { const L = this.lead; L.clear(); for (const u of w.units) if (u.sq && !u.inside && !L.has(u.sq)) L.set(u.sq, u.id); } // the first of a squad leads it
 
     for (const e of w.units) {
-      if (e.inside) continue; const s = this.state(e); s.kick = Math.max(0, s.kick - dt * 5); e.shown = (spec || w.visible(pid, e)); this.unitM(e, s, a, dt); if (e.rank > 1 && !e.d.alt && e.d.cls !== 'ship') s.M.scale(v2.setScalar(e.d.cls === 'inf' ? 1.16 : 1.10)); /* the best stand a little taller */ const mvd = Math.hypot(s.x - s.px, s.z - s.pz), H = s.hM || s.M; s.px = s.x; s.py = s.y; s.pz = s.z; s.tr += mvd; if (e.d.alt && !e.d.role) turn(s, e.alt < (e.d.land ?? 1.6) + .3, dt); if (!e.shown || !this.inView(e.x, e.z, 20)) { s.off = 1; continue; } s.off = 0;
+      if (e.inside) continue; const s = this.state(e); s.kick = Math.max(0, s.kick - dt * 5); e.shown = (spec || w.visible(pid, e)); this.unitM(e, s, a, dt); if (e.rank > 1 && !e.d.alt && e.d.cls !== 'ship') s.M.scale(v2.setScalar(e.d.cls === 'inf' ? 1.16 : 1.10)); /* the best stand a little taller */ const mvd = Math.hypot(s.x - s.px, s.z - s.pz), H = s.hM || s.M; s.px = s.x; s.py = s.y; s.pz = s.z; s.tr += e.spd < -.1 ? -mvd : mvd; if (e.d.alt && !e.d.role) turn(s, e.alt < (e.d.land ?? 1.6) + .3, dt); if (!e.shown || !this.inView(e.x, e.z, 20)) { s.off = 1; continue; } s.off = 0;
       if (e.drop > 0 && e.d.cls !== 'inf') this.canopies(e, s); const f = this.facOf(e), m = model(e.type, f), c = this.color(e), dmg = Math.max(0, .75 - e.hp / e.mhp) * .95;
       if (m.inf) { const d = s.car || s.leap ? this.offDeck(e, s, dt) : 0; this.soldier(e, s, m, f, c, d || mvd, dt); s.way = null; if (e.drop > 0 && !e.roped) { const op = opened(s); this.batch('chute', f, 0).add(op < 1 ? m4.copy(s.M).scale(v2.set(op, .5 + .5 * op, op)) : s.M, 0, 1, 1, 0, c, null); } continue; }
       if (e.ramp) s.gt = Math.max(0, Math.min(1, (s.gt || 0) + (w.time < e.ramp ? dt : -dt) / .8));
