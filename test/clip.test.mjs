@@ -1,0 +1,22 @@
+// What rides on a vehicle and moves must not go through what stands on it: the missile of the Lance once lay through its own cab, and the crane of the wrecker through the men's seats.
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
+import { setReal } from '../src/render/real.js'; import { model } from '../src/render/models.js';
+const P = new URL('../public/models/', import.meta.url), json = (n) => JSON.parse(readFileSync(new URL(n + '.json', P))), bin = (n) => { const b = readFileSync(new URL(n + '.bin', P)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
+setReal(json('real').models, bin('real'), json('hero').models, bin('hero'), 0, json('bld').models, bin('bld'), 0, 0);
+const DEEP = .06 /* metres an edge has to reach out on both sides of a wall: a foot that only stands on the deck does not count */, sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], mix = (f, ...p) => [0, 1, 2].map((i) => f(...p.map((q) => q[i])));
+const faces = (g) => { const [i0, n] = g.userData.draw?.[0] || [0, g.index.count], I = g.index.array, p = g.attributes.position.array, o = []; for (let i = i0; i < i0 + n; i += 3) o.push([0, 1, 2].map((e) => [...p.slice(I[i + e] * 3, I[i + e] * 3 + 3)])); return o; };
+const walls = (g) => faces(g).map(([a, b, c]) => { const u = sub(b, a), w = sub(c, a), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...n) || 1; return { a, u, w, n: n.map((v) => v / l), lo: mix(Math.min, a, b, c), hi: mix(Math.max, a, b, c) }; });
+// how many edges of a piece, moved by put(), go right through a wall of the hull
+function through(hull, geo, put) {
+  const seen = new Set(); let n = 0; for (const t of faces(geo)) for (let e = 0; e < 3; e++) { const p = t[e], q = t[(e + 1) % 3], k = [p, q].map((v) => v.map((c) => c.toFixed(3)).join()).sort().join('|'); if (seen.has(k)) continue; seen.add(k); const a = put(p), b = put(q), lo = mix(Math.min, a, b), hi = mix(Math.max, a, b);
+    if (hull.some((h) => { if (lo.some((v, i) => v > h.hi[i]) || hi.some((v, i) => v < h.lo[i])) return false; const s = dot(sub(a, h.a), h.n), z = dot(sub(b, h.a), h.n); if (s * z >= 0 || Math.min(Math.abs(s), Math.abs(z)) < DEEP) return false; const d = sub(mix((u, v) => u + (v - u) * s / (s - z), a, b), h.a), uu = dot(h.u, h.u), uw = dot(h.u, h.w), ww = dot(h.w, h.w), du = dot(d, h.u), dw = dot(d, h.w), m = uu * ww - uw * uw, x = (ww * du - uw * dw) / m, y = (uu * dw - uw * du) / m; return x >= 0 && y >= 0 && x + y <= 1; })) n++; } return n;
+}
+const hullOf = (m) => walls(m.parts.find((p) => !p.spin && !p.load).geo), at = (p, shift = [0, 0, 0]) => (v) => v.map((c, i) => c + p.pivot[i] + shift[i]);
+test('a missile lies beside the cab of its launcher, not through it', () => {
+  for (const f of [0, 1]) { const m = model('scud', f), hull = hullOf(m), lifts = m.parts.filter((p) => p.spin === 'lift'); assert.ok(lifts.length > 1); for (const p of lifts) { const n = through(hull, p.geo, at(p)); assert.ok(n <= 10 /* the feet of the cradle of the Scud */, `scud${f}: ${n} edges go through the hull`); }
+    if (!f) { const [cab] = lifts.map((p) => through(hull, p.geo, at(p, [.7, 0, 0]))).sort((a, b) => b - a), other = Math.max(...lifts.map((p) => through(hull, p.geo, at(p, [-.7, 0, 0])))); assert.ok(Math.max(cab, other) > 20, 'moved into the cab, the missile must be found there'); } }
+});
+test('the crane of the wrecker swings clear of its own truck', () => {
+  const m = model('fixer', 0), hull = hullOf(m), p = m.parts.find((q) => q.job === 'crane'), turn = (a) => ([x, y, z]) => at(p)([x * Math.cos(a) + z * Math.sin(a), y, z * Math.cos(a) - x * Math.sin(a)]);
+  for (let k = -1; k <= 1; k += .125) assert.equal(through(hull, p.geo, turn(k * p.turn)), 0, `turned by ${(k * p.turn).toFixed(2)}`); assert.ok(through(hull, p.geo, turn(Math.PI)) > 20, 'turned to the front it would go through the cab: that must be seen');
+});

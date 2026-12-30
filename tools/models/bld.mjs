@@ -1,6 +1,6 @@
 // Builds the military buildings from scratch in full detail and writes them in the form hero.py bakes.
 // usage: node bld.mjs <outDir> [name...]      units are metres, y is up, the front faces +z, the model stands around 0,0
-import fs from 'fs'; import { works, PLAIN } from './dug.mjs'; import { navy } from './ships.mjs'; import { field } from './field.mjs'; import { sides } from './sides.mjs'; import { moscow } from './moscow.mjs'; import { places } from './places.mjs';
+import fs from 'fs'; import { works, PLAIN } from './dug.mjs'; import { navy } from './ships.mjs'; import { field } from './field.mjs'; import { sides } from './sides.mjs'; import { plant } from './plant.mjs'; import { moscow } from './moscow.mjs'; import { places } from './places.mjs';
 const [,, HI, ...ONLY] = process.argv; const KIND = { wall: 0, hull: 2, glass: 3, lit: 4, soil: 5, aero: 6 };
 const t = (tex, s, tint = 1, kind = 'wall', o = {}) => ({ tex, s, tint: Array.isArray(tint) ? tint : [tint, tint, tint], kind, ...o }), f = (r, g, b, kind = 'wall', ro = .7) => ({ tint: [r, g, b], kind, ro, s: 1 });
 // ---- materials: scanned surfaces with the size of one tile in metres, and plain paints
@@ -274,7 +274,8 @@ const MORE = {
 Object.assign(MORE, works({ M, t, f, V, rr, crate, ventp, mast, lampw, ladder, bar })); // earthworks and strongpoints
 Object.assign(MORE, navy({ M, t, f, V, rr, crate, mast, ladder, bar, rail, hut, lampw, D3: { shell, door } })); // ships, planes and shipyard
 Object.assign(MORE, field({ M, t, f, V, rr, mast, rail, crate, ladder, bar, D3: { shell, door } })); // tower, runway and hangar
-Object.assign(MORE, sides({ M, t, f, V, rr, D, shell, band, flat, hip, acu, ventp, mush, hut, mast, yagi, ladder, rail, stack, trafo, bar, lampw, heap, apron, win, door, gate, roller, row, pane, cornice, crate, cable })); // what each side builds in its own way
+const SH = { M, t, f, V, rr, D, shell, band, flat, hip, acu, ventp, mush, hut, mast, yagi, ladder, rail, stack, trafo, bar, lampw, heap, apron, win, door, gate, roller, row, pane, cornice, crate, cable }; Object.assign(MORE, sides(SH)); // what each side builds in its own way
+Object.assign(MORE, plant({ ...SH, sheets }, SH.S, { ...MORE })); // decks, stairs, vessels and pipes of the industrial buildings
 Object.assign(MORE, places({ M, t, f, V, rr, shell, band, gable, chim, dormer, win, door, row, woodpile, crate, bar, vault, jars, shade })); // houses of one part of the world
 Object.assign(MORE, moscow({ M, t, shell, band, gable, chim, win, door, row, rows, pane, shopfront, cornice, flat, hut, ventp, mast, yagi, boiler, woodpile, crate, bar, rr })); // Moscow and the country around it
 const LOOKS = { mud: 4, mudh: 3, fort: 1 }, OUTN = Object.keys(D).flatMap((n) => (LOOKS[n] > 1 ? Array.from({ length: LOOKS[n] }, (_, i) => n + i) : /^(church|fort|hawk|hawkfoot|howpit|teeth)$/.test(n) ? [n] : [n + '0', n + '1'])).concat(Object.keys(MORE));
