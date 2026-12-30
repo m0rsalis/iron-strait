@@ -38,6 +38,8 @@ export function plant(H, S, O) {
   // stairs that wind up the outside of a round tank, between two angles in degrees
   const spiral = (k, x, z, r, y0, y1, a0, a1) => { const n = Math.round((y1 - y0) / .3), pt = (i, q, h = 0) => { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; return [x + Math.cos(a) * q, y0 + (y1 - y0) * i / n + h, z + Math.sin(a) * q]; }; for (let i = 0; i < n; i++) { bar(k, grate, pt(i + .5, r), pt(i + .5, r + .75), .3, .08); if (i % 2 === 0) { const j = Math.min(n, i + 2); bar(k, yel, pt(i, r + .75), pt(i, r + .75, 1), .075, .075); bar(k, yel, pt(i, r + .75, 1), pt(j, r + .75, 1), .085, .085); bar(k, M.steel, pt(i, r + .75, -.1), pt(j, r + .75, -.1), .08, .2); } } };
 
+  H.K = { yel, grate, red, wht, ves, pg, sil, hand, rail, ring, stairs, deck, ladder, chimney, vessel, drum, cyclone, rack, valve, duct, portal, ahu, dish, spiral }; // also used by bases.mjs
+
   // ---------------------------------------------------------------- power
   // three gas turbines: a gallery in front of the stacks, a deck over the machines, the control room on two floors and the frame with the lines
   P.power0 = (k) => { O.power0(k); k.marks = k.marks.filter(([q]) => q !== 'stack'); /* the smoke now leaves at the longer stacks */ for (const x of [-4.35, -1.45, 1.45]) { const z = -1.9, r = .84; [wht, red, wht, red].forEach((m, i) => k.tube(m, [x, 6.0 + i * .55, z], [x, 6.55 + i * .55, z], r + .02, r + .02, 20, false)); k.tube(M.steel, [x, 8.15, z], [x, 8.3, z], r + .1, r + .1, 20, false); k.tube(M.dark, [x, 7.9, z], [x, 8.0, z], r - .08, r - .08, 18); k.tube(r ? sil : 0, [x, 8.2, z], [x, 7.8, z], r - .06, r - .06, 18, false); if (x < 1) k.mark('stack', x, 8.25, z, .7); // the bands at the mouth
