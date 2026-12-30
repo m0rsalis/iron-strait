@@ -65,6 +65,6 @@ test('the two guns of the Gepard fire in turn, each from its own mouth, and noth
 });
 test('every aeroplane fits between the walls of its hangar', () => {
   const S = .8, tight = []; // VEH in entities.js: vehicles are drawn a little smaller than buildings
-  for (const f of [0, 1]) { const box = (g) => { g.computeBoundingBox(); return g.boundingBox; }, wall = box(model('hangar', f).parts[0].geo).max.x; assert.ok(wall > 10, 'no hangar'); for (const t of ['fighter', 'cas', 'bomber']) { if (t === 'cas' && !f) continue; /* the A-10 is too wide, a smaller one waits for its release */ const half = box(model(t, f).parts[0].geo).max.x * S; assert.ok(half > 3, 'no wings'); if (Math.max(...BAYS) + half > wall - .1) tight.push(`${t}${f}: ${(Math.max(...BAYS) + half - wall).toFixed(2)} m through the wall`); } }
+  for (const f of [0, 1]) { const box = (g) => { g.computeBoundingBox(); return g.boundingBox; }, wall = box(model('hangar', f).parts[0].geo).max.x; assert.ok(wall > 10, 'no hangar'); for (const t of ['fighter', 'cas', 'bomber']) { const half = box(model(t, f).parts[0].geo).max.x * S; assert.ok(half > 3, 'no wings'); if (Math.max(...BAYS) + half > wall - .1) tight.push(`${t}${f}: ${(Math.max(...BAYS) + half - wall).toFixed(2)} m through the wall`); } }
   assert.deepEqual(tight, []);
 });

@@ -52,11 +52,11 @@ export function livery(type, army, m) {
   if (heavy.has(type)) {
     const big = type === 'tank' || type === 'heavy', y = big ? 1.22 : 1.34, roomy = t && t.r.v1 - t.r.v0 > 1.4; if (t) h.over = (x, z, w, d) => { for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (t.r.at(x + a * w * .45 - pv[0], z + b * d * .45 - pv[2]) > -1e8) return true; }; /* the turret and its gun lie over it when they look ahead */ P.side = m.wear ? m.wear(kh, T) /* a vehicle built by hand says itself which of its plates wear the colour */ : sides(kh, hull.geo, big ? 7 : 6, big ? [0, 1, 5] : [0, 4], y, .52);
     if (roomy) { // the turret: its lids, its bins
-      const zb = t.r.v0, zf = Math.min(t.r.v1, 1.6), zm = (zb + zf) / 2, top = t.r.top(0, zm, 1.4, 1.2); lids(kt, t, .5, zm - .1, .9, top - .85); P.bin = m.bins || 0; for (const s of [-1, 1]) if (type !== 'tos' && !m.bins) P.bin += bin(kt, tur.geo, s, zb + (zf - zb) * .32, big ? 1.05 : .8, .36, .26, Math.max(top - 1.0, .9), top - .05) ? 1 : 0;
-      if (P.lid + P.bin < 3) panel(kt, t, 0, zb + .5, 1.6, top - 1.0, 1.1, .07);
+      const zb = t.r.v0, zf = Math.min(t.r.v1, 1.6), zm = (zb + zf) / 2, top = t.r.top(0, zm, 1.4, 1.2); if (m.tubes) P.lid = 2; /* bare tubes: what wears the colour is the frame around them */ else lids(kt, t, .5, zm - .1, .9, top - .85); P.bin = m.bins || 0; for (const s of [-1, 1]) if (type !== 'tos' && !m.bins && !m.tubes) P.bin += bin(kt, tur.geo, s, zb + (zf - zb) * .32, big ? 1.05 : .8, .36, .26, Math.max(top - 1.0, .9), top - .05) ? 1 : 0;
+      if (P.lid + P.bin < 3 && !m.tubes) panel(kt, t, 0, zb + .5, 1.6, top - 1.0, 1.1, .07);
     } else lids(kh, h, .5, .3, 1.4, 1.2);
     panel(kh, h, 0, L0 + .95, 1.3, .7); if (P.plate < 2 && P.lid + P.bin < 3) panel(kh, h, 0, L0 + len * .5, 2.2, .9, 1.2, .07);
-    mark(kh, h, 0, L1 - 1.5, 1.5, .6, .06) || roomy && mark(kt, t, 0, t.r.v0 + .7, 1.5, .8) || mark(kh, h, 0, L0 + len * .4, 2.6, .8, .08); stow(type, army, kh, h, kt, t, tur, m.own);
+    const [on, cu, cv] = m.crest || []; /* where a vehicle built by hand has room for its badge */ on && (on === 'tur' ? mark(kt, t, cu, cv - pv[2], .6, .8) : mark(kh, h, cu, cv, .5, .8)) || mark(kh, h, 0, L1 - 1.5, 1.5, .6, .06) || roomy && mark(kt, t, 0, t.r.v0 + .7, 1.5, .8) || mark(kh, h, 0, L0 + len * .4, 2.6, .8, .08); stow(type, army, kh, h, kt, t, tur, m.own);
   } else if (['jeep', 'truck', 'mcv'].includes(type)) { // cars: bonnet or cab roof, doors
     const w = type === 'jeep' ? 1.0 : 1.4; panel(kh, h, 0, L1 - (type === 'jeep' ? .9 : 1.1), 1.2, .7, w, .07); if (type === 'mcv') panel(kh, h, 0, L0 + 1.4, 2.0, 1.4, 1.6, .07); mark(kh, h, 0, L0 + len * .35, 2.0, .7, .07); for (const s of [-1, 1]) P.bin += bin(kh, hull.geo, s, L0 + len * (type === 'jeep' ? .3 : .55), .9, .42, .10, .7, 1.6) ? 1 : 0;
   } else if (type === 'fixer' || type === 'ambu') { // lorry and ambulance: bonnet, cab roof, doors and lockers; the red cross stays free

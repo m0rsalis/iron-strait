@@ -1,7 +1,7 @@
-// The two transport helicopters. Their bodies are scans of the real ones, but painted all over, glass included, so that from above they were smooth blobs with a tail. Here they get back what
+// The transport helicopters and the gunships. Their bodies are scans of the real ones, but painted all over, glass included, so that from above they were smooth blobs with a tail. Here they get back what
 // photographs of them show and what one tells them apart by: dark windows in their frames, open mouths of the engines, sooty exhausts, open doors, joints between their plates.
 // x to its left, y up, z forward, in metres.
-import { lib } from './models.js'; import { both, tone, GUN, PIT, IRON } from './forge.js'; import { cover } from './feel.js';
+import { Vector3 } from 'three'; import { lib } from './models.js'; import { both, tone, GUN, PIT, IRON } from './forge.js'; import { cover } from './feel.js';
 const { M } = lib;
 const SEAM = tone(.030, .034, .024, { r: 1 }), SOOT = tone(.018, .017, .015, { r: 1 }), WALK = tone(.040, .044, .034, { r: 1 }), FRAME = tone(.060, .068, .046), LIP = tone(.30, .29, .26, { r: .45 }), SEAT = tone(.115, .100, .062);
 const pane = (C, v, c, w = .075, d = .035) => { C.sheet(v, c, M.glass, d, 7, 6); C.ring(v, c, M.camo, w, d + .02); }; // w: how wide its post is
@@ -48,4 +48,34 @@ export function hip(k, F) {
   k.box(.66, .30, .05, 0, 4.02, 4.76, PIT, { b: 0 }); k.box(.76, .05, .10, 0, 4.18, 4.76, LIP, { b: 0 }); C.rect('top', -.34, 2.4, .34, 1.7, WALK, .025, 8, 6); // the fan over the engines
   k.cyl(.10, .10, .16, 0, 1.40, 8.72, 'z', M.dark, 10); k.cyl(.040, .032, .95, 0, 1.36, 9.15, 'z', GUN, 6); // the machine gun in the nose
   k.cyl(.06, .06, .10, 0, 3.34, -1.6, 'y', M.red, 8); k.cyl(.022, .012, .9, .16, 3.5, -3.0, 'y', M.dark, 5);
+}
+// a bubble of glass: the upper part of an egg. The frames around it are the scan's own
+const bubble = (k, y, z, rx, ry, rz, low = -.25) => { const P = (i, j) => { const a = i / 14 * Math.PI * 2, e = low + (Math.PI / 2 - low) * j / 6; return new Vector3(Math.sin(a) * Math.cos(e) * rx, y + Math.sin(e) * ry, z + Math.cos(a) * Math.cos(e) * rz); }; for (let i = 0; i < 14; i++) for (let j = 0; j < 6; j++) { const q = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)]; if (j === 5) k.tri(q[0], q[1], q[2], M.glass); else k.quad(...q, M.glass); } };
+export function apache(k, F) {
+  const C = cover(k, F);
+  // flat panes in heavy frames: gunner in front, pilot higher behind him
+  pane(C, 'top', [[-.30, 6.56], [.30, 6.56], [.34, 5.72], [-.34, 5.72]]); pane(C, 'top', [[-.33, 5.60], [.33, 5.60], [.33, 4.86], [-.33, 4.86]]); pane(C, 'top', [[-.32, 4.74], [.32, 4.74], [.30, 4.06], [-.30, 4.06]]);
+  both((s) => {
+    pane(C, s, [[6.36, 1.70], [5.16, 1.62], [5.16, 2.44], [5.72, 2.24]]); pane(C, s, [[5.04, 1.80], [4.04, 1.82], [4.08, 2.60], [5.04, 2.48]]);
+    // engine: the mouth with its spinner, and the finned box behind that hides the heat
+    const x = s * 1.0; k.cyl(.36, .38, .14, x, 2.42, 2.26, 'z', M.camo, 16); k.cyl(.36, .36, .03, x, 2.42, 2.34, 'z', LIP, 16); k.cyl(.29, .29, .03, x, 2.42, 2.36, 'z', PIT, 16); k.cyl(.15, .03, .34, x, 2.42, 2.52, 'z', M.camo, 10);
+    k.box(.58, .46, .10, s * 1.0, 2.14, -.06, SOOT, { b: 0 }); for (const y of [2.02, 2.15, 2.28]) k.box(.60, .03, .14, s * 1.0, y, -.09, IRON, { b: 0 });
+    C.rect('top', s * .74, 1.7, s * 1.18, 1.62, SEAM, .015, 2, 1); C.rect('top', s * .74, .72, s * 1.18, .64, SEAM, .015, 2, 1); C.rect('top', s * .74, 5.9, s * .92, 3.9, WALK, .02, 2, 8); // the crew climbs in over the cheeks
+    for (const z of [-1.2, -2.6, -4.0]) C.line(s, [z, 1.15], [z, 1.85], SEAM, .05); C.line(s, [3.3, 1.35], [-.6, 1.35], SEAM, .04, .012, 8); C.line(s, [2.9, 1.1], [2.9, 2.0], SEAM, .05); C.rect(s, -2.6, 1.20, -3.5, 1.66, M.team, .04, 6, 6);
+  });
+  C.rect('top', -.26, -.55, .26, -1.45, M.team, .04, 8, 10);
+  { const g = F.front(-.20, 1.36), h = F.front(.20, 1.36); if (g) k.box(.17, .19, .03, -.20, 1.37, g - .03, tone(.42, .29, .05, { r: .15 }), { b: 0 }); if (h) k.cyl(.10, .10, .03, .20, 1.40, h + .02, 'z', M.glass, 10); } // the eyes in its nose: the amber window of the sight, the lens beside it
+  k.cyl(.06, .06, .10, 0, 4.26, -6.7, 'y', M.red, 8);
+}
+export function hind(k, F) {
+  const C = cover(k, F);
+  bubble(k, 1.32, 6.14, .45, .93, .74); bubble(k, 1.92, 5.04, .47, .88, .66); // gunner and pilot, each under his own
+  both((s) => {
+    for (const z of [3.92, 3.32, 2.72, 2.12]) pane(C, s, box(z + .19, 2.02, z - .19, 2.42), .05); // windows of the cabin
+    C.line(s, [4.14, 1.20], [4.14, 2.62], SEAM, .05); C.line(s, [1.90, 1.20], [1.90, 2.62], SEAM, .05); C.line(s, [4.14, 1.86], [1.90, 1.86], SEAM, .04); // its door opens in two halves
+    k.at(s * .56, 2.86, 2.96, 0, () => { k.cyl(.27, .24, .34, 0, 0, 0, 'x', M.dark, 14); k.cyl(.21, .21, .03, s * .18, 0, 0, 'x', SOOT, 14); });
+    C.line(s, [4.6, 2.72], [.4, 2.68], SEAM, .05, .015, 12); for (const z of [-.9, -2.3, -3.7, -5.1]) C.line(s, [z, 2.0], [z, 2.8], SEAM, .05); C.rect(s, -2.4, 2.12, -3.3, 2.66, M.team, .04, 6, 6);
+  });
+  C.rect('top', -.26, -.75, .26, -1.65, M.team, .04, 8, 10); for (const z of [1.45, .55]) C.line('top', [-.5, z], [.5, z], SEAM, .05); C.rect('top', -.30, 1.25, .30, .75, WALK, .02, 6, 4);
+  k.cyl(.06, .06, .10, 0, 4.46, -7.95, 'y', M.red, 8);
 }
