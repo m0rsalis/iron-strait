@@ -4,30 +4,32 @@ import { Vector3 as V3 } from 'three';
 import { Kit } from './kit.js';
 import { lib } from './models.js';
 import { UNITS } from '../sim/data.js';
-import { Relief } from './fit.js'; import { stow } from './stowage.js'; import { COAT, coat, crisp, cross, plated, regions, roofs, shade } from './coat.js';
+import { Relief } from './fit.js'; import { LOAD, stow } from './stowage.js'; import { COAT, coat, crisp, cross, plated, regions, roofs, shade } from './coat.js';
 const { M, rgb } = lib, pt = (r, g, b) => ({ ...M.white, c: rgb(r, g, b), r: .9 }), W = pt(.36, .35, .32), R = pt(.25, .024, .026), B = pt(.020, .038, .145), K = pt(.016, .016, .017), Y = pt(.38, .245, .026);
 export const INKS = [W, R, B, K, Y].map((m) => [m.c.r, m.c.g, m.c.b]); // for the test
 
 // ---- badges: flat shapes, one a hair above the other, r = half the size
 // a flat triangle that faces up, whichever way round its corners are given
 const flat = (k, y, a, b, c, m) => { if ((b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1]) < 0) [b, c] = [c, b]; k.tri(...[a, b, c].map(([x, z]) => new V3(x, y, z)), m); };
-const fan = (k, pts, y, m) => pts.forEach((p, i) => flat(k, y, [0, 0], p, pts[(i + 1) % pts.length], m));
+// a shape without dents. Where a badge is cut into the skin of a vehicle it stays whole: every edge splits all it crosses, and a roundel of 54 wedges once made 40 000 triangles of a howitzer
+const whole = (k, pts, y, m) => k.whole ? k.whole(pts, y, m) : pts.slice(2).forEach((p, i) => flat(k, y, pts[0], pts[i + 1], p, m));
+const spikes = (k, pts, y, m) => { for (let i = 0; i < pts.length; i += 2) whole(k, [[0, 0], pts[(i + pts.length - 1) % pts.length], pts[i], pts[i + 1]], y, m); };
 const arc = (r, a = 0, b = 6.2832, n = 18) => Array.from({ length: n }, (_, i) => { const t = a + (b - a) * i / (b - a > 6.28 ? n : n - 1); return [Math.sin(t) * r, Math.cos(t) * r]; });
 const star = (r, q = .40) => Array.from({ length: 10 }, (_, i) => { const t = i * Math.PI / 5, s = i & 1 ? r * q : r; return [Math.sin(t) * s, Math.cos(t) * s]; }), sq = (w, d, x = 0, z = 0) => [[x - w, z - d], [x - w, z + d], [x + w, z + d], [x + w, z - d]];
-const quad = (k, [a, b, c, d], y, m) => { flat(k, y, a, b, c, m); flat(k, y, a, c, d, m); };
-const wedge = (k, r, a, y, m) => { const p = arc(r, a, a + 2.0944, 8); for (let i = 0; i < 7; i++) flat(k, y, [0, 0], p[i], p[i + 1], m); };
+const quad = whole;
+const wedge = (k, r, a, y, m) => { whole(k, [[0, 0], ...arc(r, a, a + 2.0944, 8)], y, m); };
 const BADGE = [
-  (k, r) => fan(k, star(r * 1.08), .012, W), // USA: the white star
-  (k, r) => { fan(k, star(r * 1.12), .012, W); fan(k, star(r * .90), .024, R); }, // Soviet Union: red star with a white edge
-  (k, r) => { fan(k, arc(r), .012, B); fan(k, arc(r * .66), .024, W); fan(k, arc(r * .34), .036, R); }, // Britain
-  (k, r) => { fan(k, arc(r), .010, W); wedge(k, r * .93, -1.0472, .022, B); wedge(k, r * .93, 1.0472, .022, R); wedge(k, r * .93, 3.1416, .022, W); }, // Czechoslovakia: three fields
+  (k, r) => spikes(k, star(r * 1.08), .012, W), // USA: the white star
+  (k, r) => { spikes(k, star(r * 1.12), .012, W); spikes(k, star(r * .90), .024, R); }, // Soviet Union: red star with a white edge
+  (k, r) => { whole(k, arc(r), .012, B); whole(k, arc(r * .66), .024, W); whole(k, arc(r * .34), .036, R); }, // Britain
+  (k, r) => { whole(k, arc(r), .010, W); wedge(k, r * .93, -1.0472, .022, B); wedge(k, r * .93, 1.0472, .022, R); wedge(k, r * .93, 3.1416, .022, W); }, // Czechoslovakia: three fields
   (k, r) => { for (const [w, y, m] of [[.34, .012, W], [.22, .024, K]]) { quad(k, sq(r * (w === .34 ? 1.06 : 1), r * w), y, m); quad(k, sq(r * w, r * (w === .34 ? 1.06 : 1)), y + .004, m); } }, // West Germany: the cross
-  (k, r) => { const d = r * 1.1; fan(k, [[0, d], [d, 0], [0, -d], [-d, 0]], .012, K); fan(k, [[0, d * .80], [d * .80, 0], [0, -d * .80], [-d * .80, 0]], .020, R); fan(k, [[0, d * .42], [d * .42, 0], [0, -d * .42], [-d * .42, 0]], .030, Y); }, // East Germany: the diamond
-  (k, r) => { fan(k, arc(r), .012, R); fan(k, arc(r * .66), .024, W); fan(k, arc(r * .34), .036, B); }, // France
+  (k, r) => { const d = r * 1.1; whole(k, [[0, d], [d, 0], [0, -d], [-d, 0]], .012, K); whole(k, [[0, d * .80], [d * .80, 0], [0, -d * .80], [-d * .80, 0]], .020, R); whole(k, [[0, d * .42], [d * .42, 0], [0, -d * .42], [-d * .42, 0]], .030, Y); }, // East Germany: the diamond
+  (k, r) => { whole(k, arc(r), .012, R); whole(k, arc(r * .66), .024, W); whole(k, arc(r * .34), .036, B); }, // France
   (k, r) => { const h = r * .46; quad(k, sq(r * 1.02, r * 1.02), .010, K); for (const [x, z, m] of [[-1, 1, W], [1, 1, R], [-1, -1, R], [1, -1, W]]) quad(k, sq(h, h, x * h, z * h), .022, m); }]; // Poland: the checkers
 export const badge = (k, army, r) => (BADGE[army] || BADGE[army & 1])(k, r);
 // the same badge as triangles with their paint, lowest first: painted into a surface it follows every bend, and whatever stands there keeps standing
-const decal = (army, r, u, v) => { const L = []; badge({ tri: (a, b, c, m) => L.push({ y: a.y, m, ax: 1, s: 1, poly: [a, b, c].map((p) => [u + p.x, v + p.z]) }) }, army, r); return L.sort((a, b) => a.y - b.y); };
+const decal = (army, r, u, v) => { const L = []; badge({ whole: (pts, y, m) => L.push({ y, m, ax: 1, s: 1, poly: pts.map(([x, z]) => [u + x, v + z]) }) }, army, r); return L.sort((a, b) => a.y - b.y); };
 
 // ---- finding room
 class Spots {
@@ -43,7 +45,7 @@ export function livery(type, army, m) {
   const list = COAT[type + army] || COAT[type + (army & 1)];
   if (list) { hull.geo = crisp(hull.geo); if (tur) tur.geo = crisp(tur.geo); // on wheels or tracks: paint on its own parts (coat.js), and the badge painted where there is an even place left
     if (m.plain && tur) { const c = tur.geo.attributes.aCol, w = tur.geo.attributes.aMat; for (let i = 0; i < c.count; i++) if (Math.round(w.getW(i)) === 9 && c.getX(i) <= 1) c.setX(i, 0); } /* tubes come from the factory in one green, whatever the crew paints on the hull */
-    const lh = [...(m.ring ? [shade(pv[0], pv[2], m.ring)] : []), ...regions(list, 0)], lt = tur ? regions(list, 1, pv) : [], hold = (S, l) => { for (const { ax, poly, m } of l) if (ax && !m) { const x = poly.map((q) => q[0]), z = poly.map((q) => q[1]), [a, b, c, d] = [Math.min(...x), Math.max(...x), Math.min(...z), Math.max(...z)]; S.used.push([(a + b) / 2, (c + d) / 2, b - a + .06, d - c + .06]); } }; h.dense = true; if (t) t.dense = true; hold(h, lh); if (t) hold(t, lt);
+    const lh = [...(m.ring ? [shade(pv[0], pv[2], m.ring)] : []), ...regions(list, 0).map((q) => type === 'cas' ? { ...q, any: 1 } : q) /* the one aeroplane left that is a scan with a skin of its own */], lt = tur ? regions(list, 1, pv) : [], hold = (S, l) => { for (const { ax, poly, m } of l) if (ax && !m) { const x = poly.map((q) => q[0]), z = poly.map((q) => q[1]), [a, b, c, d] = [Math.min(...x), Math.max(...x), Math.min(...z), Math.max(...z)]; S.used.push([(a + b) / 2, (c + d) / 2, b - a + .06, d - c + .06]); } }; h.dense = true; if (t) t.dense = true; hold(h, lh); if (t) hold(t, lt); for (const [, x, z, w, d, up, yaw] of LOAD[type + army] || LOAD[type + (army & 1)] || []) (up ? t : h)?.used.push([x - (up ? pv[0] : 0), z - (up ? pv[2] : 0), yaw ? d : w, yaw ? w : d]); // no badge under the luggage
     if (t) h.over = (x, z, w, d) => { for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (t.r.at(x + a * w * .45 - pv[0], z + b * d * .45 - pv[2]) > -1e8) return true; }; // the turret and its gun lie over it when they look ahead
     const spot = (S, l, u, v, reach, low, slope = .75) => { for (const w of [1.1, .92, .76, .60]) { const s = S.near(u, v, w, w, reach, low, .10, slope); if (s) { l.push(...decal(army, w * .43, s.u, s.v)); P.badge++; return true; } } }, room = t && !m.arms && t.r.v1 - t.r.v0 > 1.4;
     if (m.cross) lh.push(...cross(0, ...m.cross));

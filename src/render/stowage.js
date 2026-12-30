@@ -22,19 +22,18 @@ export function barrel(geo) {
 const sleeve = (k, g) => { const s = [...g.half].sort((a, b) => a - b), r = s[s.length >> 1], a = g.tip - g.len + .12, b = g.tip - .34, n = Math.max(1, Math.round((b - a) / 1.1)); for (let i = 0; i < n; i++) { const z0 = a + (b - a) * i / n, z1 = a + (b - a) * (i + 1) / n - .07; k.cyl(r + .028, r + .028, z1 - z0, 0, g.y, (z0 + z1) / 2, 'z', SLEEVE, 10); } const e = Math.max(...g.half.slice(0, 4)) + .02; k.cyl(e, e, .36, 0, g.y, g.tip - .17, 'z', SOOT, 10); };
 export const stowed = {}; // what found its place on which vehicle, for the test
 // Places picked by hand on drawings from above (tools/models/plan.mjs), where crews of the real thing keep it: name, x, z, width, depth, on the turret, turned. What does not lie flat there is left off, and a test says so
-const LOAD = {
-  tank0: [['roll', -.92, -1.35, .95, .30, 1, 90], ['crate', .92, -1.62, .5, .34, 1]],
-  tank1: [['grille', 0, -2.40, 1.5, .56]],
-  heavy0: [['roll', -.92, -1.10, .9, .30, 1, 90], ['crate', .92, -1.10, .5, .34, 1]],
+export const LOAD = {
+  tank0: [['roll', -.62, -2.50, .95, .30, 1], ['crate', .52, -2.50, .5, .34, 1]] /* the basket behind the turret; the roof belongs to the men who ride along */,
+  heavy0: [['crate', -.24, -.70, .5, .34, 1]],
   ifv0: [['roll', .0, -2.86, 1.0, .34]],
-  ifv1: [['roll', 0, -3.05, 1.2, .32], ['grille', .62, 1.5, .6, .6]],
-  apc0: [['roll', .0, -.42, 1.1, .32], ['cans', -.98, -1.3, .76, .2, 0, 90]],
+  ifv1: [['roll', 0, -3.05, 1.2, .32], ['grille', .56, 1.48, .6, .6]],
+  apc0: [['cans', 1.04, -1.88, .76, .2, 0, 90]],
   td0: [['cans', -.98, -1.3, .76, .2, 0, 90]],
   apc1: [['grille', -.25, -.12, .8, .5]],
-  arty0: [['roll', .15, -2.28, 1.2, .32, 1]],
-  arty1: [['roll', .15, -2.52, 1.2, .32, 1], ['grille', 0, .62, .8, .5]],
+  arty0: [['roll', .68, -2.08, 1.0, .32, 1]],
+  arty1: [['roll', .56, -2.40, 1.0, .32, 1], ['grille', 0, .62, .8, .5]],
   spaa0: [['links', 0, 3.36, 1.2, .3]],
-  spaa1: [['roll', 0, -2.92, 1.5, .32]],
+  spaa1: [['roll', 0, -2.80, 1.5, .32]],
 };
 // h and t: where there is room on hull and turret (Spots of livery.js, which know what is taken)
 export function stow(type, army, kh, h, kt, t, tur, own) {
