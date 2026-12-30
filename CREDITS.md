@@ -29,6 +29,12 @@ All are licensed [CC Attribution 4.0](https://creativecommons.org/licenses/by/4.
 | AH-64 | [Ah64](https://sketchfab.com/3d-models/3bc9b90cc97a40a6bfc13237329ce51b) | manilov.ap |
 | Mi-24 | [Mi24](https://sketchfab.com/3d-models/5d0b5d8dc985401685f217a775deadad) | manilov.ap |
 | A-10 | [A10](https://sketchfab.com/3d-models/8fec9884fe07476bbcaa34d9521726c4) | manilov.ap |
+| F-16 | [F16-C Falcon](https://sketchfab.com/3d-models/4bc2ff75dc584af2afd0aa6bd8b79015) | Carlos.Maciel |
+| MiG-29 | [MiG-29 Fulcrum Fighter Jet](https://sketchfab.com/3d-models/ec6c1fcfe35f4cc8a638bd85463a34f2) | Carlos.Maciel |
+| F-111 | [F111](https://sketchfab.com/3d-models/00e9e6b9dbc34dc1ae691529688ab000) | manilov.ap |
+| Su-24 | [Su24](https://sketchfab.com/3d-models/3439ae4000df438894a44127ebda538c) | manilov.ap |
+| Su-25 | [SU-25](https://sketchfab.com/3d-models/9ef5e164315b4375b207b0102b0cc288) | manilov.ap |
+| Harrier GR.3 | [Harrier](https://sketchfab.com/3d-models/9ccfd6758680413bb19d656db4f46185) | manilov.ap |
 | MiG-27 | [Mig27](https://sketchfab.com/3d-models/a9d22acdb582444a91c2adc8b123d674) | manilov.ap |
 | AC-130 | [Lockheed AC-130 "Hercules"](https://sketchfab.com/3d-models/361991c9874d4680931b3e0d23500e43) | helijah |
 | Soviet command truck | [URAL-4320 (LOW POLY)](https://sketchfab.com/3d-models/1bbcef68f4fa4ab6889cd28e9914821e) | LM3D |
