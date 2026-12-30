@@ -63,7 +63,7 @@ export const INF_VERT = /* glsl */`
     if (bk > 0.) { b0 = mix(b0, texelFetch(tMen, ivec2(bb, ro), 0), bk); b1 = mix(b1, texelFetch(tMen, ivec2(bb + 1, ro), 0), bk); b2 = mix(b2, texelFetch(tMen, ivec2(bb + 2, ro), 0), bk); }
     vec4 bp = vec4(transformed, 1.); transformed = vec3(dot(b0, bp), dot(b1, bp), dot(b2, bp)); vNf = vec3(dot(b0.xyz, vNf), dot(b1.xyz, vNf), dot(b2.xyz, vNf)); }
 `;
-// aSw: pitch, roll and heave of the hull. With w above 1.5 the part is a turret, z is how far the barrel has slid back and w where it ends; x is then how far that barrel is raised and y how high it is hinged, .37 of the way to its end.
+// aSw: pitch, roll and heave of the hull. With w above 1.5 the part is a turret, z is how far the barrel has slid back and w where it ends; x is then how far that barrel is raised and y how high it is hinged, .37 of the way to its end. That is for guns that are part of their turret; the howitzers have guns of their own (entities.js).
 // By day a man's right leg and arm are lighter than his left: at a dozen pixels both legs were one dark patch, and nobody could see him run. By the number of the bone, see BONES
 // in man.js. The tone travels as a share of the largest one in vDt.z, which slim.js carries whole from 0 to 1; it folds vDt.y for the tracks
 export const LIMB = { armR: 1.9, armL: 1.1, legR: 2.5, legL: .8 }, LIMB_MAX = 3; // how many times the tone of the jacket

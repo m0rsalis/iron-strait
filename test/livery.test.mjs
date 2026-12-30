@@ -49,10 +49,10 @@ test('every fighting vehicle carries things of its crew', () => {
   assert.deepEqual(few, []);
 });
 test('the shells of a hand-built vehicle leave from the mouths of its guns', () => {
-  for (const [t, f, S] of [['spaa', 0, GEPARD], ['spaa', 1, SHILKA], ['heavy', 1, T80], ['arty', 0, M109], ['arty', 1, GVOZDIKA]]) { const who = t + f, m = model(t, f), tur = m.parts.find((p) => p.spin === 'tur'), g = m.parts.find((p) => p.spin === 'guns'), P = (g || tur).geo.attributes.position.array, z = g ? g.mouth : m.muzzle; let tip = -1e9, near = 1e9;
+  for (const [t, f, S] of [['spaa', 0, GEPARD], ['spaa', 1, SHILKA], ['heavy', 1, T80], ['arty', 0, M109], ['arty', 1, GVOZDIKA]]) { const who = t + f, m = model(t, f), tur = m.parts.find((p) => p.spin === 'tur'), g = m.parts.find((p) => p.spin === 'guns'), P = (g || tur).geo.attributes.position.array, z = !g ? m.muzzle : g.mouth || m.muzzle.map((v, i) => v - g.pivot[i]) /* level on the road, seen from the axle it rises about */; let tip = -1e9, near = 1e9;
     for (let i = 0; i < P.length; i += 3) { tip = Math.max(tip, P[i + 2]); near = Math.min(near, Math.hypot(P[i] - z[0], P[i + 1] - z[1], P[i + 2] - z[2])); } assert.ok(Math.abs(z[2] - tip) < .1, `${who}: mouth ${z[2]} guns ${tip}`); assert.ok(near < .35, who + ' ' + near);
     assert.deepEqual(m.muzzle.map((v, i) => +(v + tur.pivot[i]).toFixed(4)), S.MUZZLE.map((v) => +v.toFixed(4)), who); assert.deepEqual(tur.pivot, S.TUR, who);
-    if (g) { const [, y, l] = g.mouth, c = Math.cos(g.rest), n = Math.sin(g.rest); assert.ok(Math.hypot(g.pivot[1] + y * c + l * n - m.muzzle[1], g.pivot[2] + l * c - y * n - m.muzzle[2]) < 1e-6, who + ': at rest the guns look elsewhere than the rules say'); assert.equal(m.mouth, g.mouth); } }
+    if (g?.mouth) { const [, y, l] = g.mouth, c = Math.cos(g.rest), n = Math.sin(g.rest); assert.ok(Math.hypot(g.pivot[1] + y * c + l * n - m.muzzle[1], g.pivot[2] + l * c - y * n - m.muzzle[2]) < 1e-6, who + ': at rest the guns look elsewhere than the rules say'); assert.equal(m.mouth, g.mouth); } }
 });
 test('the radar of the Shilka looks around, then holds on to its target, and the guns rise to what flies', () => {
   const m = model('spaa', 1), [g, r] = ['guns', 'radar'].map((n) => m.parts.find((p) => p.spin === n)), ents = new Map(), E = Object.assign(Object.create(Entities.prototype), { w: { ents } }), e = { id: 3, x: 0, y: 0, z: 0, tgt: 0 }, s = {}, run = (p, t) => { let v; for (let i = 0; i < t * 60; i++) v = E.aim(e, s, p, 1 / 60); return v; };

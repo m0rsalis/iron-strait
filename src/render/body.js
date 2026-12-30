@@ -58,18 +58,21 @@ export function act(e, s, w, dt, mvd, hold, lead) {
   if (s.dk > .01) { const q = s.dk, k = key === 'kneel'; o[K.hy] -= (k ? .17 : .29) * q; o[K.hz] -= .09 * q; o[K.bp] += (k ? .40 : .44) * q; o[K.np] -= .16 * q; o[K.nw] += .55 * q * Math.sin(T * 1.3 + h * 19); o[K.gp] += .30 * q; }
   if (key === 'prone' && t) { const g = Math.sin(T * .8 + h * 13); o[K.hw] += .05 * g; o[K.br] += .07 * g; if (s.shot > .5 && (e.cd?.[0] ?? 0) > .4) o[K.nw] += .35 * Math.sin(T * 1.1 + h * 19); }
   if (pin && !low && !step) { const f = TAU(T * .83 + h * 5), k = f < .22 ? Math.sin(f / .22 * Math.PI) : 0; o[K.hy] -= .07 * k; o[K.np] += .30 * k; o[K.bp] += .12 * k; }
+  // hit and still standing: it jerks him round and he catches himself. Not with every shot of a burst, or he would shiver
+  if (T - (e.lastHit ?? -9) < .12 && !((s.jolt || 0) > -.5)) { s.jolt = 1; s.jside = Math.random() < .5 ? -1 : 1; } else if (s.jolt !== undefined) s.jolt = Math.max(-1, s.jolt - dt * (s.jolt > 0 ? 2.6 : 1));
   settle(s, key, dt, TIME[key] || .35);
   // signals: the one who leads waves them on, points at what he sees, gets them down; everybody has his small habits while he waits
   if (lead) { const oid = e.order?.t + (e.order?.x | 0) + ',' + (e.order?.z | 0); if (s.oid !== undefined && s.oid !== oid && e.order?.t !== 'idle') sign(s, 'go'); s.oid = oid; if (t && s.ts <= dt && !low) sign(s, 'point'); if (pin && !s.pinned) sign(s, 'down'); s.pinned = pin; if (s.wasmv && !mv && !t) sign(s, 'halt'); s.wasmv = mv; }
   if (idle && !s.sign && s.still > 1.5 && Math.random() < dt * .22) sign(s, ['glance', 'glance', 'shift', 'shift', 'helmet'][Math.floor(Math.random() * 5)]);
   if (s.sign) { s.sk += dt / SIGNT[s.sign]; if (s.sk >= 1 || low && s.sign !== 'glance' || s.shot < .3) s.sign = null; else SIGNS[s.sign](o, s.sk); }
   if (s.kick > 0) recoil(o, s.kick, tube || lmg); if (s.load) { s.ld = (s.ld || 0) + dt / (tube ? 2.6 : 1.15); if (s.ld >= 1) { s.load = 0; s.ld = 0; } else if (!step) reload(o, s.ld); }
+  if (s.jolt > 0 && !e.ride) { const q = s.jolt * s.jolt * Math.min(1, (1 - s.jolt) * 6), g = low ? .35 : 1; o[K.bw] += .55 * q * g * s.jside; o[K.br] += .22 * q * g * s.jside; o[K.bp] += .30 * q * g; o[K.np] += .30 * q; o[K.hy] -= .11 * q * g; o[K.gp] += .35 * q * g; }
   if (s.force) { const [n, i] = s.force; if (P[n]) o.set(P[n]); else if (n === 'bent') ACTS.run(o, i * .8, 1); else if (n === 'dead') fall(o, P.aim, i % DEATHS, 2); else if (SIGNS[n]) { o.set(P.stand); SIGNS[n](o, .1 + i * .12); } else ACTS[n](o, i * .8, i * .5); s.last?.set(o); }
   s.lie = low ? 1 : 0; return o;
 }
 // a man who belongs to something: the crew of a gun, mechanics, medics, the two at a mortar
 export function extra(name, t, k = 0, x = 0) { if (P[name]) { o.set(P[name]); o[K.hy] += .006 * Math.sin(t * 1.5); o[K.nw] += .25 * Math.sin(t * .6); } else ACTS[name](o, t, k, x); return o; }
 // the fall of a man, from the posture in which it caught him
-export const falling = (from, n, t) => fall(o, from, n, t);
+export const falling = (from, n, t, air) => fall(o, from, n, t, air);
 export const lastOf = (s) => Float32Array.from(s.last || P.stand);
 export { BONES, K, STRIDE, SCALE, mix };
