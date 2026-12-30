@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Kit, mat } from './kit.js';
 import { KIND, lampsOf } from './lamps.js';
-import { lib, useDetail } from './models.js'; import { BONES, JOINTS, boneAt, skin } from './man.js'; import { livery, badge } from './livery.js'; import { made } from './forge.js'; import * as SHILKA from './shilka.js'; import * as GEPARD from './gepard.js'; import { grad, gradHull, lockers, m270, pods, RING, MOUTH } from './launchers.js'; import { JUMP, PLANES, wheels } from './planes.js'; import { M109, GVOZDIKA } from './howitzers.js'; import { hoplite, body as poleSkin, HUB, TAIL, POD } from './hoplite.js'; import { blackhawk, hip, apache, hind } from './choppers.js'; import { feel } from './feel.js'; import * as T80 from './t80.js'; import { BUILDINGS } from '../sim/data.js';
+import { lib, useDetail } from './models.js'; import { BONES, JOINTS, boneAt, skin } from './man.js'; import { livery, badge } from './livery.js'; import { made } from './forge.js'; import * as SHILKA from './shilka.js'; import * as GEPARD from './gepard.js'; import { grad, gradHull, lockers, m270, pods, RING, MOUTH } from './launchers.js'; import { JUMP, PLANES, wheels } from './planes.js'; import { M109, GVOZDIKA, howitzer } from './howitzers.js'; import { hoplite, body as poleSkin, HUB, TAIL, POD } from './hoplite.js'; import { blackhawk, hip, apache, hind } from './choppers.js'; import { feel } from './feel.js'; import * as T80 from './t80.js'; import { BUILDINGS } from '../sim/data.js';
 const { cloth, round, M, rgb, mg, jerry, hatch, antenna, bags, drums, cratesP, ac, lampP, flag, fence, slab } = lib;
 let D = null, BIN = null, HB = null, BB = null, S0 = 0;
 // models baked by tools/models/hero.py replace the older ones of the same name; their skins follow the older sheets
@@ -61,7 +61,7 @@ const T = {
   jeep: [veh('jeep0', [0, 2.02, -.15], [0, 2.42, 1.25], 2.6, { hull: (k) => { } , steal: 'jeep' }), veh('jeep1', [0, 0, .85], [.05, 2.1, 2.2], 2.5, { hull: (k) => { roll(k, 1.5, .14, 0, 2.05, -.5); k.cyl(.8, .8, .3, 0, 1.6, .85, 'y', M.camo, 24); }, tur: (k) => { k.cyl(.05, .036, 1.3, .06, 2.1, 1.6, 'z', M.black, 8); k.cyl(.03, .03, .8, -.13, 2.08, 1.5, 'z', M.black, 6); } })],
   truck: [veh('truck0', null, null, 3.2, { hull: () => {}, load: cargo(1.38, -2.7) }), veh('truck1', null, null, 3.3, { hull: () => {}, piece: { yaw: 7.6, at: [.04, 0, 0] } /* the scan stands askew; straightened here */, load: cargo(1.4, -2.75) })],
   spaa: [GEPARD.scan(part, K, (k) => { k.cyl(1.2, 1.2, .3, 0, 1.4, 0, 'y', M.camo, 26); roll(k, 1.7, .16, 0, 1.93, -2.3); }), SHILKA.scan(part, K)],
-  arty: [made(part, K, M109, 3.3), made(part, K, GVOZDIKA, 3)],
+  arty: [howitzer(veh, M109), howitzer(veh, GVOZDIKA)],
   mlrs: [veh('mlrs0', [0, 0, -1.6], [0, 2.6, .7], 3.6, { hull: (k) => { dark(k, 2.8, .3, 6.0, 0, 1.05, -.4); m270(k, feel(fuse([{ n: 'mlrs0' }], null))); }, tur: (k) => k.at(0, 0, -1.6, 0, () => pods(k)) }),
     () => ({ parts: [part([{ n: 'mlrs1' }], K(gradHull)), part([], K((k) => k.at(...RING, 0, () => grad(k))), 'tur', RING)], muzzle: MOUTH, own: 1, tubes: 1, wear: lockers, h: 3.1, wreck: 1 })],
   mcv: [veh('mcv0', null, null, 3.6, { hull: (k) => { dark(k, 1.5, .5, 6.6, 0, .6, -.2); antenna(k, -1.0, 2.75, -3.4, 3); antenna(k, 1.0, 2.8, -3.4, 2.4); k.cyl(.05, .05, 2.2, .7, 3.12, -1.6, 'z', M.steel, 7); roll(k, 1.2, .15, 0, 3.12, -2.9); } }), veh('mcv1', null, null, 4, { hull: (k) => { antenna(k, -1.0, 3.2, -3.8, 3); antenna(k, 1.0, 3.2, -3.8, 2.4); k.cyl(.05, .05, 2.6, .6, 3.5, -1.6, 'z', M.steel, 7); } })],

@@ -3,7 +3,7 @@
 // x to its left, y up, z forward, in metres, standing on its wheels at height 0. The wheels are a part of their own, which is folded away in flight.
 import { Vector3 as V3 } from 'three'; import { lib } from './models.js'; import { both, loft, tone, PIT, IRON, RUBBER, GUN as GUN_M } from './forge.js';
 const { M } = lib;
-const SEAM = tone(.030, .032, .034, { r: 1 }), SOOT = tone(.022, .020, .018, { r: .9 }), HOT = tone(.105, .092, .078, { r: .45 }), LIP = tone(.20, .21, .22), POD = tone(.20, .21, .20), SHOT = tone(.34, .34, .33, { r: .5 }), BOMB = tone(.070, .080, .042), WALK = tone(.045, .048, .050, { r: 1 });
+const SEAM = tone(.030, .032, .034, { r: 1 }), SOOT = tone(.022, .020, .018, { r: .9 }), HOT = tone(.105, .092, .078, { r: .45 }), LIP = tone(.20, .21, .22), POD = tone(.13, .14, .13), SHOT = tone(.22, .22, .21, { r: .8 }), BOMB = tone(.070, .080, .042), WALK = tone(.045, .048, .050, { r: 1 });
 const mix = (a, b, u) => a + (b - a) * u;
 // a wing or a fin from its root to its tip, each [x, y, front edge, back edge, thickness]. bands: [share of the span where it begins, material]. up: it stands on end
 const PROFILE = [[0, 0], [.06, .30], [.32, .50], [.70, .30], [1, .02]];
@@ -28,7 +28,7 @@ const badges = (k, badge, w, u, c, r) => { const q = w.on(u, c), e = w.on(u + .0
 const leg = (k, x, y, z, r, w = .2) => { k.cyl(r, r, w, x, r, z, 'x', RUBBER, 14); k.cyl(r * .55, r * .55, w + .03, x, r, z, 'x', M.steel, 10); k.cyl(.06, .06, y - r, x * .92, (y + r) / 2, z, 'y', M.steel, 7); };
 const glass = (k, st, hoops, m, o = {}) => { const at = body(k, st, M.glass, { step: .34, ...o }); for (const z of hoops) hoop(k, at, z, m, .08, .02); return at; };
 // skin colours: d the darker upper side, l the paler rest, c the tip of a fin
-const FALCON = { d: tone(.098, .108, .118, { r: .55 }), l: tone(.160, .172, .184, { r: .55 }), n: tone(.080, .085, .090, { r: .5 }) }, FULCRUM = { d: tone(.105, .135, .118, { r: .6 }), l: tone(.205, .225, .215, { r: .6 }), n: tone(.120, .128, .128, { r: .5 }) }, FENCER = { d: tone(.165, .182, .194, { r: .55 }), l: tone(.24, .25, .245, { r: .5 }), n: tone(.33, .33, .315, { r: .5 }) }; // the greys of the real paints, in linear light. Any paler and they are white in the sun
+const FALCON = { d: tone(.074, .082, .090), l: tone(.112, .122, .132), n: tone(.060, .064, .068) }, FULCRUM = { d: tone(.080, .104, .090), l: tone(.142, .158, .150), n: tone(.088, .094, .094) }, FENCER = { d: tone(.112, .124, .134), l: tone(.156, .164, .162), n: tone(.20, .20, .19) }; // the greys of the real paints, in linear light. Any paler and they are white in the sun. Flat paint: the wear is drawn in kit.js
 const AHEAD = .65; // so far forward that their long tails clear the back wall of a hangar
 const T = M.team, scaled = (fn, s) => (k, b) => k.at(0, 0, AHEAD, 0, () => fn(k, b), 0, 0, s);
 

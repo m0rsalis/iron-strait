@@ -1,6 +1,6 @@
 // The two rocket launchers. Both stand on scans of real ones; what was poor on those is built here after photographs.
 // BM-21 Grad: forty separate tubes, ten across and four high, on a cradle that turns behind the cab. The scan had a closed box there.
-// M270: the scan has two open pits in its roof between cab and launcher, blank windscreens and bare flanks.
+// M270: the scan has two open pits in its roof between cab and launcher, and bare flanks.
 // x to its left, y up, z forward, in metres.
 import { Vector3 as V3 } from 'three'; import { lib } from './models.js'; import { both, louvres, tone, IRON, PIT, RUBBER } from './forge.js'; import { cover } from './feel.js';
 const { M } = lib;
@@ -31,9 +31,7 @@ export function gradHull(k) { // a locker on each side between cab and launcher,
 export const lockers = (k, T) => { both((s) => { k.box(.46, .035, .68, s * .95, 1.69, -.22, T, { b: .01 }); k.box(.05, .26, .62, s * 1.225, 1.40, -.22, T, { b: .01 }); }); return 4; }; // their lids and doors wear the owner's colour
 export function m270(k, F) {
   const C = cover(k, F);
-  const deep = (y) => Math.max(...[-1.1, -.8, -.5, 0, .5, .8, 1.1].map((x) => F.front(x, y) ?? -9)), lo = [2.60, deep(2.62) + .02], hi = [3.10, deep(3.08) + .02], at = (x, u, d) => new V3(x, lo[0] + (hi[0] - lo[0]) * u, lo[1] + (hi[1] - lo[1]) * u + d); // the plane of the slanted front
-  for (const [a, b] of [[-1.22, -.44], [-.37, .37], [.44, 1.22]]) { const strip = (x0, x1, u0, u1, m, d) => k.quad(at(x0, u0, d), at(x1, u0, d), at(x1, u1, d), at(x0, u1, d), m); strip(a - .05, b + .05, -.08, 1.08, M.camo, .055); strip(a, b, 0, 1, M.glass, .075); } // three bullet-proof panes in one frame
-  both((s) => { k.box(1.34, .06, 1.10, s * .77, 2.96, 1.19, M.camo, { b: .02 }); louvres(k, 1.08, .78, s * .77, 3.03, 1.22, 8); C.rect(s, 2.92, 2.44, 2.30, 2.98, M.glass, .03, 2, 2); }); // engine decks over the two pits, and the windows in the doors
+  both((s) => { k.box(1.34, .06, 1.10, s * .77, 2.96, 1.19, M.camo, { b: .02 }); louvres(k, 1.08, .78, s * .77, 3.03, 1.22, 8); C.rect(s, 2.92, 2.44, 2.30, 2.98, M.glass, .03, 2, 2); }); // engine decks over the two pits, and the windows in the doors. The windscreens stay as they were scanned, behind their armoured slats
 }
 export function pods(k) { // about its own ring
   both((s) => { k.at(0, 0, 0, 0, () => { k.box(.05, .56, .74, s * 1.72, 2.20, .20, HEAT, { b: 0 }); for (let i = 0; i < 6; i++) k.box(.08, .035, .70, s * 1.72, 2.25 + i * .085, .20, SEAM, { b: 0 }); }); // the scorched grille on its flanks
