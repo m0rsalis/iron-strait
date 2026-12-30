@@ -36,7 +36,7 @@ export function wheel(k, x, z, s, steers, q) {
   const face = (p, m, ns) => { const o = ns.reduce((c, v) => c.add(v), V(0, 0, 0)), f = A.subVectors(p[1], p[0]).cross(B.subVectors(p[2], p[0])).dot(o) < 0, i = p.length < 4 ? (f ? [0, 2, 1] : [0, 1, 2]) : f ? [0, 3, 2, 1] : [0, 1, 2, 3]; k.tri(p[0], p[i[1]], p[i[2]], m, 0, ns[0], ns[i[1]], ns[i[2]]); if (p.length > 3) k.tri(p[0], p[i[2]], p[i[3]], m, 0, ns[0], ns[i[2]], ns[i[3]]); };
   // a ring between two edges [u, e, normal outwards from the axle, normal sideways], c pieces round
   const ring = (P, Q, m, c, a0 = 0) => { for (let i = 0; i < c; i++) { const a = a0 + i / c * T, b = a0 + (i + 1) / c * T; face([at(a, P[0], P[1]), at(b, P[0], P[1]), at(b, Q[0], Q[1]), at(a, Q[0], Q[1])], m, [nn(a, P[2], P[3]), nn(b, P[2], P[3]), nn(b, Q[2], Q[3]), nn(a, Q[2], Q[3])]); } };
-  k.wheel = q.still ? null : [x, z, -((steers ? 4 : 2) + r)]; const h = w / 2;
+  k.wheel = q.still ? [0, 0, -1.25] /* does not turn, but trim.js is to leave it alone as well */ : [x, z, -((steers ? 4 : 2) + r)]; const h = w / 2;
   k.show = 1; // for the eye
   // the lugs: every second piece of the tread stands proud, and between them it is open to the side
   const c = n * 2; for (let i = 0; i < c; i++) { const up = i % 2 === 0, a = (i + (up ? 0 : .12)) / c * T, b = (i + (up ? 1.12 : 1)) / c * T, t = up ? 1 : .945, m = up ? LUG : GAP, E = [[-h * .80, t, 1, -.25], [h * .56, t, 1, .15], [h * .94, up ? .93 : .87, .8, .7]];

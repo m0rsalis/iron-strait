@@ -1,6 +1,6 @@
 // The wheels of everything on tyres: where the scan had them, round, on the ground, and none of the old rubber left. See src/render/tyres.js
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { setReal, fuse } from '../src/render/real.js'; import { model } from '../src/render/models.js'; import { WHEELS, places } from '../src/render/tyres.js'; import { wheels } from '../src/render/trim.js'; import { WHEEL_GL } from '../src/render/kit.js';
+import { setReal, fuse } from '../src/render/real.js'; import { model } from '../src/render/models.js'; import { UNITS, mayHave } from '../src/sim/data.js'; import { WHEELS, places } from '../src/render/tyres.js'; import { wheels } from '../src/render/trim.js'; import { WHEEL_GL } from '../src/render/kit.js';
 const P = new URL('../public/models/', import.meta.url), J = (n) => JSON.parse(readFileSync(new URL(n + '.json', P))), B = (n) => { const b = readFileSync(new URL(n + '.bin', P)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
 setReal(J('real').models, B('real'), J('hero').models, B('hero'), 0, J('bld').models, B('bld'), 0, 0);
 const ON = { jeep: [0, 1], truck: [0, 1], mcv: [0, 1], mlrs: [1], td: [1], dana: [3], scud: [1], ambu: [0, 1], fixer: [0, 1] }, ALL = Object.entries(ON).flatMap(([t, l]) => l.map((f) => [t, f, t === 'dana' ? 'dana' : t + f]));
@@ -25,4 +25,9 @@ test('what is left out because no camera sees it does not leave a hole that come
   const g = model('mlrs', 1).parts[0].geo, I = g.index.array, n = g.userData.draw[0][1] / 3, P = g.attributes.position, U = g.attributes.aUv, s = new Uint8Array(n), on = (t) => U.getZ(I[t * 3]) < -1.5; let all = 0;
   for (let t = 0; t < n; t++) { const v = I[t * 3], r = -U.getZ(v) - (U.getZ(v) < -3.5 ? 4 : 2); if (on(t)) { all++; if (P.getY(v) > r) s[t] = 1; } } // as if only the upper half of each could be seen
   const half = s.reduce((a, b) => a + b, 0), body = [...s].filter((q, t) => q && !on(t)).length; wheels(g, I, s); assert.ok(half < all * .7); assert.equal(s.reduce((a, b) => a + b, 0), all); assert.equal(body, 0, 'the hull is none of its business');
+});
+test("no piece in the owner's colour hangs over a wheel", () => {
+  const bad = []; let seen = 0; for (const [t, f0, n] of ALL) for (let f = f0; f < 8; f += 2) { if (!mayHave(UNITS[t], { faction: f & 1, nat: f >> 1 })) continue; const g = model(t, f).parts[0].geo, a = g.attributes, I = g.index.array, P = a.position.array, L = places(n); let hit = 0;
+    for (let i = 0; i < g.userData.draw[0][1]; i += 3) { const v = [0, 1, 2].map((k) => I[i + k]); if (Math.round(a.aMat.array[v[0] * 4 + 3]) !== 2) continue; seen++; for (let k = 0; k < 24; k++) { const e = v[k >> 3], h = v[((k >> 3) + 1) % 3], q = [0, 1, 2].map((c) => P[e * 3 + c] + (P[h * 3 + c] - P[e * 3 + c]) * (k & 7) / 8); if (L.some(([X, Z, s, , w]) => q[0] * s > Math.abs(X) - .1 && Math.hypot(q[1] - w.r, q[2] - Z) < w.r * .97)) { hit = 1; break; } } } if (hit) bad.push(t + f); }
+  assert.ok(seen > 1000, 'pieces found: ' + seen); assert.deepEqual(bad, []);
 });
