@@ -1,6 +1,6 @@
 // The two sides fight in different ways: what only one of them has, and that the other one cannot get at it
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { build } from '../src/sim/match.js'; import { exec } from '../src/sim/cmd.js'; import { freeze, thaw } from '../src/sim/save.js';
+import { World } from '../src/sim/world.js'; import { MAPS } from '../src/sim/map.js'; import { build } from '../src/sim/match.js'; import { exec } from '../src/sim/cmd.js'; import { freeze, thaw } from '../src/sim/save.js';
 import { POWERS, DOCTRINE, UNITS, BUILDINGS, FACTION_MOD, unitDef, powersOf } from '../src/sim/data.js';
 // f: the side of player 0. Nobody shoots on his own and there is always power enough
 const mk = (f = 0, map = 5, level = null) => { const w = build({ map, seed: 5, credits: 50000, players: [0, 1].map((i) => ({ faction: i ^ f, nat: 0, color: i, level, team: i, name: 'P' + i, start: i })) }); w.powered = () => true; return w; };
@@ -63,4 +63,9 @@ test('a match saved before there were such orders goes on with those of its side
 test('the computer fights in the way of its side', () => {
   const used = [{}, {}]; const all = () => used[0].recon && used[1].echelon; for (const map of [5, 0]) { const w = build({ map, seed: 1, credits: 10000, players: [0, 1].map((i) => ({ faction: i, nat: 0, color: i, level: 3, team: i, name: 'P' + i, start: i })) }); for (let i = 0; i < 20 * 60 * 14 && !w.over && !all(); i++) { w.step(); for (const o of w.events) if (o.t === 'power') used[o.p][o.k] = (used[o.p][o.k] || 0) + 1; w.events.length = 0; } }
   assert.ok(used[0].recon && used[1].echelon, JSON.stringify(used)); assert.ok(!used[0].echelon && !used[1].recon);
+});
+test('what a recon flight shows, the whole team sees, and only the team', () => {
+  const m = MAPS.findIndex((q) => q.id === 'val-brenada'), w = new World({ map: MAPS[m], seed: 3, credits: 0, players: [0, 1, 0, 1].map((team, i) => ({ faction: team, color: i, team, level: null, name: 'p' + i, start: i })) }); w.updateVision();
+  let at = null; for (let k = 0; k < w.map.N ** 2 && at === null; k += 7) if (!w.players.some((p) => p.vis[k])) at = k; const N = w.map.N, x = (at % N + .5) * 4 - w.map.HALF, z = ((at / N | 0) + .5) * 4 - w.map.HALF;
+  look(w, 0, { x, z }, 20); assert.deepEqual(w.players.map((p) => p.vis[at]), [1, 0, 1, 0]); assert.equal(w.players[2].seen[at], 1, 'and the ally keeps the ground on the map');
 });

@@ -725,7 +725,7 @@ export class World {
     const stamp = (team, x, z, r) => { const c = cellOf(x), d = cellOf(z), R = Math.ceil(r / CELL), r2 = sq(r / CELL); for (let j = -R; j <= R; j++) { const zz = d + j; if (zz < 0 || zz >= N) continue; const w = Math.floor(Math.sqrt(Math.max(0, r2 - j * j))); const a = Math.max(0, c - w), b = Math.min(N - 1, c + w); for (const p of team) { p.vis.fill(1, zz * N + a, zz * N + b + 1); p.seen.fill(1, zz * N + a, zz * N + b + 1); } } };
     const teams = this.players.map((p) => this.players.filter((q) => q.team === p.team));
     for (const u of this.units) if (!u.inside) stamp(teams[u.p], u.x, u.z, this.sightOf(u)); for (const b of this.blds) if (b.p >= 0) stamp(teams[b.p], b.x, b.z, b.build < 1 ? 28 : this.sightOf(b)); this.flashes((e, u) => stamp(teams[e.p], u.x, u.z, 5));
-    for (const p of this.players) { p.reveals = p.reveals.filter((r) => r.until > this.time); for (const r of p.reveals) stamp([p], r.x, r.z, r.r); }
+    for (const p of this.players) { p.reveals = p.reveals.filter((r) => r.until > this.time); for (const r of p.reveals) stamp(teams[p.id], r.x, r.z, r.r); } /* what a recon flight, a radar trace or a rocket's last seconds show is for the whole team */
     // remember enemy buildings as last seen
     for (const p of this.players) { for (const b of this.blds) if (this.visible(p.id, b)) p.known.set(b.id, { id: b.id, type: b.type, p: b.p, x: b.x, z: b.z }); for (const [id, k] of p.known) if (!this.ents.has(id) && p.vis[cellOf(k.z) * N + cellOf(k.x)]) p.known.delete(id); }
   }
