@@ -1,3 +1,4 @@
+import { AI } from '../src/sim/ai.js';
 // The later additions: transports, suppression, fire, mines, barriers, support buildings, the open map.
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { World, cellOf } from '../src/sim/world.js'; import { MAPS, N, HALF, generateMap } from '../src/sim/map.js'; import { UNITS, BUILDINGS, WEAPONS, WARHEAD } from '../src/sim/data.js';
@@ -68,4 +69,8 @@ test('the computer keeps the ground for its runway free, and every order for a p
 test('a storage tank goes up when it is destroyed, and a single one does not take the whole tank farm with it', () => {
   const m = MAPS.findIndex((q) => q.lay === 'refinery'), w = new World({ map: MAPS[m], seed: 1, credits: 0, players: [0, 1].map((i) => ({ faction: i, color: i, level: null, name: 'p' + i })) }); w.checkEnd = () => {}; const tanks = w.blds.filter((b) => b.type === 'tankf'), t = tanks[0], n = tanks.length;
   const u = w.addUnit('jeep', 0, t.x + 9, t.z), far = w.addUnit('jeep', 0, t.x + 40, t.z), h = u.hp, f = far.hp; w.kill(t, null); for (let i = 0; i < 40; i++) w.step(); assert.ok(u.dead || u.hp < h * .8, `the jeep beside it still has ${u.hp} of ${h}`); assert.equal(far.hp, f); assert.equal(w.blds.filter((b) => b.type === 'tankf').length, n - 1);
+});
+test('among works the computers move their men into the halls', () => {
+  const m = MAPS.findIndex((q) => q.lay === 'station'), w = new World({ map: MAPS[m], hold: 1, seed: 7, credits: 10000, players: [0, 1].map((i) => ({ faction: i, color: i, level: 2, team: i, name: 'c' + i })) }); w.ais ||= []; for (const p of w.players) new AI(w, p);
+  const seen = new Set(); for (let t = 0; t < 12 * 60 * 20 && seen.size < 2 && !w.over; t++) { w.step(); w.events.length = 0; if (t % 40 === 0) for (const u of w.units) if (u.inside && w.ents.get(u.inside)?.d.neutral) seen.add(u.inside); } assert.ok(seen.size >= 2, `${seen.size} works held after ${(w.time / 60).toFixed(1)} minutes`);
 });

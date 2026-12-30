@@ -234,7 +234,7 @@ export class AI {
   army() {
     const w = this.w, T = w.time, mine = this.mine; const inSquad = new Set(this.squads.flatMap((s) => s.ids));
     const R = this.raid; const fighters = mine.filter((u) => u.d.w.length && !u.inside && !u.d.alt && u.d.cls !== 'ship' && !u.d.setup && !u.d.lays && !u.d.aid && u.type !== 'apc' && !(R && R.ids.includes(u.id)) && !this.inv?.ids.includes(u.id) /* on their way to the landing craft */ && !((u.hold && !u.fox || u.pit || u.order.t === 'pit') && (this.p.count.hq || this.p.count.factory))); let pool = fighters.filter((u) => !inSquad.has(u.id) && !this.scouts.includes(u.id) && !u.fixing);
-    pool = this.hold(this.landed(pool)); if (this.lv >= 1) this.garrison(pool.filter((u) => u.order.t === 'idle')); pool = pool.filter((u) => u.order.t !== 'man' && u.order.t !== 'pit'); this.scout(mine); this.engineers(mine); if (w.map.city && this.lv >= 1) this.occupy(mine, pool); if (this.lv >= 2) { this.raiding(mine, pool); if (this.raid) pool = pool.filter((u) => !this.raid.ids.includes(u.id)); /* or the next order of this very moment calls them away again */ }
+    pool = this.hold(this.landed(pool)); if (this.lv >= 1) this.garrison(pool.filter((u) => u.order.t === 'idle')); pool = pool.filter((u) => u.order.t !== 'man' && u.order.t !== 'pit'); this.scout(mine); this.engineers(mine); if ((w.map.city || w.map.paved) && this.lv >= 1) this.occupy(mine, pool); if (this.lv >= 2) { this.raiding(mine, pool); if (this.raid) pool = pool.filter((u) => !this.raid.ids.includes(u.id)); /* or the next order of this very moment calls them away again */ }
     if (this.lv >= 1) this.shy(mine); for (const u of mine) if (u.d.harv && u.order.t === 'idle') this.cmd([u], { t: 'harvest' });
     const hq = this.blds.find((b) => b.type === 'hq') || this.blds[0] || this.p.start, dir = this.enemyDir(); const post = this.muster(hq, dir);
     // defend
@@ -366,7 +366,7 @@ export class AI {
     }
     if (s.state === 'back') { if (!s.backed) { s.backed = 1; this.cmd(us, { t: 'move', x: post.x, z: post.z }); } if (hyp(s.x - post.x, s.z - post.z) < 32 || T - s.born > 400) this.squads.splice(this.squads.indexOf(s), 1); else if (us.every((u) => u.order.t === 'idle')) this.squads.splice(this.squads.indexOf(s), 1); }
   }
-  // In a city the houses are the front line: small parties hold corners between home and the enemy, near supplies first, and move up later.
+  // In a city, and among works, the houses are the front line: small parties hold corners between home and the enemy, near supplies first, and move up later.
   occupy(mine, pool) {
     const w = this.w, T = w.time; if (T < [0, 150, 110, 80][this.lv] || T - (this.occT || -99) < 9) return; this.occT = T; const home = this.p.start, dir = this.enemyDir(), held = w.blds.filter((b) => b.p === this.p.id && b.d.slots); const inside = held.reduce((a, b) => a + b.inside.length, 0), cap = Math.min([0, 14, 26, 38][this.lv], [0, 8, 10, 12][this.lv] + T / 30);
     // a post that has seen nobody for a while is given up, and its men come back into the pool
