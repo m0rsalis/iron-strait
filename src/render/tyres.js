@@ -20,7 +20,7 @@ export const WHEELS = {
   scud1: { r: .71, w: .52, x: [-1.21, 1.21], front: [3.62, 1.52], back: [-1.86, -3.96], rim: .34, n: 18, nuts: 12, flange: .52 },
   ambu0: { r: .43, w: .28, x: [-.92, .92], front: [1.66], back: [-1.64], rim: .12, n: 22, nuts: 8, flange: .62 },
   ambu1: { r: .37, w: .22, x: [-.81, .81], front: [1.16], back: [-1.14], rim: .22, n: 22, nuts: 5, flange: .60 },
-  fixer0: { r: .51, w: .33, x: [-1.0, 1.0], front: [2.62], back: [-1.145, -2.42], rim: .30, n: 22, nuts: 10, flange: .55 },
+  fixer0: { r: .54, w: .35, x: [-1.02, 1.02], front: [2.62], back: [-1.24, -2.50], rim: .30, n: 22, nuts: 10, flange: .55 },
   fixer1: { r: .55, w: .34, x: [-1.0, 1.0], front: [2.42], back: [-.92, -2.16], rim: .32, n: 20, nuts: 8, flange: .55 },
 };
 // [x, z, side, steers, wheel] of each
