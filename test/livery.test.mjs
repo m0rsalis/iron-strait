@@ -39,7 +39,7 @@ test('every vehicle, ship and aircraft points where it goes', () => {
     const mx = A.reduce((q, e) => q + e[0], 0) / A.length, my = A.reduce((q, e) => q + e[1], 0) / A.length, deg = Math.atan(A.reduce((q, e) => q + (e[0] - mx) * (e[1] - my), 0) / A.reduce((q, e) => q + (e[0] - mx) ** 2, 0)) * 57.3; if (Math.abs(deg) > 2.5) bad.push(`${t}${f} ${deg.toFixed(1)}`); } assert.ok(n > 60, 'looked at ' + n); assert.deepEqual(bad, []);
 });
 // ---- what the crew hangs on it (stowage.js), and the Shilka that is built by hand
-import { stowed } from '../src/render/stowage.js'; import { M109, GVOZDIKA } from '../src/render/howitzers.js'; import * as SHILKA from '../src/render/shilka.js'; import { Entities } from '../src/render/entities.js'; import * as T80 from '../src/render/t80.js'; import * as GEPARD from '../src/render/gepard.js'; import { Matrix4, Vector3 } from 'three';
+import { stowed } from '../src/render/stowage.js'; import { BAYS } from '../src/sim/data.js'; import { M109, GVOZDIKA } from '../src/render/howitzers.js'; import * as SHILKA from '../src/render/shilka.js'; import { Entities } from '../src/render/entities.js'; import * as T80 from '../src/render/t80.js'; import * as GEPARD from '../src/render/gepard.js'; import { Matrix4, Vector3 } from 'three';
 test('every fighting vehicle carries things of its crew', () => {
   const H = ['tank', 'heavy', 'ifv', 'apc', 'td', 'spaa', 'arty', 'mlrs'], few = [];
   for (const [t, f] of ALL.filter(([t, f]) => H.includes(t))) { model(t, f); const p = stowed[t + f] || {}, n = ['grille', 'links', 'cans', 'crate', 'roll'].reduce((a, k) => a + (p[k] || 0), 0); if (n < 3 || (t === 'tank' || t === 'heavy') && !(p.gun > 2)) few.push(t + f + ' ' + JSON.stringify(p)); }
@@ -59,4 +59,9 @@ test('the two guns of the Gepard fire in turn, each from its own mouth, and noth
   const m = model('spaa', 0), s = { eM: new Matrix4() }, E = Object.assign(Object.create(Entities.prototype), { state: () => s, facOf: () => 0, w: { ents: new Map() } }), shot = () => E.muzzle({ type: 'spaa', d: {} }, new Vector3(), 'flak').toArray();
   const [a, b, c] = [shot(), shot(), shot()], x = GEPARD.GUNS.x; assert.deepEqual([a, b, c].map((v) => +Math.abs(v[0]).toFixed(3)), [x, x, x]); assert.ok(a[0] === -b[0] && a[0] === c[0], 'always the same gun'); assert.equal(a[2], GEPARD.GUNS.reach);
   const g = m.parts.find((p) => p.spin === 'tur').geo, P = g.attributes.position.array, R = []; for (const q of g.index.array) { const i = q * 3; const d = Math.hypot(P[i + 1] - GEPARD.GUNS.y, P[i + 2] - GEPARD.GUNS.z); if (Math.abs(P[i]) > .80 && Math.abs(P[i]) < 1.40 && d > .46 && d < .90 && P[i + 1] > 2.12) R.push([P[i], P[i + 1], P[i + 2]].map((v) => +v.toFixed(2))); } assert.deepEqual(R.slice(0, 5), []);
+});
+test('every aeroplane fits between the walls of its hangar', () => {
+  const S = .8, tight = []; // VEH in entities.js: vehicles are drawn a little smaller than buildings
+  for (const f of [0, 1]) { const box = (g) => { g.computeBoundingBox(); return g.boundingBox; }, wall = box(model('hangar', f).parts[0].geo).max.x; assert.ok(wall > 10, 'no hangar'); for (const t of ['fighter', 'cas', 'bomber']) { const half = box(model(t, f).parts[0].geo).max.x * S; assert.ok(half > 3, 'no wings'); if (Math.max(...BAYS) + half > wall - .1) tight.push(`${t}${f}: ${(Math.max(...BAYS) + half - wall).toFixed(2)} m through the wall`); } }
+  assert.deepEqual(tight, []);
 });

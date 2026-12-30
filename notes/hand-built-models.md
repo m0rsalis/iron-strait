@@ -7,3 +7,4 @@
 - The M109 and the Gvozdika are new. The long barrel of the M109 lies in a crutch on the road and rises when it digs in.
 - The Harrier has its four turning nozzles and the roundels of the Royal Air Force.
 - Tracks and wheels no longer sink into one brown coat of mud.
+- The A-10 is drawn to the scale of the other large planes and fits inside its hangar.
