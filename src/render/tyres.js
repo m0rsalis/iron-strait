@@ -14,7 +14,7 @@ export const WHEELS = {
   mcv0: { r: .60, w: .30, x: [-1.28, 1.25], front: [2.70], back: [-.935, -2.355], dual: .32, xf: [-1.11, 1.13], rim: .55, rimf: -.12, n: 24, nuts: 10, flange: .56 },
   truck1: { r: .56, w: .36, x: [-1.12, 1.12], front: [2.35], back: [-1.135, -2.345], rim: .30, n: 20, nuts: 8, flange: .55 },
   mcv1: { r: .615, w: .40, x: [-1.18, 1.17], front: [2.645], back: [-1.045, -2.515], rim: .32, n: 20, nuts: 10, flange: .54 },
-  mlrs1: { r: .63, w: .42, x: [-1.08, 1.02], front: [2.49], back: [-1.14, -2.59], rim: .32, n: 20, nuts: 10, flange: .54 },
+  mlrs1: { spare: [.03, 1.95, .27], r: .63, w: .42, x: [-1.08, 1.02], front: [2.49], back: [-1.14, -2.59], rim: .32, n: 20, nuts: 10, flange: .54 },
   td1: { r: .535, w: .34, x: [-.85, .85], front: [1.37], back: [-1.565], rim: .36, n: 20, nuts: 6, flange: .57 },
   dana: { r: .64, w: .42, x: [-1.22, 1.22], front: [2.98, 1.36], back: [-1.66, -3.10], rim: .30, n: 20, nuts: 10, flange: .56 },
   scud1: { r: .71, w: .52, x: [-1.21, 1.21], front: [3.62, 1.52], back: [-1.86, -3.96], rim: .34, n: 18, nuts: 12, flange: .52 },
@@ -26,7 +26,7 @@ export const WHEELS = {
 // [x, z, side, steers, wheel] of each
 export const places = (n) => { const q = WHEELS[n], o = []; if (q) for (const s of [0, 1]) { for (const z of q.front) o.push([(q.xf || q.x)[s], z, s ? 1 : -1, 1, q]); for (const z of q.back) o.push([q.x[s], z, s ? 1 : -1, 0, q]); } return o; };
 // is this triangle of the scan part of a wheel that gets replaced? kd 2: rubber (see kit.js)
-export const worn = (n) => { const L = places(n); return (x, y, z, a, b, c, kd) => L.some(([X, Z, s, f, q]) => { const d = Math.hypot(y - q.r, z - Z), w = (q.w + (q.dual && !f ? q.dual * 2 : 0)) / 2 + .10; return kd === 2 ? d < q.r * 1.14 && x * s > .3 : d < q.r * .97 && Math.abs(x - X) < w || d < q.r * .7 && (x - X) * s > 0 && (x - X) * s < .5; }); };
+export const worn = (n) => { const L = places(n), S = WHEELS[n]?.spare; return (x, y, z, a, b, c, kd) => S && Math.abs(z - S[2]) < .30 && y > 1.36 && Math.hypot(x - S[0], y - S[1]) < .80 /* half a wheel is left there */ || L.some(([X, Z, s, f, q]) => { const d = Math.hypot(y - q.r, z - Z), w = (q.w + (q.dual && !f ? q.dual * 2 : 0)) / 2 + .10; return kd === 2 ? d < q.r * 1.14 && x * s > .3 : d < q.r * .97 && Math.abs(x - X) < w || d < q.r * .7 && (x - X) * s > 0 && (x - X) * s < .5; }); };
 
 const V = (x, y, z) => new Vector3(x, y, z), A = new Vector3(), B = new Vector3();
 export function wheel(k, x, z, s, steers, q) {
@@ -39,9 +39,10 @@ export function wheel(k, x, z, s, steers, q) {
   k.wheel = q.still ? [0, 0, -1.25] /* does not turn, but trim.js is to leave it alone as well */ : [x, z, -((steers ? 4 : 2) + r)]; const h = w / 2;
   k.show = 1; // for the eye
   // the lugs: every second piece of the tread stands proud, and between them it is open to the side
-  const c = n * 2; for (let i = 0; i < c; i++) { const up = i % 2 === 0, a = (i + (up ? 0 : .12)) / c * T, b = (i + (up ? 1.12 : 1)) / c * T, t = up ? 1 : .945, m = up ? LUG : GAP, E = [[-h * .80, t, 1, -.25], [h * .56, t, 1, .15], [h * .94, up ? .93 : .87, .8, .7]];
-    for (let j = 0; j < 2; j++) { const P = E[j], Q = E[j + 1]; face([at(a, P[0], P[1]), at(b, P[0], P[1]), at(b, Q[0], Q[1]), at(a, Q[0], Q[1])], m, [nn(a, P[2], P[3]), nn(b, P[2], P[3]), nn(b, Q[2], Q[3]), nn(a, Q[2], Q[3])]); }
-    if (up) for (const [g, d] of [[a, -1], [b, 1]]) { const o = V(0, -Math.sin(g) * d, Math.cos(g) * d); face([at(g, -h * .8, 1), at(g, h * .56, 1), at(g, h * .94, .93), at(g, h * .8, .86)], GAP, [o, o, o, o]); }
+  const c = n * 2; for (let i = 0; i < c; i++) { const up = i % 2 === 0, a = (i + (up ? 0 : .12)) / c * T, b = (i + (up ? 1.12 : 1)) / c * T, t = up ? 1 : .945, m = up ? LUG : GAP, o = up ? .93 : .87, E = q.still ? [[-h * .94, o, .8, -.7], [-h * .56, t, 1, -.15], [h * .56, t, 1, .15], [h * .94, o, .8, .7]] : [[-h * .80, t, 1, -.25], [h * .56, t, 1, .15], [h * .94, o, .8, .7]]; // a spare one is seen from both sides
+    for (let j = 0; j < E.length - 1; j++) { const P = E[j], Q = E[j + 1]; face([at(a, P[0], P[1]), at(b, P[0], P[1]), at(b, Q[0], Q[1]), at(a, Q[0], Q[1])], m, [nn(a, P[2], P[3]), nn(b, P[2], P[3]), nn(b, Q[2], Q[3]), nn(a, Q[2], Q[3])]); }
+    if (up) for (const [g, d] of [[a, -1], [b, 1]]) { const o = V(0, -Math.sin(g) * d, Math.cos(g) * d); face([at(g, -h * (q.still ? .56 : .8), 1), at(g, h * .56, 1), at(g, h * .94, .93), at(g, h * .8, .86)], GAP, [o, o, o, o]); if (q.still) face([at(g, -h * .56, 1), at(g, h * .8, .86), at(g, -h * .8, .86), at(g, -h * .94, .93)], GAP, [o, o, o, o]); }
+    if (up && !q.still) { const o = V(-s, 0, 0); face([at(a, -h * .8, 1), at(b, -h * .8, 1), at(b, -h * .8, .94), at(a, -h * .8, .94)], GAP, [o, o, o, o]); }
     face([at(a, h * .94, up ? .93 : .87), at(b, h * .94, up ? .93 : .87), at(b, h, .80), at(a, h, .80)], up ? LUG : SIDE, [nn(a, .6, .8), nn(b, .6, .8), nn(b, .25, 1), nn(a, .25, 1)]); }
   ring([h, .80, .25, 1], [h * .86, F, -.35, 1], SIDE, c); // the side, a little hollow towards the rim
   const g = Math.max(16, n), d = h * (1 - 2 * D), lip = h * .90; // d: where the disc of the rim lies
@@ -49,7 +50,7 @@ export function wheel(k, x, z, s, steers, q) {
   ring([Math.min(lip, d), F - .05, -.2, 1], [d, .30, -.2, 1], M.camo, g); ring([d, .30, .5, .8], [d + h * .16, .22, .5, .8], M.camo, 12);
   ring([d + h * .16, .22, 1, 0], [d + h * .5, .19, 1, .1], M.dark, 10); ring([d + h * .5, .19, .2, 1], [d + h * .56, 0, 0, 1], M.camo, 10); // the hub
   for (let i = 0; i < nuts; i++) { const a = (i + .5) / nuts * T, e = .385, l = .028 / r, o = d + .035, p = [at(a - l / e, d, e), at(a, d, e + l * 1.1), at(a + l / e, d, e), at(a, d, e - l * 1.1)], t = at(a, o, e), N = [nn(a, 0, 1), nn(a, .8, .6), nn(a, 0, 1), nn(a, -.8, .6)]; for (let j = 0; j < 4; j++) { const y = N[j], f = N[(j + 1) % 4]; face([p[j], p[(j + 1) % 4], t], NUT, [y, f, y]); } }
-  ring([-h * .8, .95, 0, -1], [-h * .8, .2, 0, -1], GAP, 20); // the far side: seen under the bed from across
+  if (q.still) { ring([-h * .94, .90, .1, -1], [-h, .80, .25, -1], SIDE, c); ring([-h, .80, .25, -1], [-h * .86, F, -.35, -1], SIDE, c); ring([-h * .86, F, 0, -1], [-h * .5, .2, 0, -1], M.camo, g); } else ring([-h * .8, .95, 0, -1], [-h * .8, .2, 0, -1], GAP, 20); // the far side: seen under the bed from across
   if (q.dual && !steers) { const o = -q.dual; ring([o - h * .8, .99, 1, -.3], [o + h * .8, .99, 1, .3], LUG, n); ring([o - h * .8, .99, 0, -1], [o - h * .8, .3, 0, -1], GAP, 14); ring([o + h * .8, .99, .2, 1], [o + h * .8, .7, .2, 1], GAP, 14); }
   k.show = 2; { const l = q.dual && !steers ? -q.dual - h * .85 : -h * .85; ring([l, 1, 1, 0], [h * .9, .97, 1, 0], LUG, 12); ring([h * .9, .97, 0, 1], [h * .9, .05, 0, 1], LUG, 12); ring([l, 1, 0, -1], [l, .05, 0, -1], LUG, 12); } // for the shadow
   k.show = 0; k.wheel = null;
