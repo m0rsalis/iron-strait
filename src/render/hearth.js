@@ -37,11 +37,12 @@ const FLAT = new WeakMap(), flat = (g) => { let f = FLAT.get(g); if (!f) { const
 export const ready = (parts) => { for (const g of parts) if (!FLAT.has(g)) { flat(g); return false; } return true; }; // one part at a call, so that no single frame has to wait for all of them
 export function face(parts, turn, o, d, side = .45) {
   const c = Math.cos(turn * Math.PI / 2), s = Math.sin(turn * Math.PI / 2), h = Math.hypot(d[0], d[2]), sx = h > .01 ? -d[2] / h * side : side, sz = h > .01 ? d[0] / h * side : 0, best = [null, null, null], T = [1e9, 1e9, 1e9];
-  const O = [0, 1, -1].map((k) => { const x = o[0] + sx * k, z = o[2] + sz * k; return [x * c - z * s, o[1], x * s + z * c]; }), dx = d[0] * c - d[2] * s, dy = d[1], dz = d[0] * s + d[2] * c, flatShot = Math.abs(dy) < 1e-6, y0 = o[1];
+  const O = [0, 1, -1].map((k) => { const x = o[0] + sx * k, z = o[2] + sz * k; return [x * c - z * s, o[1], x * s + z * c]; }), dx = d[0] * c - d[2] * s, dy = d[1], dz = d[0] * s + d[2] * c, flatShot = Math.abs(dy) < 1e-6, y0 = o[1], drop = h < 1e-6, X0 = O[0][0], Z0 = O[0][2], near = side + .01;
   for (const g of parts) {
     const f = flat(g);
     for (let i = 0; i < f.length; i += 9) {
       const Ay = f[i + 1], By = f[i + 4], Cy = f[i + 7]; if (flatShot && (Ay > y0 && By > y0 && Cy > y0 || Ay < y0 && By < y0 && Cy < y0)) continue;
+      if (drop) { const a = f[i] - X0, b = f[i + 3] - X0, e = f[i + 6] - X0; if (a > near && b > near && e > near || a < -near && b < -near && e < -near) continue; const u = f[i + 2] - Z0, v = f[i + 5] - Z0, w = f[i + 8] - Z0; if (u > near && v > near && w > near || u < -near && v < -near && w < -near) continue; }
       const Ax = f[i], Az = f[i + 2], ax = f[i + 3] - Ax, ay = By - Ay, az = f[i + 5] - Az, bx = f[i + 6] - Ax, by = Cy - Ay, bz = f[i + 8] - Az, qx = dy * bz - dz * by, qy = dz * bx - dx * bz, qz = dx * by - dy * bx, det = ax * qx + ay * qy + az * qz; if (det < 1e-9 && det > -1e-9) continue;
       for (let k = 0; k < 3; k++) {
         const p = O[k], tx = p[0] - Ax, ty = p[1] - Ay, tz = p[2] - Az, u = (tx * qx + ty * qy + tz * qz) / det; if (u < 0 || u > 1) continue;
@@ -51,4 +52,17 @@ export function face(parts, turn, o, d, side = .45) {
     }
   }
   const k = [0, 1, 2].sort((a, b) => T[a] - T[b])[1], n = best[k]; if (!n) return null; const l = (Math.hypot(...n) || 1) * (n[0] * dx + n[1] * dy + n[2] * dz > 0 ? -1 : 1), p = O[k], t = T[k], x = p[0] + dx * t, z = p[2] + dz * t; return [x * c + z * s, p[1] + dy * t, z * c - x * s, (n[0] * c + n[2] * s) / l, n[1] / l, (n[2] * c - n[0] * s) / l];
+}
+// Where a shot-up vehicle burns, in the space of its hull (z runs to the front): out of the turret or the cab, over the engine at the back, out of the driver's
+// hatch and in the fuel that has run out beside it. All of them stand on what is really there, or the flames would burn inside the armour. at: the place,
+// s: the size, wait and t: when it starts and how long it lasts. Asked once for every model
+const SEATS = new WeakMap(), FREE = new Set(['rotor', 'tail', 'flag', 'lift', 'rig', 'scope', 'scan', 'guns']);
+const burns = (p) => p.geo?.attributes?.position && !FREE.has(p.spin) && !p.on && !p.load && !p.round && (!p.spin || p.spin === 'tur');
+export const aflame = (m) => m.parts.filter(burns).map((p) => p.geo); // what has to be looked up before it is first asked for
+export function seats(m, parts, popped) {
+  let q = SEATS.get(m); if (!q) {
+    const inv = parts[0].M.clone().invert(), fix = [], tur = []; let l = 0, w = 0; m.parts.forEach((p, i) => { if (!burns(p)) return; if (p.spin === 'tur') { const c = inv.clone().multiply(parts[i].M).elements; tur.push([p.geo, c[12], c[13], c[14]]); return; } p.geo.computeBoundingBox(); const b = p.geo.boundingBox; l = Math.max(l, Math.min(b.max.z, -b.min.z)); w = Math.max(w, Math.min(b.max.x, -b.min.x)); fix.push(p.geo); });
+    const down = (g, x, z) => face(g, 0, [x, 60, z], [0, -1, 0], .3)?.[1] ?? 1, top = (x, z) => down(fix, x, z), c = tur[0], z0 = c ? c[3] : l * .1; let up = top(0, z0); const ring = up; for (const [g, x, y, z] of tur) up = Math.max(up, y + down([g], -x, z0 - z)); q = { l, w, z0, ring, up, back: top(0, -l * .66), hatch: top(w * .25, l * .58) }; SEATS.set(m, q);
+  }
+  return { top: [0, (popped ? q.ring : q.up) - .3, q.z0], back: [0, q.back - .25, -q.l * .66], hatch: [q.w * .25, q.hatch - .3, q.l * .58], side: q.w + .55, l: q.l };
 }

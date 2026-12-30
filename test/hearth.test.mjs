@@ -41,3 +41,16 @@ test('a building under the fire of many guns does not vanish in its own dust', (
   const st = {}, f = Object.assign(Object.create(Fx.prototype), { en: { state: () => st } }), t0 = G.uTime.value; assert.equal(f.thick({}, 1), 1, 'one rifle');
   let q = 1; for (let i = 0; i < 200; i++) { G.uTime.value += .02; q = f.thick({}, 2); } assert.ok(q < .2, 'a company firing: ' + q); G.uTime.value += 5; assert.equal(f.thick({}, 1), 1, 'and after a pause it is as before'); G.uTime.value = t0;
 });
+import { seats } from '../src/render/hearth.js';
+test('a wreck burns on its armour and beside it, never inside', () => {
+  const box = (w, h, l, y, z = 0) => new THREE.BoxGeometry(w, h, l).translate(0, y, z), hull = box(3, 1.4, 7, .9), tur = box(2, .8, 2.4, .4), m = { parts: [{ geo: hull }, { geo: tur, spin: 'tur', pivot: [0, 1.6, -.5] }, { geo: box(9, .1, 9, 5), spin: 'rotor' }] };
+  for (const yaw of [0, .9, 2.6]) { // however it stood and wherever the turret looked
+    const M = new THREE.Matrix4().makeRotationY(yaw).setPosition(40, 3, -12), t = M.clone().multiply(new THREE.Matrix4().makeRotationY(yaw * 2).setPosition(0, 1.6, -.5)), q = seats({ ...m }, [{ M }, { M: t }, { M }], false);
+    assert.ok(Math.abs(q.top[1] - (2.4 - .3)) < .02 && Math.abs(q.top[2] + .5) < .02, 'out of the roof of the turret: ' + q.top); assert.ok(Math.abs(q.back[1] - (1.6 - .25)) < .02 && q.back[2] < -1.5, 'over the engine: ' + q.back); assert.ok(q.hatch[1] > 1.2 && q.hatch[2] > 1.5, 'the driver sits in front'); assert.ok(q.side > 1.5 && q.side < 3, 'beside the tracks: ' + q.side);
+  }
+  const M = new THREE.Matrix4(), q = seats(m, [{ M }, { M: new THREE.Matrix4().setPosition(0, 1.6, -.5) }, { M }], true); assert.ok(Math.abs(q.top[1] - 1.3) < .02, 'the turret has been thrown off: out of the hole it left, ' + q.top);
+});
+test('only the largest fire of a wreck smokes, and all of them end with it', () => {
+  const M = new THREE.Matrix4(), m = { parts: [{ geo: new THREE.BoxGeometry(3, 1.4, 7) }] }, n = []; for (let i = 0; i < 40; i++) { const f = Object.assign(Object.create(Fx.prototype), { fires: [], later: [] }); f.torch({ x: 0, z: 0 }, { m, parts: [{ M }] }, 0); f.later.forEach((l) => l.f()); n.push(f.fires.length); assert.equal(f.fires.filter((q) => !q.lick).length, 1); assert.ok(f.fires.every((q) => q.t < 35 && q.fs < .9), 'small tongues'); assert.ok(f.later.every((l) => l.t < 4)); }
+  assert.ok(Math.min(...n) >= 3 && Math.max(...n) === 5, String(n)); const f = Object.assign(Object.create(Fx.prototype), { fires: [], later: [] }); f.torch({ x: 0, z: 0 }, { m, air: true, parts: [{ M }] }, 0); assert.equal(f.fires.length + f.later.length, 1, 'an aircraft falls as one ball of fire');
+});
