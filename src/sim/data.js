@@ -285,6 +285,9 @@ export const BUILDINGS = {
   digger:  B({ w: 7, h: 4, hp: 2600, cost: 1000, tab: '', neutral: 1, slots: 8, tall: 13, sight: 70, name: 'Bucket-Wheel Excavator', tip: 'It ate its way through half the valley. Eight soldiers can take cover on its decks.' }),
   cooler:  B({ w: 7, h: 7, hp: 7000, cost: 0, tab: '', neutral: 1, slots: 0, tall: 33, sight: 6, name: 'Cooling Tower', tip: 'A shell of thin concrete, as tall as a block of flats. Nobody can take cover in it, but it hides whoever stands behind it.' }),
   turb:    B({ w: 6, h: 4, hp: 3800, cost: 1300, tab: '', neutral: 1, slots: 20, tall: 18, sight: 72, name: 'Turbine Hall', tip: 'The heart of the power station, with room for twenty soldiers. Infantry can take cover inside: they shoot further and harder from the windows.' }),
+  // segments: they stand wall to wall and make up one large building, see segments.js
+  wing:    B({ w: 4, h: 4, hp: 2600, cost: 900, tab: '', neutral: 1, slots: 12, tall: 12, sight: 56, name: 'Factory Wing', tip: 'One wing of a long factory, with room for twelve soldiers. Each wing is taken by itself and falls by itself. From the windows they shoot further and harder.' }),
+  phouse:  B({ w: 6, h: 6, hp: 5200, cost: 1500, tab: '', neutral: 1, slots: 20, tall: 24, sight: 78, name: 'Power House', tip: 'One bay of the power house, with turbines in front and boilers behind. Twenty soldiers fit in. Each bay is taken by itself and falls by itself.' }),
   swyd:    B({ w: 4, h: 3, hp: 1200, cost: 0, tab: '', neutral: 1, slots: 0, sight: 6, name: 'Switchyard', tip: 'Transformers and high tension lines behind a fence. Nobody can take cover in it.' }),
   // the city. tall: metres from the street to the roof
   shop:    B({ w: 3, h: 2, hp: 1100, cost: 500, tab: '', neutral: 1, slots: 10, tall: 9, sight: 46, name: 'Shops', tip: 'Infantry can take cover inside: they shoot further and harder from the windows.' }),

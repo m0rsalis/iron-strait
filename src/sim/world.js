@@ -76,7 +76,7 @@ export class World {
       seen: new Uint8Array(N * N), vis: new Uint8Array(N * N), known: new Map(), reveals: [], primary: {},
       stats: { built: 0, lost: 0, kills: 0, razed: 0, earned: 0, spent: 0 },
     }));
-    for (const n of this.map.neutral) { const b = this.addBuilding(n.t, -1, n.cx, n.cz, true); b.rot = n.rot; b.face = n.face; }
+    for (const n of this.map.neutral) { const b = this.addBuilding(n.t, -1, n.cx, n.cz, true); b.rot = n.rot; b.face = n.face; b.seg = n.f; }
     this.layPoints();
     this.go = 0; this.camp = null; if (cfg.arrive) this.arrivals(); else for (const p of this.players) this.setupStart(p); // go: when the players take over, see arrive.js
     this.updateVision(); this.refreshPlayers();
