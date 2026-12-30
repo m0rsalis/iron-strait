@@ -73,3 +73,18 @@ test('every aeroplane fits between the walls of its hangar', () => {
   for (const f of [0, 1]) { const box = (g) => { g.computeBoundingBox(); return g.boundingBox; }, wall = box(model('hangar', f).parts[0].geo).max.x; assert.ok(wall > 10, 'no hangar'); for (const t of ['fighter', 'cas', 'bomber']) { const half = box(model(t, f).parts[0].geo).max.x * S; assert.ok(half > 3, 'no wings'); if (Math.max(...BAYS) + half > wall - .1) tight.push(`${t}${f}: ${(Math.max(...BAYS) + half - wall).toFixed(2)} m through the wall`); } }
   assert.deepEqual(tight, []);
 });
+
+// Low parts of a building fray at the slab's edge (kit.js, below .32), measured from the point a part turns about.
+// A gun whose turret turns about a point too high lost its front half that way.
+test('no gun of a defence hangs so low that it frays like the slab', async () => {
+  const { BUILDINGS } = await import('../src/sim/data.js'); let seen = 0;
+  for (const t in BUILDINGS) for (const f of [0, 1]) {
+    if ((BUILDINGS[t].fac ?? f) !== f) continue;
+    for (const p of model(t, f).parts) {
+      if (p.spin !== 'tur' || !p.geo?.index) continue;
+      const P = p.geo.attributes.position.array; let low = 9; for (const k of p.geo.index.array) if (Math.abs(P[k * 3 + 2]) > 2.5) low = Math.min(low, P[k * 3 + 1]);
+      if (low < 9) seen++; assert.ok(low > .4, `${t}${f}: a turning part reaches down to ${low.toFixed(2)}`);
+    }
+  }
+  assert.ok(seen >= 3, `only ${seen} long guns looked at`);
+});
