@@ -5,7 +5,7 @@ export const DT = 0.05;
 // Damage multiplier per warhead against each armour class.
 export const WARHEAD = {
   bullet: { inf: 1, light: .25, heavy: .06, air: .3, bldg: .1, ship: .04 },
-  hmg:    { inf: 1, light: .6, heavy: .12, air: .7, bldg: .35, ship: .1 },
+  hmg:    { inf: 1, light: .5, heavy: .05, air: .7, bldg: .35, ship: .1 },
   flak:   { inf: .42, light: .3, heavy: .12, air: .75, bldg: .25, ship: .25 },
   auto:   { inf: 1.4, light: 1.3, heavy: .35, air: .7, bldg: .7, ship: .4 },
   ap:     { inf: .45, light: 3.2, heavy: 2.3, air: 0, bldg: 1.5, ship: .75 },
