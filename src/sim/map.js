@@ -39,7 +39,7 @@ export const MAPS = [
   { id: 'hexenklippen', arrive: 'road', name: 'Hexenklippen', sub: 'Harz · first snow', seed: 2609, water: 0, hills: 0, ridge: 0, forest: 1, theme: 'firstsnow', lay: 'klippen', seats: 2, size: 112 },
   { id: 'ain-zaghra', arrive: 'air', name: 'Ain Zaghra', sub: 'Desert · late sun', seed: 2707, water: .05, hills: 0, ridge: 0, forest: 1, theme: 'desert', lay: 'desert', plan: 'zaghra', seats: 4 },
   { id: 'kranichau', arrive: 'road', name: 'Kranichau', sub: 'Oil refinery · evening', seed: 3001, water: 0, hills: 0, ridge: 0, forest: 1, theme: 'dusk', lay: 'refinery', fields: 1 },
-  { id: 'falkenried', arrive: 'air', name: 'Falkenried Air Base', sub: 'Air base · steady rain', seed: 3102, water: 0, hills: 0, ridge: 0, forest: 1, theme: 'rain', lay: 'airbase', seats: 6, size: 192 },
+  { id: 'falkenried', arrive: 'air', name: 'Falkenried', sub: 'Air base · steady rain', seed: 3102, water: 0, hills: 0, ridge: 0, forest: 1, theme: 'rain', lay: 'airbase', seats: 6, size: 192 },
   { id: 'schwarzgrube', arrive: 'road', name: 'Schwarzgrube', sub: 'Opencast coal mine · clear autumn day', seed: 3203, water: 0, hills: 0, ridge: 0, forest: 1, theme: 'harvest', lay: 'pit' },
   { id: 'block-nine', arrive: 'road', name: 'Block Nine', sub: 'Power station · wet snow', seed: 3304, water: 0, hills: 0, ridge: 0, forest: 1, theme: 'slush', lay: 'station', seats: 2, size: 112 },
 ];
@@ -223,8 +223,8 @@ function make(def) {
   const props = [], row = /^pipe/; // pipe bridges stand end to end
   const tryPut = (t, cx, cz, rot, face) => {
     const [w, h] = SZ[t]; const cells = [];
-    for (let z = -1; z <= h; z++) for (let x = -1; x <= w; x++) { const gx = cx + x, gz = cz + z, i = gz * N + gx; if (gx < 2 || gz < 2 || gx > N - 3 || gz > N - 3 || used[i] && !(row.test(t) && (x < 0 || z < 0 || x >= w || z >= h))) return false; const inn = x >= 0 && z >= 0 && x < w && z < h; if (inn && (nobuild[i] || roadCell[i])) return false; if (inn) cells.push(i); }
-    cells.forEach((i) => { used[i] = 1; }); neutral.push(face === undefined ? { t, cx, cz, rot } : { t, cx, cz, rot, face }); return true;
+    for (let z = -1; z <= h; z++) for (let x = -1; x <= w; x++) { const gx = cx + x, gz = cz + z, i = gz * N + gx; if (gx < 2 || gz < 2 || gx > N - 3 || gz > N - 3 || used[i] && !(used[i] === 2 && row.test(t) && (x < 0 || z < 0 || x >= w || z >= h))) return false; const inn = x >= 0 && z >= 0 && x < w && z < h; if (inn && (nobuild[i] || roadCell[i])) return false; if (inn) cells.push(i); }
+    cells.forEach((i) => { used[i] = row.test(t) ? 2 : 1; }); neutral.push(face === undefined ? { t, cx, cz, rot } : { t, cx, cz, rot, face }); return true;
   };
   const both = (t, cx, cz, face) => { const [w, h] = SZ[t], mx = N - cx - w, mz = N - cz - h; const n0 = neutral.length; if (tryPut(t, cx, cz, 0, face) && !tryPut(t, mx, mz, 1, face === undefined ? face : (face + 2) % 4)) { neutral.length = n0; } return neutral.length > n0; };
   // as near to a place as there is room, in growing squares

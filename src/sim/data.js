@@ -273,7 +273,7 @@ export const BUILDINGS = {
   // industry: the refinery, the airfield, the mine and the power station
   hall:    B({ w: 5, h: 4, hp: 2600, cost: 900, tab: '', neutral: 1, slots: 16, tall: 9, sight: 54, name: 'Works Hall', tip: 'A machine shop with room for sixteen soldiers. Infantry can take cover inside: they shoot further and harder from the windows.' }),
   column:  B({ w: 4, h: 3, hp: 1800, cost: 900, tab: '', neutral: 1, slots: 8, tall: 22, sight: 76, name: 'Distillation Plant', tip: 'Steel decks around three columns. Eight soldiers fit in, and from the galleries they see far across the works.' }),
-  tankf:   B({ w: 3, h: 3, hp: 1100, cost: 0, tab: '', neutral: 1, slots: 0, sight: 6, name: 'Storage Tank', tip: 'Oil or gas behind a low wall. Nobody can take cover in it.' }),
+  tankf:   B({ w: 3, h: 3, hp: 1100, cost: 0, tab: '', neutral: 1, slots: 0, sight: 6, name: 'Storage Tank', tip: 'Oil or gas behind a low wall. Nobody can take cover in it. Explodes when destroyed.' }),
   flare:   B({ w: 2, h: 2, hp: 900, cost: 0, tab: '', neutral: 1, slots: 0, tall: 26, sight: 6, name: 'Flare Stack', tip: 'Burns off the gas that nobody needs. At night it lights the ground around it.' }),
   pipes:   B({ w: 5, h: 1, hp: 700, cost: 0, tab: '', neutral: 1, slots: 0, sight: 6, name: 'Pipe Bridge', tip: 'Pipes on trestles. Vehicles have to drive around it.' }),
   pipev:   B({ w: 1, h: 5, hp: 700, cost: 0, tab: '', neutral: 1, slots: 0, sight: 6, name: 'Pipe Bridge', tip: 'Pipes on trestles. Vehicles have to drive around it.' }),

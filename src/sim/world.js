@@ -428,7 +428,7 @@ export class World {
     this.ev('die', { e: t, by: src?.p ?? -1 }); this.remove(t); if (t.slots) for (const id of t.slots) { const u = this.ents.get(id); if (u && u.base === t.id && !(u.alt > 3) && hyp(u.x - t.x, u.z - t.z) < 12) this.kill(u, src); } /* whoever is out on the field looks for another one */
     const k = src && src.p >= 0 && this.players[src.p], v = t.p >= 0 && this.players[t.p];
     if (v) v.stats.lost++; if (k && v && k !== v) { if (t.kind === 'b') k.stats.razed++; else k.stats.kills++; const s = src.id && this.ents.get(src.id); if (s && s.kind === 'u') { const S = this.mates(s); let up = false; for (const q of S) { q.xp += t.d.cost / (s.d.squad || 1); const L = q.d.cost * DOCTRINE[k.faction].learn, n = q.xp > L * 6 ? 2 : q.xp > L * 3 ? 1 : 0; if (n > q.rank) { q.rank = n; q.hp = Math.min(q.mhp, q.hp + q.mhp * .4); up = true; } } if (up) this.ev('promote', { e: s }); } }
-    if (t.type === 'fuel' && t.build >= 1) this.blast(t.x, t.z, 15, 520, 'he', -1, 'fuel');
+    if (t.type === 'fuel' && t.build >= 1 || t.type === 'tankf') this.blast(t.x, t.z, 15, 520, 'he', -1, 'fuel');
     if (t.kind === 'b') { const v = t.d.dig ? 1 : t.d.minor || t.d.sea ? 0 : 2; if (v) for (let j = 0; j < t.d.h; j++) for (let i = 0; i < t.d.w; i++) this.cov[(t.cz + j) * N + t.cx + i] = v; this.blastDebris(t); }
   }
   blastDebris(b) { if (b.d.neutral && b.type !== 'oil' || b.d.minor) return; this.near(b.x, b.z, b.r + 3, (u) => { if (!u.d.alt) u.hp -= 25; }); for (const u of this.units.slice()) if (u.hp <= 0) this.kill(u, null); }

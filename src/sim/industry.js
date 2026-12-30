@@ -73,7 +73,7 @@ export function pit(S) {
     height: (x, z, calm) => { const r = rho(x, z); return r > 1.03 ? RIM + (even(x, z, 40, 20) * 5 + fine(x, z, 9) * .7) * (1 - calm) * smooth(1.03, 1.25, r) : step(r) + fine(x, z, 8) * .5 * (1 - calm); },
     shut: () => false, bridges: [],
     routes: (s, h, n) => { const { all, add } = paths(); add(s[0], P(-150, 96), P(-96, 60), P(-44, 24)); add(s[2], P(-140, -104), P(-84, -70), P(-34, -26), P(0, 0)); add(n[4], P(0, 0)); add(s[2], P(-60, -160), n[8], P(90, -150), s[1]); add(s[0], h[0], n[6], s[2]); add(s[0], n[0]); add(s[2], n[2]); return all; },
-    town: ({ close, prop }) => { put(close, [['digger', 22, 34, 0, 4], ['digger', -66, -22, 0, 5], ['wind', -184, -84, 0, 3], ['wind', -184, -112, 0, 3], ['washer', -160, -128, undefined, 3], ['turb', -126, -128, 0, 3], ['swyd', -160, -80, 0, 3], ['pipes', -140, -112, 0, 3], ['pipes', -120, -112, 0, 3], ['tankf', -122, -84, undefined, 3], ['hall', -186, 80, 0, 4], ['hall', 40, -162, 0, 5], ['tankf', 66, -168, undefined, 4],
+    town: ({ close, prop }) => { put(close, [['digger', 22, 34, 0, 4], ['digger', -36, -2, 0, 2], ['wind', -184, -84, 0, 3], ['wind', -184, -112, 0, 3], ['washer', -160, -128, undefined, 3], ['turb', -126, -128, 0, 3], ['swyd', -160, -80, 0, 3], ['pipes', -140, -112, 0, 3], ['pipes', -120, -112, 0, 3], ['tankf', -122, -84, undefined, 3], ['hall', -186, 80, 0, 4], ['hall', 40, -162, 0, 5], ['tankf', 66, -168, undefined, 4],
       ['house2', -212, 44, undefined, 5], ['house', -226, 32, undefined, 6], ['house2', -198, 32, undefined, 6], ['house', -230, 54, undefined, 6], ['mag', -210, 20, undefined, 6]]);
       for (const [x, z] of [[-140, -80], [-140, -87], [-104, -124], [-190, -138], [-180, -138]]) prop('cont', x, z, 0, 8, 4); },
   };
