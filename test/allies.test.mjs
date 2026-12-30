@@ -14,3 +14,8 @@ test('each of them finds two posts at the gates, which need no power from him, a
     const v = thaw(freeze(w)); assert.equal(v.blds.filter((b) => b.given).length, 8, 'kept in a saved match'); const gun = w.blds.find((b) => b.given && b.type === 'atgun' && b.p === 0), foe = w.addUnit('tank', 1, gun.x + 30, gun.z); w.players[0].reveals.push({ x: foe.x, z: foe.z, r: 40, until: 1e9 }); w.players[0].use = 500; let shot = 0; for (let k = 0; k < 200; k++) { w.step(); shot += w.events.filter((e) => e.t === 'fire' && e.e === gun).length; w.events.length = 0; } assert.ok(shot, 'it fires');
   }
 });
+
+test('a player whose base is gone is beaten, whatever still stands at the gates', () => {
+  const w = play(two[1]), mine = w.blds.filter((b) => b.p === 0), posts = mine.filter((b) => b.given); assert.equal(posts.length, 2);
+  for (const u of w.units.slice()) if (u.p === 0 && u.d.deploy) w.kill(u, null); for (const b of mine) if (!b.given) w.kill(b, null); for (let i = 0; i < 40; i++) w.step(); assert.ok(posts.every((b) => !b.dead), 'the posts still stand'); assert.equal(w.players[0].alive, false); assert.equal(w.players[2].alive, true);
+});

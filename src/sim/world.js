@@ -754,7 +754,7 @@ export class World {
   }
   checkEnd() {
     if (this.over || this.alone) return;
-    if (!this.camp) /* until the troops are there nobody has a building */ for (const p of this.players) if (p.alive && !this.blds.some((b) => b.p === p.id && !b.d.neutral && !b.d.minor) && !this.units.some((u) => u.p === p.id && u.d.deploy)) { p.alive = false; this.ev('defeat', { p: p.id }); for (const u of this.units.slice()) if (u.p === p.id) this.kill(u, null); }
+    if (!this.camp) /* until the troops are there nobody has a building */ for (const p of this.players) if (p.alive && !this.blds.some((b) => b.p === p.id && !b.d.neutral && !b.d.minor && !b.given /* posts that came with the map are no base */) && !this.units.some((u) => u.p === p.id && u.d.deploy)) { p.alive = false; this.ev('defeat', { p: p.id }); for (const u of this.units.slice()) if (u.p === p.id) this.kill(u, null); }
     const teams = new Set(this.players.filter((p) => p.alive).map((p) => p.team)); if (teams.size <= 1) { this.over = { team: [...teams][0] ?? -1, t: this.time }; this.ev('over', { team: this.over.team }); }
   }
   // one number for the whole state: two computers that play the same match must get the same one
