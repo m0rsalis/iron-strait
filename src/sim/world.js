@@ -1,6 +1,6 @@
 // Authoritative game simulation. Runs headless in Node (tests, AI-vs-AI) and in the browser.
 import { sin, cos, atan2, hyp, sq } from './dm.js';
-import { CELL, DT, UNITS, BUILDINGS, WEAPONS, WARHEAD, POWERS, LEVELS, unitDef, homeOf, FACTION_MOD, NATIONS, mayHave, HOUSE, INDOORS, FORCE, HIDE, TWIN, LOAD, laid, mayTurn, PAVE, UNEVEN, DOCTRINE, powersOf, away, HOLE, TRENCH } from './data.js';
+import { CELL, DT, UNITS, BUILDINGS, WEAPONS, WARHEAD, POWERS, LEVELS, unitDef, homeOf, FACTION_MOD, NATIONS, mayHave, HOUSE, INDOORS, FORCE, HIDE, TWIN, LOAD, laid, mayTurn, PAVE, UNEVEN, DOCTRINE, powersOf, away, HOLE, TRENCH, BERM } from './data.js';
 import { N, HN, HALF, heightAt, mulberry, generateMap, fit, HNc } from './map.js';
 import { astar } from './path.js';
 import { wings } from './wing.js';
@@ -8,7 +8,7 @@ import { arriving } from './arrive.js';
 import { fleet } from './fleet.js';
 import { sapping } from './mines.js';
 import { helping } from './aid.js';
-import { paving } from './pave.js'; import { spade } from './spade.js'; import { posture } from './posture.js'; import { refill } from './refill.js'; import { storm } from './storm.js'; import { riding, RIDE } from './riding.js'; import { topgun } from './topgun.js'; import { facing, BACK } from './facing.js'; import { parking } from './park.js'; import { weather } from './weather.js'; import { works, DITCH, WIRE, BAGS, FACE } from './works.js'; export { DITCH, WIRE, FACE, lineCells, runOf } from './works.js';
+import { paving } from './pave.js'; import { spade } from './spade.js'; import { berm } from './berm.js'; import { posture } from './posture.js'; import { refill } from './refill.js'; import { storm } from './storm.js'; import { riding, RIDE } from './riding.js'; import { topgun } from './topgun.js'; import { facing, BACK } from './facing.js'; import { parking } from './park.js'; import { weather } from './weather.js'; import { works, DITCH, WIRE, BAGS, FACE } from './works.js'; export { DITCH, WIRE, FACE, lineCells, runOf } from './works.js';
 import { sky } from './ballistic.js';
 import { sides } from './sides.js'; import { ground } from './ground.js';
 import { aimed } from './aimed.js'; import { emplacing, DEP } from './deploy.js';
@@ -66,7 +66,7 @@ export class World {
     this.cfg = cfg; this.map = cfg.mapData || generateMap(cfg.map); fit(this.map.N); this.rnd = mulberry((cfg.seed || 1) * 2654435761 | 0);
     this.time = 0; this.tick = 0; this.nextId = 1; this.events = []; this.ents = new Map(); this.units = []; this.blds = []; this.projs = []; this.bms = []; /* ballistic missiles in the air */ this.bmBy = 0; /* who has fired any */ this.fires = []; this.blaze = []; this.delayed = [];
     this.H = this.map.H; this.block = this.map.block.slice(); this.nobuild = this.map.nobuild.slice(); this.owner = new Int32Array(N * N); this.cov = new Uint8Array(N * N); /* 2 rubble: cover for soldiers */ this.holes = []; this.tops = this.map.city ? new Float32Array(N * N) : null; /* roof heights, kept only where towers stop shells and helicopters */
-    this.soundings(); this.hash = Array.from({ length: HNc * HNc }, () => []); this.sqs = new Map(); this.holes = new Map(); /* what soldiers have dug, spade.js */ /* squads: the id of the first man and everybody still alive */ this.pathQ = []; this.vain = new Map(); this.forms = new Map(); this.formN = 0; /* groups on their way in formation, see form.js */ this.over = null; this.alone = cfg.players.length === 1; /* nobody else is here: somebody tries things out in peace, and only giving up ends it */
+    this.soundings(); this.hash = Array.from({ length: HNc * HNc }, () => []); this.sqs = new Map(); this.holes = new Map(); /* what soldiers have dug, spade.js */ this.berms = new Map(); /* and tanks, berm.js */ /* squads: the id of the first man and everybody still alive */ this.pathQ = []; this.vain = new Map(); this.forms = new Map(); this.formN = 0; /* groups on their way in formation, see form.js */ this.over = null; this.alone = cfg.players.length === 1; /* nobody else is here: somebody tries things out in peace, and only giving up ends it */
     const many = this.map.starts.length > 4, PILE = (n) => Math.round(n.amt * (!many ? 1 : this.map.starts.some((s) => sq(s.x - n.x) + sq(s.z - n.z) < 8100) ? 2.2 : 1.4)); /* what lies near a base has to last, or everybody lives off the middle after a few minutes and whoever holds it has won */
     this.nodes = this.map.nodes.map((n, i) => ({ id: i, x: n.x, z: n.z, amt: PILE(n), max: PILE(n), y: this.h(n.x, n.z) }));
     this.players = cfg.players.map((p, i) => ({
@@ -257,7 +257,7 @@ export class World {
           const n = g.length, c = Math.min(n, G.length > 1 ? 3 : 4); g.sort((p, q) => side(p) - side(q) || p.id - q.id); g.forEach((u, k) => { const f = k % c, h = k / c | 0, w = Math.min(c, n - h * c); put(u, l + (f - (w - 1) / 2) * 2.2 + (u.id * 7 % 11 - 5) * .09, b + h * 2.2 + (u.id * 5 % 9 - 4) * .13); }); });
       }
     } else if (o.t === 'man') { const b = this.ents.get(o.id); if (b?.d.dig) this.man(pid, us, b, give); }
-    else if (o.t === 'dig') this.digIn(pid, us, give); else if (o.t === 'refill') this.refit(pid, us, give);
+    else if (o.t === 'dig') { this.digIn(pid, us, give); this.bermIn(pid, us, give); } else if (o.t === 'refill') this.refit(pid, us, give);
     else { const set = o.on ?? us.some((u) => u.d.dep && !this.setUp(u)); /* one that is not set up yet, and all of them do; otherwise all pack up */ for (const u of us) {
       const e = o.id && this.ents.get(o.id);
       if (o.t === 'aid') { if (u.d.aid && this.needs(u, e)) give(u, { t: 'aid', id: o.id }); } else if (o.t === 'lay') { if (u.d.lays) give(u, { t: 'lay', x: o.x, z: o.z }); } else if (o.t === 'sweep') { if (u.d.lays && e?.type === u.d.lays) give(u, { t: 'sweep', id: o.id }); }
@@ -266,7 +266,7 @@ export class World {
       else if (o.t === 'attack') { if (e && this.canHit(u, e)) give(u, { t: 'attack', id: o.id }); else if (e && !u.d.harv) give(u, { t: 'move', x: e.x, z: e.z + (e.kind === 'b' ? e.d.h * 2 + 3 : 0) }); }
       else if (o.t === 'enter') { if (u !== e) give(u, { t: 'enter', id: o.id }); if (e?.d.bay) this.pickUp(e, u); }
       else if (o.t === 'harvest') { if (u.d.harv) give(u, { t: 'harvest', node: o.node }); }
-      else if (u.d.role && (o.t === 'stop' || o.t === 'guard' && !o.id)) give(u, { t: 'rearm' }); else if (o.t === 'stop') { u.queue.length = 0; if (!this.dug(u)) u.hold = 0; this.setOrder(u, { t: 'idle' }); u.hx = u.x; u.hz = u.z; u.burst = null; }
+      else if (u.d.role && (o.t === 'stop' || o.t === 'guard' && !o.id)) give(u, { t: 'rearm' }); else if (o.t === 'stop') { u.queue.length = 0; if (!this.dug(u) && !u.berm) u.hold = 0; this.setOrder(u, { t: 'idle' }); u.hx = u.x; u.hz = u.z; u.burst = null; }
       else if (o.t === 'guard') give(u, { t: 'guard', id: o.id, x: o.x ?? u.x, z: o.z ?? u.z });
       else if (o.t === 'scatter') { const a = this.rnd() * 6.28, c = this.freeNear(u.x + cos(a) * 9, u.z + sin(a) * 9, u.type); give(u, { t: 'move', x: c.x, z: c.z }); }
       else if (o.t === 'deploy' && u.d.deploy) this.deploy(u);
@@ -407,7 +407,7 @@ export class World {
   // how: steep (from above), flat, fire. An earth wall stops what comes in flat, less of what falls from above, and no flames.
   damage(t, amt, src, w, how = 'flat', wh = w?.wh || (how === 'fire' ? 'fire' : '')) {
     if (t.dead || away(t)) return; const wood = t.kind === 'u' && t.d.cls === 'inf' && this.block[cellOf(t.z) * N + cellOf(t.x)] === 2; if (wood && this.burnt?.[cellOf(t.z) * N + cellOf(t.x)] > 1) amt *= 1.35; // black trunks hide less
-    if (how === 'flat') amt *= this.flank(t, src); // thin armour behind, see facing.js
+    if (how === 'flat') { const f = this.flank(t, src); amt *= f; /* thin armour behind, see facing.js */ if (f === 1 && t.berm && !(src?.alt > 3)) amt *= BERM.front; }
     if (t.kind === 'u' && how !== 'fire') { if (t.pit) amt *= how === 'flat' ? .5 : .8; else if (t.hole) amt *= how === 'flat' ? HOLE.flat[t.out > this.time ? 1 : 0] : HOLE.steep; else if (this.dug(t)) amt *= how === 'flat' ? TRENCH.flat : TRENCH.steep; else { const c = this.cover(t) || (wood ? 1 : 0); if (t.d.cls === 'inf') { amt *= this.shelter(t, c, how === 'flat', src?.alt > 3); if (!c) this.duck(t, src); this.down(t); } } }
     if (t.dep > 0 && how === 'flat' && t.d.cls === 'veh' && !t.pit) amt *= DEP.hurt; amt *= HIDE[t.rank]; if (t.kind === 'b') { if (t.build < 1) amt *= 1.4; else if (t.inside.length) amt = this.indoors(t, amt, wh, src); if (t.dead) return; }
     t.hp -= amt; t.lastHit = this.time; if (src && src.p >= 0 && src.p !== t.p) t.lastBy = src.id || 0;
@@ -637,6 +637,7 @@ export class World {
         if (armed) { if (scan) u.tgt = this.acquire(u, maxR); this.tickWeapons(u, this.ents.get(u.tgt), false); }
         break;
       case 'dig': this.tickSpade(u, o); break;
+      case 'berm': if (armed) { if (scan) u.tgt = this.acquire(u, maxR); this.tickWeapons(u, this.ents.get(u.tgt), true); } this.tickBerm(u, o); break;
       case 'refill': if (armed) { if (scan) u.tgt = this.acquire(u, maxR); this.tickWeapons(u, this.ents.get(u.tgt), false); } this.tickRefill(u, o); break;
       case 'pit': if (armed) { if (scan) u.tgt = this.acquire(u, maxR); this.tickWeapons(u, this.ents.get(u.tgt), !u.d.still); } this.tickPit(u, o); if (o.in || u.pit) return; break;
       case 'amove': {
@@ -735,7 +736,7 @@ export class World {
     for (let i = this.delayed.length - 1; i >= 0; i--) if (this.delayed[i].t <= this.time) { const [o] = this.delayed.splice(i, 1); LATE[o.k].call(this, ...o.a); }
     for (let n = 0, k = 0; k < 5 && n < this.pathQ.length; n++) { if (!this.along(this.pathQ[n])) { this.solvePath(this.pathQ[n]); k++; } if (k === 5 || n === this.pathQ.length - 1) this.pathQ.splice(0, n + 1); }
     this.tickForms(); for (const p of this.players) if (p.alive) { if (this.tick % 20 === 7) p.keep = this.upkeep(p); this.tickProd(p); for (const k in p.powers) { const o = p.powers[k]; if (o.ok && o.t > 0 && this.powered(p)) { o.t -= DT; if (o.t <= 0) { o.t = 0; this.ev('powerReady', { p: p.id, k }); } } } }
-    for (const b of this.blds.slice()) if (!b.dead) this.tickBuilding(b); for (const u of this.units.slice()) if (!u.dead) this.tickUnit(u); this.tickProjs(); this.tickBms(); this.tickFires(); this.tickBlaze(); if (this.tick % 10 === 3) { this.spotMines(); this.spotSly(); this.listen(); }
+    for (const b of this.blds.slice()) if (!b.dead) this.tickBuilding(b); for (const u of this.units.slice()) if (!u.dead) this.tickUnit(u); this.tickProjs(); this.tickBms(); this.tickFires(); this.tickBerms(); this.tickBlaze(); if (this.tick % 10 === 3) { this.spotMines(); this.spotSly(); this.listen(); }
     if (this.tick % 5 === 2) { for (const n of this.nodes) n.busy = 0; for (const u of this.units) if (u.loading && u.order.t === 'harvest' && !u.order.home && u.order.node != null) this.nodes[u.order.node].busy++; }
     for (const n of this.nodes) if (n.amt < n.max) n.amt = Math.min(n.max, n.amt + (this.points.length ? 3.5 : 7) * DT); // convoys slowly restock every site
     if (this.dirtyPlayers) this.refreshPlayers(); if (this.tick % 5 === 0) this.updateVision();
@@ -751,4 +752,4 @@ export class World {
   sum() { let h = this.tick | 0; const add = (v) => { F[0] = v; h = Math.imul(h ^ I[0], 0x9e3779b1); h = Math.imul(h ^ I[1] ^ h >>> 15, 0x85ebca6b); }; for (const u of this.units) { add(u.id); add(u.x); add(u.z); add(u.hp); add(u.hd); } for (const b of this.blds) { add(b.id); add(b.hp); add(b.p); add(b.build); } for (const p of this.players) add(p.credits); for (const n of this.nodes) add(n.amt); add(this.projs.length); add(this.bms.length); return h >>> 0; }
   surrender(pid) { if (this.camp && this.players[pid].alive) { this.players[pid].alive = false; this.ev('defeat', { p: pid }); } for (const b of this.blds.slice()) if (b.p === pid) { if (b.d.neutral) { this.eject(b); b.p = -1; } else this.kill(b, null); } for (const u of this.units.slice()) if (u.p === pid) this.kill(u, null); if (this.alone && !this.over) { this.players[pid].alive = false; this.over = { team: -1, t: this.time }; this.ev('over', { team: -1 }); } this.checkEnd(); }
 }
-for (const part of [arriving, sides, ground, wings, fleet, sky, sapping, helping, works, aimed, paving, spade, posture, refill, storm, forming, riding, topgun, facing, parking, weather, emplacing]) for (const k in part) { if (Object.hasOwn(World.prototype, k)) throw new Error(`two parts of the rules both have ${k}()`); World.prototype[k] = part[k]; } // one of them would quietly win
+for (const part of [arriving, sides, ground, wings, fleet, sky, sapping, helping, works, aimed, paving, spade, berm, posture, refill, storm, forming, riding, topgun, facing, parking, weather, emplacing]) for (const k in part) { if (Object.hasOwn(World.prototype, k)) throw new Error(`two parts of the rules both have ${k}()`); World.prototype[k] = part[k]; } // one of them would quietly win
