@@ -1,6 +1,6 @@
 // Feels the skin of a scan with straight rays, so that windows, joints and covers can be laid exactly on it: a flat box set at a guessed height floats or drowns.
 export function feel(geo) {
-  const P = geo.attributes.position.array, I = geo.index.array, n = I.length / 3, B = new Float32Array(n * 6);
+  const P = geo.attributes.position.array, I = geo.index?.array || Uint32Array.from({ length: P.length / 3 }, (_, i) => i), n = I.length / 3, B = new Float32Array(n * 6);
   for (let t = 0; t < n; t++) for (let e = 0; e < 3; e++) { const v = [0, 1, 2].map((k) => P[I[t * 3 + k] * 3 + e]); B[t * 6 + e] = Math.min(...v); B[t * 6 + 3 + e] = Math.max(...v); }
   // the outermost point of the skin on the line along axis a through (u, w), coming from the side s; undefined where the line meets nothing
   const cast = (a, s, u, w) => { const b = (a + 1) % 3, c = (a + 2) % 3; let best;
