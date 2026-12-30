@@ -87,7 +87,16 @@ const DEAD = [
     pose({ hx: .22, hy: .17, hz: -.10, hp: .3, hr: -1.45, bp: .30, br: -.10, np: .3, nr: -1.4, frx: .42, fry: .20, frz: -.10, flx: .52, fly: .08, flz: -.38, kr: .5, kl: .2, on: 0, rx: .40, ry: .12, rz: .52, off: 0, lx: .80, ly: .06, lz: .42, gx: .30, gy: .05, gz: .75, gw: 1.2, gr: 1.5, er: .5, el: .5 }), // curled up on his side
 ];
 const KNEES = pose({ hy: .46, hz: -.02, hp: .15, bp: .40, np: .5, frx: -.14, fry: .10, frz: -.46, frp: 1.4, flx: .15, fly: .10, flz: -.42, flp: 1.4, on: 1, off: 0, lx: .1, ly: .72, lz: .2, gx: -.2, gy: .62, gz: .3, gp: .9 }), BACK = pose({ hy: .62, hz: -.16, hp: -.55, bp: -.30, np: -.3, frx: -.16, frz: .25, flx: .20, fly: .28, flz: .46, flp: -.4, on: 0, rx: -.62, ry: 1.30, rz: .1, off: 0, lx: .60, ly: 1.42, lz: .2, gx: -.55, gy: .9, gz: .3, gw: .6, gr: .8 });
-export const DEATHS = DEAD.length;
-export function fall(o, from, n, t) {
-  const a = DEAD[n], low = from[K.hy] < .3, via = n === 0 ? BACK : KNEES, T = low ? .5 : n === 0 ? .30 : .38; if (low) return mix(o, from, DEAD[from[K.hp] > .9 ? 1 : n], ease(t / T)); if (t < T) return mix(o, from, via, 1 - (1 - t / T) * (1 - t / T)); const k = clamp((t - T) / .42), e = k * k; mix(o, via, a, e); if (k > .85) o[K.bp] += .05 * sin((k - .85) / .15 * PI); return o;
+// a runner over his own feet, arms out; and thrown by a shell, away from it with the chest or with the back first
+const OVER = pose({ hy: .66, hz: .12, hp: .85, bp: .30, np: -.35, frx: -.14, fry: .34, frz: -.62, frp: 1.2, flx: .15, fly: .12, flz: -.30, flp: .9, on: 0, rx: -.34, ry: .62, rz: .72, off: 0, lx: .36, ly: .56, lz: .78, gx: -.42, gy: .46, gz: .74, gp: .5, gw: .6, gr: .7, er: .7, el: .7 });
+const AWAY = pose({ hy: .70, hz: -.10, hp: -.95, bp: .42, np: .45, frx: -.24, fry: .66, frz: .66, frp: -.6, flx: .22, fly: .92, flz: .52, flp: -.4, kr: .4, kl: .3, on: 0, rx: -.64, ry: 1.12, rz: .46, off: 0, lx: .66, ly: 1.24, lz: .34, gx: -.66, gy: 1.05, gz: .55, gw: .9, gr: .9, er: .7, el: .7 });
+const AHEAD = pose({ hy: .74, hz: .06, hp: 1.12, bp: -.32, np: -.30, frx: -.24, fry: .92, frz: -.56, frp: 1.5, flx: .22, fly: .62, flz: -.72, flp: 1.4, kr: .4, kl: .3, on: 0, rx: -.62, ry: .92, rz: .52, off: 0, lx: .58, ly: .72, lz: .70, gx: -.62, gy: .72, gz: .72, gw: .7, gr: .9, er: .8, el: .8 });
+export const WAYS = { BACK: 0, FACE: 1, SIDE: 2, TRIP: 3, FLUNG: 4, HURLED: 5 }, DEATHS = 6;
+const ENDS = [0, 1, 2, 1, 0, 1], VIA = [BACK, KNEES, KNEES, OVER, AWAY, AHEAD];
+// air: how long he flies, for the last two
+export function fall(o, from, n, t, air = 0) {
+  const a = DEAD[ENDS[n]], via = VIA[n];
+  if (n > 3) { const T = .14, end = max(T + .06, air - .12); if (t < end) { mix(o, from, via, ease(t / T)); const q = sin(t * 13 + n) * .16; o[K.ry] += q; o[K.ly] -= q; o[K.fry] += q * .7; o[K.fly] -= q * .7; return o; } return mix(o, via, a, ease((t - end) / .26)); }
+  if (from[K.hy] < .3) return mix(o, from, DEAD[from[K.hp] > .9 ? 1 : ENDS[n]], ease(t / .5)); const T = n === 0 ? .30 : n === 3 ? .22 : .38;
+  if (t < T) return mix(o, from, via, 1 - (1 - t / T) * (1 - t / T)); const k = clamp((t - T) / (n === 3 ? .30 : .42)), e = k * k; mix(o, via, a, e); if (k > .85) o[K.bp] += .05 * sin((k - .85) / .15 * PI); return o;
 }
