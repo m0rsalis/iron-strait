@@ -2,7 +2,7 @@
 // BM-21 Grad: forty separate tubes, ten across and four high, on a cradle that turns behind the cab. The scan had a closed box there.
 // M270: the scan has two open pits in its roof between cab and launcher, and bare flanks.
 // x to its left, y up, z forward, in metres.
-import { Vector3 as V3 } from 'three'; import { lib } from './models.js'; import { both, louvres, tone, IRON, PIT, RUBBER } from './forge.js'; import { cover } from './feel.js';
+import { Vector3 as V3 } from 'three'; import { lib } from './models.js'; import { both, louvres, tone, IRON, PIT } from './forge.js'; import { cover } from './feel.js'; import { spare } from './tyres.js';
 const { M } = lib;
 const TUBE = tone(.052, .058, .042, { r: .55 }), HEAT = tone(.16, .072, .036, { r: .9 }), SEAM = tone(.030, .032, .028, { r: 1 });
 export const RING = [0, 0, -1.9], MOUTH = [0, 2.36, 1.72]; // where the Grad's launcher turns, and its middle tubes end
@@ -25,7 +25,7 @@ export function grad(k) {
   k.box(.30, .22, .5, -.84, 1.46, -.1, M.camo, { b: .03 });
 }
 export function gradHull(k) { // a locker on each side between cab and launcher, and the spare wheel upright behind the cab (half of the scanned one went with the scanned launcher)
-  k.cyl(.69, .69, .40, .03, 1.97, .27, 'z', RUBBER, 22); k.cyl(.40, .40, .43, .03, 1.97, .27, 'z', M.camo, 14); k.cyl(.15, .15, .47, .03, 1.97, .27, 'z', IRON, 8);
+  spare(k, 'mlrs1', .03, 1.32, .27);
   k.box(2.5, .08, .95, 0, 1.29, -.20, M.camo, { b: .02 }); both((s) => { k.box(.52, .34, .74, s * .95, 1.36, -.22, M.camo, { b: .03 }); k.box(.54, .03, .05, s * .95, 1.60, .10, SEAM, { b: 0 }); });
 }
 export const lockers = (k, T) => { both((s) => { k.box(.46, .035, .68, s * .95, 1.69, -.22, T, { b: .01 }); k.box(.05, .26, .62, s * 1.225, 1.40, -.22, T, { b: .01 }); }); return 4; }; // their lids and doors wear the owner's colour

@@ -32,9 +32,15 @@ function figure(geo, ix) {
   const n = g.position.count, m = wide.length; if (m) for (const k in g) { const o = g[k], z = o.itemSize, A = new o.array.constructor((n + m) * z); A.set(o.array.subarray(0, n * z)); for (let i = 0; i < m; i++) { const v = wide[i]; for (let c = 0; c < z; c++) A[(n + i) * z + c] = k === 'aUv' ? mid.get(wide[i - i % 3])[c] : o.array[v * z + c]; } geo.setAttribute(k, new THREE.BufferAttribute(A, z, o.normalized)); }
   for (let i = 0; i < m; i++) out.push(n + i); return new Uint32Array(out);
 }
+// A wheel turns (see tyres.js), so what is hidden now comes round: of the pieces that repeat along its rim all stay as soon as one is seen anywhere.
+export function wheels(geo, ix, s) {
+  const P = geo.attributes.position, U = geo.attributes.aUv, by = new Map(); if (!U) return;
+  for (let t = 0; t < s.length; t++) { const z = U.getZ(ix[t * 3]); if (z > -1.5) continue; const r = -z - (z < -3.5 ? 4 : 2), k = [0, 1, 2].map((c) => { const v = ix[t * 3 + c], x = U.getX(v); return Math.round((P.getX(v) - x) * Math.sign(x) * 200) + ',' + Math.round(Math.hypot(P.getY(v) - r, P.getZ(v) - U.getY(v)) * 200); }).sort().join(); let q = by.get(k); if (!q) by.set(k, q = [0, []]); q[0] |= s[t]; q[1].push(t); }
+  for (const [on, l] of by.values()) if (on) for (const t of l) s[t] = 1;
+}
 // err: how far anything may move, in metres; see: also leave out what is never seen
 export function trim(r, geo, err, see) {
-  const L = geo.userData.draw, old = geo.index.array, n = L[0][1], keep = n - (geo.userData.fine || 0) /* what lies flat on the surface, such as a badge, would be merged into it: it stays as it is */; let ix = [], fine = []; const s = see && seen(r, geo, n); for (let t = 0; t < n / 3; t++) if (!s || s[t]) (t * 3 < keep ? ix : fine).push(old[t * 3], old[t * 3 + 1], old[t * 3 + 2]);
+  const L = geo.userData.draw, old = geo.index.array, n = L[0][1], keep = n - (geo.userData.fine || 0) /* what lies flat on the surface, such as a badge, would be merged into it: it stays as it is */; let ix = [], fine = []; const s = see && seen(r, geo, n), Z = geo.attributes.aUv, rolls = (t) => Z && Z.getZ(old[t * 3]) < -1.1; if (s) wheels(geo, old, s); for (let t = 0; t < n / 3; t++) if (!s || s[t]) (t * 3 < keep && !rolls(t) /* unevenly joined, a wheel would wobble */ ? ix : fine).push(old[t * 3], old[t * 3 + 1], old[t * 3 + 2]);
   const g = geo.attributes, c = g.position.count, on = KEEP.filter(([k]) => g[k]), W = on.flatMap(([, s, f]) => Array(s).fill(f)), A = new Float32Array(c * W.length); let k = 0; for (const [q, s] of on) for (let j = 0; j < s; j++, k++) for (let i = 0; i < c; i++) A[i * W.length + k] = g[q].getComponent(i, j);
   [ix] = MS.simplifyWithAttributes(new Uint32Array(ix), new Float32Array(g.position.array), 3, A, W.length, W, null, 0, err, ['ErrorAbsolute']);
   if (g.aBone && g.aUv && g.aMat && g.aCol) ix = figure(geo, ix);
