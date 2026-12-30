@@ -24,6 +24,15 @@ export function between(a, b, [wa, la] = hullOf(a.type), [wb, lb] = hullOf(b.typ
   const c = ax * bz - az * bx, across = Math.abs(c) > .02 && Math.abs((x * bz - z * bx) / c) < A && Math.abs((x * az - z * ax) / c) < B; let l = Math.sqrt(best); // the keels cross: out sideways, over the side where most of it is
   if (across || l < .05) { const first = a.id < b.id, nx = first ? az : bz, nz = first ? -ax : -bx, s = x * nx + z * nz || (first ? 1 : -1), e = s > 0 ? 1 : -1; return [-wa - wb, nx * e, nz * e]; } /* both reckon by the same hull, so one goes left and the other right */ return [l - wa - wb, X / l, Z / l];
 }
+// The same for two vehicles, which have corners: [metres between two boxes, and the way from b to a]. Of the four directions their sides look in, the one in which they are farthest
+// apart is the shortest way out. A tank with round ends, as between() has it, reaches most of a metre into the flank of its neighbour with each corner
+const EASE = .12; // corners are cut a little, as those of real hulls are
+export function boxes(a, b, [wa, la] = hullOf(a.type), [wb, lb] = hullOf(b.type)) {
+  if (a.id > b.id) { const r = boxes(b, a, [wb, lb], [wa, la]); return [r[0], -r[1], -r[2]]; } // both must come to the same answer
+  const as = sin(a.hd), ac = cos(a.hd), bs = sin(b.hd), bc = cos(b.hd), x = a.x - b.x, z = a.z - b.z, c = Math.abs(as * bs + ac * bc), n = Math.abs(ac * bs - as * bc); let g = -1e9, X = 0, Z = 0;
+  const see = (qx, qz, r) => { const d = x * qx + z * qz, l = Math.abs(d) - r; if (l > g + 1e-9) { g = l; const e = d < 0 ? -1 : 1; X = qx * e; Z = qz * e; } };
+  see(ac, -as, wa + wb * c + lb * n - EASE); see(bc, -bs, wb + wa * c + la * n - EASE); see(as, ac, la + lb * c + wb * n - EASE); see(bs, bc, lb + la * c + wa * n - EASE); return [g, X, Z];
+}
 export const FILE = 6, FREE = 9.4, LANE = 5.6; // behind a line of vehicles; from one squad to the next where there are only squads; what one column of vehicles needs in a narrow place
 // 0 armour, 1 light vehicles, 2 soldiers, 3 what belongs behind the others
 export const rowOf = (d) => d.lays || d.aid || d.mend || d.deploy || d.setup || d.still && d.w.some((k) => WEAPONS[k].p === 'arc') || d.w.length && d.w.every((k) => k === 'flak' || k === 'manpad') ? 3 : d.cls === 'inf' ? 2 : d.crush ? 0 : 1;
