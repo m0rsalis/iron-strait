@@ -28,3 +28,27 @@ export function hearths(parts, turn = 0, n = 6, seed = 1) {
 }
 // How many of them burn: hp as a share of the full strength, area in map squares. A hut has two fires at most, a dockyard six.
 export const alight = (hp, area) => hp >= .55 ? 0 : Math.max(1, Math.round(Math.min(6, 1.6 + Math.sqrt(area) * .75) * Math.min(1, (.62 - hp) / .42)));
+
+// Where a shot meets a building: from o along d (both turned as the building stands on the map), the nearest triangle of its parts. Gives [x, y, z, nx, ny, nz],
+// the direction being that in which the wall faces, or null where nothing stands in the way. side: a second and a third shot this far beside it; the middle one of
+// the three counts, so that a lamp post or a railing does not stop a shell.
+// The corners of every triangle lie ready in one row, and the shot is turned instead of the building: thousands of triangles are looked at within a fraction of a millisecond.
+const FLAT = new WeakMap(), flat = (g) => { let f = FLAT.get(g); if (!f) { const v = g.attributes.position, ix = g.index, n = ix ? ix.count : v.count; f = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const j = ix ? ix.getX(i) : i; f[i * 3] = v.getX(j); f[i * 3 + 1] = v.getY(j); f[i * 3 + 2] = v.getZ(j); } FLAT.set(g, f); } return f; };
+export const ready = (parts) => { for (const g of parts) if (!FLAT.has(g)) { flat(g); return false; } return true; }; // one part at a call, so that no single frame has to wait for all of them
+export function face(parts, turn, o, d, side = .45) {
+  const c = Math.cos(turn * Math.PI / 2), s = Math.sin(turn * Math.PI / 2), h = Math.hypot(d[0], d[2]), sx = h > .01 ? -d[2] / h * side : side, sz = h > .01 ? d[0] / h * side : 0, best = [null, null, null], T = [1e9, 1e9, 1e9];
+  const O = [0, 1, -1].map((k) => { const x = o[0] + sx * k, z = o[2] + sz * k; return [x * c - z * s, o[1], x * s + z * c]; }), dx = d[0] * c - d[2] * s, dy = d[1], dz = d[0] * s + d[2] * c, flatShot = Math.abs(dy) < 1e-6, y0 = o[1];
+  for (const g of parts) {
+    const f = flat(g);
+    for (let i = 0; i < f.length; i += 9) {
+      const Ay = f[i + 1], By = f[i + 4], Cy = f[i + 7]; if (flatShot && (Ay > y0 && By > y0 && Cy > y0 || Ay < y0 && By < y0 && Cy < y0)) continue;
+      const Ax = f[i], Az = f[i + 2], ax = f[i + 3] - Ax, ay = By - Ay, az = f[i + 5] - Az, bx = f[i + 6] - Ax, by = Cy - Ay, bz = f[i + 8] - Az, qx = dy * bz - dz * by, qy = dz * bx - dx * bz, qz = dx * by - dy * bx, det = ax * qx + ay * qy + az * qz; if (det < 1e-9 && det > -1e-9) continue;
+      for (let k = 0; k < 3; k++) {
+        const p = O[k], tx = p[0] - Ax, ty = p[1] - Ay, tz = p[2] - Az, u = (tx * qx + ty * qy + tz * qz) / det; if (u < 0 || u > 1) continue;
+        const rx = ty * az - tz * ay, ry = tz * ax - tx * az, rz = tx * ay - ty * ax, w = (dx * rx + dy * ry + dz * rz) / det; if (w < 0 || u + w > 1) continue;
+        const t = (bx * rx + by * ry + bz * rz) / det; if (t < 0 || t >= T[k]) continue; T[k] = t; best[k] = [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx];
+      }
+    }
+  }
+  const k = [0, 1, 2].sort((a, b) => T[a] - T[b])[1], n = best[k]; if (!n) return null; const l = (Math.hypot(...n) || 1) * (n[0] * dx + n[1] * dy + n[2] * dz > 0 ? -1 : 1), p = O[k], t = T[k], x = p[0] + dx * t, z = p[2] + dz * t; return [x * c + z * s, p[1] + dy * t, z * c - x * s, (n[0] * c + n[2] * s) / l, n[1] / l, (n[2] * c - n[0] * s) / l];
+}
