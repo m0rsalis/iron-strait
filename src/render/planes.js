@@ -29,7 +29,8 @@ const leg = (k, x, y, z, r, w = .2) => { k.cyl(r, r, w, x, r, z, 'x', RUBBER, 14
 const glass = (k, st, hoops, m, o = {}) => { const at = body(k, st, M.glass, { step: .22, ...o }); for (const z of hoops) hoop(k, at, z, m, .08, .02); return at; };
 // skin colours: d the darker upper side, l the paler rest, c the tip of a fin
 const FALCON = { d: tone(.098, .108, .118, { r: .55 }), l: tone(.160, .172, .184, { r: .55 }), n: tone(.080, .085, .090, { r: .5 }) }, FULCRUM = { d: tone(.105, .135, .118, { r: .6 }), l: tone(.205, .225, .215, { r: .6 }), n: tone(.120, .128, .128, { r: .5 }) }, FENCER = { d: tone(.165, .182, .194, { r: .55 }), l: tone(.24, .25, .245, { r: .5 }), n: tone(.33, .33, .315, { r: .5 }) }; // the greys of the real paints, in linear light. Any paler and they are white in the sun
-const T = M.team, scaled = (fn, s) => (k, b) => k.at(0, 0, 0, 0, () => fn(k, b), 0, 0, s);
+const AHEAD = .65; // so far forward that their long tails clear the back wall of a hangar
+const T = M.team, scaled = (fn, s) => (k, b) => k.at(0, 0, AHEAD, 0, () => fn(k, b), 0, 0, s);
 
 function falcon(k, badge) {
   const { d, l, n } = FALCON, at = body(k, [[8.0, .03, 1.93, 1.99], [7.7, .12, 1.84, 2.08], [7.0, .29, 1.68, 2.22], [6.0, .45, 1.52, 2.40], [5.0, .55, 1.46, 2.52], [3.8, .62, 1.44, 2.58], [2.2, .72, 1.42, 2.62], [.3, .80, 1.40, 2.64], [-1.8, .80, 1.40, 2.60], [-3.6, .72, 1.42, 2.52], [-5.0, .60, 1.46, 2.42], [-5.7, .54, 1.48, 2.38]], l);
@@ -107,6 +108,6 @@ const fencer = scaled((k, badge) => {
 export const PLANES = {
   fighter: [{ kit: falcon, gear: [[0, 1.0, 2.7, .24], [1.15, 1.3, -1.3, .34]], h: 5, muzzle: [0, 1.6, 4], jets: [[0, 1.93, -6.8]] }, { kit: fulcrum, gear: [[0, 1.6, 4.4, .28], [1.5, 1.5, -1.6, .40]], h: 5, muzzle: [0, 1.6, 4], jets: [[1.02, 1.81, -6.8], [-1.02, 1.81, -6.8]] }],
   cas: [null, { kit: frogfoot, gear: [[0, 1.5, 4.7, .33], [1.25, 1.5, -.9, .42]], h: 5, muzzle: [0, 1.5, 7.6], jets: [[1.0, 1.95, -5.0], [-1.0, 1.95, -5.0]] }],
-  bomber: [{ kit: aardvark, gear: [[0, 1.2, 6.2, .34], [1.35, 1.4, -.9, .50]], h: 5.4, muzzle: [0, 1.0, 0], jets: [[.60, 1.77, -8.8], [-.60, 1.77, -8.8]] }, { kit: fencer, gear: [[0, 1.2, 5.6, .32], [1.35, 1.4, -1.0, .46]], h: 5.4, muzzle: [0, 1.0, 0], jets: [[.53, 1.81, -8.35], [-.53, 1.81, -8.35]] }],
+  bomber: [{ kit: aardvark, gear: [[0, 1.2, 6.85, .34], [1.35, 1.4, -.25, .50]], h: 5.4, muzzle: [0, 1.0, 0], jets: [[.60, 1.77, -8.15], [-.60, 1.77, -8.15]] }, { kit: fencer, gear: [[0, 1.2, 6.25, .32], [1.35, 1.4, -.35, .46]], h: 5.4, muzzle: [0, 1.0, 0], jets: [[.53, 1.81, -7.7], [-.53, 1.81, -7.7]] }],
 };
 export const wheels = (g) => (k) => { const [[, y, z, r], [x, h, q, R]] = g; for (const e of [-1, 1]) { k.cyl(r, r, .12, e * .09, r, z, 'x', RUBBER, 14); leg(k, e * x, h, q, R); } k.cyl(.05, .05, y - r, 0, (y + r) / 2, z, 'y', M.steel, 7); };
