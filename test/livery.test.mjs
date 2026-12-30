@@ -39,14 +39,14 @@ test('every vehicle, ship and aircraft points where it goes', () => {
     const mx = A.reduce((q, e) => q + e[0], 0) / A.length, my = A.reduce((q, e) => q + e[1], 0) / A.length, deg = Math.atan(A.reduce((q, e) => q + (e[0] - mx) * (e[1] - my), 0) / A.reduce((q, e) => q + (e[0] - mx) ** 2, 0)) * 57.3; if (Math.abs(deg) > 2.5) bad.push(`${t}${f} ${deg.toFixed(1)}`); } assert.ok(n > 60, 'looked at ' + n); assert.deepEqual(bad, []);
 });
 // ---- what the crew hangs on it (stowage.js), and the Shilka that is built by hand
-import { stowed } from '../src/render/stowage.js'; import * as SHILKA from '../src/render/shilka.js'; import { Entities } from '../src/render/entities.js'; import * as T80 from '../src/render/t80.js'; import * as GEPARD from '../src/render/gepard.js'; import { Matrix4, Vector3 } from 'three';
+import { stowed } from '../src/render/stowage.js'; import { M109, GVOZDIKA } from '../src/render/howitzers.js'; import * as SHILKA from '../src/render/shilka.js'; import { Entities } from '../src/render/entities.js'; import * as T80 from '../src/render/t80.js'; import * as GEPARD from '../src/render/gepard.js'; import { Matrix4, Vector3 } from 'three';
 test('every fighting vehicle carries things of its crew', () => {
   const H = ['tank', 'heavy', 'ifv', 'apc', 'td', 'spaa', 'arty', 'mlrs'], few = [];
   for (const [t, f] of ALL.filter(([t, f]) => H.includes(t))) { model(t, f); const p = stowed[t + f] || {}, n = ['grille', 'links', 'cans', 'crate', 'roll'].reduce((a, k) => a + (p[k] || 0), 0); if (n < 3 || (t === 'tank' || t === 'heavy') && !(p.gun > 2)) few.push(t + f + ' ' + JSON.stringify(p)); }
   assert.deepEqual(few, []);
 });
 test('the shells of a hand-built vehicle leave from the mouths of its guns', () => {
-  for (const [t, f, S] of [['spaa', 0, GEPARD], ['spaa', 1, SHILKA], ['heavy', 1, T80]]) { const who = t + f, m = model(t, f), tur = m.parts.find((p) => p.spin === 'tur'), g = m.parts.find((p) => p.spin === 'guns'), P = (g || tur).geo.attributes.position.array, z = g ? g.mouth : m.muzzle; let tip = -1e9, near = 1e9;
+  for (const [t, f, S] of [['spaa', 0, GEPARD], ['spaa', 1, SHILKA], ['heavy', 1, T80], ['arty', 0, M109], ['arty', 1, GVOZDIKA]]) { const who = t + f, m = model(t, f), tur = m.parts.find((p) => p.spin === 'tur'), g = m.parts.find((p) => p.spin === 'guns'), P = (g || tur).geo.attributes.position.array, z = g ? g.mouth : m.muzzle; let tip = -1e9, near = 1e9;
     for (let i = 0; i < P.length; i += 3) { tip = Math.max(tip, P[i + 2]); near = Math.min(near, Math.hypot(P[i] - z[0], P[i + 1] - z[1], P[i + 2] - z[2])); } assert.ok(Math.abs(z[2] - tip) < .1, `${who}: mouth ${z[2]} guns ${tip}`); assert.ok(near < .35, who + ' ' + near);
     assert.deepEqual(m.muzzle.map((v, i) => +(v + tur.pivot[i]).toFixed(4)), S.MUZZLE.map((v) => +v.toFixed(4)), who); assert.deepEqual(tur.pivot, S.TUR, who);
     if (g) { const [, y, l] = g.mouth, c = Math.cos(g.rest), n = Math.sin(g.rest); assert.ok(Math.hypot(g.pivot[1] + y * c + l * n - m.muzzle[1], g.pivot[2] + l * c - y * n - m.muzzle[2]) < 1e-6, who + ': at rest the guns look elsewhere than the rules say'); assert.equal(m.mouth, g.mouth); } }

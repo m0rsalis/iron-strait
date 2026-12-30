@@ -11,7 +11,7 @@ const brake = (k, z, y, r, l) => { for (const q of [0, 1]) { const c = z - l * (
 const lamp = (k, x, y, z) => { k.box(.34, .20, .16, x, y - .10, z, M.dark, { b: .02 }); for (const e of [-.085, .085]) k.cyl(.065, .065, .04, x + e, y, z + .09, 'z', M.glass, 8); };
 
 export const M109 = {
-  TUR: [0, 0, -.95], MUZZLE: [0, 2.30, 5.75], MORE: { tubes: 1, bins: 2 /* its own lids and boxes wear the colour */, crest: ['tur', 0, -2.25] },
+  TUR: [0, 0, -.95], MUZZLE: [0, 2.30, 5.75], MORE: { tubes: 1, bins: 2 /* its own lids and boxes wear the colour */, own: 0 /* the crew ties its things to it */, crest: ['tur', 0, -2.25] },
   hull(k) {
     const S = [[2.98, 1.30], [1.45, 1.78]];
     run(k, 2.70, 5.95, 1.06, .42, 7, .305, 2.06, -2.36);
@@ -42,7 +42,7 @@ export const M109 = {
   }
 };
 export const GVOZDIKA = {
-  TUR: [0, 0, -1.25], MUZZLE: [0, 2.02, 3.95], MORE: { tubes: 1, bins: 2, crest: ['hull', .72, 2.20] },
+  TUR: [0, 0, -1.25], MUZZLE: [0, 2.02, 3.95], MORE: { tubes: 1, bins: 2, own: 0, crest: ['hull', .72, 2.20] },
   hull(k) {
     const S = [[3.40, 1.12], [1.70, 1.62]];
     run(k, 2.46, 6.75, 1.00, .40, 7, .335, 2.18, -2.52);

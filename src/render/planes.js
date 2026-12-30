@@ -1,7 +1,7 @@
 // The aeroplanes, built by hand after photographs. What tells them apart from above is their plan: the F-16 is one engine with a glass bubble in front of straight-edged wings, the MiG-29 a flat body between
 // two engines with two fins, the F-111 and the Su-24 seat their crews side by side in front of wings that swing back, the Su-25 is a straight-winged workhorse with pods on its wing tips.
 // x to its left, y up, z forward, in metres, standing on its wheels at height 0. The wheels are a part of their own, which is folded away in flight.
-import { Vector3 as V3 } from 'three'; import { lib } from './models.js'; import { both, loft, tone, PIT, IRON, RUBBER } from './forge.js';
+import { Vector3 as V3 } from 'three'; import { lib } from './models.js'; import { both, loft, tone, PIT, IRON, RUBBER, GUN as GUN_M } from './forge.js';
 const { M } = lib;
 const SEAM = tone(.030, .032, .034, { r: 1 }), SOOT = tone(.022, .020, .018, { r: .9 }), HOT = tone(.105, .092, .078, { r: .45 }), LIP = tone(.20, .21, .22), POD = tone(.20, .21, .20), SHOT = tone(.34, .34, .33, { r: .5 }), BOMB = tone(.070, .080, .042), WALK = tone(.045, .048, .050, { r: 1 });
 const mix = (a, b, u) => a + (b - a) * u;
@@ -105,6 +105,28 @@ const fencer = scaled((k, badge) => {
   const fin = foil(k, [0, 2.94, -4.4, -9.1, .24], [0, 5.90, -7.95, -9.75, .10], [[0, l], [.87, T]], 1); fin.line(.05, .74, .84, .74);
   for (const z of [8.0, 4.4, 1.4, -1.6, -4.4]) hoop(k, at, z, SEAM, .06);
 }, .86);
+// The Harrier: a jump jet is all intakes. Two half-round mouths as big as its cockpit, four nozzles in its flanks that turn to the ground, wings that hang, and a thin leg under each wing tip
+const GREEN = tone(.066, .086, .050), SLATE = tone(.118, .124, .130);
+function harrier(k, badge) {
+  const m = GREEN, at = body(k, [[7.05, .11, 1.62, 1.84], [6.75, .18, 1.54, 1.92], [6.1, .27, 1.44, 2.04], [5.2, .44, 1.26, 2.30], [4.2, .60, 1.10, 2.52], [2.9, .72, 1.02, 2.66, 2.3], [1.0, .82, 1.0, 2.74, 2.6], [-1.0, .78, 1.02, 2.72, 2.6], [-2.6, .58, 1.22, 2.58, 2.4], [-4.2, .38, 1.52, 2.42, 2.2], [-5.9, .22, 1.76, 2.24], [-7.2, .09, 1.90, 2.08]], m);
+  k.cyl(.10, .115, .06, 0, 1.73, 7.06, 'z', M.glass, 10); hoop(k, at, 6.72, SEAM, .06, .016); for (const [a, b] of [[6.0, 4.9], [2.2, .4], [-2.5, -4.1]]) { const c = (a + b) / 2; body(k, [a, c, b].map((z) => at(z)).map(([z, w, lo, hi, e]) => [z, w + .010, lo - .010, hi + .010, e]), SLATE, { open: 1 }); } // grey over green in broad bands
+  body(k, [[2.75, .37, 2.5, 3.04], [1.2, .34, 2.5, 2.98], [-1.2, .24, 2.5, 2.84], [-3.2, .14, 2.4, 2.62]], m); glass(k, [[5.15, .08, 2.26, 2.40], [4.7, .34, 2.24, 2.80], [4.0, .43, 2.24, 3.08], [3.3, .44, 2.24, 3.14], [2.75, .38, 2.24, 3.05]], [4.55, 2.86], m);
+  const fin = foil(k, [0, 2.30, -3.9, -6.35, .16], [0, 4.05, -5.85, -6.75, .07], [[0, m], [.38, SLATE], [.80, T]], 1); fin.line(.05, .72, .78, .72); k.box(.06, .42, 1.3, 0, 1.24, -4.9, m, { b: 0, t: [1, .7] });
+  both((s) => {
+    const e = body(k, [[3.10, .55, 1.04, 2.34], [2.5, .62, .98, 2.42], [1.2, .56, 1.0, 2.44], [-.6, .34, 1.14, 2.30]], m, { x: s * .74 }); hoop(k, e, 3.09, LIP, .09, .02, s * .74); body(k, [[3.13, .47, 1.12, 2.26], [3.12, .47, 1.12, 2.26]], PIT, { x: s * .74, step: 9 });
+    for (let i = 0; i < 6; i++) { const a = -.5 + i * .42, c = e(2.72); k.at(s * (.74 + Math.cos(a) * (c[1] + .012)), (c[2] + c[3]) / 2 + Math.sin(a) * ((c[3] - c[2]) / 2 + .012), 2.70, 0, () => k.box(.03, .20, .26, 0, -.10, 0, PIT, { b: 0 }), 0, s * a); } // small doors around the mouth, which open when it hovers
+    for (const [z, hot] of [[.95, 0], [-1.05, 1]]) { k.cyl(.30, .30, .26, s * 1.20, 1.62, z + .16, 'x', hot ? HOT : m, 14); k.at(s * 1.36, 1.60, z, 0, () => { k.cyl(.27, .30, .50, 0, 0, -.20, 'z', hot ? SOOT : HOT, 14); k.cyl(.23, .23, .02, 0, 0, -.46, 'z', PIT, 12); for (const q of [-.10, .10]) k.box(.44, .03, .04, 0, q, -.475, IRON, { b: 0 }); }, .22); } k.box(.03, .80, 1.7, s * .80, 1.22, -2.05, SOOT, { b: 0 }); // what the hot pair has burnt black
+    const w = foil(k, [s * .52, 2.74, 1.45, -2.15, .32], [s * 3.90, 2.08, -1.42, -2.42, .10], [[0, m], [.36, SLATE], [.60, m], [.82, T], [.95, SLATE]]); w.line(.06, .14, .80, .16); w.line(.06, .74, .80, .74); w.line(.55, .74, .55, .99); w.line(.34, .18, .34, .72); badges(k, badge, w, .58, .46, .46);
+    k.cyl(.13, .13, 1.0, s * 3.52, 2.06, -1.95, 'z', SLATE, 9); k.cyl(.13, .03, .35, s * 3.52, 2.06, -1.28, 'z', SLATE, 9); // the leg folds back into this pod
+    const t = foil(k, [s * .22, 2.02, -4.55, -6.35, .13], [s * 2.15, 1.52, -6.0, -6.85, .05], [[0, m], [.55, T], [.90, m]]); t.line(.06, .60, .5, .60);
+    pylon(k, s * 1.75, 2.02, 2.46, -.35, 1.5, m); tank(k, s * 1.75, 1.72, -.15, 3.7, .27, m); pylon(k, s * 2.75, 1.86, 2.28, -.95, 1.2, m); rockets(k, s * 2.75, 1.64, -.80, 1.7, .22);
+    k.cyl(.15, .15, 2.4, s * .34, .92, -.3, 'z', m, 8); k.cyl(.15, .06, .5, s * .34, .92, 1.14, 'z', m, 8); k.cyl(.035, .035, .5, s * .34, .92, 1.6, 'z', GUN_M, 6); // two cannons under the belly
+  });
+  for (const z of [5.6, 3.2, -1.6, -3.4, -5.0]) hoop(k, at, z);
+}
+// it stands on wheels one behind the other, like a bicycle, and on two thin legs
+const legs = (k) => { k.cyl(.27, .27, .18, 0, .27, 3.3, 'x', RUBBER, 14); k.box(.10, .95, .10, 0, .30, 3.3, M.steel, { b: 0 }); both((s) => { k.cyl(.32, .32, .17, s * .16, .32, -1.35, 'x', RUBBER, 14); k.cyl(.14, .14, .20, s * 3.52, .14, -1.75, 'x', RUBBER, 10); k.cyl(.045, .045, 1.75, s * 3.52, 1.10, -1.72, 'y', M.steel, 7); }); k.box(.14, .90, .14, 0, .30, -1.35, M.steel, { b: 0 }); };
+export const JUMP = { kit: (k, b) => k.at(0, 0, 0, 0, () => harrier(k, b), 0, 0, .90), legs: (k) => k.at(0, 0, 0, 0, () => legs(k), 0, 0, .90), muzzle: [0, .85, 1.75], jets: [[1.24, 1.40, -.95], [-1.24, 1.40, -.95]] };
 export const PLANES = {
   fighter: [{ kit: falcon, gear: [[0, 1.0, 2.7, .24], [1.15, 1.3, -1.3, .34]], h: 5, muzzle: [0, 1.6, 4], jets: [[0, 1.93, -6.8]] }, { kit: fulcrum, gear: [[0, 1.6, 4.4, .28], [1.5, 1.5, -1.6, .40]], h: 5, muzzle: [0, 1.6, 4], jets: [[1.02, 1.81, -6.8], [-1.02, 1.81, -6.8]] }],
   cas: [null, { kit: frogfoot, gear: [[0, 1.5, 4.7, .33], [1.25, 1.5, -.9, .42]], h: 5, muzzle: [0, 1.5, 7.6], jets: [[1.0, 1.95, -5.0], [-1.0, 1.95, -5.0]] }],
