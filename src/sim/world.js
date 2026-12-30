@@ -352,7 +352,7 @@ export class World {
     for (let i = this.projs.length - 1; i >= 0; i--) {
       const q = this.projs[i]; q.t += DT; const t = q.tid && this.ents.get(q.tid); if (t) { q.x = t.x; q.z = t.z; if (!q.seen && t.d.flares && q.w.wh === 'sam' && q.t > q.T * .5) this.lure(q, t); }
       if (q.t < q.T) continue; this.projs[i] = this.projs[this.projs.length - 1]; this.projs.pop(); if (q.bm) { this.meet(q); continue; }
-      if (q.w.splash) { this.blast(q.x, q.z, q.w.splash, q.dmg, q.w.wh, q.p, q.wid, q.src, t); } else { this.ev('hit', { x: q.x, z: q.z, y: q.y, w: q.wid, id: q.tid }); const hurt = (o) => this.damage(o, q.dmg * WARHEAD[q.w.wh][armorOf(o)], q.src, q.w); if (t) hurt(t); else if (!q.tid) this.strikes(q.src, q.x, q.z, hurt); }
+      if (q.w.splash) { this.blast(q.x, q.z, q.w.splash, q.dmg, q.w.wh, q.p, q.wid, q.src, t); } else { this.ev('hit', { x: q.x, z: q.z, y: q.y, w: q.wid, id: q.tid, src: q.src }); const hurt = (o) => this.damage(o, q.dmg * WARHEAD[q.w.wh][armorOf(o)], q.src, q.w); if (t) hurt(t); else if (!q.tid) this.strikes(q.src, q.x, q.z, hurt); }
     }
   }
   cover(u) { if (u.d.cls !== 'inf' || u.alt > 0) return 0; const k = cellOf(u.z) * N + cellOf(u.x); return this.cov[k] > 1 ? this.cov[k] : this.lee(k) || (this.digs(u) || this.hull(u) ? 1 : 0); }
