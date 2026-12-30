@@ -46,6 +46,8 @@ export class Shells {
           vec4 L = mix(texture(tL, cell(vF.x, qa)) * rim(qa), texture(tL, cell(vF.x + 1., qb)) * rim(qb), vF.y), m = mix(ma, mb, vF.y); float a = L.a * grow(); if (a < .012) discard;
           // smoke that thins out is torn open first where it is thinnest
           float old = smoothstep(.45, 1., vT), n = texture2D(uNoise, vP * .021 + vB.w).r * .6 + texture2D(uNoise, vP * .057 + vB.w * 3.).g * .4, k = smoothstep(old * 1.25 - .28, old * 1.25 + .12, n * .55 + a * .45) * (1. - old * old) * (1. - vThin * smoothstep(.05, .30, vT)); // vThin: where shell follows shell the clouds go sooner, or nothing but smoke would be left to see
+          // turbulence pushes billows past the border of their picture, where they would end in a straight line: they fray out before it
+          { vec2 c = spot(vP, max(vF.z, vF.w)), g = min(qa, 1. - qa); float e = min(min(min(c.x, 1. - c.x), 1. - c.y), min(g.x, 1. - qa.y)); k *= smoothstep(.04, .14, e + (texture2D(uNoise, vP * vK * .09 + vB.w * 2.).g - .5) * .07); }
           // where the cloud is, seen along this line: on the ground in front of the crater, on its bulging side above it
           float near = vP.y < 0. ? -vP.y * uCU.y / uCD.y : min(vP.y, vF.z * .30); k *= smoothstep(-1.2, 1.0, room() + (near + vN) * vK + .4); if (uFowOn > .5) k *= smoothstep(.1, .7, texture2D(uFow, mapUv(vB.xz)).r); if (a * k < .006) discard;
           float el = clamp((asin(clamp(uSunDir.y, 0., 1.)) * 57.29578 - ${F(SUNS[0])}) / ${F(SUNS[1] - SUNS[0])}, 0., 1.); // burning fuel is no balloon: finer turbulence than the pictures hold tears its heat into threads and bites into its rim
