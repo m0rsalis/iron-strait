@@ -1,6 +1,6 @@
 // Authoritative game simulation. Runs headless in Node (tests, AI-vs-AI) and in the browser.
 import { sin, cos, atan2, hyp, sq } from './dm.js';
-import { CELL, DT, UNITS, BUILDINGS, WEAPONS, WARHEAD, POWERS, LEVELS, unitDef, homeOf, FACTION_MOD, NATIONS, mayHave, HOUSE, INDOORS, FORCE, HIDE, TWIN, LOAD, laid, mayTurn, PAVE, UNEVEN, DOCTRINE, powersOf, away, HOLE, TRENCH, BERM } from './data.js';
+import { CELL, DT, UNITS, BUILDINGS, WEAPONS, WARHEAD, POWERS, LEVELS, unitDef, homeOf, FACTION_MOD, NATIONS, mayHave, HOUSE, AIM, INDOORS, FORCE, HIDE, TWIN, LOAD, laid, mayTurn, PAVE, UNEVEN, DOCTRINE, powersOf, away, HOLE, TRENCH, BERM } from './data.js';
 import { N, HN, HALF, heightAt, mulberry, generateMap, fit, HNc } from './map.js';
 import { astar } from './path.js';
 import { wings } from './wing.js';
@@ -309,13 +309,16 @@ export class World {
     const T = this.tops; if (!T) return true; const top = (q) => q.kind === 'b' ? Math.max(4, (q.d.tall || 0) * .7) : q.alt ? q.alt + 1 : 2; const from = e.inside ? this.ents.get(e.inside) : null, h0 = from ? top(from) : top(e), h1 = top(t);
     const dx = t.x - e.x, dz = t.z - e.z, n = Math.ceil(hyp(dx, dz) / 2), a = from?.id || e.id, b = t.id || this.owner[cellOf(t.z) * N + cellOf(t.x)]; for (let i = 1; i < n; i++) { const f = i / n, k = cellOf(e.z + dz * f) * N + cellOf(e.x + dx * f); if (T[k] > h0 + (h1 - h0) * f && this.owner[k] !== a && this.owner[k] !== b) return false; } return true;
   }
+  // How many are shooting at whom, a squad counts as one; counted afresh twice a second. Left to themselves everybody chose the nearest and weakest, five at a time, and it was gone before its owner
+  // could look: so each looks for somebody of his own, and to have all of them fire at one is an order the player gives
+  aims() { if (this.aimAt > this.tick - 10) return this.aimN; this.aimAt = this.tick; const m = this.aimN = new Map(); for (const u of this.units) if (u.tgt) m.set(u.tgt, (m.get(u.tgt) || 0) + 1 / (u.d.squad || 1)); for (const h of this.blds) if (h.tgt) m.set(h.tgt, (m.get(h.tgt) || 0) + 1); return m; }
   acquire(e, maxR) {
-    const pl = this.players[e.p]; if (!pl || e.d.setup) return 0; let best = 0, bs = -1e9; const two = (e.kind === 'b' || e.d.cls === 'ship') && this.weaponsOf(e).length > 1;
+    const pl = this.players[e.p]; if (!pl || e.d.setup) return 0; let best = 0, bs = -1e9; const aimed = this.aims(), mine = 1 / (e.d.squad || 1), two = (e.kind === 'b' || e.d.cls === 'ship') && this.weaponsOf(e).length > 1;
     const consider = (t, d) => {
       const w = this.weaponVs(e, t); if (!w || d < w.min || two && d > w.range || !this.visible(e.p, t)) return;
       const m = t.inside?.length ? Math.max(WARHEAD[w.wh].bldg, INDOORS[w.wh]?.[0] || 0) : WARHEAD[w.wh][armorOf(t)]; let s = m * 40 - d * .55; const threat = this.weaponsOf(t).length > 0 || t.inside?.length; if (threat) s += 14; else if (t.kind === 'b') s -= 22;
       if (w.prio === 'veh' && t.d.cls === 'veh') s += 10; if (w.prio === 'air' && flying(t)) s += 25; if (w.prio === 'bldg' && t.kind === 'b') s += 12;
-      s += (1 - t.hp / t.mhp) * 10; if (t.id === e.tgt) s += 7; if (t.tgt === e.id) s += 5; if (this.tops && w.p !== 'arc' && s + 70 > bs && !this.sees(e, t)) { if (e.inside || e.kind === 'b') return; s -= 70; } if (s > bs) { bs = s; best = t.id; }
+      s += (1 - t.hp / t.mhp) * 4 - Math.min(AIM.most, (aimed.get(t.id) || 0) - (t.id === e.tgt ? mine : 0)) * AIM.each; if (t.id === e.tgt) s += 7; if (t.tgt === e.id) s += 5; if (this.tops && w.p !== 'arc' && s + 70 > bs && !this.sees(e, t)) { if (e.inside || e.kind === 'b') return; s -= 70; } if (s > bs) { bs = s; best = t.id; }
     };
     this.near(e.x, e.z, maxR, (t, q) => { if (this.enemy(e.p, t.p)) consider(t, Math.sqrt(q)); });
     for (const t of this.blds) if (this.enemy(e.p, t.p) && !(t.raid && !this.enemy(e.p, t.raid.p)) /* our own men are inside */ && !(t.d.minor && !(e.walled && t.d.block && t.d.block !== DITCH && t.d.block !== WIRE && t.d.block !== BAGS))) { const d = this.distTo(e, t); if (d <= maxR) consider(t, d); }
