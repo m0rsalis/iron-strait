@@ -243,7 +243,7 @@ T.oil = both([{ n: 'pumpbase' }], (k) => { flag(k, 3.4, 0, -3.3, 4.4); drums(k, 
 const kinds = (l, fn, h, o = []) => l.map((n, i) => bld([{ n }], fn, h, o[i])); // several looks of one kind of building, see Entities.look
 T.house = kinds(['house0', 'house1', 'cot0', 'cot1'], null, 6.5);
 T.chalet = kinds(['chalet0', 'chalet1'], null, 8.5); T.inn = both([{ n: 'inn' }], null, 12.5); T.han = both([{ n: 'han' }], null, 11); T.dacha = kinds(['dacha0', 'dacha1', 'dacha2'], null, 6); T.panel = kinds(['panel0', 'panel1', 'panel2'], null, 31); T.point = kinds(['point0', 'point1'], null, 57); T.stal = both([{ n: 'stal' }], null, 61); T.mag = both([{ n: 'mag' }], null, 7.5); T.halt = both([{ n: 'halt' }], null, 7.5); T.wtower = both([{ n: 'wtower' }], null, 17); T.t34 = both([{ n: 't34' }], null, 5);
-T.house2 = kinds(['farm0', 'farm1', 'row0', 'row1'], null, 8);
+T.house2 = kinds(['farm0', 'farm1', 'terr0', 'terr1'], null, 8);
 T.mud = kinds(['mud0', 'mud1', 'mud2', 'mud3'], null, 6); T.mudh = kinds(['mudh0', 'mudh1', 'mudh2'], null, 7); T.fort = both([{ n: 'fort' }], null, 10.5);
 const five = (n, h) => Array.from({ length: 5 }, (_, i) => bld([{ n: n + i }], null, h[i] ?? h)); T.shop = five('shop', 11); T.flats = five('flats', [22, 22, 24, 25, 22]); T.office = five('office', [36, 36, 36, 38, 40]); T.high = five('high', [62, 50, 52, 52, 44]);
 // the first kind of barn has a wind pump beside it: the wheel faces the wind and turns
