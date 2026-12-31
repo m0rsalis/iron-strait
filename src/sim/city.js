@@ -1,10 +1,12 @@
 // The city: an island with a grid of streets, laid out in cells of 4 m so that every wall stands exactly on the grid the armies move on.
 // Point-symmetric like every other map. Avenues run along z every 72 m, streets along x every 56 m, all 16 m from wall to wall:
 // 12 m of asphalt and a pavement on either side. src/render/terrain.js draws kerbs and markings from the same numbers.
-import { hyp } from './dm.js';
+import { hyp } from './dm.js'; import { blocks } from './segments.js';
 export const AVE = 72, STR = 56, QX = 248, QZ = 268;
 
-const SZ = { shop: [3, 2], flats: [3, 3], office: [3, 3], high: [4, 4], church: [3, 3], oil: [2, 2] };
+const SZ = { shop: [3, 2], flats: [3, 3], office: [3, 3], high: [4, 4], row: [4, 4], church: [3, 3], oil: [2, 2] };
+// whole blocks built as one: a tenement around a court. [middle of the block, plan], and the same on the other side of the town
+const WHOLE = [[-108, -112, ['#=#', '#.#']], [108, -112, ['#.#', '#=#']], [36, -168, ['#=#', '#.#']], [-180, -56, ['#.#', '#=#']]];
 // what stands along the north and the south side of a block, 14 cells wide and 10 deep; a number leaves that many cells free
 const ROWS = {
   core: [['high', 1, 'office', 1, 'office'], ['office', 1, 'high', 1, 'flats'], ['office', 1, 'office', 1, 'high'], ['high', 2, 'high']],
@@ -43,10 +45,11 @@ export function generateCity(def, { N, HN, HALF, CELL, mulberry, smooth, heightA
 
   const neutral = [], used = new Uint8Array(n2);
   const fits = (t, cx, cz) => { const [w, h] = SZ[t]; for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) { const i = (cz + z) * N + cx + x; if (used[i] || nobuild[i] || roadCell[i]) return false; } const X = (cx + w / 2) * CELL - HALF, Z = (cz + h / 2) * CELL - HALF; return !near(starts, X, Z, 64) && (t === 'oil' || !near(nodes, X, Z, 24)); };
-  const mark = (t, cx, cz, rot, face) => { const [w, h] = SZ[t]; for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) used[(cz + z) * N + cx + x] = 1; neutral.push({ t, cx, cz, rot, face }); };
+  const mark = (t, cx, cz, rot, face, f) => { const [w, h] = SZ[t]; for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) used[(cz + z) * N + cx + x] = 1; neutral.push(f === undefined ? { t, cx, cz, rot, face } : { t, cx, cz, rot, face, f }); };
   const both = (t, cx, cz, face) => { const [w, h] = SZ[t], mx = N - cx - w, mz = N - cz - h; if (!fits(t, cx, cz) || !fits(t, mx, mz)) return; mark(t, cx, cz, 0, face); mark(t, mx, mz, 1, (face + 2) & 3); };
   oils.forEach((o) => both('oil', cell(o.x) - 1, cell(o.z) - 1, 0));
   both('church', N / 2 - 13, N / 2 - 1, 0);
+  for (const [x, z, plan] of WHOLE) blocks('row', plan, cell(x) - 6, cell(z) - 4, SZ.row, N, fits, mark);
   for (const bz of [-224, -168, -112, -56, 0]) for (const bx of [-180, -108, -36, 36, 108, 180]) {
     if (bz === 0 && bx > 0 || inPark(bx, bz)) continue; if (near(sym(oils), bx, bz, 10)) continue;
     const c = hyp(bx * .9, bz), kind = c < 135 ? 'core' : c < 215 && rnd() < .8 ? 'mid' : 'low', x0 = cell(bx) - 7, z0 = cell(bz) - 5;
