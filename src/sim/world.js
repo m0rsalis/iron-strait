@@ -1,6 +1,7 @@
 // Authoritative game simulation. Runs headless in Node (tests, AI-vs-AI) and in the browser.
 import { sin, cos, atan2, hyp, sq } from './dm.js';
-import { CELL, DT, UNITS, BUILDINGS, WEAPONS, WARHEAD, POWERS, LEVELS, unitDef, homeOf, FACTION_MOD, NATIONS, mayHave, HOUSE, AIM, INDOORS, FORCE, HIDE, TWIN, LOAD, laid, mayTurn, PAVE, UNEVEN, DOCTRINE, powersOf, away, HOLE, TRENCH, BERM } from './data.js';
+import { flying, armorOf, bite } from './bite.js';
+import { CELL, DT, UNITS, BUILDINGS, WEAPONS, WARHEAD, POWERS, LEVELS, unitDef, homeOf, FACTION_MOD, NATIONS, mayHave, HOUSE, AIM, FORCE, HIDE, TWIN, LOAD, laid, mayTurn, PAVE, UNEVEN, DOCTRINE, powersOf, away, COVER, LIE, BERM } from './data.js';
 import { N, HN, HALF, heightAt, mulberry, generateMap, fit, HNc } from './map.js';
 import { astar } from './path.js';
 import { wings } from './wing.js';
@@ -27,7 +28,7 @@ export const angDiff = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math
 export const turnTo = (a, b, m) => { const d = angDiff(a, b); return Math.abs(d) <= m ? b : a + Math.sign(d) * m; };
 export const TABS = ['s', 'd', 'inf', 'veh', 'air', 'jet', 'ship'];
 // a helicopter or plane on the ground is no longer an aircraft to those who shoot at it
-export const flying = (t) => !!t.d.alt && t.alt > 3, armorOf = (t) => t.d.alt && !(t.alt > 3) ? 'light' : t.d.armor;
+export { flying, armorOf, bite };
 // can this weapon reach that target at all: in the air, on the ground, on the water or below it
 export const reaches = (w, t) => w.hard && t.d.cls === 'inf' ? false : flying(t) ? !!w.a : t.d.cls === 'ship' ? t.dive ? !!w.u : !!(w.g || w.n || w.u && t.d.dive) : !!(w.g || w.n && t.d.sea);
 export const defOf = (type) => UNITS[type] || BUILDINGS[type];
@@ -306,9 +307,12 @@ export class World {
   weaponsOf(e) { return e.kind === 'b' ? e.d.wp : e.d.w; }
   weaponVs(e, t) { const l = this.weaponsOf(e); if (l.length > 1 && (e.kind === 'b' || e.d.cls === 'ship')) return this.bestVs(e, t); for (let i = 0; i < l.length; i++) { const w = WEAPONS[l[i]]; if (reaches(w, t)) return w; } return null; }
   // a strongpoint has more than one weapon: the one that hurts this target most
-  bestVs(b, t) { let r = null, m = 0; for (const k of this.weaponsOf(b)) { const w = WEAPONS[k], v = WARHEAD[w.wh][armorOf(t)]; if (reaches(w, t) && v > m) { m = v; r = w; } } return r; }
+  bestVs(b, t, d = 0) { let r = null, m = 0; for (const k of this.weaponsOf(b)) { const w = WEAPONS[k], v = WARHEAD[w.wh][armorOf(t)]; if (reaches(w, t) && v > m && d <= w.range * (b.d.rangeMul || 1)) { m = v; r = w; } } return r; }
   canHit(u, t) { return !!this.weaponVs(u, t) || (u.d.demo && t.kind === 'b'); }
-  range(e, w) { return w.range * (e.d.rangeMul || 1) * (e.rank >= 2 ? 1.15 : 1) + (away(e) ? HOUSE.range : e.pit ? 4 : 0); }
+  range(e, w) { return w.range * (e.d.rangeMul || 1) * (e.rank >= 2 ? 1.15 : 1) + (away(e) ? HOUSE.range : e.pit ? LIE + 1 : w.p !== 'arc' && this.waits(e) ? LIE : 0); }
+  // How far it reaches with what it would use against this one. A carrier keeps its missiles for armour: it once sat there as if in range and let machine guns have their way
+  against(u, t) { let r = 0; const l = u.d.w; for (const k of l) { const w = WEAPONS[k]; if (reaches(w, t) && !(w.p === 'missile' && l.length > 1 && t.d.cls === 'inf')) r = Math.max(r, this.range(u, w)); } return r; }
+  waits(e) { return e.kind === 'u' && !e.moving && !!(e.hole || e.berm || e.cv || e.d.cls === 'inf' && !(e.alt > 0) && (this.block[cellOf(e.z) * N + cellOf(e.x)] === 2 || this.dug(e))); }
   distTo(e, t) { if (t.kind === 'b') { const dx = Math.max(0, Math.abs(e.x - t.x) - t.d.w * CELL / 2), dz = Math.max(0, Math.abs(e.z - t.z) - t.d.h * CELL / 2); return hyp(dx, dz); } return hyp(e.x - t.x, e.z - t.z); }
   // Towers stop direct fire. The line runs from muzzle to target, so men on an upper floor shoot over lower roofs.
   sees(e, t) {
@@ -321,8 +325,8 @@ export class World {
   acquire(e, maxR) {
     const pl = this.players[e.p]; if (!pl || e.d.setup) return 0; let best = 0, bs = -1e9; const aimed = this.aims(), mine = 1 / (e.d.squad || 1), two = (e.kind === 'b' || e.d.cls === 'ship') && this.weaponsOf(e).length > 1;
     const consider = (t, d) => {
-      const w = this.weaponVs(e, t); if (!w || d < w.min || two && d > w.range || !this.visible(e.p, t)) return;
-      const m = t.inside?.length ? Math.max(WARHEAD[w.wh].bldg, INDOORS[w.wh]?.[0] || 0) : WARHEAD[w.wh][armorOf(t)]; let s = m * 40 - d * .55; const threat = this.weaponsOf(t).length > 0 || t.inside?.length; if (threat) s += 14; else if (t.kind === 'b') s -= 22;
+      const w = two ? this.bestVs(e, t, d) : this.weaponVs(e, t); if (!w || d < w.min || !this.visible(e.p, t)) return;
+      const m = t.inside?.length ? Math.max(WARHEAD[w.wh].bldg, WARHEAD[w.wh].inf * .6) : bite(e, w.wh, t); let s = m * 40 - d * .55; const threat = this.weaponsOf(t).length > 0 || t.inside?.length; if (threat) s += 14; else if (t.kind === 'b') s -= 22;
       if (w.prio === 'veh' && t.d.cls === 'veh') s += 10; if (w.prio === 'air' && flying(t)) s += 25; if (w.prio === 'bldg' && t.kind === 'b') s += 12;
       s += (1 - t.hp / t.mhp) * 4 - Math.min(AIM.most, (aimed.get(t.id) || 0) - (t.id === e.tgt ? mine : 0)) * AIM.each; if (t.id === e.tgt) s += 7; if (t.tgt === e.id) s += 5; if (this.tops && w.p !== 'arc' && s + 70 > bs && !this.sees(e, t)) { if (e.inside || e.kind === 'b') return; s -= 70; } if (s > bs) { bs = s; best = t.id; }
     };
@@ -351,7 +355,7 @@ export class World {
     const w = WEAPONS[wid]; if (w.p === 'arc') this.trace(e, t); if (e.d.dep) this.heard(e); const dmg = w.dmg * (e.d.dmgMul || 1) * FORCE[e.rank] * (twice(e, w) ? TWIN : 1) * (away(e) ? w.p === 'missile' ? HOUSE.roof : HOUSE.dmg : 1); // away: a soldier in a house. A building has a list of its guests, empty or not, and is no guest itself
     const ty = t.y + (t.kind === 'b' ? 2 : t.d?.cls === 'inf' ? 1 : t.d?.alt ? 0 : 1.2); const o = { e, w: wid, x: t.x, y: ty, z: t.z, id: t.id }; if (this.air) e.shotT = this.time; this.ev('fire', o);
     if (w.sup && t.id && t.kind === 'u' && !(t.alt > 3)) this.near(t.x, t.z, 3.5, (u) => { if (u.d.cls === 'inf' && this.enemy(e.p, u.p) && !this.dug(u)) { u.sup = this.time + w.sup; this.down(u, w.sup + 2); } });
-    if (w.p === 'hitscan') { const hurt = (q) => this.damage(q, dmg * WARHEAD[w.wh][armorOf(q)], e, w); if (t.id) hurt(t); else this.strikes(e, t.x, t.z, hurt); return; }
+    if (w.p === 'hitscan') { const hurt = (q) => this.damage(q, dmg * bite(e, w.wh, q), e, w); if (t.id) hurt(t); else this.strikes(e, t.x, t.z, hurt); return; }
     const d = hyp(t.x - e.x, t.z - e.z); let x = t.x, z = t.z; if (w.spread) { const a = this.rnd() * 6.28, r = Math.sqrt(this.rnd()) * w.spread * (e.d.spreadMul || 1) * (.5 + d / 150); x += cos(a) * r; z += sin(a) * r; }
     if (e.d.dive) { e.dive = 0; e.upT = this.time + 6; }
     if (w.p === 'bomb') { this.projs.push({ w, wid, x: t.x, z: t.z, y: this.h(t.x, t.z), tid: 0, src: e, p: e.p, dmg, t: 0, T: 1.15, ev: o }); return; }
@@ -361,7 +365,7 @@ export class World {
     for (let i = this.projs.length - 1; i >= 0; i--) {
       const q = this.projs[i]; q.t += DT; const t = q.tid && this.ents.get(q.tid); if (t) { q.x = t.x; q.z = t.z; if (!q.seen && t.d.flares && q.w.wh === 'sam' && q.t > q.T * .5) this.lure(q, t); }
       if (q.t < q.T) continue; this.projs[i] = this.projs[this.projs.length - 1]; this.projs.pop(); if (q.bm) { this.meet(q); continue; }
-      if (q.w.splash) { this.blast(q.x, q.z, q.w.splash, q.dmg, q.w.wh, q.p, q.wid, q.src, t); } else { this.ev('hit', { x: q.x, z: q.z, y: q.y, w: q.wid, id: q.tid, src: q.src }); const hurt = (o) => this.damage(o, q.dmg * WARHEAD[q.w.wh][armorOf(o)], q.src, q.w); if (t) hurt(t); else if (!q.tid) this.strikes(q.src, q.x, q.z, hurt); }
+      if (q.w.splash) { this.blast(q.x, q.z, q.w.splash, q.dmg, q.w.wh, q.p, q.wid, q.src, t); } else { this.ev('hit', { x: q.x, z: q.z, y: q.y, w: q.wid, id: q.tid, src: q.src }); const hurt = (o) => this.damage(o, q.dmg * bite(q.src, q.w.wh, o), q.src, q.w); if (t) hurt(t); else if (!q.tid) this.strikes(q.src, q.x, q.z, hurt); }
     }
   }
   cover(u) { if (u.d.cls !== 'inf' || u.alt > 0) return 0; const k = cellOf(u.z) * N + cellOf(u.x); return this.cov[k] > 1 ? this.cov[k] : this.lee(k) || (this.digs(u) || this.hull(u) ? 1 : 0); }
@@ -381,7 +385,7 @@ export class World {
   }
   blast(x, z, r, dmg, wh, pid, wid, src, direct) {
     this.ev('blast', { x, z, y: direct && direct.d.cls === 'ship' ? 1.4 : this.h(x, z), r, w: wid, direct: !!direct }); const F = WEAPONS[wid]?.fire; if (F && this.h(x, z) > .3) { this.fires.push({ x, z, r: F[0], until: this.time + F[1], dps: F[2] * (src?.d?.dmgMul || 1), p: pid, src: src || { p: pid } }); this.ev('burn', { x, z, r: F[0], T: F[1] }); } if (r >= 3) this.singe(x, z, r, wh);
-    const how = wh === 'fire' ? 'fire' : WEAPONS[wid] && WEAPONS[wid].p !== 'arc' && WEAPONS[wid].p !== 'bal' ? 'flat' : 'steep'; const hit = (t, d) => { if (flying(t) || t.dive && !WEAPONS[wid]?.u && wid !== 'seamine') return; const own = t.p === pid && t !== direct ? .35 : 1; const f = t === direct ? 1 : Math.max(0, 1 - d / r) * .85; if (f > .05) this.damage(t, dmg * f * own * WARHEAD[wh][armorOf(t)], src || { p: pid }, null, how, wh); };
+    const how = wh === 'fire' ? 'fire' : WEAPONS[wid] && WEAPONS[wid].p !== 'arc' && WEAPONS[wid].p !== 'bal' ? 'flat' : 'steep'; const hit = (t, d) => { if (flying(t) || t.dive && !WEAPONS[wid]?.u && wid !== 'seamine') return; const own = t.p === pid && t !== direct ? .35 : 1; const f = t === direct ? 1 : Math.max(0, 1 - d / r) * .85; if (f > .05) this.damage(t, dmg * f * own * bite(src, wh, t), src || { p: pid }, null, how, wh); };
     const us = []; this.near(x, z, r + 1, (u, q) => us.push([u, Math.sqrt(q)])); us.forEach(([u, d]) => hit(u, d));
     for (const b of this.blds.slice()) { const d = this.distTo({ x, z }, b); if (d < r) hit(b, d * .8); }
   }
@@ -389,8 +393,8 @@ export class World {
   tickFires() {
     this.fires = this.fires.filter((f) => f.until > this.time); if (this.tick % 10) return;
     for (const f of this.fires) {
-      const hit = []; this.near(f.x, f.z, f.r, (u) => { if (!(u.alt > 3) && u.d.cls !== 'ship') hit.push(u); }); for (const u of hit) { this.damage(u, f.dps * .5 * WARHEAD.fire[armorOf(u)] * (u.p === f.p ? .5 : 1), f.src, null, 'fire'); if (!u.dead && u.d.cls === 'inf' && u.order.t === 'idle' && !u.path) this.flee(u, f.x, f.z, f.r + 3); }
-      for (const b of this.blds.slice()) if (b.d.slots && b.inside.length && this.enemy(f.p, b.p) && this.distTo(f, b) < f.r) for (const id of b.inside.slice()) { const u = this.ents.get(id); if (!u) continue; u.hp -= f.dps * .8; if (u.hp <= 0) { b.inside.splice(b.inside.indexOf(id), 1); this.kill(u, f.src); if (!b.inside.length) { b.p = -1; this.ev('owner', { e: b }); break; } } }
+      const hit = []; this.near(f.x, f.z, f.r, (u) => { if (!(u.alt > 3) && u.d.cls !== 'ship') hit.push(u); }); for (const u of hit) { this.damage(u, f.dps * .5 * bite(f.src, 'fire', u) * (u.p === f.p ? .5 : 1), f.src, null, 'fire'); if (!u.dead && u.d.cls === 'inf' && u.order.t === 'idle' && !u.path) this.flee(u, f.x, f.z, f.r + 3); }
+      for (const b of this.blds.slice()) if (b.d.slots && b.inside.length && this.enemy(f.p, b.p) && this.distTo(f, b) < f.r) for (const id of b.inside.slice()) { const u = this.ents.get(id); if (!u) continue; u.hp -= f.dps * .4 * bite(f.src, 'fire', u); if (u.hp <= 0) { b.inside.splice(b.inside.indexOf(id), 1); this.kill(u, f.src); if (!b.inside.length) { b.p = -1; this.ev('owner', { e: b }); break; } } }
     }
   }
   // What shells do to a wood. Every hit adds up in fellHp, square by square: a little of it splinters and may set the trees alight, a lot
@@ -417,8 +421,8 @@ export class World {
   damage(t, amt, src, w, how = 'flat', wh = w?.wh || (how === 'fire' ? 'fire' : '')) {
     if (t.dead || away(t)) return; const wood = t.kind === 'u' && t.d.cls === 'inf' && this.block[cellOf(t.z) * N + cellOf(t.x)] === 2; if (wood && this.burnt?.[cellOf(t.z) * N + cellOf(t.x)] > 1) amt *= 1.35; // black trunks hide less
     if (how === 'flat') { const f = this.flank(t, src); amt *= f; /* thin armour behind, see facing.js */ if (f === 1 && t.berm && !(src?.alt > 3)) amt *= BERM.front; }
-    if (t.kind === 'u' && how !== 'fire') { if (t.pit) amt *= how === 'flat' ? .5 : .8; else if (t.hole) amt *= how === 'flat' ? HOLE.flat[t.out > this.time ? 1 : 0] * (wh === 'ap' || wh === 'rocket' || wh === 'heat' || wh === 'he' ? HOLE.shell : 1) : HOLE.steep; else if (this.dug(t)) amt *= how === 'flat' ? TRENCH.flat : TRENCH.steep; else { const c = this.cover(t) || (wood ? 1 : 0); if (t.d.cls === 'inf') { amt *= this.shelter(t, c, how === 'flat', src?.alt > 3); if (!c) this.duck(t, src); this.down(t); } } }
-    if (t.dep > 0 && how === 'flat' && t.d.cls === 'veh' && !t.pit) amt *= DEP.hurt; amt *= HIDE[t.rank]; if (t.kind === 'b') { if (t.build < 1) amt *= 1.4; else if (t.inside.length) amt = this.indoors(t, amt, wh, src); if (t.dead) return; }
+    if (t.kind === 'u' && how !== 'fire') { if (t.pit) amt *= how === 'flat' ? .5 : .8; else if (this.dug(t)) amt *= this.behind(t, t.hole ? COVER.hole : COVER.trench, how, wh); else { const c = this.cover(t) || (wood ? 1 : 0); if (t.d.cls === 'inf') { amt *= c ? this.behind(t, c > 1 ? COVER.solid : COVER.light, how, wh) : this.shelter(t, how === 'flat', src?.alt > 3); if (!c) this.duck(t, src); this.down(t); } } }
+    if (t.dep > 0 && how === 'flat' && t.d.cls === 'veh' && !t.pit) amt *= DEP.hurt; amt *= HIDE[t.rank]; if (t.kind === 'b') { if (t.build < 1) amt *= 1.4; else if (t.inside.length) amt = this.indoors(t, amt, wh, src, how); if (t.dead) return; }
     t.hp -= amt; t.lastHit = this.time; if (src && src.p >= 0 && src.p !== t.p) t.lastBy = src.id || 0;
     const sp = src && src.p; if (t.p >= 0 && sp !== t.p) { const p = this.players[t.p]; if (this.time - (p.lastAlert || -99) > 12 && (t.kind === 'b' && !t.d.minor || t.d.harv)) { p.lastAlert = this.time; this.ev('alert', { p: t.p, e: t, x: t.x, z: t.z }); } if (p.ai) p.ai.onHit(t, src); }
     if (t.kind === 'b' && t.inside.length && t.hp < t.mhp * .25) this.eject(t);
@@ -634,7 +638,7 @@ export class World {
     switch (u.order.t) {
       case 'idle':
         if (armed) { if (scan && !u.burst) u.tgt = this.acquire(u, Math.max(maxR, Math.min(this.sightOf(u), maxR + 12))) || this.foe(u, maxR)?.id || 0; t = this.ents.get(u.tgt);
-          if (t) { const d = this.distTo(u, t), post = hyp(u.x - u.hx, u.z - u.hz); if (d > maxR && post < (u.helpT > this.time ? AID : 18) && !u.d.still && !u.hold && !u.pit && !this.settled(u)) { if (scan && (!u.path || u.chase !== t.id)) { u.chase = t.id; this.requestPath(u, t.x, t.z); } } else if (d > maxR && post > 18) { if (scan && u.chase !== -1) { u.chase = -1; this.requestPath(u, u.hx, u.hz); } } else { u.path = null; u.chase = 0; } }
+          if (t) { const d = this.distTo(u, t), post = hyp(u.x - u.hx, u.z - u.hz), R = this.against(u, t); if (d > R && post < (u.helpT > this.time ? AID : 18) && !u.d.still && !u.hold && !u.pit && !this.settled(u)) { if (scan && (!u.path || u.chase !== t.id)) { u.chase = t.id; this.requestPath(u, t.x, t.z); } } else if (d > R && post > 18) { if (scan && u.chase !== -1) { u.chase = -1; this.requestPath(u, u.hx, u.hz); } } else { u.path = null; u.chase = 0; } }
           else if (scan && u.chase > 0 && !u.pit) { u.chase = -1; this.requestPath(u, u.hx, u.hz); } // whoever it was after is gone: back to its post
           else if (scan && !u.path && !u.pit && hyp(u.x - u.hx, u.z - u.hz) > (u.hold ? 1.2 : 7)) this.requestPath(u, u.hx, u.hz);
           this.tickWeapons(u, t, true); }
