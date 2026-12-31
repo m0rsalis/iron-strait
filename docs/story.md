@@ -64,6 +64,8 @@ What the setup screen tells about each place. The formations are invented and ca
 | 23 October | Schwarzgrube | NATO's 5th Battle Group; the Pact's 27th Motor Rifle Division |
 | 24 October | Falkenried | NATO's 40th Battle Group; the Pact's 9th Air Assault Brigade |
 | 24 October | Block Nine | NATO's 84th Air Landing Group; the Pact's 13th Guards Tank Regiment |
+| 23 October | Akkaya | NATO's 25th Battle Group; the Pact's 48th Motor Rifle Brigade |
+| 24 October | Dreitannen | NATO's 23rd Battle Group; the Pact's 39th Motor Rifle Division |
 | 24 October | Krasny Val | NATO troops on the points; the Pact's 4th Guards Tank Group |
 
 ## The front today
@@ -176,3 +178,7 @@ Every map has its twin half, so each thing named once below exists on both sides
 **Schwarzgrube** (Helmstedt, inner German border; 52.12 N, 10.95 E). Four players. `Opencast coal mine · clear autumn day`. Coal Face / Razrez, opencast mine. The border ran through the pit. *Ground:* an oval pit, nineteen metres deep in three steps, with two ramps on each side of the middle. Excavators and the richest supplies at the bottom. The winding towers and the washery of the older deep mine stand on the rim. One base in each corner of the map.
 
 **Block Nine** (Moscow region, Soviet Union; 55.6 N, 39.1 E). Two players, 448 metres across. `Power station · wet snow`. Meter Reader / Rubilnik, knife switch. NATO's landing of 18 October took it on the third day. *Ground:* a power station among peat bogs and birches. Two pairs of cooling towers in opposite corners, turbine halls around the middle, coal yard and switchyards. A ring road goes round the works. The bases lie outside in the other two corners.
+
+**Dreitannen** (Spessart, West Germany; 49.98 N, 9.4 E). Four players, made for two against two. `Spessart · clear autumn day`. Picnic / Zabor, fence. The last hills before Frankfurt. *Ground:* two rows of sandstone cliffs from north to south, each with three gates. Behind each row a valley with two bases next to each other. Between the rows a village with a church and an inn on open ground, wooded rises in front of the gates and two hamlets.
+
+**Akkaya** (upper Murat, Turkey; 39.6 N, 42.7 E). Four players, made for two against two. `Eastern Turkey · dust and low sun`. High Table / Stol, table. On the road from Demirhan to Patnos. *Ground:* two tables of white rock, thirteen metres high, with a basin of dust between them. Three ramps lead up to each table, and two bases stand next to each other on top. In the basin a caravan inn among mud houses, a stream that can be waded anywhere, and single table rocks.

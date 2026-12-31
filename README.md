@@ -18,7 +18,7 @@ You build a base, send out the supply trucks, raise an army and break the other 
 
 You command infantry squads, tanks, helicopters, planes and ships. You can dig trenches, put up walls and barbed wire, occupy houses and flatten whatever is in the way.
 
-There are thirty maps, for two to eight players. They include:
+There are thirty-two maps, for two to eight players. They include:
 
 - Varnholm, a farming island at the mouth of the Strait, once in drizzle and once in the sun
 - Severny Mys, an arctic cape with a radar that finds every convoy
@@ -40,6 +40,7 @@ There are thirty maps, for two to eight players. They include:
 - Falkenried, an air base where six fight over one long runway
 - Schwarzgrube, an opencast coal mine with four ramps down to the excavators
 - Block Nine, a power station outside Moscow with four cooling towers, for two
+- Dreitannen and Akkaya, for two against two: allies camp side by side behind one wall of rock with three gates, or on one table of rock with three ramps
 - Krasny Val, a snowed-in Moscow district with five bridges and rows of panel flats, for eight
 
 Play against the computer, or against and alongside friends, with computer players in the empty seats. On every map the day turns to night and back during a match, and showers, snow and thunder come and go. You can switch that off in the settings.
