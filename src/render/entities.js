@@ -60,6 +60,13 @@ const RUBBLE = .6; // in place of a building's height: tells the paint that this
 const opened = (s) => { const k = Math.min(1, Math.max(.06, ((s.jt || 0) - .3) / .7)); return k < 1 ? Math.max(.12, k * k * (3 - 2 * k)) : 1; };
 // A landing ship is a flat box and rides over the crests: how much higher it has to lie so that no wave comes up through the floor of its hold
 const FLOOR = .42; function dry(sw, x, z, hd, [hw, hl], y, pi, ro) { const S = Math.sin(hd), C = Math.cos(hd); let up = 0; for (let i = -1; i <= 4; i++) for (const e of [-.8, 0, .8]) { const l = i * .24 * hl, q = e * hw, px = x + S * l + C * q, pz = z + C * l - S * q; up = Math.max(up, sw.h(px, pz) + .10 - (y + FLOOR + Math.sin(pi) * l + Math.sin(ro) * q)); } return up; }
+// Two helicopters whose paths cross do not fly through one another: the later one of the two goes over the top, and down again behind it.
+// Only the picture knows, for the rules both fly at the same height. up: how far above that it is by now, in metres; returns the new value
+export const OVER = 5.5;
+export function climb(w, e, up, dt) {
+  let to = 0; if (e.alt > 6 && !e.dead) w.near(e.x, e.z, 16, (o) => { if (o !== e && o.id < e.id && o.alt > 3 && o.d.alt && !o.d.role && !o.dead) to = Math.max(to, OVER * Math.min(1, Math.max(0, (16 - Math.hypot(o.x - e.x, o.z - e.z)) / 5))); });
+  const k = to > up ? 2.6 : 1.1; return up + (to - up) * (1 - Math.exp(-dt * k));
+}
 export class Entities {
   constructor(world, assets, theme, scene) { this.rotors = [];
     this.w = world; this.scene = scene; this.group = new THREE.Group(); scene.add(this.group); this.batches = new Map(); this.cast = new Cast(); this.lead = new Map(); this.st = new Map(); this.wrecks = []; this.ruins = []; this.corpses = []; this.booms = []; this.assets = assets; this.view = { x: 0, z: 0, r: 200 };
@@ -109,6 +116,7 @@ export class Entities {
   unitM(e, s, a, dt) {
     let x = e.px + (e.x - e.px) * a, z = e.pz + (e.z - e.pz) * a, y = e.py + (e.y - e.py) * a; const hd = lerpA(e.phd, e.hd, a); s.x = x; s.y = y; s.z = z; s.hd = hd; const inf = e.d.cls === 'inf', air = !!e.d.alt; if (e.drop > 0 && !e.roped) { s.jt = (s.jt || 0) + dt; const j = s.jump, k = j ? Math.max(0, 1 - s.jt / 3.4) : 0; if (k) { x += j[0] * k * k * k; z += j[2] * k * k * k; y += j[1] * k * k; s.x = x; s.y = y; s.z = z; } }
     if (inf) { s.dug = this.w.dug(e); { const l = e.drop ? 0 : -this.dig.at(x, z); s.low = s.low === undefined ? l : s.low + (l - s.low) * Math.min(1, dt * 7); } s.y -= s.low; q4.setFromAxisAngle(Y, hd); s.M.compose(v1.set(x, s.y, z), q4, v2.set(INF_S, INF_S, INF_S)); return; }
+    if (air && !e.d.role) { s.up = climb(this.w, e, s.up || 0, dt); y += s.up; s.y = y; }
     if (e.d.role) { // aeroplanes: the rules of the game know how they bank and climb
       s.pit = (s.pit || 0) + (-(e.pitch || 0) - (s.pit || 0)) * Math.min(1, dt * 6); s.rol = (s.rol || 0) + ((e.bank || 0) - (s.rol || 0)) * Math.min(1, dt * 6); let px = 0, rx = 0;
       if (e.alt > 5) { // the air is never still, and now and then a fighter pilot shows off
