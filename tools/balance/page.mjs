@@ -2,7 +2,7 @@
 import { writeFileSync } from 'node:fs'; import { TIME, COLS, NEVER, COVER, MEET, SLACK } from './targets.mjs'; import { check } from './check.mjs'; import { all } from './matrix.mjs'; import { UNITS, BUILDINGS } from '../../src/sim/data.js';
 const NAME = { rifle: 'Riflemen', mgun: 'MG team', at: 'Rocket team', flame: 'Flame team', mortar: 'Mortars', spec: 'Rangers', aa: 'AA team', eng: 'Engineer', jeep: 'Scout car', truck: 'Truck', apc: 'APC', ifv: 'IFV', spaa: 'AA tank', td: 'Tank destroyer', arty: 'Howitzer', mlrs: 'Rocket truck', tank: 'Tank', heavy: 'Heavy tank', heli: 'Gunship', lift: 'Transport heli', bunker: 'MG nest', atgun: 'ATGM post', howpit: 'Howitzer pit', vulcan: 'Vulcan', gunfort: 'Gun fort', sam: 'SAM site' }, STAND = { open: 'in the open', hole: 'dug in', trench: 'in a trench', house: 'in a house', wood: 'in a wood', bags: 'behind sandbags', front: 'from the front', side: 'from the side', rear: 'from behind', berm: 'dug in', pit: 'in a tank position' };
 const line = (l) => '| ' + l.join(' | ') + ' |', table = (h, rows) => [line(h), line(h.map((_, i) => i ? '--:' : '---')), ...rows.map(line)].join('\n');
-const r = await check(3), T = ['rifle', 'mgun', 'at', 'flame', 'jeep', 'apc', 'ifv', 'td', 'tank', 'heavy', 'heli'], money = await all(T.flatMap((a) => T.map((b) => [0, 1].map((fa) => ({ a, b, fa }))).flat()), 4, undefined, { trade: 1 }), sum = {}; for (const q of money) (sum[q.a + ',' + q.b] ??= []).push(q.v);
+const r = await check(3), T = ['rifle', 'mgun', 'at', 'flame', 'spec', 'jeep', 'apc', 'ifv', 'td', 'tank', 'heavy', 'heli'], money = await all(T.flatMap((a) => T.map((b) => [0, 1].map((fa) => ({ a, b, fa }))).flat()), 4, undefined, { trade: 1 }), sum = {}; for (const q of money) (sum[q.a + ',' + q.b] ??= []).push(q.v);
 const kinds = { shot: 'Bullets, light cannon', shell: 'Tank guns, missiles', arc: 'Howitzers, mortars', fire: 'Flames' }, c = (k) => r.covers[k] ? `${r.covers[k][1]} (${r.covers[k][0].toFixed(1)})` : '';
 writeFileSync(new URL('../../docs/BALANCE.md', import.meta.url), `# Balance
 
@@ -38,9 +38,15 @@ Both shoot. The attacker comes from out of range, or from 20 metres when it says
 
 ${table(['Attacker', 'Target', 'Target stands', 'Attacker keeps', 'Target keeps', 'Seconds'], r.meets.map((m) => [NAME[m.a], NAME[m.b], STAND[m.state], m.A + ' %', m.B + ' %', Math.round(m.t)]))}
 
+## Is the better unit worth it?
+
+What each has left for the same money, in % of the money, minus is what the enemy has left. The better one has to do more for its price than the plain one, because it usually needs another building first. It keeps a weak spot: somebody who beats it for less.
+
+${r.ups.map((u) => `**${NAME[u.to]} instead of ${NAME[u.from]}**${u.wins === null ? '' : `: when they meet each other for the same money, ${u.wins} % of the ${NAME[u.to]} side is left`}\n\n${table(['Against', ...u.gain.map((g) => NAME[g[0]])], [[NAME[u.from], ...u.gain.map((g) => g[1])], [`**${NAME[u.to]}**`, ...u.gain.map((g) => g[2])]])}`).join('\n\n')}
+
 ## The same money
 
-6000 credits on each side, walking at each other in the open. What the unit on the left keeps minus what the one on top keeps, in % of the money: 100 is a win without a scratch.
+The same money on each side, between 7000 and 14000 credits in whole units, walking at each other in the open. What the unit on the left keeps minus what the one on top keeps, in % of the money: 100 is a win without a scratch.
 
 ${table(['', ...T.map((b) => NAME[b])], T.map((a) => [`**${NAME[a]}**`, ...T.map((b) => a === b ? '' : Math.round(sum[a + ',' + b].reduce((s, v) => s + v, 0) / 2))]))}
 `); console.log(r.bad.length ? r.bad.join('\n') : 'agrees'); 

@@ -48,9 +48,12 @@ export function kill(a, b, { state = statesOf(b)[0], fa = 0, seed = 1, most = 15
   return { t: w.time - (t0 || start), hits, left: Math.round(life(B) * 100), ready };
 }
 // The same money on both sides, walking at each other. What a keeps minus what b keeps, in % of the money: 100 is a win without a scratch, -100 a loss without one
-export function trade(a, b, { fa = 0, seed = 1, money = 6000, most = 120 } = {}) {
+// Whole units on both sides, as many as make the money equal: with a fixed budget one dear tank would sometimes meet three cheap ones
+const even = (ca, cb, lo, hi) => { let best = [1, 1, 9]; for (let n = 1; n * ca <= hi; n++) { const m = Math.max(1, Math.round(n * ca / cb)), s = Math.min(n * ca, m * cb), off = Math.abs(n * ca - m * cb) / Math.max(n * ca, m * cb) + (s < lo ? (lo - s) / lo : 0) + s / hi * .03; if (off < best[2]) best = [n, m, off]; } return best; };
+export function trade(a, b, { fa = 0, seed = 1, money = 7000, most = 150 } = {}) {
   const w = new Range({ mapData: flat(), seed, credits: 0, players: [fa, 1 - fa].map((f, i) => ({ faction: f, nat: 0, color: i, team: i, level: null, name: 'p' + i, start: i })) }); for (const p of w.players) p.reveals.push({ x: 0, z: 0, r: 200, until: 1e9 });
-  const S = [a, b].map((t, p) => { const c = bld(t) ? BUILDINGS[t].cost : w.cost(w.players[p], t), x = money / c, n = Math.max(1, Math.floor(x) + ((seed * .618) % 1 < x % 1 ? 1 : 0)), l = []; for (let i = 0; i < n; i++) { const z = (i - (n - 1) / 2) * 9; if (bld(t)) l.push(w.addBuilding(t, p, cell(p ? 34 : -34), cell(z), true)); else l.push(...w.addSquad(t, p, p ? 38 : -38, z)); } for (const u of l) if (u.kind === 'u') u.hd = p ? -EAST : EAST; return { l, spent: n * c }; });
+  const C = [a, b].map((t, p) => bld(t) ? BUILDINGS[t].cost : w.cost(w.players[p], t)), N = even(...C, money, money * 2);
+  const S = [a, b].map((t, p) => { const c = C[p], n = N[p], l = []; for (let i = 0; i < n; i++) { const z = (i - (n - 1) / 2) * 9; if (bld(t)) l.push(w.addBuilding(t, p, cell(p ? 34 : -34), cell(z), true)); else l.push(...w.addSquad(t, p, p ? 38 : -38, z)); } for (const u of l) if (u.kind === 'u') u.hd = p ? -EAST : EAST; return { l, spent: n * c }; });
   const start = w.time; let again = -9; while (up(S[0].l) && up(S[1].l) && w.time - start < most) { if (w.time - again > 6) { again = w.time; S.forEach((s, p) => { const u = s.l.filter((q) => q.kind === 'u' && !q.dead && (q.order.t === 'idle' || w.time === start)).map((q) => q.id); if (u.length) w.command(p, u, { t: 'amove', x: p ? -34 : 34, z: 0 }); }); } w.step(); w.events.length = 0; }
   return Math.round(100 * (life(S[0].l) - life(S[1].l)));
 }
