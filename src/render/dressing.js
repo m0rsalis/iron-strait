@@ -135,7 +135,7 @@ export class Dressing {
   }
   // street furniture: lamps, signals at the junctions, parked and burnt cars along the kerb, what people left on the pavement
   streets() {
-    const L = this.fx.lamps; if (L) { L.fronts = []; for (const b of this.w.blds) if (b.d.neutral && !/^(oil|church|t34|wtower)$/.test(b.type)) { const s = b.face === 2 ? -1 : 1, d = b.d.h * 2 + 1.6; if (b.id % 4) L.fronts.push({ b, x: b.x + ((b.id * 37) % 5 - 2), z: b.z + s * d, c: [[1, .66, .34], [1, .74, .46], [.62, .86, 1], [1, .58, .28]][(b.id * 13) & 3] }); } }
+    const L = this.fx.lamps; if (L) { L.fronts = []; for (const b of this.w.blds) if (b.d.neutral && !/^(oil|church|t34|wtower)$/.test(b.type)) { const s = b.face === 2 || b.face === 3 ? -1 : 1, side = b.face % 2 === 1, d = (b.seg === 4 ? -s : s) * (b.d.h * 2 + 1.6), o = (b.id * 37) % 5 - 2; if (b.id % 4) L.fronts.push({ b, x: b.x + (side ? d : o), z: b.z + (side ? o : d), c: [[1, .66, .34], [1, .74, .46], [.62, .86, 1], [1, .58, .28]][(b.id * 13) & 3] }); } }
     const m = this.w.map, r = this.r, on = (x, z) => this.road(x, z) > .5, open = (x, z) => { const c = this.cell(x, z); return c >= 0 && !m.block[c] && !this.occ[c]; }, far = (x, z) => !m.starts.some((s) => Math.hypot(s.x - x, s.z - z) < 54) && !m.nodes.some((s) => Math.hypot(s.x - x, s.z - z) < 16);
     const mos = m.krasny, park = mos ? CARS.filter((c) => !/y$/.test(c)) : TOWN; if (mos) this.embankment(on);
     this.heavy();
