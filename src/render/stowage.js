@@ -3,28 +3,31 @@
 // than the armour it lies on, is not. 
 import { lib } from './models.js';
 const { M, rgb } = lib, stuff = (r, g, b, rough = 1) => ({ ...M.white, c: rgb(r, g, b), r: rough });
-const CLOTH = [stuff(.205, .168, .098), stuff(.078, .094, .062), stuff(.128, .084, .050), stuff(.150, .146, .112)], WOOD = [stuff(.190, .128, .066), stuff(.088, .098, .052)], CAN = stuff(.062, .074, .040, .8), STEEL = stuff(.105, .098, .090, .6), PIT = stuff(.010, .010, .010), SLEEVE = stuff(.058, .062, .046, .7), SOOT = stuff(.014, .013, .012, .8);
+const CLOTH = [stuff(.205, .168, .098), stuff(.078, .094, .062), stuff(.128, .084, .050), stuff(.150, .146, .112)], WOOD = [stuff(.190, .128, .066), stuff(.088, .098, .052)], CAN = stuff(.062, .074, .040, .8), STEEL = stuff(.105, .098, .090, .6), PIT = stuff(.010, .010, .010), CLAMP = stuff(.036, .040, .028, .7), SOOT = stuff(.014, .013, .012, .8);
 export const PIECE = {
   // louvres over the engine: a black pit with bars across
   grille(k, w, d) { k.box(w, .03, d, 0, .02, 0, PIT, { b: 0 }); const n = Math.max(3, Math.round(d / .21)); for (let i = 0; i < n; i++) k.box(w - .06, .05, .085, 0, .03, -d / 2 + (i + .5) * d / n, M.camo, { b: 0 }); for (const e of [-1, 1]) k.box(.07, .07, d, e * w / 2, .02, 0, M.camo, { b: 0 }); },
+  // the fan of a radiator: a black round pit under rings and spokes
+  fan(k, w) { const r = w / 2; k.cyl(r + .05, r + .05, .06, 0, .02, 0, 'y', M.camo, 22); k.cyl(r, r, .02, 0, .056, 0, 'y', PIT, 22); for (let i = 0; i < 4; i++) k.at(0, .058, 0, i * Math.PI / 4, () => k.box(r * 2, .02, .045, 0, 0, 0, STEEL, { b: 0 })); k.cyl(r * .30, r * .30, .03, 0, .072, 0, 'y', M.camo, 12); },
   roll(k, w, d, m) { const r = d * .44; k.cyl(r, r, w, 0, r * .9, 0, 'x', m, 10); for (const e of [-.3, .3]) k.cyl(r + .025, r + .025, .07, e * w, r * .9, 0, 'x', PIT, 10); },
   crate(k, w, d, m) { const h = .34; k.box(w, h, d, 0, 0, 0, m, { b: .02 }); for (const e of [-.3, .3]) k.box(.07, h + .025, d + .03, e * w, 0, 0, M.dark, { b: 0 }); },
   cans(k, w, d) { const n = Math.max(2, Math.round(w / .25)); for (let i = 0; i < n; i++) k.box(w / n - .055, .42, d * .8, -w / 2 + (i + .5) * w / n, 0, 0, CAN, { b: .02 }); },
   links(k, w, d) { const n = Math.max(3, Math.round(w / .24)); for (let i = 0; i < n; i++) k.box(w / n - .07, .10, d, -w / 2 + (i + .5) * w / n, 0, 0, STEEL, { b: .015 }); k.box(w, .05, d * .3, 0, .02, 0, PIT, { b: 0 }); } };
-// The gun of a turret, read off its corners: [height, and per step of 10 cm from the back to the mouth the half width], or null where there is none
+// The gun of a turret, read off the scan: its axis x, y, its mouth, and how thick it is every 10 cm from there back; null where there is none.
+// The tube is cut across like a loaf. Its corners alone would not do: a long smooth tube has them only at its ends, and one that lies beside the middle of the turret looks thicker than it is
 export function barrel(geo) {
-  const P = geo.attributes.position.array, I = geo.index.array, [i0, n] = geo.userData.draw?.[0] || [0, I.length], Z = .1; let tip = -1e9; for (let i = i0; i < i0 + n; i++) tip = Math.max(tip, P[I[i] * 3 + 2]); let y0 = 1e9, y1 = -1e9; for (let i = i0; i < i0 + n; i++) { const k = I[i] * 3; if (P[k + 2] > tip - .5 && Math.abs(P[k]) < .4) { y0 = Math.min(y0, P[k + 1]); y1 = Math.max(y1, P[k + 1]); } }
-  const y = (y0 + y1) / 2; if (y1 - y0 > .55) return null; const half = [];
-  // every triangle covers its stretch of the gun; long smooth tubes have corners only at their ends
-  for (let i = i0; i < i0 + n; i += 3) { const t = [I[i] * 3, I[i + 1] * 3, I[i + 2] * 3], a = Math.min(...t.map((k) => P[k + 2])), b = Math.max(...t.map((k) => P[k + 2])), r = Math.max(...t.map((k) => Math.hypot(P[k], P[k + 1] - y))); for (let j = Math.max(0, Math.floor((tip - b) / Z)); j <= Math.min(90, Math.floor((tip - a) / Z)); j++) half[j] = Math.max(half[j] || 0, r); }
-  let m = 0; while (half[m] && half[m] < .34) m++; return m * Z < 1.4 ? null : { y, tip, len: m * Z, half: half.slice(0, m), Z };
+  const P = geo.attributes.position.array, I = geo.index.array, [i0, n] = geo.userData.draw?.[0] || [0, I.length], Z = .1; let tip = -1e9; for (let i = i0; i < i0 + n; i++) tip = Math.max(tip, P[I[i] * 3 + 2]); const cut = [];
+  for (let i = i0; i < i0 + n; i += 3) for (let e = 0; e < 3; e++) { const a = I[i + e] * 3, b = I[i + (e + 1) % 3] * 3, z0 = Math.min(P[a + 2], P[b + 2]), z1 = Math.max(P[a + 2], P[b + 2]); if (z1 < tip - 6 || z1 - z0 < 1e-6) continue; for (let j = Math.max(0, Math.ceil((tip - z1) / Z - .5)); j < 60 && tip - (j + .5) * Z > z0; j++) { const u = (tip - (j + .5) * Z - P[a + 2]) / (P[b + 2] - P[a + 2]), x = P[a] + u * (P[b] - P[a]), y = P[a + 1] + u * (P[b + 1] - P[a + 1]), c = cut[j] ||= [9, -9, 9, -9]; c[0] = Math.min(c[0], x); c[1] = Math.max(c[1], x); c[2] = Math.min(c[2], y); c[3] = Math.max(c[3], y); } }
+  const half = []; for (const c of cut) { if (!c || c[1] - c[0] > .36) break; half.push((c[1] - c[0]) / 2); } if (half.length < 14) return null; const mid = (l) => l.sort((a, b) => a - b)[l.length >> 1], tube = cut.slice(3, half.length);
+  return { x: mid(tube.map((c) => (c[0] + c[1]) / 2)), y: mid(tube.map((c) => (c[2] + c[3]) / 2)), r: mid([...half]), tip, len: half.length * Z, half, Z };
 }
-const sleeve = (k, g) => { const s = [...g.half].sort((a, b) => a - b), r = s[s.length >> 1], a = g.tip - g.len + .12, b = g.tip - .34, n = Math.max(1, Math.round((b - a) / 1.1)); for (let i = 0; i < n; i++) { const z0 = a + (b - a) * i / n, z1 = a + (b - a) * (i + 1) / n - .07; k.cyl(r + .028, r + .028, z1 - z0, 0, g.y, (z0 + z1) / 2, 'z', SLEEVE, 10); } const e = Math.max(...g.half.slice(0, 4)) + .02; k.cyl(e, e, .36, 0, g.y, g.tip - .17, 'z', SOOT, 10); };
+// What a tank gun carries: narrow clamps that hold its thermal cover, each as thick as the tube at that place, and a mouth black from firing. The paint, the wear and the smoke drum are those of the scan
+const dress = (k, g) => { let last = 0; for (let j = 6; j < g.half.length - 2; j++) { const r = g.half[j], z = g.tip - (j + .5) * g.Z; if (j - last < 9 || Math.abs(g.half[j - 1] - r) > .012 || Math.abs(g.half[j + 1] - r) > .012) continue; k.cyl(r + .010, r + .010, .045, g.x, g.y, z, 'z', CLAMP, 12); last = j; } const r = mouth(g); k.cyl(r * .66, r * .66, .02, g.x, g.y, g.tip + .004, 'z', PIT, 12); k.cyl(r + .006, r + .006, .09, g.x, g.y, g.tip - .05, 'z', SOOT, 12); }, mouth = (g) => Math.min(g.half[1], g.r * 1.15);
 export const stowed = {}; // what found its place on which vehicle, for the test
 // Places picked by hand on drawings from above (tools/models/plan.mjs), where crews of the real thing keep it: name, x, z, width, depth, on the turret, turned. What does not lie flat there is left off, and a test says so
 export const LOAD = {
-  tank0: [['roll', -.62, -2.50, .95, .30, 1], ['crate', .52, -2.50, .5, .34, 1]] /* the basket behind the turret; the roof belongs to the men who ride along */,
-  heavy0: [['crate', -.24, -.70, .5, .34, 1]],
+  tank0: [['roll', -.62, -2.50, .95, .30, 1], ['crate', .52, -2.50, .5, .34, 1], ['grille', -.95, -3.12, .95, .62], ['grille', .95, -3.12, .95, .62]] /* the basket behind the turret; the roof belongs to the men who ride along */,
+  heavy0: [['crate', -.24, -.70, .5, .34, 1], ['fan', -1.02, -2.88, .92, .92], ['fan', 1.02, -2.88, .92, .92]],
   ifv0: [['roll', .0, -2.86, 1.0, .34]],
   ifv1: [['roll', 0, -3.05, 1.2, .32], ['grille', .56, 1.48, .6, .6]],
   apc0: [['cans', 1.04, -1.88, .76, .2, 0, 90]],
@@ -37,6 +40,6 @@ export const LOAD = {
 };
 // h and t: where there is room on hull and turret (Spots of livery.js, which know what is taken)
 export function stow(type, army, kh, h, kt, t, tur, own) {
-  const P = stowed[type + army] = {}; let seed = army * 7 + type.length * 13 + type.charCodeAt(0) * 3 + 11; const pick = (l) => l[(seed = seed * 16807 % 2147483647) % l.length], gun = tur && (type === 'tank' || type === 'heavy') && barrel(tur.geo), pv = tur?.pivot || [0, 0, 0]; if (gun) { sleeve(kt, gun); P.gun = +gun.len.toFixed(1); }
+  const P = stowed[type + army] = {}; let seed = army * 7 + type.length * 13 + type.charCodeAt(0) * 3 + 11; const pick = (l) => l[(seed = seed * 16807 % 2147483647) % l.length], gun = tur && (type === 'tank' || type === 'heavy') && barrel(tur.geo), pv = tur?.pivot || [0, 0, 0]; if (gun) { dress(kt, gun); P.gun = +gun.len.toFixed(1); P.bore = +gun.r.toFixed(3); }
   for (const [name, x, z, w, d, up, yaw = 0] of LOAD[type + army] || LOAD[type + (army & 1)] || []) { const S = up ? t : h, k = up ? kt : kh, u = x - (up ? pv[0] : 0), v = z - (up ? pv[2] : 0), f = S?.r.rest(u, v, yaw ? d : w, yaw ? w : d, .04, .10); if (!f) { (P.no ||= []).push(name + ' ' + x + ' ' + z); continue; } k.at(u, f.d, v, 0, () => yaw ? k.at(0, 0, 0, yaw, () => PIECE[name](k, w, d, name === 'roll' ? pick(CLOTH) : pick(WOOD))) : PIECE[name](k, w, d, name === 'roll' ? pick(CLOTH) : pick(WOOD)), -Math.atan(f.dv), Math.atan(f.du)); P[name] = (P[name] || 0) + 1; }
 }

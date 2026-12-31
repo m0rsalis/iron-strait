@@ -1,0 +1,2 @@
+import { own } from './own.mjs';
+own([[0, 1], [1, 3]], [2, 8, 4, 5]);
