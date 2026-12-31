@@ -1,9 +1,9 @@
 // Ships, submarines, two planes for bld.mjs, built from cross-sections. Ships are drawn at about a quarter of their real length,
 // with everything that is seen from above (guns, masts, launchers, boats) kept large. The waterline is y = 0, the bow points to +z.
-import { fittings } from './fittings.mjs';
+import { fittings } from './fittings.mjs'; import { nordicShips } from './nordic/ships.mjs';
 export function navy({ M, t, f, V, rr, crate, mast, ladder, bar, rail, hut, lampw, D3 }) {
   const P = {
-    hull: [f(.175, .19, .20, 'hull', .55), f(.150, .165, .170, 'hull', .55)], up: [f(.205, .22, .23, 'hull', .55), f(.180, .195, .20, 'hull', .55)], deck: [f(.080, .088, .093, 'hull', .85), f(.112, .060, .046, 'hull', .85)], wire: f(.135, .14, .14, 'wall', .6), top: [f(.118, .128, .134, 'hull', .7), f(.112, .122, .124, 'hull', .7)], boot: f(.022, .022, .024, 'hull', .6), red: f(.17, .035, .025, 'hull', .7), teak: t('weathered_brown_planks', 1.5, [.46, .455, .42]),
+    hull: [f(.175, .19, .20, 'hull', .55), f(.150, .165, .170, 'hull', .55), f(.150, .168, .182, 'hull', .55)], up: [f(.205, .22, .23, 'hull', .55), f(.180, .195, .20, 'hull', .55), f(.190, .210, .226, 'hull', .55)], deck: [f(.080, .088, .093, 'hull', .85), f(.112, .060, .046, 'hull', .85), f(.075, .094, .088, 'hull', .85)], wire: f(.135, .14, .14, 'wall', .6), top: [f(.118, .128, .134, 'hull', .7), f(.112, .122, .124, 'hull', .7), f(.120, .134, .146, 'hull', .7)], boot: f(.022, .022, .024, 'hull', .6), red: f(.17, .035, .025, 'hull', .7), teak: t('weathered_brown_planks', 1.5, [.46, .455, .42]),
     gun: f(.055, .058, .06, 'hull', .4), sub: [f(.030, .033, .036, 'hull', .5), f(.026, .030, .030, 'hull', .5)], white: f(.42, .42, .40, 'hull', .5), tubeS: f(.27, .285, .29, 'hull', .45), glass: M.glass, dark: M.dark, raft: f(.40, .40, .37, 'wall', .7), orange: f(.42, .11, .02, 'wall', .8), mark: f(.40, .39, .35, 'wall', .85),
     f16: f(.235, .25, .27, 'aero', .5), f16b: f(.155, .17, .19, 'aero', .5), mig: f(.215, .235, .235, 'aero', .5), aard: f(.105, .115, .068, 'aero', .6), su: f(.25, .265, .27, 'aero', .5), noz: f(.05, .046, .042, 'wall', .4), can: f(.018, .022, .02, 'glass', .06), belly: f(.05, .05, .048, 'aero', .6), rado: f(.09, .095, .10, 'aero', .6),
   };
@@ -198,5 +198,6 @@ export function navy({ M, t, f, V, rr, crate, mast, ladder, bar, rail, hut, lamp
       wing(k, g, [e * .55, y + .80, .9, -2.6], [e * 2.4, y + .56, -.55, -2.75], .12, { tip: .8 }); wing(k, d, [e * 2.4, y + .56, -.55, -2.75], [e * 4.0, y + .34, -1.8, -2.9], .09); wing(k, g, [e * .22, y + .22, -4.0, -5.5], [e * 2.0, y - .12, -5.1, -5.95], .06); pod(k, P.f16b, e * 1.95, y + .02, -2.4, 1.0, .27); bar(k, d, [e * 1.95, y + .2, -.9], [e * 1.95, y + .58, -.9], .1, 1.2); missile(k, e * 3.05, y + .14, -1.4, 2.2); k.box(P.gun, .24, .24, 2.6, e * .36, y - .92, .3); k.tube(P.gun, [e * 3.6, y + .36, -2.4], [e * 3.6, .22, -2.5], .05, .05, 6); k.tube(P.dark, [e * 3.6 - .06, .18, -2.5], [e * 3.6 + .06, .18, -2.5], .18, .18, 10); }
     wing(k, g, [0, y + .45, -3.2, -5.6], [0, y + 2.25, -4.9, -5.95], .12, { fin: 1 }); k.tube(P.white, [0, y - .02, 6.2], [0, y - .02, 7.1], .03, .02, 5); gear(k, [[0, y - .6, 2.9, .30], [0, y - .6, -1.5, .34]]); };
   // ---------- places
+  if (process.env.NORDIC) Object.assign(O, nordicShips({ P, V, F, X, bar, hull, house, life, boat, radar, dome, ball, tower, funnel, chaff, turret, ring, crane, skin })); // tools/models/nordic/export.mjs asks for them
   return O;
 }

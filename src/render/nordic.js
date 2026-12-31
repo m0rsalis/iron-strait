@@ -207,7 +207,7 @@ export function nordicTable(h) {
   const sub = N.sub; N.sub = (a) => { const m = sub(a), s = base.sub[0](0); m.parts.push({ ...s.parts.find((p) => p.spin === 'scope'), scope: [0, 0, SHIPS.sub.scope * S] }); return m; };
   // one of its own for each country; while &own is in the address they take the place of the heavy tank
   const mine = [tracked(ikv91, 2.5), tracked(zsu57, 2.8), tracked(nm116, 2.6), tracked(leo1, 2.9)]; if (/[?&]own/.test(location.search)) N.heavy = (a) => mine[NAT(a)](a);
-  const gunOf = (a) => NAT(a) === 1 ? 'ak' : 'fal'; for (const t of ['rifle', 'eng', 'at', 'mgun', 'flame']) N[t] = (a) => man(t, 0, { w: { rifle: gunOf(a), eng: gunOf(a) }[t], cloth: 1 }); N.spec = (a) => man('spec', 0, { cloth: 2 });
+  const gunOf = (a) => NAT(a) === 1 ? 'ak' : 'fal'; for (const t of ['rifle', 'eng', 'at', 'mgun']) N[t] = (a) => man(t, 0, { w: { rifle: gunOf(a), eng: gunOf(a) }[t], cloth: 1 }); N.spec = (a) => man('spec', 0, { cloth: 2 });
   N.aa = () => { const m = man('crew', 0, { cloth: 1 }); return { ...m, hold: 'none', stand: 1, parts: [m.parts[0], { geo: h.gear(RBS70) }], muzzle: [0, 1.5, 1.4] }; };
   return N;
 }
