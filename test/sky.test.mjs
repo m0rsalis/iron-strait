@@ -34,3 +34,6 @@ test('rain at night does not turn the night black, and water never lies there wi
 test('it gets darker until deep night and never darker than that: the moon is up before the sky has gone black', () => {
   for (const [n, S] of all) { S.wet = S.rain0; const v = []; for (let e = 0; e <= 1.0001; e += .05) { S.force = S.dark ? 1 - e : e; S.update(0); v.push(lum(S)); } for (let i = 1; i < v.length; i++) assert.ok(v[i] < v[i - 1] * 1.02, `${n}: brighter again at ${(i * .05).toFixed(2)}, ${v[i - 1].toFixed(2)} to ${v[i].toFixed(2)}`); assert.ok(Math.min(...v) > v[20] * .985, `${n}: ${Math.min(...v).toFixed(2)} before a night of ${v[20].toFixed(2)}`); assert.ok(v[20] > .68, `${n}: a night of ${v[20].toFixed(2)}`); S.force = S.wet = undefined; }
 });
+test('night comes to the towns too: their lamps light the streets, so the sky does not have to', () => {
+  for (const n of ['summer', 'dusk', 'evening']) { const S = new Sky(LOOK[n], otherLook(n, LOOK[n], true), n), at = (k) => { S.wet = S.rain0; S.force = k; S.update(0); return lum(S); }, day = at(0); assert.ok(at(.8) < day * .7, `${n}: ${at(.8).toFixed(2)} of ${day.toFixed(2)} left in the evening`); assert.ok(at(1) < day * .58 && at(1) > .68, `${n}: a night of ${at(1).toFixed(2)}`); }
+});
