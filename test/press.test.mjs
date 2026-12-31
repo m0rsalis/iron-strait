@@ -42,3 +42,8 @@ test('a column whose goal now belongs to its own side goes on to the base, even 
   const { w, a, p, e } = duel(1); a.scout = () => {}; a.contest = () => null; a.launch = () => {}; a.weigh = () => { a.foe = 9000; return a.press = false; }; const c = w.freeNear(0, 0, 'tank'), b = w.addBuilding('oil', 0, cell(c.x), cell(c.z), true); p.known.set(b.id, { id: b.id, type: 'oil', p: 0, x: b.x, z: b.z }); p.known.set(9999, { id: 9999, type: 'house', p: 1, x: 0, z: 0 });
   const col = troops(w, 0, 'tank', 5, b.x + 20, b.z + 10); a.squads.push(a.mk(col, 'main', { x: b.x, z: b.z + 6, id: b.id }, b.x + 20, b.z + 10)); assert.ok(run(w, 60, () => col.every((u) => dist(u, b) > 90)), 'still at the pump after a minute'); assert.ok(dist(a.squads[0].t, e.start) < 60);
 });
+test('the easier the level, the longer the quiet between two attacks, however large its army', () => {
+  const gaps = [0, 1].map((lv) => { const { w, a, p } = duel(lv); a.c.first = 0; a.wave = a.c.wave; a.scout = () => {}; a.runSquad = () => {}; a.weigh = () => { a.foe = 9000; return a.press = false; }; const at = [], L = a.launch.bind(a); a.launch = (us, k) => { if (k === 'main') at.push(w.time); L(us, k); for (const u of us) w.remove(u); a.squads.length = 0; };
+    run(w, 640, () => { if (w.tick % 200 === 0 && w.units.filter((u) => u.p === 0 && u.type === 'tank').length < 16) troops(w, 0, 'tank', 4, p.start.x, p.start.z + 26); return false; }); assert.ok(at.length > 2, 'level ' + lv + ' attacked ' + at.length + ' times'); return at.slice(1).map((t, i) => t - at[i]); });
+  assert.ok(Math.min(...gaps[0]) > 150 && Math.max(...gaps[0]) < 210, String(gaps[0])); assert.ok(Math.min(...gaps[1]) > 120 && Math.max(...gaps[1]) < Math.min(...gaps[0]), String(gaps[1]));
+});
