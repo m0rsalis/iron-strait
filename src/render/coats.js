@@ -1,0 +1,5 @@
+// Prototype switch and paint of the Nordic side, see nordic.js. No imports here: models.js and kit.js both read it
+export const NORDIC = typeof location !== 'undefined' && /[?&]nordic/.test(location.search);
+// green in green, broken up by straight edges: light green, dark green, black and a pale fourth. Finland has round patches, Norway a lot of the pale one, Denmark green and black alone. The last number: how much of it is splinters
+export const COATS = [[[.112, .150, .052], [.046, .072, .032], [.013, .014, .013], [.250, .205, .112], 1], [[.110, .150, .050], [.050, .080, .034], [.018, .020, .016], [.150, .150, .070], 0], [[.085, .105, .046], [.150, .150, .078], [.018, .020, .018], [.330, .320, .270], 1], [[.070, .090, .036], [.082, .102, .042], [.014, .015, .013], [.095, .110, .050], 0]];
+export const COATS_W = [[[.300, .310, .305], [.115, .140, .095], [.022, .024, .024], [.400, .410, .405], 1], [[.330, .340, .335], [.085, .110, .060], [.150, .160, .140], [.420, .430, .420], 0], [[.320, .330, .325], [.090, .110, .060], [.030, .032, .032], [.420, .430, .420], 1], [[.300, .310, .305], [.090, .110, .055], [.100, .110, .080], [.400, .410, .400], 0]];

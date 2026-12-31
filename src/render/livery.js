@@ -2,7 +2,7 @@
 // badge its crews really painted on. Nothing here knows a model in particular: the surface is read as a picture of depth (see fit.js) and the pieces go where there is room.
 import { Vector3 as V3 } from 'three';
 import { Kit } from './kit.js';
-import { lib } from './models.js';
+import { lib } from './models.js'; import { NORDIC } from './coats.js';
 import { UNITS } from '../sim/data.js';
 import { Relief } from './fit.js'; import { LOAD, stow } from './stowage.js'; import { COAT, coat, crisp, cross, plated, regions, roofs, shade } from './coat.js';
 const { M, rgb } = lib, pt = (r, g, b) => ({ ...M.white, c: rgb(r, g, b), r: .9 }), W = pt(.36, .35, .32), R = pt(.25, .024, .026), B = pt(.020, .038, .145), K = pt(.016, .016, .017), Y = pt(.38, .245, .026);
@@ -27,7 +27,9 @@ const BADGE = [
   (k, r) => { const d = r * 1.1; whole(k, [[0, d], [d, 0], [0, -d], [-d, 0]], .012, K); whole(k, [[0, d * .80], [d * .80, 0], [0, -d * .80], [-d * .80, 0]], .020, R); whole(k, [[0, d * .42], [d * .42, 0], [0, -d * .42], [-d * .42, 0]], .030, Y); }, // East Germany: the diamond
   (k, r) => { whole(k, arc(r), .012, R); whole(k, arc(r * .66), .024, W); whole(k, arc(r * .34), .036, B); }, // France
   (k, r) => { const h = r * .46; quad(k, sq(r * 1.02, r * 1.02), .010, K); for (const [x, z, m] of [[-1, 1, W], [1, 1, R], [-1, -1, R], [1, -1, W]]) quad(k, sq(h, h, x * h, z * h), .022, m); }]; // Poland: the checkers
-export const badge = (k, army, r) => (BADGE[army] || BADGE[army & 1])(k, r);
+let AS = null; export const badge = (k, army, r) => NORDIC && (AS ?? army) % 2 === 0 ? plain(k, AS ?? army, r) : (BADGE[army] || BADGE[army & 1])(k, r);
+// a flag with a cross as flat shapes, for the prototypes of nordic.js
+const plain = (k, a, r) => { const [f, c, i] = [[B, Y], [W, B], [R, W, B], [R, W]][a >> 1], h = r * .72; quad(k, sq(h, r), .010, f); quad(k, sq(r * .16, r), .018, c); quad(k, sq(h, r * .16, 0, r * .28), .019, c); if (i) { quad(k, sq(r * .07, r), .026, i); quad(k, sq(h, r * .07, 0, r * .28), .027, i); } };
 // the same badge as triangles with their paint, lowest first: painted into a surface it follows every bend, and whatever stands there keeps standing
 const decal = (army, r, u, v) => { const L = []; badge({ whole: (pts, y, m) => L.push({ y, m, ax: 1, s: 1, poly: pts.map(([x, z]) => [u + x, v + z]) }) }, army, r); return L.sort((a, b) => a.y - b.y); };
 
@@ -40,7 +42,8 @@ class Spots {
 // what each type wears. hull and turret are the two parts of the model; numbers are metres in the model's own axes, z forward
 const heavy = new Set(['tank', 'heavy', 'ifv', 'spaa', 'arty', 'dana', 'tos', 'arv', 'apc', 'td', 'mlrs', 'scud', 'mlay']);
 export const placed = {}; // what found its place on which vehicle, for the test
-export function livery(type, army, m) {
+export function livery(type, army, m, as = null) { AS = as; try { return dressed(type, army, m); } finally { AS = null; } }
+function dressed(type, army, m) {
   const hull = m.parts.find((p) => !p.spin && !p.load), tur = m.parts.find((p) => p.spin === 'tur' && p.geo.index); if (!hull?.geo.index) return; const kh = new Kit(), kt = new Kit(), h = new Spots(hull.geo), keep = m.keep && h.used.push(...m.keep) /* places that stay free: [x, z, width, depth] */, t = tur && new Spots(tur.geo), pv = tur?.pivot || [0, 0, 0], L0 = h.r.v0, L1 = h.r.v1, len = L1 - L0, P = placed[type + army] = { badge: 0 };
   const list = COAT[type + army] || COAT[type + (army & 1)];
   if (list) { hull.geo = crisp(hull.geo); if (tur) tur.geo = crisp(tur.geo); // on wheels or tracks: paint on its own parts (coat.js), and the badge painted where there is an even place left

@@ -2,7 +2,7 @@
 // Vehicles return { parts: [{ geo, spin?, pivot? }], muzzle, h }. spin: 'tur' | 'rotor' | 'tail' | 'dish'
 import * as THREE from 'three';
 import { Kit, mat } from './kit.js';
-import { BUILDINGS, UNITS } from '../sim/data.js'; import { rig } from './battery.js';
+import { BUILDINGS, UNITS } from '../sim/data.js'; import { rig } from './battery.js'; import { NORDIC, COATS, COATS_W } from './coats.js';
 const rgb = (r, g, b) => new THREE.Color(r, g, b);
 const M = {
   camo: mat(0, rgb(.1, .1, .1), .78, .12, 1), steel: mat(1, rgb(.42, .41, .40), .6, .75), dark: mat(0, rgb(.022, .022, .024), .7, .2), black: mat(0, rgb(.012, .012, .013), .55, .3), rubber: mat(0, rgb(.020, .019, .018), 1.05), track: mat(0, rgb(.1, .1, .1), .8, 0, 5),
@@ -201,5 +201,5 @@ const PAINT = [null, null,
 // the same armies in the desert: sand over everything, and each has its own way of breaking it up
 const SAND = [[[.300, .222, .132], [.170, .112, .064], [.095, .088, .054], [.360, .270, .165]], [[.262, .206, .112], [.128, .118, .056], [.128, .118, .056], [.340, .255, .150]], [[.318, .250, .158], [.318, .250, .158], [.082, .090, .052], [.370, .280, .175]], [[.240, .186, .100], [.240, .186, .100], [.150, .120, .066], [.330, .250, .150]],
   [[.290, .226, .142], [.196, .172, .124], [.120, .092, .060], [.350, .265, .165]], [[.246, .206, .134], [.246, .206, .134], [.150, .140, .100], [.330, .250, .155]], [[.330, .250, .150], [.182, .112, .060], [.182, .112, .060], [.370, .280, .175]], [[.276, .214, .118], [.110, .112, .052], [.180, .130, .074], [.340, .255, .150]]];
-export const palette = (fac, theme) => (theme === 'desert' ? SAND[fac] : theme !== 'winter' && PAINT[fac] || paintOf(fac & 1, theme)).map((a) => new THREE.Vector3(...a));
+export const palette = (fac, theme) => (NORDIC && !(fac & 1) && theme !== 'desert' ? (theme === 'winter' ? COATS_W : COATS)[fac >> 1].slice(0, 4) : theme === 'desert' ? SAND[fac] : theme !== 'winter' && PAINT[fac] || paintOf(fac & 1, theme)).map((a) => new THREE.Vector3(...a));
 const paintOf = (fac, theme) => (theme === 'winter' ? (fac ? /* whitewash brushed over the summer paint, most of it worn off again: a hull that is white all over cannot be told from the snow */ [[.052, .064, .034], [.052, .064, .034], [.27, .28, .27], [.040, .048, .026]] : [[.060, .068, .038], [.060, .068, .038], [.030, .030, .027], [.29, .30, .30]]) : fac ? [[.098, .122, .040], [.240, .196, .098], [.018, .020, .014], [.150, .132, .062]] : [[.088, .112, .046], [.118, .076, .042], [.014, .014, .013], [.112, .104, .054]]);

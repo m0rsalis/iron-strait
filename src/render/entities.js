@@ -1,4 +1,5 @@
 // Draws units, buildings, wrecks, supply piles and projectiles with instancing.
+import { NORDIC, COATS } from './coats.js';
 import { cause, goes, lands, lies, path } from './fallen.js';
 import { BONES, Cast, SCALE, STRIDE, act, extra, falling, lastOf } from './body.js';
 import { crash, fall, shade } from './crash.js'; import { FULL, TAIL, SOLID, turn, trace, smear } from './rotor.js';
@@ -70,7 +71,7 @@ export function climb(w, e, up, dt) {
 export class Entities {
   constructor(world, assets, theme, scene) { this.rotors = [];
     this.w = world; this.scene = scene; this.group = new THREE.Group(); scene.add(this.group); this.batches = new Map(); this.cast = new Cast(); this.lead = new Map(); this.st = new Map(); this.wrecks = []; this.ruins = []; this.corpses = []; this.booms = []; this.assets = assets; this.view = { x: 0, z: 0, r: 200 };
-    this.mats = []; for (const f of new Set([0, 1, ...world.players.map((p) => armyOf(p))])) this.mats[f] = ((f) => { const pal = palette(f, theme); const o = { u: uberMaterial(assets, { pal }), i: uberMaterial(assets, { pal, infantry: 1 }), b: uberMaterial(assets, { pal, building: 1 }), s: uberMaterial(assets, { pal, building: 1, solid: 1 }) }; o.b.userData.bld = o.s.userData.bld = 1; return o; })(f); this.ghostMat = uberMaterial(assets, { pal: palette(0, theme), ghost: 1 });
+    this.mats = []; for (const f of new Set([0, 1, ...world.players.map((p) => armyOf(p))])) this.mats[f] = ((f) => { const pal = palette(f, theme); pal.spl = NORDIC && !(f & 1) && COATS[f >> 1][4] ? 1 : 0; const o = { u: uberMaterial(assets, { pal }), i: uberMaterial(assets, { pal, infantry: 1 }), b: uberMaterial(assets, { pal, building: 1 }), s: uberMaterial(assets, { pal, building: 1, solid: 1 }) }; o.b.userData.bld = o.s.userData.bld = 1; return o; })(f); this.ghostMat = uberMaterial(assets, { pal: palette(0, theme), ghost: 1 });
     this.colors = world.players.map((p) => new THREE.Color(COLORS[p.color])); this.neutral = new THREE.Color(0x8d8a80); this.kept = new Map(); this.makeNodes(); this.makeContacts(); this.bigM = [];
   }
   // how a building stands and looks: turned by quarters, one of several models, one of several paints. Only the picture, never the game.
