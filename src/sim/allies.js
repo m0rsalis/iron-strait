@@ -44,6 +44,6 @@ export function akkaya(S) {
     },
     shut: (x, z) => { const d = deep(x, z); return mesa(x, z) > -4 || d > -5 && d < 14 && ramp(x, z) < .9; }, bridges: [],
     routes: (s, h, n) => { const [all, add] = roads(), R = RAMP.map(([z]) => [P(-158, z), P(-80, z)]); add(s[0], ...R[1], P(0, 0)); add(s[2], R[1][0]); add(s[0], R[0][0], R[0][1], n[6]); add(s[2], R[2][0], R[2][1], h[0]); add(n[6], h[1]); add(R[1][1], n[8], h[0]); return all; },
-    town: ({ tryPut, close, N }) => { tryPut('han', N / 2 - 2, N / 2 - 2, 0); for (const [t, a, b] of [['mudh', -20, -18], ['mud', 14, -26], ['mudh', -28, 14], ['mud', -6, -34], ['mud', -40, -8], ['mudh', -40, 176], ['mud', -22, 198], ['mud', -54, 194]]) close(t, a, b, 6); },
+    town: ({ tryPut, N }) => { tryPut('han', N / 2 - 2, N / 2 - 2, 0); }, folk: [16, 12],
   };
 }

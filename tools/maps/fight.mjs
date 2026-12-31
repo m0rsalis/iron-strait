@@ -7,9 +7,11 @@
 const R=process.env.SIM||'../../src/sim/',{World}=await import(R+'world.js'),{MAPS}=await import(R+'map.js'),{UNITS}=await import(R+'data.js');const m=+process.argv[2],T0=Date.now();
 const mk=(s)=>{const w=new World({map:MAPS[m],seed:s,credits:0,players:[0,1].map(i=>({faction:i,color:i,level:null,team:i,name:'p'+i,start:i}))});w.checkEnd=()=>{};for(const u of [...w.units])w.remove(u);if(process.env.WALL){const n=w.map.N,h=w.map.HALF??n*2;for(const v of [w.map.village,...w.map.hamlets])for(let i=0;i<n*n;i++){const x=(i%n+.5)*4-n*2,z=((i/n|0)+.5)*4-n*2,d=Math.hypot(x-v.x,z-v.z);if(d>50&&d<60)w.block[i]=1;}}return w;};
 const M=mk(1).map,D=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),places=[...new Map([M.village,...M.hamlets].map(v=>[Math.round(v.x/30)+','+Math.round(v.z/30),v])).values()].slice(0,5);
+// how far it is on foot from one place to every other, in metres: a road on the floor of a gorge and one on its edge lie close together and yet far apart
+const walk=(p)=>{const n=M.N,h=n*2,i0=((p.z+h)/4|0)*n+((p.x+h)/4|0),d=new Int32Array(n*n).fill(-1),q=[i0];d[i0]=0;for(let k=0;k<q.length;k++)for(const s of [1,-1,n,-n]){const j=q[k]+s;if(d[j]<0&&!M.block[j]){d[j]=d[q[k]]+4;q.push(j);}}return (o)=>{const v=d[((o.z+h)/4|0)*n+((o.x+h)/4|0)];return v<0?1e9:v;};};
 const out=[];for(const v of places){
  const w0=mk(1),arms=[];for(const l of M.roadLines)for(const p of l){const d=D(p,v);if(d>70&&d<86&&arms.every(a=>D(a,p)>50))arms.push({x:p.x,z:p.z});}
- let best=null,bd=0;for(const a of arms)for(const b of arms){const d=D(a,b);if(d>bd){bd=d;best=[a,b];}}if(!best){out.push({v:[v.x|0,v.z|0],none:1});continue;}
+ let best=null,bd=0;for(const a of arms){const far=walk(a);for(const b of arms){const d=D(a,b);if(far(b)<d*2.2&&d>bd){bd=d;best=[a,b];}}}if(!best){out.push({v:[v.x|0,v.z|0],none:1});continue;}
  const [A,B]=best,near=(w,type,p,q,k)=>{const a=k*2.4,c=w.freeNear(q.x+Math.cos(a)*(5+k*2.2),q.z+Math.sin(a)*(5+k*2.2),type);return UNITS[type].squad?w.addSquad(type,p,c.x,c.z):[w.addUnit(type,p,c.x,c.z)];};
  const flat=(l)=>l.flat().filter(Boolean),o={v:[v.x|0,v.z|0],houses:w0.blds.filter(b=>b.d.slots&&D(b,v)<70).length};
  // 1. through the place: tanks and men from one end of the main road to the other
