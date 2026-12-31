@@ -38,7 +38,31 @@ Seconds one attacker (a squad, a vehicle, a gun position) needs for one target i
 | **Gun fort**<!--gunfort--> | 8 | 7 | 6 | 7 | 5 | 13 | 6 | 2 | 4 | 5 | 6 | 8 | 6 | 6 | 5 | 4 | 11 | 21 | 8 | 9 |  |  |  |  |  |
 | **SAM site**<!--sam--> |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 8 | 11 |  |  |  |  |  |
 
-For comparison: in Company of Heroes 2 equal squads take about 31 seconds with both shooting, medium tanks 22 to 40, a weaker tank against a stronger one 39 to 58, heavy tanks 46 to 81, and an anti-tank gun needs four shots for a medium tank ([squads](https://www.coh2.org/topic/5678/title/post/57604), [tanks](https://www.coh2.org/topic/16753/title/post/147962), [guns](https://www.coh2.org/topic/20315/title/post/181126)). In Command & Conquer Generals, worked out from its data files, equal squads take 11 seconds and tanks 14.
+## At sea
+
+The same for ships, one against one that does not shoot back. In a real fight a frigate beats a submarine, a submarine sinks the battleship, and the battleship beats everything else.
+
+| Attacker | Missile boat | Submarine | Frigate | Battleship | Gunship |
+| --- | --: | --: | --: | --: | --: |
+| **Missile boat** | 22 |  | 75 | 170 | 12 |
+| **Submarine** | 8 | 8 | 29 | 22 |  |
+| **Frigate** | 10 | 7 | 34 | 115 | 18 |
+| **Battleship** | 8 |  | 19 | 50 | 16 |
+| **Gunship** | 12 |  | 60 | 130 |  |
+
+## From the air
+
+How many % of one target are gone after one flight that nobody disturbs. In brackets: measured in the game.
+
+| Plane | Riflemen | Rocket team | IFV | AA tank | Howitzer | Tank | Heavy tank | MG nest | ATGM post | Vulcan | Gun fort | SAM site | Any other building | Frigate | Battleship |
+| --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |
+| **Attack plane** | 75 (88) | 85 (100) | 100 (100) | 80 (82) | 100 (100) | 80 (82) | 50 (50) | 60 (60) | 60 (60) | 20 (20) | 18 (18) | 50 (50) | 45 (45) | 45 (47) | 20 (20) |
+| **Bomber** | 90 (94) | 90 (91) | 70 (70) | 90 (92) | 100 (100) | 50 (50) | 30 (30) | 100 (98) | 100 (98) | 50 (50) | 45 (45) | 100 (98) | 80 (82) | 40 (40) | 22 (19) |
+| **Stealth bomber** | 70 (73) | 70 (71) | 70 (73) | 75 (75) | 90 (93) | 45 (46) | 30 (26) | 100 (99) | 100 (99) | 60 (60) | 55 (54) | 100 (100) | 75 (75) | 40 (40) | 22 (18) |
+
+## Compared with other games
+
+In Company of Heroes 2 equal squads take about 31 seconds with both shooting, medium tanks 22 to 40, a weaker tank against a stronger one 39 to 58, heavy tanks 46 to 81, and an anti-tank gun needs four shots for a medium tank ([squads](https://www.coh2.org/topic/5678/title/post/57604), [tanks](https://www.coh2.org/topic/16753/title/post/147962), [guns](https://www.coh2.org/topic/20315/title/post/181126)). In Command & Conquer Generals, worked out from its data files, equal squads take 11 seconds and tanks 14.
 
 ## What cover and direction are worth
 
@@ -106,6 +130,12 @@ Both shoot. The attacker comes from out of range, or from 20 metres when it says
 | Mortars | MG nest | from the front | 100 % | 0 % | 50 |
 | Rocket team | MG nest | from the front | 0 % | 98 % | 5 |
 | Heavy tank | ATGM post | from the front | 23 % | 0 % | 24 |
+| Frigate | Submarine | from the front | 54 % | 0 % | 13 |
+| Submarine | Frigate | from the front | 0 % | 54 % | 13 |
+| Submarine | Battleship | from the front | 33 % | 0 % | 25 |
+| Battleship | Frigate | from the front | 100 % | 0 % | 27 |
+| Frigate | Missile boat | from the front | 81 % | 0 % | 11 |
+| Frigate | Frigate | from the front | 3 % | 3 % | 34 |
 | Gunship | Tank | from the front | 82 % | 0 % | 15 |
 | Gunship | AA tank | from the front | 0 % | 29 % | 7 |
 | AA team | Gunship | from the front | 0 % | 39 % | 12 |
@@ -141,6 +171,20 @@ What each has left for the same money, in % of the money, minus is what the enem
 | --- | --: | --: | --: | --: | --: | --: | --: | --: | --: |
 | APC | 81 | 72 | 39 | 70 | 46 | 0 | -61 | -98 | -98 |
 | **IFV** | 94 | 82 | 22 | 76 | 77 | 60 | -36 | -52 | -65 |
+
+**Battleship instead of Frigate**: when they meet each other for the same money, 50 % of the Battleship side is left
+
+| Against | Missile boat | Frigate | Gunship |
+| --- | --: | --: | --: |
+| Frigate | 49 | 1 | 30 |
+| **Battleship** | 38 | 50 | 57 |
+
+**Frigate instead of Missile boat**: when they meet each other for the same money, 49 % of the Frigate side is left
+
+| Against | Missile boat | Frigate | Submarine |
+| --- | --: | --: | --: |
+| Missile boat | -1 | -48 | -41 |
+| **Frigate** | 49 | 1 | 40 |
 
 **Vulcan instead of MG nest**
 
