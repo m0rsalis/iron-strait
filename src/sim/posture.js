@@ -1,10 +1,10 @@
 // How a soldier holds himself is part of the rules: lying down saves his life and costs him his speed. Methods of World.
 //   u.pst: 0 on his feet, 1 on one knee, 2 flat on the ground.   u.low: until then somebody is shooting at him, and he stays down in the open.
 //   u.cv: 0 no cover, 1 beside something (a hull, a wall, his own heap of earth), 2 behind rubble or bricks.   u.out: until then he leans out of it for his shot.
-import { DT, CELL } from './data.js'; import { HALF, N } from './map.js';
+import { DT, CELL, COVER } from './data.js'; import { HALF, N } from './map.js';
 export const POSE = { down: 5 /* seconds he stays down after the last bullet that came close */, up: .55 /* to get to his feet again */, crawl: 1.25 /* metres a second */, out: .8, rush: 3 /* seconds: one half gets up and runs, the other one shoots */,
-  flat: [3.9, 3.3, 2.1], steep: [2.6, 2.3, 1.5], /* what is left of a bullet that comes in flat and of a shell from above, by posture */ hidden: .72, seen: 1.45 /* times the worth of the cover, while he is behind it and while he leans out */ };
-const PRONE = { mgun: 1, spec: 1 }, KNEEL = new Set(['at', 'aa', 'flame', 'rifle', 'eng']);
+  flat: [3.9, 3.3, 2.1], steep: [2.6, 2.3, 1.5], /* what is left of a bullet that comes in flat and of a shell from above, by posture */ };
+const SHELL = new Set(['ap', 'heat', 'he', 'rocket', 'naval', 'demo']), PRONE = { mgun: 1, spec: 1 }, KNEEL = new Set(['at', 'aa', 'flame', 'rifle', 'eng']);
 export const posture = {
   // somebody shoots at him, or close to him
   down(u, s = POSE.down) { if (u.d.cls === 'inf' && !(u.drop > 0)) u.low = Math.max(u.low || 0, this.time + s); },
@@ -22,6 +22,7 @@ export const posture = {
   settled(u) { return u.d.cls === 'inf' && !!(u.cv || this.wooded(u)); },
   // how fast he may go, by posture
   gait(u, want) { if (u.rise > this.time) return 0; if (u.pst === 2) return Math.min(want, POSE.crawl); return u.sup > this.time ? want * .65 : want; },
-  // what gets through to him. c: worth of his cover (0, 1, 2), flat: comes in flat
-  shelter(u, c, flat, high) { if (!c) return flat ? POSE.flat[high ? 0 : u.pst || 0] /* lying down is no help against somebody who shoots from the air */ : POSE.steep[u.pst || 0]; if (!flat) return .7; return Math.min(1, (c > 1 ? .45 : .6) * (u.out > this.time ? POSE.seen : POSE.hidden)); },
+  // what gets through to him in the open, and in cover. flat: comes in flat
+  shelter(u, flat, high) { return flat ? POSE.flat[high ? 0 : u.pst || 0] /* lying down is no help against somebody who shoots from the air */ : POSE.steep[u.pst || 0]; },
+  behind(u, c, how, wh) { const q = how !== 'flat' ? 'arc' : SHELL.has(wh) ? 'shell' : 'shot'; return how !== 'flat' ? POSE.steep[2] / c.arc : POSE.flat[2] / c[q] * (u.out > this.time ? COVER.out : COVER.hides); },
 };
