@@ -51,6 +51,16 @@ All are licensed [CC Attribution 4.0](https://creativecommons.org/licenses/by/4.
 | Moskvich | [Moskvich 412](https://sketchfab.com/3d-models/b6eb96e28f184cf5a8098f68570f2314) | Alexander Bakhtin |
 | Burnt-out car | [Burned-out Cars](https://sketchfab.com/3d-models/701066df6b914fd08318524c7ccd96a7) | Renafox |
 | Tractor | [Tractor](https://sketchfab.com/3d-models/e9e844f2f9364044a181ce8f38a83dc3) | sheldon.bean |
+| Strv 103 (S-tank) | [Strv 103-0](https://sketchfab.com/3d-models/a8997f6a5f054b6fa5e6a869a92eaa9f) | BFJFFK |
+| Leopard 1A3, hull | [Leopard 1A4 scan](https://sketchfab.com/3d-models/84183131e08248d58a927e4c4c97b4c5) | pervonharke |
+| NM-116 | [M24 Chaffee](https://sketchfab.com/3d-models/4f5e64590a514da2a6736fcac5c954e9) | buffinbag |
+| Volvo Tgb 11 | [Volvo Terrängbil 11](https://sketchfab.com/3d-models/a72acd680e8e41f8aa69eafb3857352e) | LuddePudde |
+| Viggen | [Ja37](https://sketchfab.com/3d-models/de85a256699d44d486ea3560f47ce3a1) | manilov.ap |
+| Draken | [J35](https://sketchfab.com/3d-models/3d6ddbf606dc4047a15d37f4d5ac56ca) | manilov.ap |
+| Strv 104 | [Centurions Tank](https://sketchfab.com/3d-models/e8c9856a6c384d7d9598ad29f39e5734) | Avishkar Kadam |
+| Hkp 4 | [Boeing Vertol CH-46E (CC0)](https://sketchfab.com/3d-models/fffc252ed90a45f293153fd1baada66f) | mgg8 |
+| Norrköping class | [Spica-class torpedo boat](https://sketchfab.com/3d-models/185225beeaaf4c33904dc19a9b80335e) | Swedish National Museums |
+| Näcken class | [Näcken-Class Submarine](https://sketchfab.com/3d-models/22e1c93f6de640a69a7e8c852818f547) | Albin |
 
 ## Models from the FlightGear community
 

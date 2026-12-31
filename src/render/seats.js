@@ -23,7 +23,9 @@ export const hullOf = (type, f) => (HULL[type] || HULL.jeep)[f & 1];
 export const HATCH = { tank: [[-.5, 2.38, -.32, 1, 1], [-.6, 2.2, -.05, 1, 1]], heavy: [[.55, 2.44, -.1, 1, 1], [-.45, 2.3, -.1, 1, 1]], jeep: [[0, 2.08, -.45, 1, 0], null], apc: [[0, 1.98, -.12, 1, 0], null], arv: [[1.05, 2.62, .1, 1, 0], null], rhib: [0, 1].map(() => [0, 2.21, 2.48, 1, 0, 1]) /* 1: with the gun of a tank's roof */ };
 // who steers a boat: [x, y, z of his boots]
 export const HELM = { rhib: [0, .54, -2.05] };
-export const hatchOf = (type, f) => NORDIC && /[?&]own/.test(location.search) && f === 2 ? null : HATCH[type]?.[f & 1] || null;
+// the Nordic ones: the S-tank and the Centurion have their commander's lid on the right, the snow carrier its ring over the front cab
+const NORTH = { tank: [-.56, 2.20, -.95, 1, 0], heavy: [-.50, 2.60, -.18, 1, 1], apc: [0, 2.12, 1.50, 1, 0], rhib: HATCH.rhib[0] };
+export const hatchOf = (type, f) => NORDIC && !(f & 1) ? type === 'heavy' && /[?&]own/.test(location.search) ? null : NORTH[type] || null : HATCH[type]?.[f & 1] || null;
 // ---------- the way up. Legs: where to (x, y, z), how long it takes, and what he does meanwhile
 const RUN = 4.8, CROSS = 2.5, UP = .8;
 const flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]), leg = (l, to, key, v, o) => { const a = l[l.length - 1].to; l.push({ to, key, T: Math.max(.05, typeof v === 'number' && key === 'climb' ? v : (flat(a, to) + Math.abs(to[1] - a[1])) / v), ...o }); };
