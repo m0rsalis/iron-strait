@@ -1,6 +1,6 @@
 // Writes docs/BALANCE.md: the table, what cover does, who wins, and what the same money buys, all measured. node tools/balance/page.mjs
-import { writeFileSync } from 'node:fs'; import { TIME, COLS, NEVER, COVER, MEET, SLACK } from './targets.mjs'; import { check } from './check.mjs'; import { all } from './matrix.mjs'; import { UNITS, BUILDINGS } from '../../src/sim/data.js';
-const NAME = { rifle: 'Riflemen', mgun: 'MG team', at: 'Rocket team', flame: 'Flame team', mortar: 'Mortars', spec: 'Rangers', aa: 'AA team', eng: 'Engineer', jeep: 'Scout car', truck: 'Truck', apc: 'APC', ifv: 'IFV', spaa: 'AA tank', td: 'Tank destroyer', arty: 'Howitzer', mlrs: 'Rocket truck', tank: 'Tank', heavy: 'Heavy tank', heli: 'Gunship', lift: 'Transport heli', bunker: 'MG nest', atgun: 'ATGM post', howpit: 'Howitzer pit', vulcan: 'Vulcan', gunfort: 'Gun fort', sam: 'SAM site' }, STAND = { open: 'in the open', hole: 'dug in', trench: 'in a trench', house: 'in a house', wood: 'in a wood', bags: 'behind sandbags', front: 'from the front', side: 'from the side', rear: 'from behind', berm: 'dug in', pit: 'in a tank position' };
+import { writeFileSync } from 'node:fs'; import { TIME, COLS, SEA, SEA_COLS, AIR, AIR_COLS, NEVER, COVER, MEET, SLACK } from './targets.mjs'; import { check } from './check.mjs'; import { all } from './matrix.mjs'; import { UNITS, BUILDINGS } from '../../src/sim/data.js';
+const NAME = { rifle: 'Riflemen', mgun: 'MG team', at: 'Rocket team', flame: 'Flame team', mortar: 'Mortars', spec: 'Rangers', aa: 'AA team', eng: 'Engineer', jeep: 'Scout car', truck: 'Truck', apc: 'APC', ifv: 'IFV', spaa: 'AA tank', td: 'Tank destroyer', arty: 'Howitzer', mlrs: 'Rocket truck', tank: 'Tank', heavy: 'Heavy tank', heli: 'Gunship', lift: 'Transport heli', bunker: 'MG nest', atgun: 'ATGM post', howpit: 'Howitzer pit', vulcan: 'Vulcan', gunfort: 'Gun fort', sam: 'SAM site', boat: 'Missile boat', sub: 'Submarine', frigate: 'Frigate', cruiser: 'Battleship', cas: 'Attack plane', bomber: 'Bomber', stealth: 'Stealth bomber', factory: 'Any other building' }, STAND = { open: 'in the open', hole: 'dug in', trench: 'in a trench', house: 'in a house', wood: 'in a wood', bags: 'behind sandbags', front: 'from the front', side: 'from the side', rear: 'from behind', berm: 'dug in', pit: 'in a tank position' };
 const line = (l) => '| ' + l.join(' | ') + ' |', table = (h, rows) => [line(h), line(h.map((_, i) => i ? '--:' : '---')), ...rows.map(line)].join('\n');
 const r = await check(3), T = ['rifle', 'mgun', 'at', 'flame', 'spec', 'jeep', 'apc', 'ifv', 'td', 'tank', 'heavy', 'heli'], money = await all(T.flatMap((a) => T.map((b) => [0, 1].map((fa) => ({ a, b, fa }))).flat()), 4, undefined, { trade: 1 }), sum = {}; for (const q of money) (sum[q.a + ',' + q.b] ??= []).push(q.v);
 const kinds = { shot: 'Bullets, light cannon', shell: 'Tank guns, missiles', arc: 'Howitzers, mortars', fire: 'Flames' }, c = (k) => r.covers[k] ? `${r.covers[k][1]} (${r.covers[k][0].toFixed(1)})` : '';
@@ -20,7 +20,21 @@ Seconds one attacker (a squad, a vehicle, a gun position) needs for one target i
 
 ${table(['Attacker', ...COLS.map((b) => NAME[b])], Object.entries(TIME).map(([a, t]) => [`**${NAME[a]}**<!--${a}-->`, ...COLS.map((b) => t[b] === null ? '' : t[b] === NEVER ? '–' : t[b])]))}
 
-For comparison: in Company of Heroes 2 equal squads take about 31 seconds with both shooting, medium tanks 22 to 40, a weaker tank against a stronger one 39 to 58, heavy tanks 46 to 81, and an anti-tank gun needs four shots for a medium tank ([squads](https://www.coh2.org/topic/5678/title/post/57604), [tanks](https://www.coh2.org/topic/16753/title/post/147962), [guns](https://www.coh2.org/topic/20315/title/post/181126)). In Command & Conquer Generals, worked out from its data files, equal squads take 11 seconds and tanks 14.
+## At sea
+
+The same for ships, one against one that does not shoot back. In a real fight a frigate beats a submarine, a submarine sinks the battleship, and the battleship beats everything else.
+
+${table(['Attacker', ...SEA_COLS.map((b) => NAME[b])], Object.entries(SEA).map(([a, t]) => [`**${NAME[a]}**`, ...SEA_COLS.map((b) => t[b] === null ? '' : t[b])]))}
+
+## From the air
+
+How many % of one target are gone after one flight that nobody disturbs. In brackets: measured in the game.
+
+${table(['Plane', ...AIR_COLS.map((b) => NAME[b])], Object.entries(AIR).map(([a, t]) => [`**${NAME[a]}**`, ...AIR_COLS.map((b) => `${t[b]} (${r.air[a][b]})`)]))}
+
+## Compared with other games
+
+In Company of Heroes 2 equal squads take about 31 seconds with both shooting, medium tanks 22 to 40, a weaker tank against a stronger one 39 to 58, heavy tanks 46 to 81, and an anti-tank gun needs four shots for a medium tank ([squads](https://www.coh2.org/topic/5678/title/post/57604), [tanks](https://www.coh2.org/topic/16753/title/post/147962), [guns](https://www.coh2.org/topic/20315/title/post/181126)). In Command & Conquer Generals, worked out from its data files, equal squads take 11 seconds and tanks 14.
 
 ## What cover and direction are worth
 

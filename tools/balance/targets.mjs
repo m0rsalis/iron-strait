@@ -35,7 +35,28 @@ vulcan        7    6    5     6      4   11    5    2     4     5    6    8    6
 gunfort       8    7    6     7      5   13    6    2     4     5    6    8    6    6    5    4    11    21     8    9       .     .      .      .       .
 sam           .    .    .     .      .    .    .    .     .     .    .    .    .    .    .    .     .     .     8   11       .     .      .      .       .`;
 export const NEVER = 420; // what '-' means to the fitting: about seven minutes, so that after two and a half of them two thirds of the target are still there
-export const TIME = Object.fromEntries(T.trim().split('\n').slice(1).map((l) => { const [a, ...v] = l.trim().split(/\s+/); if (v.length !== COLS.length) throw new Error(a + ': ' + v.length + ' numbers'); return [a, Object.fromEntries(v.map((x, i) => [COLS[i], x === '.' ? null : x === '-' ? NEVER : +x]))]; }));
+const read = (T, cols) => Object.fromEntries(T.trim().split('\n').slice(1).map((l) => { const [a, ...v] = l.trim().split(/\s+/); if (v.length !== cols.length) throw new Error(a + ': ' + v.length + ' numbers'); return [a, Object.fromEntries(v.map((x, i) => [cols[i], x === '.' ? null : x === '-' ? NEVER : +x]))]; }));
+export const TIME = read(T, COLS);
+// The same at sea. Submarines sink what is big and slow, frigates hunt submarines, boats are quick and cheap, and the cruiser is the strongest ship there is, as long as somebody keeps submarines off it.
+export const SEA_COLS = ['boat', 'sub', 'frigate', 'cruiser', 'heli'];
+export const SEA = read(`
+          boat  sub frigate cruiser heli
+boat        22    .      75     170   12
+sub          8    8      29      22    .
+frigate     10    7      34     115   18
+cruiser      8    .      19      50   16
+heli        12    .      60     130    .`, SEA_COLS);
+// PLANES come, do what they can with what they carry, and fly home. So: how many % of one target are gone after one flight that nobody disturbs. 100: all of it.
+// The attack plane hunts vehicles and is of little use against walls. The bomber comes later, costs more and takes down buildings and strongpoints; the stealth bomber does it where there are guns. factory stands for all buildings of a base
+export const AIR_COLS = ['rifle', 'at', 'ifv', 'spaa', 'arty', 'tank', 'heavy', 'bunker', 'atgun', 'vulcan', 'gunfort', 'sam', 'factory', 'frigate', 'cruiser'];
+export const AIR = read(`
+          rifle   at  ifv spaa arty tank heavy bunker atgun vulcan gunfort sam factory frigate cruiser
+cas          75   85  100   80  100   80    50     60    60     20      18  50      45      45      20
+bomber       90   90   70   90  100   50    30    100   100     50      45 100      80      40      22
+stealth      70   70   70   75   90   45    30    100   100     60      55 100      75      40      22`, AIR_COLS);
+export const AIR_LOOSE = 15; // the game may be off by so many points
+// everything together, for the tools
+export const FULL = structuredClone(TIME); for (const a in SEA) FULL[a] = { ...FULL[a], ...Object.fromEntries(Object.entries(SEA[a]).filter(([b]) => FULL[a]?.[b] === undefined)) };
 // how far the game may be from it: this share, or one more shot
 export const SLACK = .22;
 
@@ -64,6 +85,8 @@ export const MEET = [
   ['tank', 'ifv', 'front', 'a', 55, 95], ['ifv', 'tank', 'berm', 'b', 50, 100], ['ifv', 'rifle', 'open', 'a', 75, 100], ['td', 'tank', 'front', '', 0, 55], ['tank', 'td', 'front', 'a', 5, 85], ['ifv', 'apc', 'front', 'a', 60, 100], ['jeep', 'ifv', 'front', 'b', 75, 100],
   // positions hold against one attacker of the wrong kind and fall to the right one
   ['rifle', 'bunker', 'front', 'b', 85, 100], ['tank', 'bunker', 'front', 'a', 75, 100], ['tank', 'atgun', 'front', 'b', 35, 90], ['mortar', 'bunker', 'front', 'a', 60, 100], ['at', 'bunker', 'front', 'b', 60, 100], ['heavy', 'atgun', 'front', '', 0, 50],
+  // at sea
+  ['frigate', 'sub', 'front', 'a', 20, 90], ['sub', 'frigate', 'front', '', 0, 70], ['sub', 'cruiser', 'front', 'a', 30, 100], ['cruiser', 'frigate', 'front', 'a', 55, 100], ['frigate', 'boat', 'front', 'a', 60, 100], ['frigate', 'frigate', 'front', '', 0, 45],
   // from the air
   ['heli', 'tank', 'front', 'a', 40, 100], ['heli', 'spaa', 'front', 'b', 5, 90], ['aa', 'heli', 'front', '', 0, 90],
 ];
@@ -76,6 +99,9 @@ export const UP = [
   { from: 'rifle', to: 'spec', wins: 30, more: ['rifle', 'mgun', 'flame'], by: 40, less: 20, all: ['rifle', 'mgun', 'at', 'flame', 'jeep', 'apc', 'ifv', 'td', 'tank', 'heavy'], weak: ['jeep', 'apc', 'ifv', 'tank'] },
   { from: 'jeep', to: 'apc', wins: 20, more: ['rifle', 'mgun', 'spaa'], by: 10, less: 15, all: ['rifle', 'mgun', 'at', 'flame', 'apc', 'ifv', 'td', 'tank', 'heavy', 'heli'], weak: ['ifv', 'td', 'tank'] },
   { from: 'apc', to: 'ifv', wins: 30, more: ['apc', 'ifv', 'td', 'tank', 'heavy'], by: 25, less: 30, all: ['rifle', 'mgun', 'at', 'flame', 'jeep', 'apc', 'td', 'tank', 'heavy'], weak: ['tank'] },
+  // at sea
+  { from: 'frigate', to: 'cruiser', wins: 15, more: ['boat', 'frigate', 'heli'], by: 0, less: 30, all: ['boat', 'frigate', 'heli'], weak: ['sub'] },
+  { from: 'boat', to: 'frigate', wins: 20, more: ['boat', 'sub', 'frigate'], by: 40, less: 30, all: ['boat', 'frigate', 'sub'], weak: ['cruiser'] },
   // positions do not meet each other: what counts is what is left of them when the same money walks up to them
   { from: 'bunker', to: 'vulcan', more: ['ifv', 'tank', 'heavy'], by: 60, less: 25, all: ['rifle', 'mgun', 'at', 'flame', 'spec', 'apc', 'ifv', 'tank', 'heavy'], weak: ['mortar'] },
   { from: 'bunker', to: 'gunfort', more: ['ifv', 'tank', 'heavy'], by: 60, less: 30, all: ['rifle', 'mgun', 'at', 'flame', 'spec', 'apc', 'ifv', 'tank', 'heavy'], weak: ['mortar'] },
