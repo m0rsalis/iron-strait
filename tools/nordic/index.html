@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Nordic roster review</title>
-<meta name="claude:search" content="Review page for a third side in the strategy game Iron Strait 1985: the Nordic alliance. Shows about 35 prototype units of Sweden, Finland, Norway and Denmark as rendered in the game, each with its role, its state in 1985 and a keep, change or drop choice. A button copies all choices as text. Large game screenshots on white with camouflage green bands.">
+<meta name="claude:search" content="Review page for a third side in the strategy game Iron Strait 1985: the Nordic alliance. Shows the 31 final vehicle, aircraft and ship models of Sweden, Finland, Norway and Denmark as rendered in the game, each with its role and an approve, change or drop choice. A button copies all choices as text. Large game screenshots on white with camouflage green bands.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700&family=Saira:wght@400;600&display=swap">
 <style>
@@ -23,72 +23,71 @@ input,textarea{font:16px Saira,sans-serif;min-height:44px;padding:0 12px;border:
 textarea{width:100%;min-height:150px;padding:12px;margin-top:14px}:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
 .go{background:var(--mark);border-color:var(--mark);color:#161b13}ol,ul{margin:12px 0 0;padding-left:22px;max-width:72ch}li{margin:6px 0}figcaption{color:var(--dim);margin-top:8px}figure{margin:24px 0 0}
 </style></head><body>
-<img src="img/arm_line.jpg" alt="Ten vehicles in two rows on a meadow in the game: all Nordic prototypes" width="2200" height="1040">
-<div class="w f"><h1>The Nordic side, ready for your verdict</h1><div class="c">
+<img src="img/Zarm_line.jpg" alt="Ten Nordic vehicles in two rows on a meadow in the game" width="2200" height="1040">
+<div class="w f"><h1>The Nordic side with its final models</h1><div class="c">
 <p>Sweden, Finland, Norway and Denmark as four armies of one side, with a unit for every role in the game. They fight by tempo: hit very hard for a few seconds, then move before the answer comes.</p>
-<p>All models here are rough prototypes standing in the real game. Judge the choice of unit, its outline and its colours. The surfaces are what the final models would replace. The numbers behind them are still those of the western side.</p></div></div>
+<p>These are the final models, made the same way as the other two sides and standing in the real game. Nothing is live yet: they are released only when you say so. The numbers behind them are still those of the western side.</p></div></div>
 <nav><a href="#own">Own units</a><a href="#front">Front line</a><a href="#support">Support</a><a href="#air">Air</a><a href="#sea">Sea</a><a href="#men">Soldiers</a><a href="#open">Open points</a><a href="#verdict">Your verdict</a></nav>
 <main id="m"></main>
-<div class="w" id="men"><h2>Soldiers use the game's own men in Nordic cloth</h2>
-<figure><img src="img/men_line.jpg" alt="Soldiers in two rows" width="2200" height="840"><figcaption>Back row: two riflemen, Carl Gustaf, machine gunner, RBS 70 on its tripod. Front row: engineer, mortar pair (tube not set up), jäger, flame soldier. The last one, in red, is a Soviet rifleman for comparison.</figcaption></figure><div class="g" id="mg"></div></div>
-<div class="w"><h2>In winter paint</h2><figure><img src="img/snow_line.jpg" alt="The same vehicles in Norwegian winter paint on snow" width="2200" height="1040"><figcaption>The Norwegian army on Severny Mys. The red tank at the lower right is a Soviet T-72, put there only to compare sizes.</figcaption></figure></div>
+<div class="w" id="men"><h2>The soldiers are the game's own men in Nordic cloth</h2>
+<figure><img src="img/Zmen_line.jpg" alt="Soldiers in two rows" width="2200" height="840"><figcaption>Back row: two riflemen, Carl Gustaf, machine gunner, RBS 70 on its tripod. Front row: engineer, mortar pair (tube not set up), jäger.</figcaption></figure><div class="g" id="mg"></div></div>
 <div class="w f" id="open"><h2>What is not settled</h2><ol>
-<li><b>Flame soldier.</b> I know of no Nordic flamethrower in service in 1985. Either the role goes, or something else takes its place.</li>
 <li><b>Coastal missile on a truck.</b> The Rb 08 is real, but carrying it on a Scania and firing it at land targets is our invention.</li>
 <li><b>Two units come too late.</b> The Bo 105 with TOW reached Sweden about 1987, and Finland bought the RM-70 in 1991.</li>
 <li><b>S-tank.</b> It has no turret and aims with the whole hull. That needs its own rule in the game. Today it still drives and fires like an ordinary tank.</li>
 <li><b>Built from memory.</b> I found no usable photo of the Bgbv 82 recovery vehicle or the FFV 5821 mine plough, so check these two hardest.</li>
-<li><b>Buildings</b> are not in this draft. The Nordics use the western ones here.</li></ol></div>
+<li><b>Buildings</b> are not done. The Nordics use the western ones here.</li>
+<li><b>Balance.</b> Every unit still has the strength, size and price of its western counterpart.</li></ol></div>
 <div class="w" id="verdict"><h2>Your verdict</h2><p>Mark units above, then copy the list and paste it into our chat. Units you leave unmarked are listed as not decided.</p>
-<div class="v"><button class="go" id="copy">Copy my verdict</button><button id="all">Keep everything unmarked</button></div><textarea id="out" readonly aria-label="Verdict as text"></textarea></div>
+<div class="v"><button class="go" id="copy">Copy my verdict</button><button id="all">Approve everything unmarked</button></div><textarea id="out" readonly aria-label="Verdict as text"></textarea></div>
 <script>{
 const S='Sweden',F='Finland',N='Norway',D='Denmark';
 const G=[['own','One unit only that country has',[
-['q_pair_heavy0','Ikv 91',S,'Light tank','Light and amphibious. The idea: it swims across rivers and comes from where nobody looks.'],
-['p1_pair_heavy2','ZSU-57-2',F,'Twin 57 mm gun','Fires at aircraft and rakes the ground just as well. Open turret, thin armour.'],
-['p2_pair_heavy4','NM-116',N,'Light tank hunter','A rebuilt M24 with a 90 mm gun. Cheap, and made for ambush.'],
-['p3_pair_heavy6','Leopard 1A3',D,'Fast tank','Quick and accurate, but it cannot take many hits.']]],
+['Z1_pair_heavy0','Ikv 91',S,'Light tank','Light and amphibious. The idea: it swims across rivers and comes from where nobody looks.'],
+['Z_pair_heavy2','ZSU-57-2',F,'Twin 57 mm gun','Fires at aircraft and rakes the ground just as well. Open turret, thin armour.'],
+['Z_pair_heavy4','NM-116',N,'Light tank hunter','A rebuilt M24 with a 90 mm gun. Cheap, and made for ambush.'],
+['Z_pair_heavy6','Leopard 1A3',D,'Fast tank','Quick and accurate, but it cannot take many hits.']]],
 ['front','Front line',[
-['p_pair_tank0','Strv 103 "S-tank"',S,'Main tank','No turret, very low. The unit people will remember this side by.','Needs its own aiming rule'],
-['p_pair_heavy0','Strv 104 Centurion',S,'Heavy tank','Slow and solid, the anchor of the line.'],
-['f_pair_td0','Pvrbv 551',S,'Tank destroyer','Two TOW missiles on a lifted launcher. In service from 1984.'],
-['p_pair_ifv0','Pbv 302',S,'Infantry fighting vehicle','20 mm gun in a small turret set to one side.'],
-['p_pair_apc0','Bv 206',S,'Troop carrier','Two linked cabins. Goes over snow and bog.'],
-['f_pair_spaa0','Lvrbv 701',S,'Air defence','RBS 70 missile on the same hull. In service from 1984.']]],
+['Z_pair_tank0','Strv 103 "S-tank"',S,'Main tank','No turret, very low. The unit people will remember this side by.','Needs its own aiming rule'],
+['Z_pair_heavy0','Strv 104 Centurion',S,'Heavy tank','Slow and solid, the anchor of the line.'],
+['Z_pair_td0','Pvrbv 551',S,'Tank destroyer','Two TOW missiles on a lifted launcher. In service from 1984.'],
+['Z_pair_ifv0','Pbv 302',S,'Infantry fighting vehicle','20 mm gun in a small turret set to one side.'],
+['Z_pair_apc0','Bv 206',S,'Troop carrier','Two linked cabins. Goes over snow and bog.'],
+['Z_pair_spaa0','Lvrbv 701',S,'Air defence','RBS 70 missile on the same hull. In service from 1984.']]],
 ['support','Artillery and support',[
-['f_pair_arty0','Bandkanon 1',S,'Artillery','14 shells in under a minute, then a long reload. This is the tempo idea in one vehicle.'],
-['f_pair_mlrs2','RM-70/85',F,'Rocket launcher','40 tubes on an eight-wheeled truck, and a second full load right behind the cab.','Finland bought it in 1991, six years too late'],
-['p_pair_scud0','Rb 08 on Scania',S,'Heavy missile','Coastal missile on a launch rail.','The truck launcher is our invention'],
-['p_pair_mlay0','Scania with FFV 5821',S,'Minelayer','Tows the plough that lays the mines.','Built from memory'],
-['p_pair_fixer0','Bgbv 82',S,'Recovery','Crane, winch and dozer blade.','Built from memory'],
-['p_pair_mcv0','Stripbv 3021',S,'Command vehicle','Pbv 302 with masts and radio boxes.'],
-['p_pair_ambu0','Bv 206 ambulance',S,'Ambulance','The troop carrier with a red cross.'],
-['f_pair_truck0','Scania SBA 111',S,'Truck','In service since 1975.'],
-['p_pair_jeep0','Volvo C303',S,'Jeep','High and square, unlike any other jeep in the game.']]],
+['Z_pair_arty0','Bandkanon 1',S,'Artillery','14 shells in under a minute, then a long reload. This is the tempo idea in one vehicle.'],
+['Z_pair_mlrs2','RM-70/85',F,'Rocket launcher','40 tubes on an eight-wheeled truck, and a second full load right behind the cab.','Finland bought it in 1991, six years too late'],
+['Z_pair_scud0','Rb 08 on Scania',S,'Heavy missile','Coastal missile on a launch rail.','The truck launcher is our invention'],
+['Z_pair_mlay0','Scania with FFV 5821',S,'Minelayer','Tows the plough that lays the mines.','Built from memory'],
+['Z_pair_fixer0','Bgbv 82',S,'Recovery','Crane, winch and dozer blade.','Built from memory'],
+['Z_pair_mcv0','Stripbv 3021',S,'Command vehicle','Pbv 302 with masts and radio boxes.'],
+['Z_pair_ambu0','Bv 206 ambulance',S,'Ambulance','The troop carrier with a red cross.'],
+['Z_pair_truck0','Scania SBA 111',S,'Truck','In service since 1975.'],
+['Z_pair_jeep0','Volvo C303',S,'Jeep','High and square, unlike any other jeep in the game.']]],
 ['air','Air',[
-['p_pair_fighter0','Saab 35 Draken',S,'Fighter','Double delta wing. Flown by Sweden, Finland and Denmark.'],
-['p_pair_bomber0','AJ 37 Viggen',S,'Bomber','Canards and splinter paint.'],
-['p_pair_cas0','Saab 105 (Sk 60)',S,'Ground attack','Small, light, in numbers.'],
-['f_pair_heli0','Bo 105 with TOW',S,'Attack helicopter','Four missiles, small and hard to see.','About 1987, two years too late'],
-['f_pair_lift0','Hkp 4',S,'Transport helicopter','Two rotors, Boeing Vertol 107.']]],
+['Z_pair_fighter0','Saab 35 Draken',S,'Fighter','Double delta wing. Flown by Sweden, Finland and Denmark.'],
+['Z_pair_bomber0','AJ 37 Viggen',S,'Bomber','Canards and splinter paint.'],
+['Z_pair_cas0','Saab 105 (Sk 60)',S,'Ground attack','Small, light, in numbers.'],
+['Z_pair_heli0','Bo 105 with TOW',S,'Attack helicopter','Four missiles, small and hard to see.','About 1987, two years too late'],
+['Z_pair_lift0','Hkp 4',S,'Transport helicopter','Two rotors, Boeing Vertol 107.']]],
 ['sea','Sea',[
-['f_pair_boat0','Norrköping class',S,'Missile boat','Rb 15 missiles aft, 57 mm gun forward.'],
-['f_pair_sweep0','Landsort class',S,'Minesweeper','Built from 1983.'],
-['f_pair_frigate4','Oslo class',N,'Frigate','Escort for coastal waters.'],
-['f_pair_cruiser6','Peder Skram',D,'Largest warship','112.6 m, the largest ship of the four navies, so smaller than the cruisers it would meet.'],
-['f_pair_lander0','200-båt',S,'Landing ship','Bow doors, 40 soldiers.'],
-['f_pair_rhib0','Gruppbåt',S,'Landing boat','Open boat for one squad.'],
-['f_pair_sub0','Näcken class',S,'Submarine','Shown surfaced. Dived, it looks like the other submarines in the game.']]]];
-const M=[['','Rifleman','','Ak 4 rifle; Finns carry the Kalashnikov'],['','Carl Gustaf','','Anti-tank'],['','RBS 70','','Air defence. Sets up on a tripod, so it cannot fire on the move'],['','Jäger','','Special forces, paler cloth and a brimmed hat'],['','Machine gunner, engineer, mortar','','Existing weapons in Nordic cloth'],['','Flame soldier','','Placeholder: still the western launcher','No Nordic weapon known for 1985']];
-const K='nordic-review';let V={};try{V=JSON.parse(localStorage[K]||'{}')}catch{}
+['Z_pair_boat0','Norrköping class',S,'Missile boat','Rb 15 missiles aft, 57 mm gun forward.'],
+['Z_pair_sweep0','Landsort class',S,'Minesweeper','Built from 1983.'],
+['Z_pair_frigate4','Oslo class',N,'Frigate','Escort for coastal waters.'],
+['Z_pair_cruiser6','Peder Skram',D,'Largest warship','112.6 m, the largest ship of the four navies, so smaller than the cruisers it would meet.'],
+['Z_pair_lander0','200-båt',S,'Landing ship','Bow doors, 40 soldiers.'],
+['Z_pair_rhib0','Gruppbåt',S,'Landing boat','Open boat for one squad.'],
+['Z_pair_sub0','Näcken class',S,'Submarine','Shown surfaced. Dived, it looks like the other submarines in the game.']]]];
+const M=[['','Rifleman','','Ak 4 rifle; Finns carry the Kalashnikov'],['','Carl Gustaf','','Anti-tank'],['','RBS 70','','Air defence. Sets up on a tripod, so it cannot fire on the move'],['','Jäger','','Special forces, paler cloth and a brimmed hat'],['','Machine gunner, engineer, mortar','','Existing weapons in Nordic cloth']];
+const K='nordic-final';let V={};try{V=JSON.parse(localStorage[K]||'{}')}catch{}
 const $=i=>document.getElementById(i),names=[],id=n=>n.normalize('NFD').replace(/[^\w]+/g,'-').toLowerCase();
-const card=([p,n,c,r,t,w])=>{names.push(n);const k=id(n);return `<article>${p?`<img loading="lazy" src="img/${p}.jpg" width="1400" height="491" alt="${n.replace(/"/g,'')} from the front corner and from behind">`:''}<h3>${n}</h3>${c?`<div class="r">${c} · ${r}</div>`:''}<p>${p?t:r}</p>${(p?w:t)?`<p class="n">${p?w:t}</p>`:''}<div class="v" data-n="${n.replace(/"/g,'&quot;')}">${['Keep','Change','Drop'].map(x=>`<button aria-pressed="false">${x}</button>`).join('')}<input id="n-${k}" placeholder="Note" aria-label="Note on ${n.replace(/"/g,'')}"></div></article>`};
+const card=([p,n,c,r,t,w])=>{names.push(n);const k=id(n);return `<article>${p?`<img loading="lazy" src="img/${p}.jpg" width="1400" height="491" alt="${n.replace(/"/g,'')} from the front corner and from behind">`:''}<h3>${n}</h3>${c?`<div class="r">${c} · ${r}</div>`:''}<p>${p?t:r}</p>${(p?w:t)?`<p class="n">${p?w:t}</p>`:''}<div class="v" data-n="${n.replace(/"/g,'&quot;')}">${['Approve','Change','Drop'].map(x=>`<button aria-pressed="false">${x}</button>`).join('')}<input id="n-${k}" placeholder="Note" aria-label="Note on ${n.replace(/"/g,'')}"></div></article>`};
 $('m').innerHTML=G.map(([i,h,l])=>`<div class="w" id="${i}"><h2>${h}</h2><div class="g">${l.map(card).join('')}</div></div>`).join('');
 $('mg').innerHTML=M.map(([p,n,c,r,w])=>card([p,n,c,r,w])).join('');
 const show=()=>{document.querySelectorAll('.v[data-n]').forEach(d=>{const v=V[d.dataset.n]||{};d.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===v.v));const f=d.querySelector('input');if(f!==document.activeElement)f.value=v.t||''});
-const out=['Keep','Change','Drop',''].map(x=>[x||'Not decided',names.filter(n=>(V[n]?.v||'')===x).map(n=>n+(V[n]?.t?` (${V[n].t})`:''))]).filter(q=>q[1].length).map(([a,b])=>a+': '+b.join(', ')).join('\n');$('out').value='Nordic roster\n'+out;try{localStorage[K]=JSON.stringify(V)}catch{}};
+const out=['Approve','Change','Drop',''].map(x=>[x||'Not decided',names.filter(n=>(V[n]?.v||'')===x).map(n=>n+(V[n]?.t?` (${V[n].t})`:''))]).filter(q=>q[1].length).map(([a,b])=>a+': '+b.join(', ')).join('\n');$('out').value='Nordic models\n'+out;try{localStorage[K]=JSON.stringify(V)}catch{}};
 document.addEventListener('click',e=>{const d=e.target.closest('.v[data-n]');if(!d||e.target.tagName!=='BUTTON')return;const v=V[d.dataset.n]||={};v.v=v.v===e.target.textContent?'':e.target.textContent;show()});
 document.addEventListener('input',e=>{const d=e.target.closest('.v[data-n]');if(d){(V[d.dataset.n]||={}).t=e.target.value;show()}});
-$('all').onclick=()=>{names.forEach(n=>{(V[n]||={}).v||='Keep'});show()};
+$('all').onclick=()=>{names.forEach(n=>{(V[n]||={}).v||='Approve'});show()};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('out').value);$('copy').textContent='Copied'}catch{$('out').select();$('copy').textContent='Select and copy the text below'}setTimeout(()=>$('copy').textContent='Copy my verdict',2500)};show()}
 </script></body></html>
