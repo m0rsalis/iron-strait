@@ -1,14 +1,17 @@
 // Room between vehicles that have nothing to do. Orders to one spot, or a fight that has just ended, leave a heap of hulls with barrels in each other's decks. No crew stays parked like that:
 // whoever stands too tight and has open ground beside it drives a few metres off, those at the edge first and the ones in the middle once there is a way out.
 // Methods of World, kept in a file of their own.
-import { hyp, sin, cos, atan2 } from './dm.js';
+import { hyp, sq, sin, cos, atan2 } from './dm.js';
 import { boxes, hullOf } from './lines.js';
 import { cellOf } from './world.js';
 import { N } from './map.js';
 
 // tight: metres between two hulls below which it is too close; room: what it looks for between the middles of two hulls; far: how far it goes at most; tries: so often for one halt
-export const ELBOW = { tight: 1.5, room: 9.6, far: 19, tries: 4, wait: 1.8, others: 25 }; // others: so long it waits for friends who are still on their way here
+export const ELBOW = { tight: 1.5, room: 9.6, far: 19, tries: 4, wait: 1.8, others: 25, yard: 40 }; // others: so long it waits for friends who are still on their way here
 const WAYS = 16;
+// On the move. room: metres between two hulls that a driver likes to have beside him; force and most: how hard he steers for it, against 1 for the way he is going; meet: whoever comes towards him within so many metres to
+// the side is passed on the right; see: how far it looks ahead for that; end: so near its goal it goes straight there; home: and so near it no longer swings out for those who are parked, or the last ones circle round the others
+export const ASIDE = { room: 2.8, force: .3, meet: 5.4, most: .4, see: 34, end: 14, home: 34 };
 
 export const elbows = {
   // may this one be asked to move over? Not who was told to hold or to look a certain way, who digs, works, or has just been in a fight
@@ -23,11 +26,24 @@ export const elbows = {
       if (l.some((o) => hyp(o.x - x, o.z - z) < ELBOW.room || (o.path || o.elbO === o.order) && hyp(o.hx - x, o.hz - z) < ELBOW.room || r > 6 && !o.moving && across(u, sx, sz, r, o))) continue; bs = s; best = { x, z }; } if (best) break; }
     u.elbN++; if (!best) return; u.hx = best.x; u.hz = best.z; this.requestPath(u, best.x, best.z);
   },
+  // how much u steers to its right (or left, if less than nothing) because of o. fs, fc: the way it drives
+  aside(u, o, fs, fc, hu) {
+    if (this.enemy(u.p, o.p)) return 0; const x = u.x - o.x, z = u.z - o.z, lat = x * fc - z * fs, c = (fs * sin(o.hd) + fc * cos(o.hd)) * (o.bk ? -1 : 1);
+    if (o.moving && c < -.5) return 0; /* see oncoming() */ if (x * x + z * z > 100 || !o.moving && sq(u.gx - u.x) + sq(u.gz - u.z) < ASIDE.home * ASIDE.home) return 0;
+    const ho = hullOf(o.type, this.players[o.p]?.faction); if (Math.abs(lat) < (hu[0] + ho[0]) * .5 && c > .5) return 0; /* one behind the other: that is a matter for the brake */ const g = boxes(u, o, hu, ho)[0]; return g >= ASIDE.room ? 0 : ASIDE.force * Math.min(1, (ASIDE.room - g) / ASIDE.room) * (lat < 0 ? -1 : 1);
+  },
+  // the same for whoever comes towards it. Two trucks close in on each other at twenty metres a second, so a driver looks far ahead for that, but only four times a second.
+  // fs, fc: the way to go, not the way the hull looks: that one turns as soon as it steers, and whoever is thirty metres ahead would seem to be far off to the side
+  oncoming(u, fs, fc) {
+    if (!u.d.harv && sq(u.gx - u.x) + sq(u.gz - u.z) < ASIDE.home * ASIDE.home) return 0; let k = 0; this.near(u.x, u.z, ASIDE.see, (o) => { if (o === u || !o.moving || o.d.cls !== 'veh' || o.d.alt || o.inside || this.enemy(u.p, o.p) || (fs * sin(o.hd) + fc * cos(o.hd)) * (o.bk ? -1 : 1) > -.5) return; const x = u.x - o.x, z = u.z - o.z, lat = x * fc - z * fs; if (x * fs + z * fc > 0 || Math.abs(lat) > ASIDE.meet) return;
+      const v = ASIDE.most * Math.min(1, (ASIDE.meet - Math.abs(lat)) / 2) * (lat < -1.2 ? -1 : 1); if (Math.abs(v) > Math.abs(k)) k = v; }); return k;
+  },
   // One vehicle is sent to a spot. Is it promised to a friend already, or does one stand there, it gets the nearest free place instead of driving into the heap
-  spotFor(u, x, z) {
-    if (u.d.cls !== 'veh' || u.d.alt || u.d.harv || u.d.deploy || (u.d.still || u.d.setup) && this.players[u.p]?.level != null /* a computer reckons to the metre from where its guns still reach */) return { x, z }; const l = []; for (const o of this.units) { if (o === u || o.d.cls !== 'veh' || o.d.alt || o.inside || o.pit || this.enemy(u.p, o.p)) continue; const t = o.order, go = (t.t === 'move' || t.t === 'amove') && t.x !== undefined; if (!go && o.moving && !o.elbO) continue; const px = go ? t.x : o.x, pz = go ? t.z : o.z; if (hyp(px - x, pz - z) < ELBOW.far + ELBOW.room) l.push([px, pz]); }
+  spotFor(u, x, z, yard) { /* yard: where a computer gathers its army. There is room all round, and it looks further */
+    const far = yard ? ELBOW.yard : ELBOW.far;
+    if (u.d.cls !== 'veh' || u.d.alt || u.d.harv || u.d.deploy || !yard && (u.d.still || u.d.setup) && this.players[u.p]?.level != null /* a computer reckons to the metre from where its guns still reach */) return { x, z }; const l = []; for (const o of this.units) { if (o === u || o.d.cls !== 'veh' || o.d.alt || o.inside || o.pit || this.enemy(u.p, o.p)) continue; const t = o.order, go = (t.t === 'move' || t.t === 'amove') && t.x !== undefined; if (!go && o.moving && !o.elbO) continue; const px = go ? t.x : o.x, pz = go ? t.z : o.z; if (hyp(px - x, pz - z) < far + ELBOW.room) l.push([px, pz]); }
     const free = (a, b) => l.every((q) => hyp(q[0] - a, q[1] - b) >= ELBOW.room - .5); if (free(x, z)) return { x, z }; const from = atan2(u.x - x, u.z - z), bad = this.mined(u);
-    for (let r = ELBOW.room - .4; r <= ELBOW.far; r += 3) for (let i = 0; i < WAYS; i++) { const a = from + (i & 1 ? 1 : -1) * (i + 1 >> 1) * 6.2832 / WAYS, px = x + sin(a) * r, pz = z + cos(a) * r; if (free(px, pz) && this.roomFor(u, px, pz, bad) && this.clearWay(u, x, z, px, pz, bad)) return { x: px, z: pz }; } /* the side it comes from first */ return { x, z };
+    for (let r = ELBOW.room - .4; r <= far; r += 3) for (let i = 0; i < WAYS; i++) { const a = from + (i & 1 ? 1 : -1) * (i + 1 >> 1) * 6.2832 / WAYS, px = x + sin(a) * r, pz = z + cos(a) * r; if (free(px, pz) && this.roomFor(u, px, pz, bad) && this.clearWay(u, x, z, px, pz, bad)) return { x: px, z: pz }; } /* the side it comes from first */ return { x, z };
   },
   // nothing solid between the two: a free place behind a wall or over the river would mean a drive round half the map
   clearWay(u, ax, az, bx, bz, bad) { const n = Math.ceil(hyp(bx - ax, bz - az) / 2); for (let i = 1; i < n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n; if (!this.passAt(x, z, u) || bad?.has(cellOf(z) * N + cellOf(x))) return false; } return true; },
