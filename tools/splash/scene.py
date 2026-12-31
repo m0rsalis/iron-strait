@@ -25,58 +25,103 @@ class N:  # a small hand for node trees
     def img(s, path, vec=None, data=False): i = bpy.data.images.load(path, check_existing=True); i.colorspace_settings.name = 'Non-Color' if data else 'sRGB'; n = s('TexImage', {'Vector': vec} if vec else None); n.image = i; return n
 rgb = lambda r, g, b: (r, g, b, 1)
 MATS = {}
-def paint_mat(layer, kind, pal, burnt):  # the surface of a baked model
-    key = (layer, kind, burnt)
-    if key in MATS: return MATS[key]
-    n = N(f'veh{key}'); uv = n('UVMap').outputs[0]; P = n('TexCoord').outputs['Object']; W = n('NewGeometry').outputs['Position']; z = n('SeparateXYZ', {0: W}).outputs[2]; col = n('Attribute', attribute_name='col').outputs[0]; camo = n('Attribute', attribute_name='camo').outputs[2]; avg = n('Attribute', attribute_name='avg').outputs[2]; ao = 1.0; bump = None
-    fine = n.noise(P, 9, 6); grime = n.noise(P, 1.7, 5, off=3); dust = n.noise(P, 38, 3)
-    if layer >= 0:
-        c = n.img(f'{PUB}/models/skins/h{layer}c.webp', uv); m = n('SeparateColor', {0: n.img(f'{PUB}/models/skins/h{layer}m.webp', uv, True)}); t = n.img(f'{PUB}/models/skins/h{layer}n.webp', uv, True); q = n('SeparateColor', {0: t}); ao = m.outputs[0]; edge = n.math('SUBTRACT', n.math('MULTIPLY', m.outputs[1], 2.0), 1.0, clamp=True); nrm = n('NormalMap', {'Color': n('CombineColor', {0: q.outputs[0], 1: n.math('SUBTRACT', 1.0, q.outputs[1]), 2: 1.0}).outputs[0], 'Strength': .8}).outputs[0]; base = c.outputs[0]
-        lum = n.math('DIVIDE', n('RGBToBW', {0: base}).outputs[0], n.math('MAXIMUM', avg, .02)); shade = n.math('MINIMUM', n.math('MAXIMUM', n.math('POWER', lum, .75), .42), 1.7)
-    else: edge = 0.0; nrm = None; base = col; shade = 1.0
-    w = n('VectorMath', {0: P, 1: n('VectorMath', {0: n('TexNoise', {'Vector': P, 'Scale': 1.4}).outputs[1], 1: (.35, .35, .35)}, operation='MULTIPLY').outputs[0]}).outputs[0]; k = rgb(*pal[0]); k = n.mix(n.step(n.noise(w, .62, 1, off=1), .50, .515), k, rgb(*pal[1])); k = n.mix(n.step(n.noise(w, .70, 1, off=7), .57, .585), k, rgb(*pal[3])); k = n.mix(n.step(n.noise(w, .66, 1, off=13), .56, .575), k, rgb(*pal[2])); k = n.mix(1.0, k, n('CombineColor', {0: shade, 1: shade, 2: shade}).outputs[0], 'MULTIPLY')
-    rough = .55; metal = 0.0
-    if kind == 'camo': b = k if layer < 0 else n.mix(camo, base, k)
-    elif kind == 'track': b = n.mix(n.step(n('RGBToBW', {0: base}).outputs[0] if layer >= 0 else fine, .1, .8), rgb(.022, .019, .017), rgb(.085, .072, .06)); metal = .5; rough = .5
-    elif kind == 'rubber': b = rgb(.018, .017, .016); rough = .8
-    elif kind == 'glass': b = rgb(.01, .013, .016); rough = .06
-    elif kind == 'steel': b = n.mix(.5, base, rgb(.16, .15, .14)); metal = .8; rough = .4
-    else: b = base
-    if burnt: b = n.mix(n.step(grime, .35, .65), rgb(.012, .011, .010), rgb(.075, .036, .018)); b = n.mix(n.step(fine, .52, .66), b, rgb(.11, .095, .085)); rough = .9; metal = 0
+def grimy(n, b, rough, metal, P, z, fine, grime, dust, low=1.0, wet=True):  # rain streaks, mud that climbs up from the ground, places where water stands
+    b = n.mix(n.math('MULTIPLY', n.step(grime, .42, .70), .5), b, n.mix(.5, b, rgb(.03, .025, .02)))
+    mud = n.step(n.math('ADD', n.math('ADD', n.math('MULTIPLY', z, -.62 * low), n.math('MULTIPLY', grime, 1.3)), n.math('MULTIPLY', fine, .55)), .12, .46); b = n.mix(n.math('MULTIPLY', mud, .92), b, n.mix(dust, rgb(.055, .041, .028), rgb(.15, .115, .078))); metal = n.math('MULTIPLY', metal, n.math('SUBTRACT', 1.0, mud))
+    if wet: sp = n.math('MULTIPLY', n.math('MULTIPLY', n.step(n.math('ADD', n.math('MULTIPLY', n.noise(P, 13, 3, off=31), .7), n.math('MULTIPLY', grime, .42)), .56, .61), n.step(z, 2.3, 1.0)), .85); b = n.mix(sp, b, n.mix(dust, rgb(.045, .033, .022), rgb(.13, .10, .068)))  # splashes thrown up by the tracks
+    rough = n.math('ADD', rough, n.math('MULTIPLY', n.math('SUBTRACT', dust, .5), .4)); return b, (n.math('MULTIPLY', rough, n('MapRange', {'Value': n.noise(P, 2.6, 4, off=20), 'From Min': .38, 'From Max': .6, 'To Min': .5, 'To Max': 1.1}).outputs[0]) if wet else rough), metal
+LISTS = json.load(open(f'{DIR}/m/lists.json')); SURF, SHADE = LISTS['surf'], LISTS['shade']
+SIZE = [1.6, .9, 5, 3, 3, 2.2, 4, 3.2, 3.2, 2.6, 2.4, 6, 5]  # metres to a tile of the older surfaces, as lscale() in kit.js has them
+def paint_mat(key, pal, burnt, man):  # what a face is made of: (skin sheet, kind), ('kit', surface, flag) or ('house', surface, kind, shade sheet)
+    full = (key, burnt, man)
+    if full in MATS: return MATS[full]
+    n = N(f'm{full}'); uv = n('UVMap').outputs[0]; P = n('TexCoord').outputs['Object']; z = n('SeparateXYZ', {0: n('NewGeometry').outputs['Position']}).outputs[2]; at = lambda k: n('Attribute', attribute_name=k); col = at('col').outputs[0]; fine = n.noise(P, 9, 6); grime = n.noise(P, 1.7, 5, off=3); dust = n.noise(P, 38, 3); ao = 1.0; nrm = None; edge = 0.0; metal = 0.0; emit = None; relief = .25
+    def paint(shade): w = n('VectorMath', {0: P, 1: n('VectorMath', {0: n('TexNoise', {'Vector': P, 'Scale': 1.4}).outputs[1], 1: (.35, .35, .35)}, operation='MULTIPLY').outputs[0]}).outputs[0]; q = 5.0 if man else 1.0; k = rgb(*pal[0]); k = n.mix(n.step(n.noise(w, .62 * q, 1, off=1), .50, .515), k, rgb(*pal[1])); k = n.mix(n.step(n.noise(w, .70 * q, 1, off=7), .57, .585), k, rgb(*pal[3])); k = n.mix(n.step(n.noise(w, .66 * q, 1, off=13), .56, .575), k, rgb(*pal[2])); return n.mix(1.0, k, n('CombineColor', {0: shade, 1: shade, 2: shade}).outputs[0], 'MULTIPLY')
+    unpackn = lambda t, k: n('NormalMap', {'Color': n('CombineColor', {0: n('SeparateColor', {0: t}).outputs[0], 1: n.math('SUBTRACT', 1.0, n('SeparateColor', {0: t}).outputs[1]), 2: 1.0}).outputs[0], 'Strength': k}).outputs[0]
+    chips = lambda b, e: n.mix(n.math('MULTIPLY', n.step(n.math('ADD', n.math('MULTIPLY', e, .5), n.math('MULTIPLY', fine, .6)), .56, .64), .8), n.mix(n.math('MULTIPLY', n.step(e, .15, .6), .5), b, n.mix(.5, b, rgb(.20, .19, .16))), rgb(.045, .030, .022))
+    if key[0] == 'house':
+        _, tex, kind, sheet = key; tuv = n('UVMap', uv_map='tile').outputs[0]
+        if sheet >= 0: f = f'{PUB}/models/skins/b{sheet}.webp'; ao = n('SeparateColor', {0: n.img(f, uv, True)}).outputs[0]; edge = n.math('SUBTRACT', n.math('MULTIPLY', n('SeparateColor', {0: n.img(f, n('VectorMath', {0: uv, 1: (.5, 0, 0)}).outputs[0], True)}).outputs[0], 2.0), 1.0, clamp=True)
+        rough = n.math('MULTIPLY', at('ro').outputs[2], 1.0)
+        if kind in (3, 4): b = rgb(.012, .015, .018); rough = .08; relief = .02; emit = (rgb(1, .50, .20), n.math('MULTIPLY', n.step(n.noise(P, .31, 0, off=2), .56, .58), .55)) if kind == 4 and WIN and not burnt else None  # a few have come home
+        else:
+            b = col
+            if tex >= 0: d = n.img(f'{PUB}/tex/{SURF[tex]}_diff.jpg', tuv); b = n.mix(1.0, col, d.outputs[0], 'MULTIPLY'); rough = n('SeparateColor', {0: n.img(f'{PUB}/tex/{SURF[tex]}_arm.jpg', tuv, True)}).outputs[1]; nrm = n('NormalMap', {'Color': n.img(f'{PUB}/tex/{SURF[tex]}_nor.jpg', tuv, True).outputs[0], 'Strength': 1.0, }).outputs[0]
+            run = n.noise(n('VectorMath', {0: P, 1: (1.3, 1.3, .09)}, operation='MULTIPLY').outputs[0], 1.0, 6, .62, off=5); b = n.mix(n.math('MULTIPLY', n.step(run, .45, .70), .5), b, n.mix(.8, b, rgb(.02, .018, .016))); b = n.mix(n.step(grime, .3, .7), b, n.mix(1.0, b, rgb(.62, .60, .58), 'MULTIPLY')); b, rough, metal = grimy(n, b, rough, 0.0, P, z, fine, grime, dust, 1.6, False)
+            if burnt: soot = n.step(n.noise(P, .11, 6, .6, off=9), .40, .62); b = n.mix(n.math('MULTIPLY', soot, .85), b, rgb(.018, .016, .015)); rough = .9
+    elif key[0] == 'kit':
+        _, tex, flag = key; t = n.img(f'{PUB}/tex/{SURF[tex]}_diff.jpg', n('VectorMath', {0: P, 1: (1 / SIZE[tex],) * 3}, operation='MULTIPLY').outputs[0]); t.projection = 'BOX'; t.projection_blend = .2; lum = n.math('MULTIPLY', n('RGBToBW', {0: t.outputs[0]}).outputs[0], 2.6); gain = n.math('MINIMUM', n.math('ADD', .45, n.math('MULTIPLY', lum, .55)), 1.5); rough = at('ro').outputs[2]; metal = at('me').outputs[2]; edge = n.math('MULTIPLY', at('ed').outputs[2], .6)
+        g3 = n('CombineColor', {0: gain, 1: gain, 2: gain}).outputs[0]; b = paint(gain) if flag in (1, 2) else n.mix(1.0, col, g3 if tex == 0 else t.outputs[0], 'MULTIPLY')
+        if flag == 3: b = rgb(.008, .011, .014); rough = .06; relief = .01; metal = 0.0
+        elif flag == 5: b = n.mix(n.step(fine, .3, .7), rgb(.020, .017, .015), rgb(.080, .070, .058)); metal = .5; rough = .55
+        elif flag == 6: rough = .95; relief = .5
+        else: b = chips(b, edge); b, rough, metal = grimy(n, b, n.math('MAXIMUM', rough, .42), metal, P, z, fine, grime, dust)
     else:
-        if kind in ('camo', 'base'): b = n.mix(n.math('MULTIPLY', n.step(edge, .15, .6), .5) if layer >= 0 else 0.0, b, rgb(.15, .14, .12)); b = n.mix(n.math('MULTIPLY', n.step(n.math('ADD', n.math('MULTIPLY', edge, .5), n.math('MULTIPLY', fine, .6)), .56, .64), .8) if layer >= 0 else 0.0, b, rgb(.045, .030, .022)); b = n.mix(n.math('MULTIPLY', n.step(grime, .42, .70), .55), b, n.mix(.5, b, rgb(.03, .025, .02)))
-        mud = n.step(n.math('ADD', n.math('ADD', n.math('MULTIPLY', z, -.62), n.math('MULTIPLY', grime, 1.3)), n.math('MULTIPLY', fine, .55)), .12, .46); b = n.mix(n.math('MULTIPLY', mud, .92), b, n.mix(dust, rgb(.060, .043, .028), rgb(.17, .125, .082))) if kind != 'glass' else b; rough = n.math('ADD', rough, n.math('MULTIPLY', n.math('SUBTRACT', dust, .5), .5)) if kind != 'glass' else rough
-        rough = n.math('MULTIPLY', rough, n('MapRange', {'Value': n.noise(P, 2.6, 4, off=20), 'From Min': .38, 'From Max': .6, 'To Min': .42, 'To Max': 1.1}).outputs[0]) if kind != 'glass' else rough  # wet in places
-    b = n.mix(1.0, b, n('CombineColor', {0: ao, 1: ao, 2: ao}).outputs[0], 'MULTIPLY') if layer >= 0 else b
-    bp = n('Bump', {'Strength': .25, 'Distance': .02, 'Height': n.math('ADD', fine, n.math('MULTIPLY', dust, .35))}); nrm and n.put(bp.inputs['Normal'], nrm)
-    n.put(n.out.inputs[0], n('BsdfPrincipled', {'Base Color': b, 'Roughness': rough, 'Metallic': metal, 'Normal': bp}).outputs[0]); MATS[key] = n.m; return n.m
+        layer, kind = key; c = n.img(f'{PUB}/models/skins/h{layer}c.webp', uv).outputs[0]; m = n('SeparateColor', {0: n.img(f'{PUB}/models/skins/h{layer}m.webp', uv, True)}); t = n.img(f'{PUB}/models/skins/h{layer}n.webp', uv, True).outputs[0]; ao = m.outputs[0]; edge = n.math('SUBTRACT', n.math('MULTIPLY', m.outputs[1], 2.0), 1.0, clamp=True); nrm = unpackn(t, .9)
+        shade = n.math('MINIMUM', n.math('MAXIMUM', n.math('POWER', n.math('DIVIDE', n('RGBToBW', {0: c}).outputs[0], n.math('MAXIMUM', at('avg').outputs[2], .02)), .75), .42), 1.7); rough = .58
+        if kind == 1: b = n.mix(n.step(n('RGBToBW', {0: c}).outputs[0], .1, .8), rgb(.022, .019, .017), rgb(.085, .072, .06)); metal = .5; rough = .5
+        elif kind == 2: b = rgb(.020, .019, .018); rough = .8
+        elif kind == 3: b = rgb(.008, .011, .014); rough = .06
+        elif kind == 4: b = n.mix(.5, c, rgb(.16, .15, .14)); metal = .8; rough = .4
+        elif kind in (5, 6): b = c; rough = .92
+        else: b = n.mix(at('camo').outputs[2], c, paint(shade)); b = chips(b, edge) if not man else b
+        if kind == 8: b = rgb(.006, .006, .005)
+        if man:  # grey cloth turns olive, faces and hands keep their colour; as in the game (kit.js)
+            q = n('SeparateColor', {0: b}); lu = n('RGBToBW', {0: b}).outputs[0]; cold = n.step(n.math('DIVIDE', n.math('SUBTRACT', q.outputs[2], q.outputs[0]), n.math('ADD', lu, .02)), -.34, -.18); wear = n.noise(P, 7, 3, off=4); b = n.mix(cold, b, n.mix(1.0, n('CombineColor', {0: n.math('MULTIPLY', lu, .98), 1: n.math('MULTIPLY', lu, .95), 2: n.math('MULTIPLY', lu, .50)}).outputs[0], n.mix(n.step(wear, .42, .58), rgb(.42, .46, .36), rgb(.80, .72, .56)), 'MULTIPLY'))
+            rough = .85; b = n.mix(n.math('MULTIPLY', n.step(z, .55, .05), .7), b, rgb(.06, .046, .032))
+        elif kind != 3: b, rough, metal = grimy(n, b, rough, metal, P, z, fine, grime, dust)
+    if burnt and key[0] != 'house' and not man: b = n.mix(n.step(grime, .35, .65), rgb(.014, .012, .011), rgb(.085, .040, .020)); b = n.mix(n.step(fine, .52, .66), b, rgb(.10, .088, .078)); rough = .9; metal = 0.0
+    if ao != 1.0: k = n('MapRange', {'Value': ao, 'From Min': .04, 'From Max': .92, 'To Min': .34, 'To Max': 1.0}).outputs[0]; b = n.mix(1.0, b, n('CombineColor', {0: k, 1: k, 2: k}).outputs[0], 'MULTIPLY')
+    if nrm is None and key[0] == 'kit': nrm = n('Bevel', {'Radius': .012}, samples=4).outputs[0]
+    bp = n('Bump', {'Strength': relief, 'Distance': .02, 'Height': n.math('ADD', fine, n.math('MULTIPLY', dust, .35))}); nrm and n.put(bp.inputs['Normal'], nrm)
+    q = {'Base Color': b, 'Roughness': rough, 'Metallic': metal, 'Normal': bp}
+    if emit: q['Emission Color'], q['Emission Strength'] = emit
+    n.put(n.out.inputs[0], n('BsdfPrincipled', q).outputs[0]); MATS[full] = n.m; return n.m
 
-# ---- models of the game
-def load(name, x, y, yaw, z=0, tur=0, s=1, burnt=False, tilt=(0, 0), tail=''):
-    J = json.load(open(f'{DIR}/m/{name}.json')); raw = open(f'{DIR}/m/{name}.bin', 'rb').read(); F = lambda r, d=np.float32: np.frombuffer(raw, d, r[1], r[0]); root = bpy.data.objects.new(name, None); sc.collection.objects.link(root); root.matrix_world = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(yaw), 4, 'Z') @ Matrix.Rotation(math.radians(tilt[0]), 4, 'X') @ Matrix.Rotation(math.radians(tilt[1]), 4, 'Y') @ Matrix.Scale(s, 4)
+# ---- models of the game. x, y: where it stands, yaw: 0 looks at the camera, tur: how far the turret is turned
+MESH = {}
+def meshes(name, burnt):
+    if (name, burnt) in MESH: return MESH[name, burnt]
+    J = json.load(open(f'{DIR}/m/{name}.json')); raw = open(f'{DIR}/m/{name}.bin', 'rb').read(); F = lambda r, d=np.float32: np.frombuffer(raw, d, r[1], r[0]); out = []; man = '_' in name; c = lambda a: np.stack([a[:, 0], -a[:, 2], a[:, 1]], 1)
     for p in J['parts']:
         if p['spin'] == 'load': continue
-        ix = F(p['ix'], np.uint32).reshape(-1, 3); pos = F(p['pos']).reshape(-1, 3); nor = F(p['nor']).reshape(-1, 3); col = F(p['col']).reshape(-1, 3); mt = F(p['mat']).reshape(-1, 4); ed = F(p['edge']); uv = F(p['uv']).reshape(-1, 3); c = lambda a: np.stack([a[:, 0], -a[:, 2], a[:, 1]], 1)
-        me = bpy.data.meshes.new(name); me.from_pydata(c(pos).tolist(), [], ix.tolist()); hero = np.round(mt[:, 3]) == 9; fl = np.round(mt[:, 3]).astype(int); kd = np.where(hero, np.floor(ed + .5), 0).astype(int)
-        L = me.uv_layers.new(name='UVMap'); vi = ix.reshape(-1); L.data.foreach_set('uv', np.stack([uv[vi, 0], 1 - uv[vi, 1]], 1).astype(np.float32).ravel())
-        a = me.attributes.new('col', 'FLOAT_COLOR', 'POINT'); cc = col if not hero.any() else np.where(hero[:, None], 1, col); a.data.foreach_set('color', np.concatenate([np.clip(cc, 0, 1), np.ones((len(cc), 1))], 1).astype(np.float32).ravel())
-        for k, v in (('camo', np.where(hero, col[:, 0], 0)), ('avg', np.where(hero, col[:, 1], .2))): me.attributes.new(k, 'FLOAT', 'POINT').data.foreach_set('value', v.astype(np.float32))
-        names, idx = [], np.zeros(len(ix), np.int32); key = [(int(uv[i, 2]), ('camo', 'track', 'rubber', 'glass', 'steel', 'canvas')[min(k, 5)]) if h else (-1, 'camo' if f in (1, 2) else 'glass' if f == 3 else 'track' if f == 5 else 'base') for i, h, f, k in zip(ix[:, 0], hero[ix[:, 0]], fl[ix[:, 0]], kd[ix[:, 0]])]
-        for i, q in enumerate(key):
-            if q not in names: names.append(q)
-            idx[i] = names.index(q)
-        for q in names: me.materials.append(paint_mat(q[0], q[1], J['paint'], burnt))
+        ix = F(p['ix'], np.uint32).reshape(-1, 3); pos = F(p['pos']).reshape(-1, 3); nor = F(p['nor']).reshape(-1, 3); col = F(p['col']).reshape(-1, 3); mt = F(p['mat']).reshape(-1, 4); ed = F(p['edge']); uv = F(p['uv']).reshape(-1, 3); fl = np.round(mt[:, 3]).astype(int); hero = fl == 9; house = fl == 10; kd = np.where(house, np.floor(ed), np.where(hero, np.floor(ed + .5), 0)).astype(int); fv = ix[:, 0]
+        me = bpy.data.meshes.new(name); me.from_pydata(c(pos).tolist(), [], ix.tolist()); vi = ix.reshape(-1); lower = (uv[:, 2] % 1) > .1; sh = np.where(uv[:, 0] < -.5, -1, np.floor(uv[:, 2]) - SHADE).astype(int)
+        U = np.where(house, uv[:, 0] * .5, uv[:, 0]); W = 1 - np.where(house, uv[:, 1] * .5 + .5 * lower, uv[:, 1]); me.uv_layers.new(name='UVMap').data.foreach_set('uv', np.stack([U[vi], W[vi]], 1).astype(np.float32).ravel()); me.uv_layers.new(name='tile').data.foreach_set('uv', np.stack([mt[vi, 1], 1 - mt[vi, 2]], 1).astype(np.float32).ravel())
+        me.attributes.new('col', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', np.concatenate([np.clip(np.where(hero[:, None], 1, col), 0, 1.6), np.ones((len(col), 1))], 1).astype(np.float32).ravel())
+        for k, v in (('camo', np.where(hero, col[:, 0], 0)), ('avg', np.where(hero, col[:, 1], .2)), ('me', np.where(hero | house, 0, mt[:, 1])), ('ro', np.where(house, .75, mt[:, 2])), ('ed', np.where(hero | house, 0, np.clip(ed, 0, 1)))): me.attributes.new(k, 'FLOAT', 'POINT').data.foreach_set('value', v.astype(np.float32))
+        names, idx = {}, np.zeros(len(ix), np.int32)
+        for i, v in enumerate(fv):
+            q = (int(uv[v, 2]), int(kd[v])) if hero[v] else ('house', -1 if kd[v] == 1 else int(round(mt[v, 0])), int(kd[v]), int(sh[v])) if house[v] else ('kit', max(0, min(12, int(round(mt[v, 0])))), int(fl[v])); idx[i] = names.setdefault(q, len(names))
+        for q in names: me.materials.append(paint_mat(q, J['paint'], burnt, man))
         me.polygons.foreach_set('material_index', idx); me.polygons.foreach_set('use_smooth', np.ones(len(ix), bool)); me.update(); 
         try: me.normals_split_custom_set_from_vertices(c(nor).tolist())
         except Exception as e: print('normals', e)
-        o = bpy.data.objects.new(name + (p['spin'] or 'hull'), me); sc.collection.objects.link(o); o.parent = root; pv = p['pivot']; o.matrix_local = Matrix.Translation((pv[0], -pv[2], pv[1])) @ Matrix.Rotation(math.radians(tur if p['spin'] == 'tur' else rnd.uniform(0, 90) if p['spin'] == 'rotor' else 0), 4, 'Z')
+        out.append((p['spin'], p['pivot'], me))
+    MESH[name, burnt] = out; return out
+def load(name, x, y, yaw, z=0, tur=0, s=1, burnt=False, tilt=(0, 0), up=None):
+    root = bpy.data.objects.new(name, None); sc.collection.objects.link(root); m = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(yaw), 4, 'Z') @ Matrix.Rotation(math.radians(tilt[0]), 4, 'X') @ Matrix.Rotation(math.radians(tilt[1]), 4, 'Y') @ Matrix.Scale(s, 4); root.matrix_world = m if up is None else up @ m; root['tur'] = tur; piv = (0, 0, 0)
+    for spin, pv, me in meshes(name, burnt):
+        o = bpy.data.objects.new(name + (spin or 'hull'), me); sc.collection.objects.link(o); o.parent = root; o.matrix_local = Matrix.Translation((pv[0], -pv[2], pv[1])) @ Matrix.Rotation(math.radians(tur if spin == 'tur' else rnd.uniform(0, 90) if spin == 'rotor' else 0), 4, 'Z')
+        if spin == 'tur':
+            root['piv'] = (pv[0], -pv[2], pv[1])
+            if name[:4] in ('tank', 'heav'):  # the barrels of the game are closed at the muzzle: a dark bore, a little in front of it
+                V = np.array([v.co[:] for v in me.vertices]); e = V[V[:, 1] < V[:, 1].min() + .03]; lo, hi = e.min(0), e.max(0); bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=(hi[0] - lo[0]) * .5 * .62, depth=.012); q = bpy.context.object; q.parent = o; q.matrix_parent_inverse = Matrix(); q.location = ((lo[0] + hi[0]) / 2, lo[1] - .004, (lo[2] + hi[2]) / 2); q.rotation_euler = (math.radians(90), 0, 0)
+                if 'bore' not in MATS: k = N('bore'); k.put(k.out.inputs[0], k('BsdfPrincipled', {'Base Color': rgb(.002, .002, .002), 'Roughness': .9})); MATS['bore'] = k.m
+                q.data.materials.append(MATS['bore'])
     return root
+# men on a vehicle: k of its seats, and the man at the gun on its roof
+def crew(root, kind, seats, gunner=True):
+    piv = Vector(root['piv'].to_list()) if 'piv' in root else Vector(); T = Matrix.Translation(piv) @ Matrix.Rotation(math.radians(root['tur']), 4, 'Z') @ Matrix.Translation(-piv)
+    for i in seats: q = LISTS['seats'][kind][SIDE][i]; load(f'rifle{ARMY}_{q[4]}0', q[0], -q[2], math.degrees(q[3]), q[1], up=root.matrix_world @ (T if len(q) > 5 and q[5] else Matrix()))
+    h = (LISTS['hatch'].get(kind) or [None, None])[SIDE]
+    if h and gunner: load(f'rifle{ARMY}_serve0', h[0], -h[2], 0, h[1] - 1.02, up=root.matrix_world @ T)
 
 # ---- the ground: churned mud with water standing in it
 def height(x, y): v = Vector((x * .16, y * .16, 3 + ARMY)); h = noise.fractal(v, 1.0, 2.0, 4) * .20 + noise.fractal(v * 6, .9, 2.0, 4) * .05 + abs(noise.noise(v * 22)) * .03; return h
 RUTS = [(4.6, -26, 26, 1.38), (4.6, -26, 26, -1.38)]
 def ground():
-    nx, ny = 700, 900; X = np.linspace(-42, 46, nx); t = np.linspace(0, 1, ny); Y = -9 + 130 * t ** 2.1; V = []; f = []
+    nx, ny = 700, 900; X = np.linspace(-60, 60, nx); t = np.linspace(0, 1, ny); Y = -9 + 170 * t ** 2.1; V = []; f = []
     for y in Y:
         for x in X:
             h = height(x, y)
@@ -124,19 +169,20 @@ def smoke(x, y, r, h, lean, dens, fire=0, dark=.05):
     n.put(n.out.inputs[1], v.outputs[0]); o.data.materials.append(n.m)
 def light(x, y, z, e, c, r=.6): l = bpy.data.lights.new('l', 'POINT'); l.energy = e; l.color = c; l.shadow_soft_size = r; o = bpy.data.objects.new('l', l); o.location = (x, y, z); sc.collection.objects.link(o)
 
-# ---- the place
-HERO = (4.1, 1.6); YAW = math.radians(-34 if not SIDE else -30); big, small, air = ('tank0' if ARMY in (0,) else 'heavy0'), 'ifv0', 'heli0'
-if SIDE: big, small, air = ('tank1' if ARMY == 3 else 'heavy1'), 'ifv1', 'heli1'
-name = lambda k: f'{k[:-1]}{ARMY}'
-big, small, air = name(big), name(small), name(air); ground(); litter(520 if WIN else 800); grass(2600 if WIN else 900)
+# ---- the place: a street into a town that has been fought over
+HERO = (3.3, 7.5); YAW = math.radians(-24 if not SIDE else -21); BIG = 'tank' if ARMY in (0, 3, 5, 7) else 'heavy'; big, small, air = f'{BIG}{ARMY}', f'ifv{ARMY}', f'heli{ARMY}'
+ground(); litter(620 if WIN else 900); grass(1500 if WIN else 900)
 hz = lambda x, y: height(x, y) - .05
+def men(l):
+    for (act, x, y, a) in l: load(f'{act.split(":")[0]}{ARMY}_{act.split(":")[1]}', x, y, a, height(x, y) - .06)
 if WIN:
-    load(big, *HERO, math.degrees(YAW), hz(*HERO), tur=-9, tilt=(1.2, -.8)); load(small, -5.6, 15, -16, hz(-5.6, 15) - .02, tur=14, tilt=(-1, 1)); load(big, 12.6, 21, -24, hz(12.6, 21), tur=6); load(small, 2.0, 38, -12, hz(2, 38)); load(big, -11.5, 40, -10, hz(-11.5, 40), tur=-8); load(air, 13.5, 44, -30, 18.5, tilt=(-9, 4)); load(air, 27, 78, -28, 25, tilt=(-8, 3)); flag(-3.1, 8.6, 9.3, turn=8)
+    t = load(big, *HERO, math.degrees(YAW), hz(*HERO), tur=-7, tilt=(1.0, -.6)); crew(t, BIG, (0, 3, 6 if not SIDE else 4)); i = load(small, -4.6, 21, -13, hz(-4.6, 21) - .02, tur=16, tilt=(-1, 1)); crew(i, 'ifv', (0, 1, 3)); t = load(big, 8.2, 25, -20, hz(8.2, 25), tur=9); crew(t, BIG, (1, 4)); load(small, 1.6, 40, -10, hz(1.6, 40)); load(big, -9, 46, -8, hz(-9, 46), tur=-8); load(air, 9.5, 58, -30, 23, tilt=(-9, 4)); load(air, 21, 92, -28, 31, tilt=(-8, 3)); flag(-3.4, 13.2, 9.6, turn=8)
+    men([('rifle:stalk0.9', -1.5, 6.4, -14), ('rifle:walk2.2', -3.9, 8.6, -6), ('mgun:walk1.4', -.9, 10.6, -12), ('rifle:walk5.3', -6.3, 11.8, -16), ('rifle:stalk2.7', -7.9, 15.6, -8), ('rifle:walk3.9', -1.7, 16.2, -10), ('rifle:walk0.6', 3.6, 17.5, -14), ('mgun:walk4.4', -.2, 22, -8), ('rifle:walk2.2', 12.2, 20.5, -22), ('rifle:stalk4.6', 13.6, 23.5, -18), ('rifle:walk5.3', 3.6, 29, -12), ('rifle:walk0.6', 5.0, 32, -12), ('rifle:walk3.9', -1.2, 33, -8)])
 else:
-    load(big, *HERO, math.degrees(YAW), hz(*HERO) - .16, tur=16, burnt=True, tilt=(3.5, -5)); load(small, -5.6, 15, 40, hz(-5.6, 15) - .06, tur=50, burnt=True, tilt=(-3, 5)); load(big, 12.6, 23, -70, hz(12.6, 23), burnt=True, tur=-30); flag(-3.1, 8.6, 8.2, turn=8)
-    smoke(HERO[0] + .4, HERO[1] + 1.4, 1.15, 20, .20, 2.6, 60); light(HERO[0] + .2, HERO[1] + 1.0, 2.7, 900, (1, .42, .12)); smoke(-5.3, 15.6, 1.2, 24, .22, 2.0, 40); light(-5.3, 15.3, 2.6, 1100, (1, .42, .12))
-for k, (n0, x, y, a, s) in enumerate((('panel0', -36, 84, 24, 1), ('stal0', -9, 104, -8, 1), ('church0', 17, 74, 28, 1.25), ('panel2', 42, 98, -26, 1), ('stal0', 68, 84, 14, 1), ('shop1', -52, 66, 40, 1.3))): load(n0, x, y, a, -.4, s=s, burnt=k % 2 == 0 or not WIN, tilt=(rnd.uniform(-1, 1), rnd.uniform(-1, 1)))
-smoke(-26, 88, 3.4, 58, .30, .32); smoke(26, 104, 4.4, 74, .30, .28); smoke(50, 86, 2.6, 46, .34, .30, 6)
+    load(big, *HERO, math.degrees(YAW), hz(*HERO) - .16, tur=19, burnt=True, tilt=(3.5, -5)); load(small, -4.6, 21, 40, hz(-4.6, 21) - .06, tur=50, burnt=True, tilt=(-3, 5)); load(big, 9.4, 28, -70, hz(9.4, 28), burnt=True, tur=-30); load(f'jeep{ARMY}', -7.6, 13.2, 118, hz(-7.6, 13.2) + .02, burnt=True, tilt=(4, 9)); flag(-3.4, 13.2, 8.4, turn=8); men([('rifle:rest0', -1.6, 8.4, 24), ('rifle:walk2.2', .4, 17.5, 172), ('rifle:walk5.3', -1.4, 19.4, 184), ('mgun:walk4.4', 1.6, 22.5, 176)])
+    smoke(HERO[0] + .3, HERO[1] + 1.6, 1.15, 22, .20, 2.6, 60); light(HERO[0] + .2, HERO[1] + 1.0, 2.9, 900, (1, .42, .12)); smoke(-4.3, 21.6, 1.2, 26, .22, 2.0, 40); light(-4.3, 21.3, 2.7, 1100, (1, .42, .12))
+for k, (n0, x, y, a, s) in enumerate((('inn0', -17.5, 24, 64, 1), ('house1', -11.5, 11, 58, 1), ('office0', -22, 44, 72, 1), ('church0', -11, 60, 34, 1.15), ('office2', 20.5, 38, -70, 1), ('house0', 14.5, 19, -58, 1), ('chalet1', 22, 60, -60, 1.1), ('inn1', 5, 82, -6, 1.1), ('panel0', -34, 84, 30, 1), ('stal0', 16, 126, -10, 1), ('panel1', 44, 96, -34, 1), ('panel2', -62, 112, 34, 1))): load(n0, x, y, a, -.25, s=s, burnt=k % 2 == 1 or not WIN)
+smoke(-20, 74, 3.4, 58, .30, .34); smoke(24, 88, 4.4, 74, .30, .30); smoke(40, 80, 2.6, 46, .34, .30, 6)
 
 # ---- light: a low sun behind the scene, the sky of the game around it, haze between
 SUN = Vector((.62, -.80, -.20) if WIN else (.4, -.7, -.55)).normalized()
@@ -151,9 +197,9 @@ sky()
 sun = bpy.data.lights.new('sun', 'SUN'); sun.energy = 8.5 if WIN else 1.0; sun.angle = math.radians(1.6 if WIN else 12); sun.color = (1, .66, .38) if WIN else (.72, .82, 1); o = bpy.data.objects.new('sun', sun); sc.collection.objects.link(o); o.rotation_euler = SUN.to_track_quat('-Z', 'Y').to_euler()
 bpy.ops.mesh.primitive_cube_add(size=2, location=(4, 62, 24)); o = bpy.context.object; o.scale = (120, 78, 25); n = N('haze'); z = n('SeparateXYZ', {0: n('NewGeometry').outputs['Position']}).outputs[2]; n.put(n.out.inputs[1], n('VolumeScatter', {'Color': rgb(.95, .93, .9), 'Density': n.math('MULTIPLY', n.math('EXPONENT', n.math('MULTIPLY', z, -.085)), float(os.environ.get('HAZE', .0024 if WIN else .007))), 'Anisotropy': .62}).outputs[0]); o.data.materials.append(n.m)
 
-f = bpy.data.lights.new('fill', 'AREA'); f.energy = 2300 if WIN else 1500; f.size = 9; f.color = (.72, .82, 1); o = bpy.data.objects.new('fill', f); o.location = (-4, -13, 6.5); o.rotation_euler = (Vector((4, 2, 1)) - o.location).to_track_quat('-Z', 'Y').to_euler(); sc.collection.objects.link(o); o.visible_glossy = False
-if WIN: k = bpy.data.lights.new('key', 'AREA'); k.energy = 3000; k.size = 5; k.color = (1, .66, .38); o = bpy.data.objects.new('key', k); o.location = (-8.5, -2.5, 4.6); o.rotation_euler = (Vector((4.4, 1.2, 1.5)) - o.location).to_track_quat('-Z', 'Y').to_euler(); sc.collection.objects.link(o)
-cam = bpy.data.cameras.new('c'); c = bpy.data.objects.new('c', cam); sc.collection.objects.link(c); sc.camera = c; c.location = (-.6, -8.6, 1.25); c.rotation_euler = (Vector((.35, 8, 3.2)) - c.location).to_track_quat('-Z', 'Y').to_euler(); cam.lens = 27; cam.dof.use_dof = True; cam.dof.focus_distance = 10.2; cam.dof.aperture_fstop = 2.8
+f = bpy.data.lights.new('fill', 'AREA'); f.energy = 3600 if WIN else 1900; f.size = 9; f.color = (.72, .82, 1); o = bpy.data.objects.new('fill', f); o.location = (-4, -13, 6.5); o.rotation_euler = (Vector((4, 2, 1)) - o.location).to_track_quat('-Z', 'Y').to_euler(); sc.collection.objects.link(o); o.visible_glossy = False
+if WIN: k = bpy.data.lights.new('key', 'AREA'); k.energy = 5200; k.size = 5; k.color = (1, .66, .38); o = bpy.data.objects.new('key', k); o.location = (-8.5, 1.0, 5.2); o.rotation_euler = (Vector((3.4, 6.6, 1.4)) - o.location).to_track_quat('-Z', 'Y').to_euler(); sc.collection.objects.link(o)
+cam = bpy.data.cameras.new('c'); c = bpy.data.objects.new('c', cam); sc.collection.objects.link(c); sc.camera = c; c.location = (-1.2, -6.2, 1.75); c.rotation_euler = (Vector((.1, 10, 3.35)) - c.location).to_track_quat('-Z', 'Y').to_euler(); cam.lens = 29; cam.dof.use_dof = True; cam.dof.focus_distance = 13.2; cam.dof.aperture_fstop = 4
 r = sc.render; r.engine = 'CYCLES'; r.resolution_x = WIDE; r.resolution_y = round(WIDE * 9 / 16); r.resolution_percentage = 100; y = sc.cycles; y.samples = SPP; y.use_adaptive_sampling = True; y.adaptive_threshold = .02; y.use_denoising = True; y.denoiser = 'OPENIMAGEDENOISE'; y.max_bounces = 6; y.volume_bounces = 1; y.volume_step_rate = 2.0; y.volume_max_steps = 256; y.transparent_max_bounces = 12; y.sample_clamp_indirect = 6; y.caustics_reflective = y.caustics_refractive = False
 p = bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type = 'METAL'; p.get_devices(); [setattr(d, 'use', d.type == 'METAL') for d in p.devices]; y.device = 'GPU'
-sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; sc.view_settings.exposure = float(os.environ.get('EXP', 0)); r.image_settings.file_format = 'PNG'; r.filepath = OUT; bpy.ops.render.render(write_still=True); print('DONE', OUT)
+sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; sc.view_settings.exposure = float(os.environ.get('EXP', .35 if WIN else .6)); r.image_settings.file_format = 'PNG'; r.filepath = OUT; bpy.ops.render.render(write_still=True); print('DONE', OUT)
