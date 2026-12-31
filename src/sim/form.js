@@ -39,7 +39,7 @@ export const forming = {
       if (n > 1) q.m = R.map(([e, b]) => { let best = 0, bd = 1e9; left.forEach((p, i) => { const d = sq(p.e - me - e + re) + sq(p.b - mb - b + rb); if (d < bd - 1e-9) { bd = d; best = i; } }); return left.splice(best, 1)[0].u; });
       q.m.forEach((u, k) => { const dl = n > 1 ? R[k][0] + (u.id * 7 % 11 - 5) * .11 : 0, db = n > 1 ? R[k][1] + (u.id * 5 % 9 - 4) * .13 : 0; let s = put(q.b + db, q.l, dl);
         for (let f = .75; f >= 0 && !this.passAt(s.x, s.z, u); f -= .25) s = put(q.b + db, q.l * f, dl * f); if (!this.passAt(s.x, s.z, u)) { const c = this.freeNear(s.x, s.z, u.type, 10, false); s = { ...s, x: c.x, z: c.z }; } while (cells.has((s.x | 0) + ',' + (s.z | 0))) s.x += 2; cells.add((s.x | 0) + ',' + (s.z | 0));
-        F.mem.push({ id: u.id, l: q.l, e: dl, b: q.b + db, k: F.M }); give(u, { t: u.d.w.length ? o.t : 'move', x: s.x, z: s.z, cap: 0, f: F.id, a: s.a === undefined ? undefined : s.a - dl * HALT * (turned ? .4 : 1), ...(turned ? { fix: 1 } : {}) }); });
+        F.mem.push({ id: u.id, l: q.l, e: dl, b: q.b + db, k: F.M }); give(u, { t: u.d.w.length ? o.t : 'move', x: s.x, z: s.z, cap: 0, f: F.id, rank: 1 /* stays on it when f is gone, see elbow.js */, a: s.a === undefined ? undefined : s.a - dl * HALT * (turned ? .4 : 1), ...(turned ? { fix: 1 } : {}) }); });
     }
     this.forms.set(F.id, F); return true;
   },

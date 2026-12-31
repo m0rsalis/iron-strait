@@ -10,6 +10,12 @@ export const FLANK = { side: 1.4, rear: 2.2, sideAt: 1.05, rearAt: 2.1, see: 72,
 // driving backwards: how fast, at most this far on when nobody can hit it, how much further than his gun reaches the danger counts, and how much more once it is on its way
 // The speed is measured: at .62 a tank stayed in range so long that it took more damage than one that turned and ran, at .82 it takes a third less
 export const BACK = { speed: .82, near: 26, room: 3, more: 11 };
+// How fast a hull comes round, radians a second. Tracks turn it on the spot. Wheels have to roll for that: standing they only creep round, as if working the wheel to and fro,
+// and the faster they go the quicker, on a circle no tighter than round. Nobody is quicker than d.turn
+export const STEER = { wheel: { still: .62, round: 4.6 }, track: { still: 1.25, round: 4.2 } };
+export const helm = (d, v) => { const s = STEER[d.loc]; return s ? Math.min(d.turn, s.still + Math.abs(v) / s.round) : d.turn; };
+// The pace at which a circle through a point is still possible. q: the radius of that circle
+export const pace = (d, q) => { const s = STEER[d.loc]; return Math.min(d.turn * q, !s || q >= s.round ? 1e9 : q * s.still / (1 - q / s.round)); };
 // what goes through armour. A building keeps its weapons in wp: its w is how wide it is
 const bites = (d) => (d.wp || d.w).reduce((m, k) => Math.max(m, WARHEAD[WEAPONS[k].wh].heavy || 0), 0) >= .6;
 const reach = (d) => (d.wp || d.w).reduce((m, k) => Math.max(m, (WARHEAD[WEAPONS[k].wh].heavy || 0) >= .6 ? WEAPONS[k].range : 0), 0);
@@ -36,6 +42,6 @@ export const facing = {
   front(u) { if (u.climbT > this.time) return; /* not while somebody climbs up */
     if (u.d.cls !== 'veh' || !u.d.turret || u.d.still && !u.d.dep || u.dep > 0 || u.moving || u.path || u.wantPath || u.pit || u.order.t === 'berm') return; if ((this.tick + u.id) % 10 === 0) u.dng = this.danger(u)?.id || 0;
     const e = u.dng && !(u.d.dep && u.front != null) && this.ents.get(u.dng); let a = e ? atan2(e.x - u.x, e.z - u.z) : u.front; if (a === undefined || a === null) return; if (e && u.front != null && Math.abs(angDiff(u.front, a)) < FLANK.keep) a = u.front; // it was told to look that way, and that still covers it
-    if (u.berm && Math.abs(angDiff(u.hd, a)) < FLANK.sideAt) return; /* the bank of earth covers that way as well */ if (Math.abs(angDiff(u.hd, a)) > .05) u.hd = turnTo(u.hd, a, u.d.turn * FLANK.turn * DT);
+    if (u.berm && Math.abs(angDiff(u.hd, a)) < FLANK.sideAt) return; /* the bank of earth covers that way as well */ if (Math.abs(angDiff(u.hd, a)) > .05) u.hd = turnTo(u.hd, a, Math.min(u.d.turn * FLANK.turn, helm(u.d, 0)) * DT);
   },
 };
