@@ -2,4 +2,5 @@
 import { Fight, statesOf, reach, STATES } from '../../src/range.js'; 
 export { statesOf, reach, STATES };
 const of = (kind) => (a, b, o = {}) => new Fight({ ...o, kind, a, b }).run();
-export const duel = of('duel'), kill = of('kill'), sortie = of('sortie'), trade = (a, b, o) => of('trade')(a, b, o).v;
+export const share = (kind, a, b, o) => of(kind)(a, b, o);
+export const duel = of('duel'), kill = of('kill'), trade = (a, b, o) => of('trade')(a, b, o).v;

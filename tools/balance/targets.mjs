@@ -2,50 +2,89 @@
 //   1. Change a number here.   2. node tools/balance/fit.mjs   works out the damage of every pair and writes src/sim/fit.js.   3. node tools/balance/page.mjs   writes docs/BALANCE.md.
 //   test/matrix.test.mjs fails as soon as the game and this table say different things.
 //
-// TIME: seconds one attacker (a whole squad, a vehicle, a gun position) needs for one target in the open, from the front, that does not shoot back. '-': no use against it. '.': cannot aim at it.
+// TIME: seconds one attacker (a whole squad, a vehicle, a gun position) needs for one target in the open, from the front, that does not shoot back. '-': no use against it. '.': cannot aim at it, or it is counted in % further down.
+// factory stands for every building of a base that has no guns.
 // It is the middle of the two sides: a NATO rifle squad is a little better than its line says and a Soviet one a little worse, see FACTION_MOD.
 //
 // Where the numbers come from. Company of Heroes 2: equal squads 31 s with both of them shooting, medium tank against medium tank 22 to 40 s, the weaker one 39 to 58, heavy against heavy 46 to 81, an
 // anti-tank gun needs four shots for a medium tank. Command & Conquer Generals: equal squads 11 s, tank against tank 14 s, heavy tank against tank 5 s. We stand between the two, nearer to the first:
 //   nobody worth a squad is gone in less than five seconds, the right answer to something takes 6 to 15, equals take 16 to 28, a poor choice 40 to 90, and the wrong one achieves nothing.
-export const COLS = ['rifle', 'mgun', 'at', 'flame', 'mortar', 'spec', 'aa', 'eng', 'jeep', 'truck', 'apc', 'ifv', 'spaa', 'td', 'arty', 'mlrs', 'tank', 'heavy', 'heli', 'lift', 'bunker', 'atgun', 'howpit', 'vulcan', 'gunfort'];
+export const COLS = ['rifle', 'mgun', 'at', 'flame', 'mortar', 'spec', 'aa', 'eng', 'jeep', 'truck', 'apc', 'ifv', 'spaa', 'td', 'arty', 'mlrs', 'tank', 'heavy', 'heli', 'lift', 'bunker', 'atgun', 'howpit', 'vulcan', 'gunfort', 'factory'];
 const T = `
-          rifle mgun   at flame mortar spec   aa  eng  jeep truck  apc  ifv spaa   td arty mlrs  tank heavy  heli lift  bunker atgun howpit vulcan gunfort
-rifle        16   12   11    12      8   26   11    3    40    45   90    -   80   80   50   40     -     -    65   70       -     -      -      -       -
-mgun          9    8    7     8      6   16    7    2    18    22   45  110   40   40   26   20     -     -    22   24       -     -      -      -       -
-at            -  120   90   100     60    -   90   40     7    11   12   16   12   12    9    7    20    38     .    .      40    40     40    110     130
-flame         9    8    6     7      6   14    7    2    14    17   22   30   22   22   16   14    75   125     .    .      30    30     30     85     110
-mortar       30   27   20    24     12   45   20    9    36    42   60   80   60   60   44   38   170   260     .    .      50    50     50    140     165
-spec          6    5    5     5      4   10    5    2    32    40   70  170   60   60   45   35     -     -     .    .       -     -      -      -       -
-aa            .    .    .     .      .    .    .    .     .     .    .    .    .    .    .    .     .     .    13   14       .     .      .      .       .
-jeep         21   16   12    14      9   36   12    4    24    30   45   90   45   45   30   24     -     -    26   28       -     -      -      -       -
-apc          21   16   12    14      9   36   12    4    24    30   42   85   42   45   30   24     -     -    26   28       -     -      -      -       -
-ifv          14   11    8    10      6   22    8    3     8    11   13   17   13   13   10    7    38    75    20   23      50    50     50    130     150
-spaa         17   13   10    11      7   26   10    3    17    22   27   40   27   27   19   16     -     -     7    9      90    90     90      -       -
-td            -    -  120   130     70    -  120   30     6     7    8   12    8    8    7    6    12    24     .    .      40    40     40    110     130
-arty         28   23   20    20     12   36   20    8    32    40   46   62   46   46   38   32   120   190     .    .      46    46     46    130     155
-tank         23   17    9    14      7   34   11    3     4     7    8   10    7    8    7    5    24    50     .    .      32    32     32     95     115
-heavy        15   11    7     9      5   22    8    3     4     5    6    7    6    7    6    4    15    30     .    .      20    20     20     65      78
-heli         13   11    9    10      7   18    9    2     5     8    8   10    8    8    6    5    15    28     .    .      38    38     38      -       -
-lift         16   12    9    10      6   22    9    3    30    36   52  100   52   52   34   28     -     -    24   28       -     -      -      -       -
-bunker       11    8    6     8      5   17    6    2    14    19   26   48   26   26   18   14     -     -    12   14       .     .      .      .       .
-atgun         -    -  130   140     60    -  130   40     4     8    8   12    8    8    6    4    15    30     .    .       .     .      .      .       .
-howpit       25   22   18    21     11   34   18    7    32    42   50   66   48   48   40   34   140   220     .    .       .     .      .      .       .
-vulcan        7    6    5     6      4   11    5    2     4     5    6    8    6    6    5    4    11    20     9   10       .     .      .      .       .
-gunfort       8    7    6     7      5   13    6    2     4     5    6    8    6    6    5    4    11    21     8    9       .     .      .      .       .
-sam           .    .    .     .      .    .    .    .     .     .    .    .    .    .    .    .     .     .     8   11       .     .      .      .       .`;
+          rifle mgun   at flame mortar spec   aa  eng  jeep truck  apc  ifv spaa   td arty mlrs  tank heavy  heli lift  bunker atgun howpit vulcan gunfort factory
+rifle        16   12   11    12      8   26   11    3    40    45   90    -   80   80   50   40     -     -    65   70       -     -      -      -       -       -
+mgun          9    8    7     8      6   16    7    2    18    22   45  110   40   40   26   20     -     -    22   24       -     -      -      -       -       -
+at            -  120   90   100     60    -   90   40     7    11   12   16   12   12    9    7    20    38     .    .      40    40     40    110     130      40
+flame         9    8    6     7      6   14    7    2    14    17   22   30   22   22   16   14    75   125     .    .      30    30     30     85     110      28
+mortar       30   27   20    24     12   45   20    9    36    42   60   80   60   60   44   38   170   260     .    .      50    50     50    140     165      45
+spec          6    5    5     5      4   10    5    2    32    40   70  170   60   60   45   35     -     -     .    .       -     -      -      -       -       .
+aa            .    .    .     .      .    .    .    .     .     .    .    .    .    .    .    .     .     .    13   14       .     .      .      .       .       .
+jeep         21   16   12    14      9   36   12    4    24    30   45   90   45   45   30   24     -     -    26   28       -     -      -      -       -       -
+apc          21   16   12    14      9   36   12    4    24    30   42   85   42   45   30   24     -     -    26   28       -     -      -      -       -       -
+ifv          14   11    8    10      6   22    8    3     8    11   13   17   13   13   10    7    38    75    20   23      50    50     50    130     150      50
+spaa         17   13   10    11      7   26   10    3    17    22   27   40   27   27   19   16     -     -     7    9      90    90     90      -       -      90
+td            -    -  120   130     70    -  120   30     6     7    8   12    8    8    7    6    12    24     .    .      40    40     40    110     130      28
+arty         28   23   20    20     12   36   20    8    32    40   46   62   46   46   38   32   120   190     .    .      46    46     46    130     155      55
+tank         23   17    9    14      7   34   11    3     4     7    8   10    7    8    7    5    24    50     .    .      32    32     32     95     115      36
+heavy        15   11    7     9      5   22    8    3     4     5    6    7    6    7    6    4    15    30     .    .      20    20     20     65      78      25
+heli         13   11    9    10      7   18    9    2     5     8    8   10    8    8    6    5    15    28     .    .      38    38     38      -       -      35
+lift         16   12    9    10      6   22    9    3    30    36   52  100   52   52   34   28     -     -    24   28       -     -      -      -       -       -
+bunker       11    8    6     8      5   17    6    2    14    19   26   48   26   26   18   14     -     -    12   14       .     .      .      .       .       .
+atgun         -    -  130   140     60    -  130   40     4     8    8   12    8    8    6    4    15    30     .    .       .     .      .      .       .       .
+howpit       25   22   18    21     11   34   18    7    32    42   50   66   48   48   40   34   140   220     .    .       .     .      .      .       .       .
+vulcan        7    6    5     6      4   11    5    2     4     5    6    8    6    6    5    4    11    20     9   10       .     .      .      .       .       .
+gunfort       8    7    6     7      5   13    6    2     4     5    6    8    6    6    5    4    11    21     8    9       .     .      .      .       .       .
+sam           .    .    .     .      .    .    .    .     .     .    .    .    .    .    .    .     .     .     8   11       .     .      .      .       .       .
+harrier      15   11    10     9      6   22    10    3     7     9    9   13   10   10    7    6     .     .     .    .       .     .      .      .       .       .
+hoplite      14   10    8     9      8   30    8    4     9    13   14   40   14   14   11   10     .     .    60   70       .     .      .      .       .       .
+arv          22   16   12    14      9   36   12    4    28    36   50   95   50   50   34   28     -     -    28   30       -     -      -      .       -       -
+border       10    7    6     7      5   15    6    2    13    18   24   45   24   24   17   13     -     -    11   13       .     .      .      .       .       .
+redoubt      15   14   12    13      7   22   12    4    18    22   26   34   25   25   21   18    75   120     .    .       .     .      .      .       .       .`;
 export const NEVER = 420; // what '-' means to the fitting: about seven minutes, so that after two and a half of them two thirds of the target are still there
 const read = (T, cols) => Object.fromEntries(T.trim().split('\n').slice(1).map((l) => { const [a, ...v] = l.trim().split(/\s+/); if (v.length !== cols.length) throw new Error(a + ': ' + v.length + ' numbers'); return [a, Object.fromEntries(v.map((x, i) => [cols[i], x === '.' ? null : x === '-' ? NEVER : +x]))]; }));
 export const TIME = read(T, COLS);
 // The same at sea. Submarines sink what is big and slow, frigates hunt submarines, boats are quick and cheap, and the cruiser is the strongest ship there is, as long as somebody keeps submarines off it.
-export const SEA_COLS = ['boat', 'sub', 'frigate', 'cruiser', 'heli'];
+export const SEA_COLS = ['boat', 'sub', 'frigate', 'cruiser', 'heli', 'lander', 'rhib', 'sweep'];
 export const SEA = read(`
-          boat  sub frigate cruiser heli
-boat        22    .      75     170   12
-sub          8    8      29      22    .
-frigate     10    7      34     115   18
-cruiser      8    .      19      50   16
-heli        12    .      60     130    .`, SEA_COLS);
+          boat  sub frigate cruiser heli lander rhib sweep
+boat        22    .      75     170   12     45    9    35
+sub          8    8      29      22    .      9    .    10
+frigate     10    7      34     115   18     25    8    18
+cruiser      8    .      19      50   16     22    8    20
+heli        12    .      60     130    .     35    7    25
+harrier     15    .       .       .    .     40    7    25
+hoplite     40    .       .       .   74     80   10    55
+lander     110    .       -       -   26    200   22   130
+rhib       110    .       -       -   26    200   22   130
+sweep      110    .       -       -   26    200   22   130`, SEA_COLS);
+// Ships that fire at what stands on the shore. They are strong there, as long as nobody has built guns against them
+export const COAST_COLS = ['rifle', 'at', 'jeep', 'ifv', 'tank', 'heavy', 'arty', 'bunker', 'atgun', 'gunfort', 'vulcan', 'factory'];
+export const COAST = read(`
+          rifle   at jeep  ifv tank heavy arty bunker atgun gunfort vulcan factory
+boat         12    8   10   30  100   180   18     50    50     180    150      55
+frigate      13    9    8   16   40    75   10     28    28      85     85      35
+cruiser      11    8    7   12   28    50    9     10    10      42     42      20
+lander       21   12   28   85    -     -   30      -     -       -      -       -
+rhib         21   12   28   85    -     -   30      -     -       -      -       -
+sweep        21   12   28   85    -     -   30      -     -       -      -       -`, COAST_COLS);
+// and the shore that fires back
+export const SHORE_COLS = ['rhib', 'lander', 'sweep', 'boat', 'frigate', 'cruiser'];
+export const SHORE = read(`
+          rhib lander sweep boat frigate cruiser
+mgun        12      -   150  100       -       -
+at           8     40    28   20      65     140
+ifv          8     45    30   20      65     140
+spaa        11     55    38   24      80     170
+td           7     28    18   12      42      95
+tank         7     38    25   17      55     120
+heavy        5     26    17   11      38      80
+arty        24    110    80   55     160     300
+bunker       9    150   100   65       -       -
+atgun        7     31    21   11      45     100
+howpit      22    110    80   50     150     280
+vulcan       5     17    11    7      24      52
+gunfort      6     26    17   10      36      80
+redoubt     14     57    39   25      88     190`, SHORE_COLS);
 // PLANES come, do what they can with what they carry, and fly home. So: how many % of one target are gone after one flight that nobody disturbs. 100: all of it.
 // The attack plane hunts vehicles and is of little use against walls. The bomber comes later, costs more and takes down buildings and strongpoints; the stealth bomber does it where there are guns. factory stands for all buildings of a base
 export const AIR_COLS = ['rifle', 'at', 'ifv', 'spaa', 'arty', 'tank', 'heavy', 'bunker', 'atgun', 'vulcan', 'gunfort', 'sam', 'factory', 'frigate', 'cruiser'];
@@ -53,15 +92,53 @@ export const AIR = read(`
           rifle   at  ifv spaa arty tank heavy bunker atgun vulcan gunfort sam factory frigate cruiser
 cas          75   85  100   80  100   80    50     60    60     20      18  50      45      45      20
 bomber       90   90   70   90  100   50    30    100   100     50      45 100      80      40      22
-stealth      70   70   70   75   90   45    30    100   100     60      55 100      75      40      22`, AIR_COLS);
+stealth      70   70   70   75   90   45    30    100   100      .      55 100      75      40      22`, AIR_COLS);
+// Fighters hunt what flies, one flight as well. 0: the stealth bomber is not seen by them
+export const HUNT_COLS = ['heli', 'lift', 'harrier', 'hoplite', 'cas', 'bomber', 'stealth', 'fighter'];
+export const HUNT = read(`
+          heli lift harrier hoplite cas bomber stealth fighter
+fighter    100  100     100     100  85    100       0     100`, HUNT_COLS);
+// What crossing one air defence costs a plane: it attacks something right beside it and flies home. How many % of the plane are gone, on average; many come home without a scratch and some do not come home
+export const GUARD_COLS = ['cas', 'bomber', 'stealth'];
+export const GUARD = read(`
+          cas bomber stealth
+aa         25     35      18
+spaa       40     50      20
+sam        60     75      40
+vulcan     40     50       .
+gunfort    12     12       6
+bunker     12     12       6
+border     12     12       6
+boat       25     30      12
+frigate    55     60      35
+cruiser    55     60      35`, GUARD_COLS);
+// SALVOS. These fire once and then load for 20 to 70 seconds, so seconds say little. How many % of one target are gone after one salvo at somebody who does not get out of the way.
+// The rocket truck covers ground, the TOS burns out whoever digs in, the DANA is a howitzer that is gone before the answer comes, and the big missile is for guns, artillery and positions, from half a map away
+export const SALVO_COLS = ['rifle', 'at', 'mortar', 'jeep', 'apc', 'ifv', 'arty', 'mlrs', 'tank', 'heavy', 'bunker', 'atgun', 'howpit', 'gunfort', 'vulcan', 'factory'];
+export const SALVO = read(`
+          rifle   at mortar jeep  apc  ifv arty mlrs tank heavy bunker atgun howpit gunfort vulcan factory
+mlrs         55   70     80   60   48   38   60   62   14     8     55    55     60      22     22      45
+scud         95  100    100   80   60   50   75   75   30    18     45    45     50      16     16      35
+tos          95  100    100  100   80   60   90   90   22    12     65    65     65       .     22      45
+dana         65   75     85   50   34   25   45   50   12     7     38    38     38       .     14      30`, SALVO_COLS);
+// ONE LOAD. The jet that hovers and the light gunship are empty after 30 and 14 seconds and fly home. How many % of a hard target they take with one load of ammunition
+export const LOAD_COLS = ['tank', 'heavy', 'bunker', 'atgun', 'howpit', 'gunfort', 'vulcan', 'factory', 'frigate', 'cruiser'];
+export const LOAD = read(`
+          tank heavy bunker atgun howpit gunfort vulcan factory frigate cruiser
+harrier     75    42     45    45     45      12      .      45      40      18
+hoplite     15     8     28    28     28       .      8      25      10       5`, LOAD_COLS);
+// everything that is counted in % and not in seconds, by the kind of fight in src/range.js
+export const SHARE = { sortie: { ...AIR, ...HUNT }, guard: GUARD, salvo: SALVO, load: LOAD };
 export const AIR_LOOSE = 15; // the game may be off by so many points
+// Whoever has no column of their own takes as much as somebody of the same build, in proportion to the health bars. bite.js follows this list. SOFTER: and so many times of that under direct fire, because of size and armour
+export const ALIKE = { ambu: 'jeep', fixer: 'truck', mlay: 'apc', scud: 'mlrs', dana: 'arty', tos: 'tank', arv: 'tank', mcv: 'heavy', harrier: 'heli', hoplite: 'heli', sam: 'atgun', abm: 'atgun', border: 'bunker', redoubt: 'gunfort' }, SOFTER = { tos: .7, scud: 1.35 };
 // everything together, for the tools
-export const FULL = structuredClone(TIME); for (const a in SEA) FULL[a] = { ...FULL[a], ...Object.fromEntries(Object.entries(SEA[a]).filter(([b]) => FULL[a]?.[b] === undefined)) };
+export const FULL = structuredClone(TIME); for (const M of [SEA, COAST, SHORE]) for (const a in M) for (const b in M[a]) (FULL[a] ??= {})[b] ??= M[a][b];
 // how far the game may be from it: this share, or one more shot
 export const SLACK = .22;
 
 // COVER: how many times longer somebody lasts than in the open and from the front, by what shoots at him. shot: bullets and light cannon, shell: tank guns and missiles, arc: howitzers and mortars, fire
-export const KIND = { rifle: 'shot', mgun: 'shot', spec: 'shot', jeep: 'shot', apc: 'shot', ifv: 'shot', spaa: 'shot', lift: 'shot', bunker: 'shot', vulcan: 'shot', gunfort: 'shot', tank: 'shell', heavy: 'shell', at: 'shell', td: 'shell', mortar: 'arc', arty: 'arc', howpit: 'arc', flame: 'fire' };
+export const KIND = { rifle: 'shot', mgun: 'shot', spec: 'shot', jeep: 'shot', apc: 'shot', ifv: 'shot', spaa: 'shot', lift: 'shot', bunker: 'shot', vulcan: 'shot', gunfort: 'shot', arv: 'shot', border: 'shot', tank: 'shell', heavy: 'shell', at: 'shell', td: 'shell', mortar: 'arc', arty: 'arc', howpit: 'arc', redoubt: 'arc', flame: 'fire' };
 export const COVER = {
   wood:   { shot: 1.9, shell: 1.7, arc: 1.3, fire: 1 },
   bags:   { shot: 1.9, shell: 1.7, arc: 1.3, fire: 1 },
@@ -87,8 +164,12 @@ export const MEET = [
   ['rifle', 'bunker', 'front', 'b', 85, 100], ['tank', 'bunker', 'front', 'a', 75, 100], ['tank', 'atgun', 'front', 'b', 35, 90], ['mortar', 'bunker', 'front', 'a', 60, 100], ['at', 'bunker', 'front', 'b', 60, 100], ['heavy', 'atgun', 'front', '', 0, 50],
   // at sea
   ['frigate', 'sub', 'front', 'a', 20, 90], ['sub', 'frigate', 'front', '', 0, 70], ['sub', 'cruiser', 'front', 'a', 30, 100], ['cruiser', 'frigate', 'front', 'a', 55, 100], ['frigate', 'boat', 'front', 'a', 60, 100], ['frigate', 'frigate', 'front', '', 0, 45],
+  // the coast: guns on land hold against one frigate or cost it dearly, and only the big ship outranges them. Tanks and a frigate wear each other down
+  ['frigate', 'atgun', 'front', 'a', 15, 65], ['frigate', 'gunfort', 'front', 'b', 35, 80], ['frigate', 'vulcan', 'front', 'b', 45, 90], ['cruiser', 'gunfort', 'front', 'a', 80, 100], ['tank', 'frigate', 'front', 'b', 15, 60], ['td', 'boat', 'front', 'a', 30, 85], ['tank', 'rhib', 'front', 'a', 80, 100], ['rifle', 'rhib', 'front', 'b', 40, 90],
+  // the units of single nations. The border tower is a machine gun nest that sees further, the fortress battery is for what stands far away
+  ['tank', 'border', 'front', 'a', 75, 100], ['rifle', 'border', 'front', 'b', 85, 100], ['rifle', 'redoubt', 'front', 'b', 85, 100], ['tank', 'redoubt', 'front', 'b', 20, 65], ['heavy', 'redoubt', 'front', 'a', 5, 50], ['arv', 'rifle', 'open', 'a', 75, 100],
   // from the air
-  ['heli', 'tank', 'front', 'a', 40, 100], ['heli', 'spaa', 'front', 'b', 5, 90], ['aa', 'heli', 'front', '', 0, 90],
+  ['heli', 'tank', 'front', 'a', 40, 100], ['heli', 'spaa', 'front', 'b', 5, 90], ['aa', 'heli', 'front', '', 0, 90], ['harrier', 'spaa', 'front', 'b', 5, 60], ['harrier', 'rifle', 'open', 'a', 60, 100], ['hoplite', 'rifle', 'open', 'a', 55, 100], ['hoplite', 'spaa', 'front', 'b', 45, 100], ['hoplite', 'tank', 'front', 'b', 35, 90],
 ];
 
 // WORTH THE UPGRADE. A better unit costs more, and often a building before it. So for the same money it has to give more than the plain one, or nobody has a reason to go for it.

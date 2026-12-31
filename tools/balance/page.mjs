@@ -1,7 +1,8 @@
 // Writes docs/BALANCE.md: the table, what cover does, who wins, and what the same money buys, all measured. node tools/balance/page.mjs
-import { writeFileSync } from 'node:fs'; import { TIME, COLS, SEA, SEA_COLS, AIR, AIR_COLS, NEVER, COVER, MEET, SLACK } from './targets.mjs'; import { check } from './check.mjs'; import { all } from './matrix.mjs'; import { UNITS, BUILDINGS } from '../../src/sim/data.js';
-const NAME = { rifle: 'Riflemen', mgun: 'MG team', at: 'Rocket team', flame: 'Flame team', mortar: 'Mortars', spec: 'Rangers', aa: 'AA team', eng: 'Engineer', jeep: 'Scout car', truck: 'Truck', apc: 'APC', ifv: 'IFV', spaa: 'AA tank', td: 'Tank destroyer', arty: 'Howitzer', mlrs: 'Rocket truck', tank: 'Tank', heavy: 'Heavy tank', heli: 'Gunship', lift: 'Transport heli', bunker: 'MG nest', atgun: 'ATGM post', howpit: 'Howitzer pit', vulcan: 'Vulcan', gunfort: 'Gun fort', sam: 'SAM site', boat: 'Missile boat', sub: 'Submarine', frigate: 'Frigate', cruiser: 'Battleship', cas: 'Attack plane', bomber: 'Bomber', stealth: 'Stealth bomber', factory: 'Any other building' }, STAND = { open: 'in the open', hole: 'dug in', trench: 'in a trench', house: 'in a house', wood: 'in a wood', bags: 'behind sandbags', front: 'from the front', side: 'from the side', rear: 'from behind', berm: 'dug in', pit: 'in a tank position' };
+import { writeFileSync } from 'node:fs'; import { TIME, COLS, SEA, SEA_COLS, COAST, COAST_COLS, SHORE, SHORE_COLS, AIR, AIR_COLS, HUNT, HUNT_COLS, GUARD, GUARD_COLS, SALVO, SALVO_COLS, LOAD, LOAD_COLS, ALIKE, SOFTER, NEVER, COVER, MEET, SLACK } from './targets.mjs'; import { check } from './check.mjs'; import { all } from './matrix.mjs'; import { UNITS, BUILDINGS } from '../../src/sim/data.js';
+const NAME = { rifle: 'Riflemen', mgun: 'MG team', at: 'Rocket team', flame: 'Flame team', mortar: 'Mortars', spec: 'Rangers', aa: 'AA team', eng: 'Engineer', jeep: 'Scout car', truck: 'Truck', apc: 'APC', ifv: 'IFV', spaa: 'AA tank', td: 'Tank destroyer', arty: 'Howitzer', mlrs: 'Rocket truck', tank: 'Tank', heavy: 'Heavy tank', heli: 'Gunship', lift: 'Transport heli', bunker: 'MG nest', atgun: 'ATGM post', howpit: 'Howitzer pit', vulcan: 'Vulcan', gunfort: 'Gun fort', sam: 'SAM site', boat: 'Missile boat', sub: 'Submarine', frigate: 'Frigate', cruiser: 'Battleship', lander: 'Landing craft', rhib: 'RHIB', sweep: 'Minesweeper', harrier: 'Harrier', hoplite: 'Mi-2 Hoplite', arv: 'Bergepanzer', border: 'Border tower', redoubt: 'Fortress battery', dana: 'DANA', tos: 'TOS-1', scud: 'Big missile', fighter: 'Fighter', ambu: 'Ambulance', fixer: 'Repair truck', mlay: 'Minelayer', mcv: 'Mobile HQ', abm: 'Missile defence', cas: 'Attack plane', bomber: 'Bomber', stealth: 'Stealth bomber', factory: 'Base building' }, STAND = { open: 'in the open', hole: 'dug in', trench: 'in a trench', house: 'in a house', wood: 'in a wood', bags: 'behind sandbags', front: 'from the front', side: 'from the side', rear: 'from behind', berm: 'dug in', pit: 'in a tank position' };
 const line = (l) => '| ' + l.join(' | ') + ' |', table = (h, rows) => [line(h), line(h.map((_, i) => i ? '--:' : '---')), ...rows.map(line)].join('\n');
+const secs = (M, C) => table(['Attacker', ...C.map((b) => NAME[b])], Object.entries(M).map(([a, t]) => [`**${NAME[a]}**`, ...C.map((b) => t[b] === null ? '' : t[b] === NEVER ? '–' : t[b])])), part = (kind, M, C, h) => table([h, ...C.map((b) => NAME[b])], Object.entries(M).map(([a, t]) => [`**${NAME[a]}**`, ...C.map((b) => t[b] === null ? '' : `${t[b]} (${r.share[kind][a][b]})`)]));
 const r = await check(3), T = ['rifle', 'mgun', 'at', 'flame', 'spec', 'jeep', 'apc', 'ifv', 'td', 'tank', 'heavy', 'heli'], money = await all(T.flatMap((a) => T.map((b) => [0, 1].map((fa) => ({ a, b, fa }))).flat()), 4, undefined, { trade: 1 }), sum = {}; for (const q of money) (sum[q.a + ',' + q.b] ??= []).push(q.v);
 const kinds = { shot: 'Bullets, light cannon', shell: 'Tank guns, missiles', arc: 'Howitzers, mortars', fire: 'Flames' }, c = (k) => r.covers[k] ? `${r.covers[k][1]} (${r.covers[k][0].toFixed(1)})` : '';
 writeFileSync(new URL('../../docs/BALANCE.md', import.meta.url), `# Balance
@@ -24,13 +25,43 @@ ${table(['Attacker', ...COLS.map((b) => NAME[b])], Object.entries(TIME).map(([a,
 
 The same for ships, one against one that does not shoot back. In a real fight a frigate beats a submarine, a submarine sinks the battleship, and the battleship beats everything else.
 
-${table(['Attacker', ...SEA_COLS.map((b) => NAME[b])], Object.entries(SEA).map(([a, t]) => [`**${NAME[a]}**`, ...SEA_COLS.map((b) => t[b] === null ? '' : t[b])]))}
+${secs(SEA, SEA_COLS)}
+
+Ships that fire at the shore:
+
+${secs(COAST, COAST_COLS)}
+
+And the shore that fires back. Every gun position on land reaches a frigate that shells it, only the battleship stays out of range.
+
+${secs(SHORE, SHORE_COLS)}
+
+## Salvos
+
+Rocket launchers and missiles fire once and then load for 20 to 70 seconds. So here is how many % of one target are gone after one salvo, if it does not get out of the way. In brackets: measured in the game.
+
+${part('salvo', SALVO, SALVO_COLS, 'Launcher')}
+
+The jet that hovers and the light gunship are out of ammunition after 30 and 14 seconds. What one load does to a hard target:
+
+${part('load', LOAD, LOAD_COLS, 'Aircraft')}
+
+## Who has no column
+
+These take as much as somebody of the same build, in proportion to their health bars: ${Object.entries(ALIKE).map(([a, b]) => `${NAME[a]} like ${NAME[b]}${SOFTER[a] ? ` (times ${SOFTER[a]} under direct fire)` : ''}`).join(', ')}.
 
 ## From the air
 
 How many % of one target are gone after one flight that nobody disturbs. In brackets: measured in the game.
 
-${table(['Plane', ...AIR_COLS.map((b) => NAME[b])], Object.entries(AIR).map(([a, t]) => [`**${NAME[a]}**`, ...AIR_COLS.map((b) => `${t[b]} (${r.air[a][b]})`)]))}
+${part('sortie', AIR, AIR_COLS, 'Plane')}
+
+A fighter against other aircraft, also one flight. The stealth bomber is not seen by it.
+
+${part('sortie', HUNT, HUNT_COLS, 'Plane')}
+
+What crossing one air defence costs: a plane attacks something right beside it and flies home. How many % of the plane are gone, on average. Many come home without a scratch and some do not come home.
+
+${part('guard', GUARD, GUARD_COLS, 'Defence')}
 
 ## Compared with other games
 

@@ -72,8 +72,8 @@ export const WEAPONS = {
   bomb:   W({ p: 'bomb', wh: 'demo', dmg: 300, cd: 9, burst: 8, gap: .13, range: 14, splash: 8, snd: 'howitzer', prio: 'bldg' }),
   // ships
   bofors: W({ p: 'hitscan', wh: 'auto', dmg: 19, cd: .95, burst: 4, gap: .1, range: 40, a: 1, snd: 'flak' }),
-  ssm:    W({ p: 'missile', wh: 'naval', dmg: 200, cd: 9, range: 70, speed: 62, splash: 4, snd: 'launch' }),
-  gun76:  W({ p: 'shell', wh: 'naval', dmg: 112, cd: 1.9, range: 64, speed: 150, splash: 3.2, snd: 'cannon' }),
+  ssm:    W({ p: 'missile', wh: 'naval', dmg: 200, cd: 9, range: 56, speed: 62, splash: 4, snd: 'launch' }),
+  gun76:  W({ p: 'shell', wh: 'naval', dmg: 112, cd: 1.9, range: 56, speed: 150, splash: 3.2, snd: 'cannon' }), // no further than the guns on the coast answer
   samN:   W({ p: 'missile', wh: 'sam', dmg: 170, cd: 3, range: 72, speed: 100, g: 0, a: 1, snd: 'launch' }),
   asroc:  W({ p: 'arc', wh: 'depth', dmg: 280, cd: 4.4, burst: 2, gap: .3, range: 50, speed: 26, splash: 6, spread: 2, g: 0, u: 1, snd: 'mortar' }),
   navy:   W({ p: 'arc', wh: 'he', dmg: 260, cd: 7.5, burst: 3, gap: .3, range: 145, min: 20, speed: 96, splash: 7.5, spread: 4, snd: 'howitzer', prio: 'bldg' }),
@@ -137,7 +137,7 @@ Object.assign(UNITS, {
   arv:    U({ cls: 'veh', loc: 'track', armor: 'heavy', hp: 1900, cost: 1500, speed: 7, pull: 3.2, stop: 8, r: 2.2, turn: 1.8, w: ['mg'], turret: 4, mend: 17, fac: 0, nat: 2, req: ['repair'], name: ['Bergepanzer 2', ''], tip: 'Only West Germany. Repairs up to three vehicles that stand around it, in the middle of the field. Keep it behind your tanks.' }),
   tos:    U({ cls: 'veh', loc: 'track', armor: 'heavy', hp: 1700, cost: 3300, speed: 6, pull: 2.6, stop: 7.5, r: 2.4, turn: 1.5, w: ['tos'], turret: 1.3, still: 1, dep: [6, 6], sight: 60, fac: 1, nat: 0, req: ['tech'], name: ['', 'TOS-1 Buratino'], tip: 'Only the Soviet Union. Twelve fire rockets burn everything in a wide circle, woods and all, then it loads for 46 seconds. Short range, and it takes 6 seconds to set up: bring it close, behind tanks.' }),
   dana:   U({ cls: 'veh', loc: 'wheel', armor: 'light', hp: 800, cost: 2300, speed: 9.5, pull: 4, stop: 10, r: 2.3, turn: 2, w: ['how3'], turret: 1.3, still: 1, dep: [4, 4], fac: 1, nat: 1, req: ['radar'], name: ['', 'DANA vz. 77'], tip: 'Only Czechoslovakia. A howitzer on eight wheels. The autoloader fires three shells in a row. It sets up in 4 seconds and packs up in 4, faster than any other heavy gun: drive off before the answer comes.' }),
-  hoplite: U({ cls: 'air', flares: 3, loc: 'air', armor: 'air', hp: 360, cost: 1200, speed: 22, r: 2, turn: 3, w: ['sneb', 'mg'], ammo: 10, alt: 12, sight: 74, fac: 1, nat: 3, name: ['', 'Mi-2 Hoplite'], tip: 'Only Poland. A small, fast gunship with rocket pods. Nearly two for the price of one Hind, good against soldiers and trucks.' }),
+  hoplite: U({ cls: 'air', flares: 3, loc: 'air', armor: 'air', hp: 360, cost: 1200, speed: 22, r: 2, turn: 3, w: ['sneb', 'mg'], ammo: 22, alt: 12, sight: 74, fac: 1, nat: 3, name: ['', 'Mi-2 Hoplite'], tip: 'Only Poland. A small, fast gunship with rocket pods. Nearly two for the price of one Hind, good against soldiers and trucks.' }),
 });
 // What the same unit is on each side: [NATO, USSR]. NATO: fewer and better, and it sees and shoots further. USSR: many, cheap and quick to arrive.
 // cost, hp, range, dmg, speed, spread (how far shells stray) multiply; squad, carry, harv, haul (how fast it loads), req and tip replace what stands in UNITS. cost is that of the whole squad

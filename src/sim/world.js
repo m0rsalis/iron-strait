@@ -344,7 +344,7 @@ export class World {
     for (let i = 0; i < l.length; i++) {
       const w = WEAPONS[l[i]]; if (!reaches(w, t)) continue; const guided = w.p === 'missile' && l.length > 1 && e.kind === 'u'; if (guided && t.d.cls === 'inf') continue; /* nobody wastes a missile on one man while he has a gun as well */ const R = this.range(e, w); if (d > R || d < w.min) continue; if (this.tops && w.p !== 'arc') { if (e.losT !== t.id || !(this.time - e.losAt < .3)) { e.losT = t.id; e.losAt = this.time; e.los = this.sees(e, t); } if (!e.los) continue; } if (!(guided && t.inside?.length)) inR = true; /* against soldiers in a house it goes on until the cannon reaches them as well */
       if (many && WARHEAD[w.wh][armorOf(t)] < .2) continue; if (e.d.still && e.moving || e.d.dep && e.dep < 1) continue; if (!canMoveFire && e.moving) continue;
-      if (e.cd[i] <= 0 && aim && !e.burst) {
+      if (e.cd[i] <= 0 && (aim || i && e.d.cls === 'ship' && flying(t)) /* the air defence of a ship has mounts of its own: it waited for the big turret, which no bomber ever let catch up */ && !e.burst) {
         if (e.d.ammo) { if (e.ammo <= 0) return false; const use = w.use || 1; if (use > 1 && e.ammo < use) continue; /* too little left for a missile: the cannon goes on */ e.ammo -= use; }
         e.cd[i] = w.cd * RATE[e.rank] * (.94 + this.rnd() * .12); if (e.cv || e.hole) e.out = this.time + .8; this.fire(e, l[i], t); const twin = twice(e, w); if (w.burst > 1 || twin) e.burst = { w: l[i], id: t.id, n: twin ? 1 : w.burst - 1, t: twin ? .3 : w.gap, last: { x: t.x, z: t.z, y: t.y, id: 0, kind: 'g', d: t.d } };
       }
