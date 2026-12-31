@@ -139,7 +139,7 @@ export class Entities {
   soldier(e, s, m, f, c, mvd, dt) {
     const two = e.type === 'mortar', lead = !e.sq || this.lead.get(e.sq) === e.id; if (two) { this.crew(e, s, m, f, c, mvd, dt); return; } const p = act(e, s, this.w, dt, mvd, m.hold, lead), an = this.cast.row(p, m.hold); s.gb = Float32Array.from(this.cast.of(an, BONES.gun));
     const l = s.lk2 = (s.lk2 || 0) + ((s.lie || 0) - (s.lk2 || 0)) * Math.min(1, dt * 5); if (l > .01) { const H = this.w.H, x = s.x, z = s.z, q = 1.2, sn = Math.sin(s.hd), cs = Math.cos(s.hd), up = Math.atan((heightAt(H, x + sn * q, z + cs * q) - heightAt(H, x - sn * q, z - cs * q)) / 2 / q), si = Math.atan((heightAt(H, x + cs * q, z - sn * q) - heightAt(H, x - cs * q, z + sn * q)) / 2 / q); s.M.multiply(m4.makeRotationX(-up * l)).multiply(m4.makeRotationZ(si * l)); }
-    this.batch(e.type, f, 0).add(s.M, 0, 0, 0, 0, c, an); if (e.rank > 1) elite(e.type, f).forEach((_, i) => this.batch(e.type, f, 'e' + i).add(s.M, 0, 0, 0, 0, c, an)); s.tM.copy(s.M);
+    this.batch(e.type, f, 0).add(s.M, 0, 0, 0, 0, c, an); if (m.stand && !e.moving) this.batch(e.type, f, 1).add(s.M, 0, 0, 0, 0, c, [0, 0, 0, 0]); if (e.rank > 1) elite(e.type, f).forEach((_, i) => this.batch(e.type, f, 'e' + i).add(s.M, 0, 0, 0, 0, c, an)); s.tM.copy(s.M);
   }
   // the two at the mortar: one drops the rounds in, the other kneels beside the sight and hands them over
   crew(e, s, m, f, c, mvd, dt) {
