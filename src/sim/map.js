@@ -1,6 +1,7 @@
 // Deterministic map generation. Height samples every 2 m, gameplay cells every 4 m.
 // Everything is point-symmetric so opposing starts are fair.
 // Optional in a map: open (gentle swells instead of terraces and cliffs), fields (a patchwork of crops), rich (one more pair of supply sites), city (see city.js).
+import { joined } from './segments.js';
 import { hyp, sin } from './dm.js';
 import { CELL } from './data.js';
 import { astar } from './path.js';
@@ -221,7 +222,7 @@ function make(def) {
   }
   // neutral buildings (cell coordinates of the top-left corner), mirrored
   const neutral = [], used = new Uint8Array(N * N);
-  const SZ = { house: [2, 2], house2: [3, 2], barn: [3, 2], church: [3, 3], oil: [2, 2], mud: [2, 2], mudh: [3, 2], fort: [3, 3], inn: [4, 3], chalet: [3, 2], han: [4, 4], dacha: [2, 2], halt: [4, 2], mag: [4, 3], wtower: [2, 2], t34: [2, 2], hall: [5, 4], column: [4, 3], tankf: [3, 3], flare: [2, 2], pipes: [5, 1], pipev: [1, 5], ctower: [3, 3], bighang: [6, 5], shelter: [4, 4], wind: [4, 3], washer: [4, 4], digger: [7, 4], cooler: [7, 7], turb: [6, 4], swyd: [4, 3] };
+  const SZ = { house: [2, 2], house2: [3, 2], barn: [3, 2], church: [3, 3], oil: [2, 2], mud: [2, 2], mudh: [3, 2], fort: [3, 3], inn: [4, 3], chalet: [3, 2], han: [4, 4], dacha: [2, 2], halt: [4, 2], mag: [4, 3], wtower: [2, 2], t34: [2, 2], hall: [5, 4], column: [4, 3], tankf: [3, 3], flare: [2, 2], pipes: [5, 1], pipev: [1, 5], ctower: [3, 3], bighang: [6, 5], shelter: [4, 4], wind: [4, 3], washer: [4, 4], digger: [7, 4], cooler: [7, 7], turb: [6, 4], swyd: [4, 3], wing: [4, 4], phouse: [6, 6] };
   const props = [], row = /^pipe/; // pipe bridges stand end to end
   const tryPut = (t, cx, cz, rot, face) => {
     const [w, h] = SZ[t]; const cells = [];
@@ -231,10 +232,16 @@ function make(def) {
   const both = (t, cx, cz, face) => { const [w, h] = SZ[t], mx = N - cx - w, mz = N - cz - h; const n0 = neutral.length; if (tryPut(t, cx, cz, 0, face) && !tryPut(t, mx, mz, 1, face === undefined ? face : (face + 2) % 4)) { neutral.length = n0; } return neutral.length > n0; };
   // as near to a place as there is room, in growing squares
   const close = (t, x, z, far, face) => { const [w, h] = SZ[t], X = c(x) - (w >> 1), Z = c(z) - (h >> 1); for (let r = 0; r <= far; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (Math.max(Math.abs(i), Math.abs(j)) === r && both(t, X + i, Z + j, face)) return true; return false; };
+  // One large building made of segments that stand wall to wall, all of it or nothing, and its twin turned round. plan: see joined() in segments.js
+  const run = (t, x, z, plan, far = 3) => {
+    const [w, h] = SZ[t], l = joined(t, plan), W = Math.max(...l.map((q) => q.i)) + 1, H = Math.max(...l.map((q) => q.j)) + 1, X = c(x) - (W * w >> 1), Z = c(z) - (H * h >> 1), all = (dx, dz) => [0, 1].flatMap((rot) => l.map((q) => { const cx = X + dx + q.i * w, cz = Z + dz + q.j * h; return { t, cx: rot ? N - cx - w : cx, cz: rot ? N - cz - h : cz, rot, face: rot ? (q.face + 2) % 4 : q.face, f: q.f }; }));
+    const free = (L) => { const own = new Set(); for (const b of L) for (let q = 0; q < h; q++) for (let p = 0; p < w; p++) { const i = (b.cz + q) * N + b.cx + p; if (own.has(i)) return false; own.add(i); } return L.every((b) => { for (let q = -1; q <= h; q++) for (let p = -1; p <= w; p++) { const gx = b.cx + p, gz = b.cz + q, i = gz * N + gx; if (gx < 2 || gz < 2 || gx > N - 3 || gz > N - 3 || used[i] || own.has(i) && (nobuild[i] || roadCell[i])) return false; } return true; }); };
+    for (let r = 0; r <= far; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (Math.max(Math.abs(i), Math.abs(j)) === r) { const L = all(i, j); if (!free(L)) continue; for (const b of L) for (let q = 0; q < h; q++) for (let p = 0; p < w; p++) used[(b.cz + q) * N + b.cx + p] = 1; neutral.push(...L); return true; } return false;
+  };
   // something heavy that belongs to nobody, w by h metres, and its twin: containers so far
   const prop = (n, x, z, ry, w, h, gate = 0) => { const l = []; for (const q of [1, -1]) for (let b = 2 - h / 2; b < h / 2; b += 4) for (let a = 2 - w / 2; a < w / 2; a += 4) { const i = c(z * q + b) * N + c(x * q + a); if (used[i] || block[i] || roadCell[i] || gate && (roadCell[i + 1] || roadCell[i - 1] || roadCell[i + N] || roadCell[i - N])) return; l.push(i); } for (const i of l) block[i] = nobuild[i] = used[i] = 1; const k = Math.floor(rnd() * 5), up = rnd() < .5; for (const q of [1, -1]) props.push({ n, x: x * q, z: z * q, ry: n[0] === '@' && q < 0 ? ry + 3.14159 : ry, c: k, up }); };
   oils.slice(0, oils.length / 2).forEach((o) => des || own ? close('oil', o.x, o.z, 4) : both('oil', c(o.x) - 1, c(o.z) - 1));
-  if (des) des.town(both, P, rnd, c, hamlets, close); else if (own) own.town({ both, tryPut, close, prop, c, P, rnd, N, starts, nodes }); else tryPut('church', N / 2 + 3, N / 2 - 7, 0);
+  if (des) des.town(both, P, rnd, c, hamlets, close); else if (own) own.town({ both, tryPut, close, run, prop, c, P, rnd, N, starts, nodes }); else tryPut('church', N / 2 + 3, N / 2 - 7, 0);
   for (let k = 0; k < 60 && neutral.length < 17 && !des && !own; k++) both(P(['house', 'house2', 'house', 'house2', 'barn']), Math.floor(N / 2 - 10 + rnd() * 20), Math.floor(N / 2 - 10 + rnd() * 10));
   for (const h of ham) { const hc = [c(h.x), c(h.z)]; for (let k = 0, n = neutral.length; k < 50 && neutral.length < n + 8 && !des && !own; k++) both(P(['house', 'barn', 'house2']), Math.floor(hc[0] - 6 + rnd() * 11), Math.floor(hc[1] - 6 + rnd() * 11)); }
   for (const n of nodes) { const x = c(n.x), z = c(n.z); for (let q = -2; q <= 2; q++) for (let p = -2; p <= 2; p++) nobuild[(z + q) * N + x + p] = 1; }

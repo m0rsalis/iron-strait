@@ -24,11 +24,11 @@ export function refinery(S) {
     tar: (x, z) => { const X = Math.abs(x), Z = Math.abs(z); return X < 5.5 || Z < 5.5 || Math.abs(X - 63) < 4.5 || Math.abs(X - 128) < 4.5 || Math.abs(Z - 104) < 4.5 ? 1 : 0; },
     routes: (s, h, n) => { const { all, add } = paths(); add(P(-128, 0), P(-63, 0), P(0, 0)); add(P(0, -104), P(0, -52), P(0, 0)); add(P(-128, -104), P(-63, -104), P(0, -104), P(63, -104), P(128, -104)); add(P(-128, -104), P(-128, 0), P(-128, 104)); add(P(-63, -104), P(-63, -52), P(-63, 0), P(-63, 52), P(-63, 104));
       add(s[0], P(-128, 104)); add(s[2], P(-128, -104)); add(s[0], P(-226, 60), P(-168, 0), P(-128, 0)); add(s[2], h[0], P(-168, 0)); add(s[2], P(-60, -190), P(0, -104)); add(P(-60, -190), s[1]); add(s[0], n[0]); add(s[2], n[2]); return all; },
-    town: ({ close, prop }) => { put(close, [
+    town: ({ close, run, prop }) => { run('wing', 31, -86, ['#=#']); run('wing', 96, -58, ['#=#', '..#']); put(close, [
       ['tankf', -112, -86], ['tankf', -94, -86], ['tankf', -78, -86], ['tankf', -112, -66], ['tankf', -94, -66], ['tankf', -78, -66], ['tankf', -112, -44], ['tankf', -94, -44], ['pipes', -98, -26, 0], ['hall', -94, -14, 0, 1],
       ['column', -42, -84, 0], ['column', -42, -54, 0], ['pipev', -22, -84], ['pipev', -22, -64], ['pipev', -22, -44], ['hall', -38, -22, 0], ['tankf', -14, -88], ['tankf', -14, -34],
-      ['hall', 32, -84, 0], ['column', 24, -56, 0], ['column', 24, -36, 0], ['pipev', 46, -58], ['pipev', 46, -38], ['tankf', 50, -84], ['tankf', 26, -18],
-      ['flare', 114, -90], ['tankf', 78, -88], ['tankf', 94, -88], ['hall', 82, -62, 0], ['swyd', 112, -64, 0], ['pipes', 82, -46, 0], ['pipes', 102, -46, 0], ['column', 84, -34, 0], ['column', 108, -32, 0], ['tankf', 78, -16], ['tankf', 112, -14],
+      ['column', 24, -56, 0], ['column', 24, -36, 0], ['pipev', 46, -58], ['pipev', 46, -38], ['tankf', 26, -18],
+      ['flare', 114, -90], ['tankf', 78, -88], ['tankf', 94, -88], ['pipes', 82, -46, 0], ['column', 84, -34, 0], ['tankf', 78, -16], ['tankf', 112, -14],
       ['pipes', -42, -70, 0], ['pipes', -42, -38, 0], ['column', -12, -62, 0], ['tankf', -50, -92], ['pipes', 26, -46, 0], ['pipes', 26, -26, 0], ['column', 48, -70, 0], ['tankf', 14, -14], ['hall', 50, -16, 0], ['pipev', -70, -56], ['pipev', -70, -36], ['ctower', -74, -14, 0]]);
       fence(prop, 136, 112, 3);
       for (const [x, z] of [[-84, 22], [-84, 29], [-84, 36], [-96, 22], [-96, 29], [76, -72], [76, -65], [-52, -36], [14, -72]]) prop('cont', x, z, 0, 8, 4);
@@ -47,8 +47,8 @@ export function airbase(S) {
     shut: () => false, bridges: [], mown: (x, z) => Math.abs(z) < 152 && Math.abs(x) < 352,
     paved: (x, z) => { const X = Math.abs(x), Z = Math.abs(z); if (X < L && Z < 23) return 1; if (X < L && Z > 58 && Z < 74) return 1; if (Z < 60 && (Math.abs(X - 322) < 11 || Math.abs(X - 128) < 9)) return 1; if (Z < 152 && Z > 72 && X < 142) return 1; if (Z > 72 && Z < 124 && [196, 236, 276].some((a) => Math.abs(X - a) < 9)) return 1; return Z > 96 && Z < 124 && X > 190 && X < 284 ? 1 : 0; },
     routes: (s, h, n) => { const { all, add } = paths(); add(s[0], P(-292, 150), P(-236, 160), P(-150, 160), P(0, 160)); add(s[4], P(292, 150), P(236, 160), P(150, 160), P(0, 160)); add(s[2], P(0, 160), P(0, 66), P(0, 0)); add(s[0], h[0], s[2]); add(s[2], h[2], s[4]); add(P(-322, 66), P(-322, 0)); add(P(-292, 150), P(-322, 66)); add(P(292, 150), P(322, 66)); add(P(-128, 66), P(-128, 0)); add(P(128, 66), P(128, 0)); add(s[0], n[0]); add(s[2], n[2]); add(s[4], n[4]); return all; },
-    town: ({ close, prop }) => { put(close, [
-      ['ctower', 26, -96, 0], ['bighang', -118, -136, 0], ['bighang', -88, -136, 0], ['bighang', -58, -136, 0], ['bighang', 62, -136, 0], ['bighang', 92, -136, 0], ['bighang', 122, -136, 0], ['hall', -24, -140, 0], ['hall', 28, -140, 0],
+    town: ({ close, run, prop }) => { run('wing', -32, -140, ['#=#']); run('wing', 32, -140, ['#=#']); put(close, [
+      ['ctower', 26, -96, 0], ['bighang', -130, -136, 0], ['bighang', -102, -136, 0], ['bighang', -74, -136, 0], ['bighang', 74, -136, 0], ['bighang', 102, -136, 0], ['bighang', 130, -136, 0],
       ['shelter', -196, -130, 0], ['shelter', -236, -130, 0], ['shelter', -276, -130, 0], ['shelter', 196, -130, 0], ['shelter', 236, -130, 0], ['shelter', 276, -130, 0], ['shelter', -216, -88, 2], ['shelter', -256, -88, 2], ['shelter', 216, -88, 2], ['shelter', 256, -88, 2],
       ['tankf', -168, -178], ['tankf', -150, -178], ['tankf', -168, -196], ['swyd', 160, -180, 0], ['wtower', 146, -168]]);
       for (const [x, z] of [[-34, -92], [-34, -99], [-44, -92], [92, -92], [92, -99], [102, -95], [-104, -92]]) prop('cont', x, z, 0, 8, 4);
@@ -73,7 +73,7 @@ export function pit(S) {
     height: (x, z, calm) => { const r = rho(x, z); return r > 1.03 ? RIM + (even(x, z, 40, 20) * 5 + fine(x, z, 9) * .7) * (1 - calm) * smooth(1.03, 1.25, r) : step(r) + fine(x, z, 8) * .5 * (1 - calm); },
     shut: () => false, bridges: [],
     routes: (s, h, n) => { const { all, add } = paths(); add(s[0], P(-150, 96), P(-96, 60), P(-44, 24)); add(s[2], P(-140, -104), P(-84, -70), P(-34, -26), P(0, 0)); add(n[4], P(0, 0)); add(s[2], P(-60, -160), n[8], P(90, -150), s[1]); add(s[0], h[0], n[6], s[2]); add(s[0], n[0]); add(s[2], n[2]); return all; },
-    town: ({ close, prop }) => { put(close, [['digger', 22, 34, 0, 4], ['digger', -36, -2, 0, 2], ['wind', -184, -84, 0, 3], ['wind', -184, -112, 0, 3], ['washer', -160, -128, undefined, 3], ['turb', -126, -128, 0, 3], ['swyd', -160, -80, 0, 3], ['pipes', -140, -112, 0, 3], ['pipes', -120, -112, 0, 3], ['tankf', -122, -84, undefined, 3], ['hall', -186, 80, 0, 4], ['hall', 40, -162, 0, 5], ['tankf', 66, -168, undefined, 4],
+    town: ({ close, run, prop }) => { run('wing', 30, -158, ['#=#'], 14); put(close, [['digger', 22, 34, 0, 4], ['digger', -36, -2, 0, 2], ['wind', -184, -84, 0, 3], ['wind', -184, -112, 0, 3], ['washer', -160, -128, undefined, 3], ['turb', -126, -128, 0, 3], ['swyd', -160, -80, 0, 3], ['pipes', -140, -112, 0, 3], ['pipes', -120, -112, 0, 3], ['tankf', -122, -84, undefined, 3], ['tankf', 66, -168, undefined, 4],
       ['house2', -212, 44, undefined, 5], ['house', -226, 32, undefined, 6], ['house2', -198, 32, undefined, 6], ['house', -230, 54, undefined, 6], ['mag', -210, 20, undefined, 6]]);
       for (const [x, z] of [[-140, -80], [-140, -87], [-104, -124], [-190, -138], [-180, -138]]) prop('cont', x, z, 0, 8, 4); },
   };
@@ -90,8 +90,8 @@ export function station(S) {
     shut: () => false, bridges: [],
     paved: (x, z) => { if (!works(x, z)) return 0; const X = Math.abs(x), Z = Math.abs(z); return X > 104 || Z > 80 || Z < 7 || Math.abs(x + z * .2) < 7 || even(x, z, 15, 3) > -.03 ? 1 : 0; },
     tar: (x, z) => { const X = Math.abs(x), Z = Math.abs(z); return X < 5.5 || Z < 5.5 || Math.abs(X - 108) < 4.5 || Math.abs(Z - 84) < 4.5 ? 1 : 0; },
-    routes: (s, h, n) => { const { all, add } = paths(); add(P(-108, 84), P(-108, 0), P(-108, -84), P(0, -84), P(108, -84)); add(P(-108, 0), P(-50, 0), P(0, 0)); add(P(0, -84), P(0, 0)); add(s[0], P(-108, 84)); add(s[0], P(-160, 60), P(-160, 0), P(-108, 0)); add(P(-160, 0), h[0], P(-108, -84)); add(s[0], P(0, 150), P(0, 84)); add(s[0], n[0]); add(s[0], n[2]); return all; },
-    town: ({ close, prop }) => { fence(prop, 116, 92, 5); put(close, [['cooler', -78, -52, 0, 2], ['cooler', -38, -52, 0, 2], ['turb', -40, 24, 0, 3], ['swyd', -80, 22, 0], ['swyd', -80, 40, 0], ['turb', -44, 54, 0, 3], ['hall', 34, -60, 0], ['washer', 72, -58], ['pipes', -90, -22, 0], ['pipes', -68, -22, 0], ['pipes', -46, -22, 0], ['tankf', 54, -30], ['tankf', 70, -30], ['column', -14, -60, 0, 3]]);
+    routes: (s, h, n) => { const { all, add } = paths(); add(P(-108, 84), P(-108, 62), P(-108, 40), P(-108, 20), P(-108, 0), P(-108, -84), P(0, -84), P(108, -84)); /* in short steps, so that the road stays straight beside the power house */ add(P(-108, 0), P(-50, 0), P(0, 0)); add(P(0, -84), P(0, 0)); add(s[0], P(-108, 84)); add(s[0], P(-160, 60), P(-160, 0), P(-108, 0)); add(P(-160, 0), h[0], P(-108, -84)); add(s[0], P(0, 150), P(0, 84)); add(s[0], n[0]); add(s[0], n[2]); return all; },
+    town: ({ close, run, prop }) => { fence(prop, 116, 92, 5); run('phouse', -54, 46, ['0123'], 4); run('wing', -36, 70, ['#=#']); put(close, [['cooler', -78, -52, 0, 2], ['cooler', -38, -52, 0, 2], ['washer', -88, 70], ['swyd', -72, 18, 0], ['swyd', -50, 18, 0], ['pipes', -90, -22, 0], ['pipes', -68, -22, 0], ['pipes', -46, -22, 0], ['tankf', -14, -34], ['column', -14, -60, 0, 3]]);
       for (const [x, z] of [[20, -30], [20, -37], [30, -30], [-94, 62], [-84, 62]]) prop('cont', x, z, 0, 8, 4);
       put(close, [['house2', -176, -96, undefined, 5], ['house', -188, -84, undefined, 6], ['mag', -170, -112, undefined, 6], ['house', -190, -110, undefined, 6]]); },
   };
