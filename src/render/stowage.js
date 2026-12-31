@@ -7,6 +7,8 @@ const CLOTH = [stuff(.205, .168, .098), stuff(.078, .094, .062), stuff(.128, .08
 export const PIECE = {
   // louvres over the engine: a black pit with bars across
   grille(k, w, d) { k.box(w, .03, d, 0, .02, 0, PIT, { b: 0 }); const n = Math.max(3, Math.round(d / .21)); for (let i = 0; i < n; i++) k.box(w - .06, .05, .085, 0, .03, -d / 2 + (i + .5) * d / n, M.camo, { b: 0 }); for (const e of [-1, 1]) k.box(.07, .07, d, e * w / 2, .02, 0, M.camo, { b: 0 }); },
+  // the fan of a radiator: a black round pit under rings and spokes
+  fan(k, w) { const r = w / 2; k.cyl(r + .05, r + .05, .06, 0, .02, 0, 'y', M.camo, 22); k.cyl(r, r, .02, 0, .056, 0, 'y', PIT, 22); for (let i = 0; i < 4; i++) k.at(0, .058, 0, i * Math.PI / 4, () => k.box(r * 2, .02, .045, 0, 0, 0, STEEL, { b: 0 })); k.cyl(r * .30, r * .30, .03, 0, .072, 0, 'y', M.camo, 12); },
   roll(k, w, d, m) { const r = d * .44; k.cyl(r, r, w, 0, r * .9, 0, 'x', m, 10); for (const e of [-.3, .3]) k.cyl(r + .025, r + .025, .07, e * w, r * .9, 0, 'x', PIT, 10); },
   crate(k, w, d, m) { const h = .34; k.box(w, h, d, 0, 0, 0, m, { b: .02 }); for (const e of [-.3, .3]) k.box(.07, h + .025, d + .03, e * w, 0, 0, M.dark, { b: 0 }); },
   cans(k, w, d) { const n = Math.max(2, Math.round(w / .25)); for (let i = 0; i < n; i++) k.box(w / n - .055, .42, d * .8, -w / 2 + (i + .5) * w / n, 0, 0, CAN, { b: .02 }); },
@@ -24,8 +26,8 @@ const dress = (k, g) => { let last = 0; for (let j = 6; j < g.half.length - 2; j
 export const stowed = {}; // what found its place on which vehicle, for the test
 // Places picked by hand on drawings from above (tools/models/plan.mjs), where crews of the real thing keep it: name, x, z, width, depth, on the turret, turned. What does not lie flat there is left off, and a test says so
 export const LOAD = {
-  tank0: [['roll', -.62, -2.50, .95, .30, 1], ['crate', .52, -2.50, .5, .34, 1]] /* the basket behind the turret; the roof belongs to the men who ride along */,
-  heavy0: [['crate', -.24, -.70, .5, .34, 1]],
+  tank0: [['roll', -.62, -2.50, .95, .30, 1], ['crate', .52, -2.50, .5, .34, 1], ['grille', -.95, -3.12, .95, .62], ['grille', .95, -3.12, .95, .62]] /* the basket behind the turret; the roof belongs to the men who ride along */,
+  heavy0: [['crate', -.24, -.70, .5, .34, 1], ['fan', -1.02, -2.88, .92, .92], ['fan', 1.02, -2.88, .92, .92]],
   ifv0: [['roll', .0, -2.86, 1.0, .34]],
   ifv1: [['roll', 0, -3.05, 1.2, .32], ['grille', .56, 1.48, .6, .6]],
   apc0: [['cans', 1.04, -1.88, .76, .2, 0, 90]],
