@@ -11,7 +11,7 @@ const scan = (x0, y0, z0 = 9) => (t) => (Math.abs(t.x) > x0 && t.y < y0 && Math.
 export const R = {
   // ---- the Nordic side. The barrels of the first, the fifth and the sixth are built in src/render/nordic.js: too short, of the wrong gun, and lumpy in the scan
   strv103: { hero: { tris: 50000, camo: .97 }, src: [O('a8997f6a', { comp: 1, yaw: 0, size: 7.67, pre: (x, y, z) => [x * 1.045, y, z], kind: (t) => (/919D2330/.test(t.mat) ? 'track' : tracked(9, 0)(t)), drop: (t) => t.c[3] > 2.45 || /6E1D3CCF|FE322B82/.test(t.mat) && t.c[4] > 2.9 })] },
-  tgb11: { hero: { tris: 20000, camo: .95 }, src: [O('a72acd68', { comp: 1, yaw: 0, size: 4.35, kind: wheeled(.6) })] },
+  tgb11: { hero: { tris: 20000, camo: .95 }, src: [O('a72acd68', { comp: 1, yaw: 0, size: 4.35, kind: wheeled(.6), panes: 69 /* its windows are painted on, in this grey */, bare: ([r, g, b]) => g < r + 9 || g < b + 9 /* what is not green: spare tyre, lamps, wood, grille */ })] },
   viggen: { hero: { tris: 20000, here: 1 }, src: [O('de85a256', { yaw: 41.9, axis: 'x', size: 10.6, noVC: 1, kind: (t) => (/Line___01-FACES_0/.test(t.mat) ? 'glass' : 'raw'), drop: (t) => /^cmj/.test(t.mat) || /^cmj/.test(t.name) })] },
   draken: { hero: { tris: 18000, here: 1 }, src: [O('3d6ddbf6', { yaw: 49.7, axis: 'x', size: 9.42, noVC: 1, kind: (t) => (/kab_B0[17]-FACES_0/.test(t.mat) ? 'glass' : 'raw'), drop: (t) => /^cmj/.test(t.mat) })] },
   nm116: { hero: { tris: 50000, camo: .97 }, src: [O('4f5e6459', { comp: 1, yaw: 0, scale: 1.03, kind: (t) => (/Tracks/.test(t.mat) ? tracked(.9, 1.2)(t) || 'track' : 'paint'), drop: (t) => /^material$/.test(t.mat) && t.c[5] > 1.6 || t.c[3] > 2.7 || t.c[3] > 2.56 && t.c[5] < -.2 && t.c[2] > 2.3, part: (t) => (/Turret|^material$/.test(t.mat) ? 'tur' : 'hull') })] },

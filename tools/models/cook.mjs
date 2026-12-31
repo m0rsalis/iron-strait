@@ -35,7 +35,7 @@ for (const name of names) {
       for (const [g, ix] of groups) { const [part, ov] = g.split('|'); all.push({ part, ov, o, p, ix: Uint32Array.from(ix), src: o.f, cb: useC && ((v) => cb.get(find(p.w[v]))) }); } }
   }
   if (process.env.LIST) { const M = new Map(); for (const a of all) for (let i = 0; i < a.ix.length; i += 3) { const b = a.cb?.(a.ix[i]); const k = b || a.p; const q = M.get(k) || M.set(k, { n: 0, b, nm: a.p.name, m: a.p.mt.getName() }).get(k); q.n++; } const L = [...M.values()].sort((a, b) => b.n - a.n).slice(0, +process.env.LIST); for (const q of L) console.log(q.n, q.nm.slice(0, 18), q.m.slice(0, 14), q.b?.map((v) => v.toFixed(2)).join(' ')); console.log(M.size, 'pieces'); continue; }
-  if (process.env.HI) { dump(name, rec, all, OUT); continue; } // full detail for hero.py
+  if (process.env.HI) { await dump(name, rec, all, OUT); continue; } // full detail for hero.py
   // scans take their own road
   const scans = rec.src.filter((o) => o.bake), baked = []; for (const o of scans) { const mine = all.filter((a) => a.o === o); for (const a of mine) all.splice(all.indexOf(a), 1); baked.push({ o, ...(await bake(mine, o.bake, rec.res || 1024, o, process.env.V ? console.log : undefined)) }); }
   // merge by part + material, weld, simplify
