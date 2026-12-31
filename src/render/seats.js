@@ -34,7 +34,8 @@ export const HATCH = { tank: [[-.5, 2.38, -.32, 1, 1], [-.6, 2.2, -.05, 1, 1]], 
 // who steers a boat: [x, y, z of his boots]
 export const HELM = { rhib: [0, .54, -2.05] };
 // the Nordic ones: the S-tank and the Centurion have their commander's lid on the right, the snow carrier its ring over the front cab
-const NORTH = { tank: [-.56, 2.20, -.95, 1, 1], heavy: [-.50, 2.60, -.18, 1, 1], apc: [0, 2.12, 1.50, 1, 0], rhib: HATCH.rhib[0] };
+// where there is no turret the man turns on the spot, with a gun of the common kind
+const spin = (x, y, z, own) => [x, y, z, 0, own, 1, 1], NORTH = { tank: spin(-.56, 2.38, -.95, 1), heavy: [-.50, 2.60, -.18, 1, 1], apc: spin(0, 2.46, 1.55, 0), jeep: spin(0, 2.50, -.10, 0), rhib: HATCH.rhib[0] };
 export const hatchOf = (type, f) => north(f) ? type === 'heavy' && /[?&]own/.test(location.search) ? null : NORTH[type] || null : HATCH[type]?.[f & 1] || null;
 // ---------- the way up. Legs: where to (x, y, z), how long it takes, and what he does meanwhile
 const RUN = 4.8, CROSS = 2.5, UP = .8;
