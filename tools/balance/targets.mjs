@@ -11,28 +11,28 @@
 export const COLS = ['rifle', 'mgun', 'at', 'flame', 'mortar', 'spec', 'aa', 'eng', 'jeep', 'truck', 'apc', 'ifv', 'spaa', 'td', 'arty', 'mlrs', 'tank', 'heavy', 'heli', 'lift', 'bunker', 'atgun', 'howpit', 'vulcan', 'gunfort'];
 const T = `
           rifle mgun   at flame mortar spec   aa  eng  jeep truck  apc  ifv spaa   td arty mlrs  tank heavy  heli lift  bunker atgun howpit vulcan gunfort
-rifle        16   12   11    12      8   18   11    3    40    45   90    -   80   80   50   40     -     -    65   70       -     -      -      -       -
-mgun          9    8    7     8      6   11    7    2    18    22   45  110   40   40   26   20     -     -    22   24       -     -      -      -       -
-at            -  120   90   100     60    -   90   40     7    11   12   16   12   12    9    7    20    33     .    .      40    40     40    110     130
-flame         9    8    6     7      6   10    7    2    14    17   22   30   22   22   16   14    75   115     .    .      30    30     30     85     110
-mortar       30   27   20    24     12   38   20    9    36    42   60   80   60   60   44   38   170   260     .    .      50    50     50    140     165
-spec          9    7    6     7      5   10    6    2    35    45   80  170   70   70   45   35     -     -     .    .       -     -      -      -       -
+rifle        16   12   11    12      8   26   11    3    40    45   90    -   80   80   50   40     -     -    65   70       -     -      -      -       -
+mgun          9    8    7     8      6   16    7    2    18    22   45  110   40   40   26   20     -     -    22   24       -     -      -      -       -
+at            -  120   90   100     60    -   90   40     7    11   12   16   12   12    9    7    20    38     .    .      40    40     40    110     130
+flame         9    8    6     7      6   14    7    2    14    17   22   30   22   22   16   14    75   125     .    .      30    30     30     85     110
+mortar       30   27   20    24     12   45   20    9    36    42   60   80   60   60   44   38   170   260     .    .      50    50     50    140     165
+spec          6    5    5     5      4   10    5    2    32    40   70  170   60   60   45   35     -     -     .    .       -     -      -      -       -
 aa            .    .    .     .      .    .    .    .     .     .    .    .    .    .    .    .     .     .    13   14       .     .      .      .       .
-jeep         21   16   12    14      9   26   12    4    24    30   45   90   45   45   30   24     -     -    26   28       -     -      -      -       -
-apc          21   16   12    14      9   26   12    4    24    30   42   85   42   45   30   24     -     -    26   28       -     -      -      -       -
-ifv          14   11    8    10      6   17    8    3     8    11   13   17   13   13   10    7    38    62    20   23      50    50     50    130     150
-spaa         17   13   10    11      7   20   10    3    17    22   27   40   27   27   19   16     -     -     7    9      90    90     90      -       -
-td            -    -  120   130     70    -  120   30     6     7    8   12    8    8    7    6    12    23     .    .      40    40     40    110     130
-arty         28   23   20    20     12   30   20    8    32    40   46   62   46   46   38   32   120   190     .    .      46    46     46    130     155
-tank         23   17    9    14      7   28   11    3     4     7    8   10    7    8    7    5    24    40     .    .      32    32     32     95     115
-heavy        19   14    9    11      6   23    9    3     4     5    6    8    6    7    6    4    17    27     .    .      23    23     23     72      85
-heli         13   11    9    10      7   14    9    2     5     8    8   10    8    8    6    5    15    30     .    .      38    38     38      -       -
-lift         16   12    9    10      6   17    9    3    30    36   52  100   52   52   34   28     -     -    24   28       -     -      -      -       -
-bunker       11    8    6     8      5   13    6    2    14    19   26   48   26   26   18   14     -     -    12   14       .     .      .      .       .
-atgun         -    -  130   140     60    -  130   40     4     8    8   12    8    8    6    4    15    26     .    .       .     .      .      .       .
-howpit       25   22   18    21     11   29   18    7    32    42   50   66   48   48   40   34   140   220     .    .       .     .      .      .       .
-vulcan        7    6    5     6      4    9    5    2     4     5    6    8    6    6    5    4    13    20     9   10       .     .      .      .       .
-gunfort       8    7    6     7      5   10    6    2     4     5    6    8    6    6    5    4    14    22     8    9       .     .      .      .       .
+jeep         21   16   12    14      9   36   12    4    24    30   45   90   45   45   30   24     -     -    26   28       -     -      -      -       -
+apc          21   16   12    14      9   36   12    4    24    30   42   85   42   45   30   24     -     -    26   28       -     -      -      -       -
+ifv          14   11    8    10      6   22    8    3     8    11   13   17   13   13   10    7    38    75    20   23      50    50     50    130     150
+spaa         17   13   10    11      7   26   10    3    17    22   27   40   27   27   19   16     -     -     7    9      90    90     90      -       -
+td            -    -  120   130     70    -  120   30     6     7    8   12    8    8    7    6    12    24     .    .      40    40     40    110     130
+arty         28   23   20    20     12   36   20    8    32    40   46   62   46   46   38   32   120   190     .    .      46    46     46    130     155
+tank         23   17    9    14      7   34   11    3     4     7    8   10    7    8    7    5    24    50     .    .      32    32     32     95     115
+heavy        15   11    7     9      5   22    8    3     4     5    6    7    6    7    6    4    15    30     .    .      20    20     20     65      78
+heli         13   11    9    10      7   18    9    2     5     8    8   10    8    8    6    5    15    28     .    .      38    38     38      -       -
+lift         16   12    9    10      6   22    9    3    30    36   52  100   52   52   34   28     -     -    24   28       -     -      -      -       -
+bunker       11    8    6     8      5   17    6    2    14    19   26   48   26   26   18   14     -     -    12   14       .     .      .      .       .
+atgun         -    -  130   140     60    -  130   40     4     8    8   12    8    8    6    4    15    30     .    .       .     .      .      .       .
+howpit       25   22   18    21     11   34   18    7    32    42   50   66   48   48   40   34   140   220     .    .       .     .      .      .       .
+vulcan        7    6    5     6      4   11    5    2     4     5    6    8    6    6    5    4    11    20     9   10       .     .      .      .       .
+gunfort       8    7    6     7      5   13    6    2     4     5    6    8    6    6    5    4    11    21     8    9       .     .      .      .       .
 sam           .    .    .     .      .    .    .    .     .     .    .    .    .    .    .    .     .     .     8   11       .     .      .      .       .`;
 export const NEVER = 420; // what '-' means to the fitting: about seven minutes, so that after two and a half of them two thirds of the target are still there
 export const TIME = Object.fromEntries(T.trim().split('\n').slice(1).map((l) => { const [a, ...v] = l.trim().split(/\s+/); if (v.length !== COLS.length) throw new Error(a + ': ' + v.length + ' numbers'); return [a, Object.fromEntries(v.map((x, i) => [COLS[i], x === '.' ? null : x === '-' ? NEVER : +x]))]; }));
@@ -66,4 +66,19 @@ export const MEET = [
   ['rifle', 'bunker', 'front', 'b', 85, 100], ['tank', 'bunker', 'front', 'a', 75, 100], ['tank', 'atgun', 'front', 'b', 35, 90], ['mortar', 'bunker', 'front', 'a', 60, 100], ['at', 'bunker', 'front', 'b', 60, 100], ['heavy', 'atgun', 'front', '', 0, 50],
   // from the air
   ['heli', 'tank', 'front', 'a', 40, 100], ['heli', 'spaa', 'front', 'b', 5, 90], ['aa', 'heli', 'front', '', 0, 90],
+];
+
+// WORTH THE UPGRADE. A better unit costs more, and often a building before it. So for the same money it has to give more than the plain one, or nobody has a reason to go for it.
+// from, to. wins: what `to` has left at least when both meet for the same money, in % of the money. more: against these it does better than `from` on average, by at least `by` points.
+// less: against no enemy in `all` does it do worse than `from` by more than this. A unit nobody can beat would be no choice either, so its weak spot stays: `weak` still wins against it for the same money
+export const UP = [
+  { from: 'tank', to: 'heavy', wins: 15, more: ['tank', 'ifv', 'mgun', 'flame'], by: 5, less: 15, all: ['rifle', 'mgun', 'at', 'flame', 'jeep', 'apc', 'ifv', 'td', 'tank', 'heli'], weak: ['at', 'td', 'heli'] },
+  { from: 'rifle', to: 'spec', wins: 30, more: ['rifle', 'mgun', 'flame'], by: 40, less: 20, all: ['rifle', 'mgun', 'at', 'flame', 'jeep', 'apc', 'ifv', 'td', 'tank', 'heavy'], weak: ['jeep', 'apc', 'ifv', 'tank'] },
+  { from: 'jeep', to: 'apc', wins: 20, more: ['rifle', 'mgun', 'spaa'], by: 10, less: 15, all: ['rifle', 'mgun', 'at', 'flame', 'apc', 'ifv', 'td', 'tank', 'heavy', 'heli'], weak: ['ifv', 'td', 'tank'] },
+  { from: 'apc', to: 'ifv', wins: 30, more: ['apc', 'ifv', 'td', 'tank', 'heavy'], by: 25, less: 30, all: ['rifle', 'mgun', 'at', 'flame', 'jeep', 'apc', 'td', 'tank', 'heavy'], weak: ['tank'] },
+  // positions do not meet each other: what counts is what is left of them when the same money walks up to them
+  { from: 'bunker', to: 'vulcan', more: ['ifv', 'tank', 'heavy'], by: 60, less: 25, all: ['rifle', 'mgun', 'at', 'flame', 'spec', 'apc', 'ifv', 'tank', 'heavy'], weak: ['mortar'] },
+  { from: 'bunker', to: 'gunfort', more: ['ifv', 'tank', 'heavy'], by: 60, less: 30, all: ['rifle', 'mgun', 'at', 'flame', 'spec', 'apc', 'ifv', 'tank', 'heavy'], weak: ['mortar'] },
+  { from: 'atgun', to: 'vulcan', more: ['rifle', 'mgun', 'at', 'spec'], by: 60, less: 30, all: ['rifle', 'mgun', 'at', 'ifv', 'tank', 'heavy'], weak: ['mortar'] },
+  { from: 'atgun', to: 'gunfort', more: ['rifle', 'mgun', 'at', 'spec'], by: 60, less: 30, all: ['rifle', 'mgun', 'at', 'ifv', 'tank', 'heavy'], weak: ['mortar'] },
 ];
