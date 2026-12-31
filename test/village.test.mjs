@@ -13,7 +13,7 @@ test('the villages of every country map have streets of houses', () => {
 
 test('dry country has mud villages, with ploughed land where a plough can go', () => {
   for (const m of DRY) {
-    const w = mk(m), M = w.map, n = w.blds.filter((b) => /^mud/.test(b.type)).length, k = M.crop.kind; assert.ok(n >= 30, `${M.def.name}: ${n} houses`);
+    const w = mk(m), M = w.map, n = w.blds.filter((b) => /^mud/.test(b.type)).length, k = M.crop.kind; assert.ok(n >= (m === 31 ? 25 /* guns look over half of Akkaya */ : 30), `${M.def.name}: ${n} houses`);
     let land = 0; for (let i = 0; i < k.length; i++) if (k[i]) { land++; assert.ok(!M.roadCell[i] && !M.block[i], `${M.def.name}: a field on a road or a rock, cell ${i}`); } assert.ok(land > (M.own ? 500 : 20), `${M.def.name}: ${land} cells of fields`);
     for (const t of [...M.trees, ...M.rocks]) if (!(t.c >= 0)) assert.ok(!k[Math.floor((t.z + M.N * 2) / 4) * M.N + Math.floor((t.x + M.N * 2) / 4)], `${M.def.name}: something grows in a field at ${t.x}, ${t.z}`);
   }
