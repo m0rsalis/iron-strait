@@ -1,0 +1,40 @@
+// Room between vehicles that have nothing to do. Orders to one spot, or a fight that has just ended, leave a heap of hulls with barrels in each other's decks. No crew stays parked like that:
+// whoever stands too tight and has open ground beside it drives a few metres off, those at the edge first and the ones in the middle once there is a way out.
+// Methods of World, kept in a file of their own.
+import { hyp, sin, cos, atan2 } from './dm.js';
+import { boxes, hullOf } from './lines.js';
+import { cellOf } from './world.js';
+import { N } from './map.js';
+
+// tight: metres between two hulls below which it is too close; room: what it looks for between the middles of two hulls; far: how far it goes at most; tries: so often for one halt
+export const ELBOW = { tight: 1.5, room: 9.6, far: 19, tries: 4, wait: 1.8, others: 25 }; // others: so long it waits for friends who are still on their way here
+const WAYS = 16;
+
+export const elbows = {
+  // may this one be asked to move over? Not who was told to hold or to look a certain way, who digs, works, or has just been in a fight
+  idling(u) { return u.d.cls === 'veh' && !u.d.alt && !u.d.harv && !u.d.still && !u.d.setup && !u.d.aid && !u.hold && !u.pit && !u.guest && u.front == null && !u.tgt && !u.inside && u.order.t === 'idle' && !u.path && !u.wantPath && !u.moving && this.time - (u.lastHit ?? -99) > 6; },
+  elbow(u) {
+    if (u.elbT > this.time || !this.idling(u)) return; if (u.elbO !== u.order) { u.elbO = u.order; u.elbN = 0; u.elbS = this.time; u.elbT = this.time + ELBOW.wait; return; } /* first everybody arrives */ u.elbT = this.time + ELBOW.wait; if (u.elbN >= ELBOW.tries) return;
+    if (this.time - u.elbS < ELBOW.others && this.units.some((o) => o !== u && o.p === u.p && o.d.cls === 'veh' && !o.d.alt && !o.inside && (o.path || o.wantPath) && (o.order.t === 'move' || o.order.t === 'amove') && hyp(o.order.x - u.x, o.order.z - u.z) < ELBOW.room * 3)) return; /* who drives about in front of a bridge holds up those behind */
+    const side = (o) => this.players[o.p]?.faction, hu = hullOf(u.type, side(u)), l = [], least = u.ranked && this.players[u.p]?.level == null ? 0 : ELBOW.tight; /* where a person has put a formation everybody keeps his place in it, unless hulls touch. A computer sends one formation after another to the same spot */ let tight = false, mx = 0, mz = 0;
+    this.near(u.x, u.z, ELBOW.far + ELBOW.room, (o) => { if (o === u || o.d.cls !== 'veh' || o.d.alt || o.inside) return; l.push(o); if (o.moving || this.enemy(u.p, o.p)) return; const d = hyp(o.x - u.x, o.z - u.z); if (d > 12) return; if (boxes(u, o, hu, hullOf(o.type, side(o)))[0] < least) { tight = true; mx += (u.x - o.x) / (d || 1); mz += (u.z - o.z) / (d || 1); } }); if (!tight) return; const bad = this.mined(u);
+    // the nearest free place, rather away from those who stand too close. Taken is also where somebody else is driving to
+    let best = null, bs = 1e9; const m = hyp(mx, mz) || 1; for (let r = 4; r <= ELBOW.far; r += 3) { for (let i = 0; i < WAYS; i++) { const a = i * 6.2832 / WAYS + (u.id % 7) * .06, sx = sin(a), sz = cos(a), x = u.x + sx * r, z = u.z + sz * r, s = r - (sx * mx + sz * mz) / m * 3; if (s >= bs || !this.roomFor(u, x, z, bad) || !this.clearWay(u, u.x, u.z, x, z, bad)) continue;
+      if (l.some((o) => hyp(o.x - x, o.z - z) < ELBOW.room || (o.path || o.elbO === o.order) && hyp(o.hx - x, o.hz - z) < ELBOW.room || r > 6 && !o.moving && across(u, sx, sz, r, o))) continue; bs = s; best = { x, z }; } if (best) break; }
+    u.elbN++; if (!best) return; u.hx = best.x; u.hz = best.z; this.requestPath(u, best.x, best.z);
+  },
+  // One vehicle is sent to a spot. Is it promised to a friend already, or does one stand there, it gets the nearest free place instead of driving into the heap
+  spotFor(u, x, z) {
+    if (u.d.cls !== 'veh' || u.d.alt || u.d.harv || u.d.deploy || (u.d.still || u.d.setup) && this.players[u.p]?.level != null /* a computer reckons to the metre from where its guns still reach */) return { x, z }; const l = []; for (const o of this.units) { if (o === u || o.d.cls !== 'veh' || o.d.alt || o.inside || o.pit || this.enemy(u.p, o.p)) continue; const t = o.order, go = (t.t === 'move' || t.t === 'amove') && t.x !== undefined; if (!go && o.moving && !o.elbO) continue; const px = go ? t.x : o.x, pz = go ? t.z : o.z; if (hyp(px - x, pz - z) < ELBOW.far + ELBOW.room) l.push([px, pz]); }
+    const free = (a, b) => l.every((q) => hyp(q[0] - a, q[1] - b) >= ELBOW.room - .5); if (free(x, z)) return { x, z }; const from = atan2(u.x - x, u.z - z), bad = this.mined(u);
+    for (let r = ELBOW.room - .4; r <= ELBOW.far; r += 3) for (let i = 0; i < WAYS; i++) { const a = from + (i & 1 ? 1 : -1) * (i + 1 >> 1) * 6.2832 / WAYS, px = x + sin(a) * r, pz = z + cos(a) * r; if (free(px, pz) && this.roomFor(u, px, pz, bad) && this.clearWay(u, x, z, px, pz, bad)) return { x: px, z: pz }; } /* the side it comes from first */ return { x, z };
+  },
+  // nothing solid between the two: a free place behind a wall or over the river would mean a drive round half the map
+  clearWay(u, ax, az, bx, bz, bad) { const n = Math.ceil(hyp(bx - ax, bz - az) / 2); for (let i = 1; i < n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n; if (!this.passAt(x, z, u) || bad?.has(cellOf(z) * N + cellOf(x))) return false; } return true; },
+  // the hull as it is drawn stands there, looking that way, without a corner in a wall
+  hullFits(u, x = u.x, z = u.z, hd = u.hd) { const [w, l] = hullOf(u.type, this.players[u.p]?.faction), s = sin(hd), c = cos(hd); for (const f of [-1, 1]) for (const q of [-1, 1]) { const a = f * (l - .3), b = q * (w - .2); if (!this.passAt(x + s * a + c * b, z + c * a - s * b, u)) return false; } return true; },
+  // level ground for the whole hull, not half in a wall, not on a supply dump, and not in a minefield (bad: the squares with mines that this side knows of)
+  roomFor(u, x, z, bad) { for (const [f, s] of [[0, 0], [3.8, 0], [-3.8, 0], [0, 3.8], [0, -3.8]]) if (!this.passAt(x + f, z + s, u) || bad?.has(cellOf(z + s) * N + cellOf(x + f))) return false; return !this.nodes.some((n) => n.amt > 0 && hyp(n.x - x, n.z - z) < 13); },
+};
+// does somebody stand in the way there? Those it touches now do not count, or nobody would ever get out
+const across = (u, sx, sz, r, o) => { const x = o.x - u.x, z = o.z - u.z, a = x * sx + z * sz; return a > 4.5 && a < r && Math.abs(x * sz - z * sx) < 3.6; };

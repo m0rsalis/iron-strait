@@ -182,6 +182,7 @@ export class Audio {
       case 'burn': this.burn(o.x, o.z, o.T, .7); break;
       case 'board': case 'unboard': if (vis(o.e)) this.fx('rebound', o.e.x, o.e.z, { vol: .16, rate: 1.7, vary: .2 }); break;
       // spades and jacks going down or coming up, and the clank with which they lock
+      case 'berm': if (vis(o.e)) this.fx('rebound', o.x, o.z, { vol: .22, rate: .7, vary: .2 }); break;
       case 'rig': if (vis(o.e) && o.e.d.cls === 'veh') { this.fx('rebound', o.e.x, o.e.z, { vol: .3, rate: 1.25, vary: .15 }); this.fx('hitmetal', o.e.x, o.e.z, { vol: .14, rate: .9, delay: .5, vary: .2 }); } break;
       case 'rigged': if (vis(o.e)) { const v = o.e.d.cls === 'veh'; this.fx('hitmetal', o.e.x, o.e.z, { vol: v ? .3 : .12, rate: v ? .62 : 1.1, vary: .1 }); if (v) this.fx('hitdirt', o.e.x, o.e.z, { vol: .5, rate: .7 }); } break;
       case 'placed': if (!o.instant && vis(o.e)) { this.fx('debris', o.e.x, o.e.z, { vol: 1, rate: .85 }); this.fx('rebound', o.e.x, o.e.z, { vol: .5, rate: .7, delay: .15 }); } break;
