@@ -32,7 +32,7 @@ export function kurudere(S) {
     shut: (x, z) => { const [u, v] = uv(x, z), a = Math.abs(u), g = Math.abs(v) - half(x, z, u); if (fin(x, z) > .15) return true; if (a > 246 && a < 260 && g < 11) return false; if (gap(a) > .5) return Math.abs(g) < 4.5 || g > 12 && g < 30; return g > -5 && g < 13; },
     bridges: [{ x: 0, z: 0, ux: Q, uz: Q, len: 76, w: 14, h: TOP, kind: 'lime' }],
     routes: (s) => { const all = [], add = (...l) => { all.push(...chain(...l), ...chain(...back(l))); }, B = at(0, -62), E = at(0, -36), A = ends.slice(0, 4), Z = ends.slice(4); add(s[0], at(-62, -112), B, E, at(0, 0)); add(s[2], at(62, -118), B); add(s[0], ...A, at(-256, -14), at(-190, -10), at(-108, -14), at(-46, 0)); add(s[2], ...Z, at(256, -14), at(190, -10)); add(s[0], at(-60, -205), at(-20, -270)); add(s[2], at(48, -205), at(20, -270)); return all; },
-    town: ({ close }) => { for (const [t, u, v] of [['mudh', -17, -56], ['mud', 17, -54], ['mudh', 20, -72], ['mud', -20, -74], ['mud', -38, -60], ['mudh', 40, -64], ['mud', -34, -90]]) { const p = at(u, v); close(t, p.x, p.z, 5); } },
+    town: () => {}, folk: [0, 14],
   };
 }
 
@@ -66,6 +66,6 @@ export function demirhan(S) {
       for (const [i, k] of [[0, 1], [2, -1]]) { add(s[i], P(-196, 196 * k), P(-L, L * k), P(-90, 90 * k), C[k > 0 ? 0 : 1]); add(s[i], P(-PASS, L * k), P(-PASS, 70 * k), s[4]); add(s[i], P(-L, PASS * k), P(-52, PASS * k), s[k > 0 ? 6 : 7]); add(P(-90, 90 * k), P(-PASS, 70 * k)); }
       add(s[4], P(-216, 52), P(-116, 0), C[0]); add(P(-116, 0), P(-90, -90)); add(s[7], P(38, -214), P(34, -120), P(26, -26)); add(P(-90, -90), P(0, -118), P(90, -90)); add(...C, P(28, -26)); return all;
     },
-    town: ({ tryPut, close, N }) => { tryPut('han', N / 2 - 2, N / 2 - 2, 0); for (const [t, a, b] of [['mudh', -14, -40], ['mud', 14, -42], ['mudh', 22, -58], ['mud', -22, -56], ['mud', -38, 14], ['mudh', -108, -44], ['mud', -92, -40], ['mudh', -118, -26], ['mud', -98, -18]]) close(t, a, b, 5); },
+    town: ({ tryPut, N }) => { tryPut('han', N / 2 - 2, N / 2 - 2, 0); }, folk: [14, 10],
   };
 }
