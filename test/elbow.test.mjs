@@ -12,14 +12,14 @@ const ring = (w, x, z, n, r) => Array.from({ length: n }, (_, i) => { const q = 
 
 test('sent to one spot one by one, tanks end up beside each other', () => {
   const w = field(), l = ring(w, 0, 0, 8, 46); run(w, .5); for (const u of l) w.command(0, [u.id], { t: 'move', x: 0, z: 0 }); run(w, 35);
-  assert.ok(l.every((u) => Math.hypot(u.x, u.z) < 26), 'and still where they were sent'); assert.ok(Math.min(...gaps(l)) > .9, 'narrowest gap ' + Math.min(...gaps(l)).toFixed(2));
+  assert.ok(l.every((u) => Math.hypot(u.x, u.z) < 26), 'and still where they were sent'); assert.ok(l.every((u) => !u.ranked), 'no formation'); assert.ok(Math.min(...gaps(l)) > .9, 'narrowest gap ' + Math.min(...gaps(l)).toFixed(2));
 });
 test('a heap left over from a fight loosens by itself', () => {
   const w = field(), l = ring(w, 0, 0, 7, 5.2); for (const u of l) w.setOrder(u, { t: 'idle' }); const tight = (k) => gaps(l).filter((g) => g < k).length, before = tight(1); assert.ok(before >= 3, 'they do start in a heap: ' + before); run(w, 30); assert.equal(tight(1), 0);
 });
 test('who was told to hold and who stands in a formation do exactly what they did before', () => {
   const held = (off) => { const w = field(), l = ring(w, 0, 0, 7, 5.2); if (off) w.elbow = () => {}; run(w, .2); for (const u of l) { u.hold = 1; u.hx = u.x; u.hz = u.z; } run(w, 20); return l.map((u) => [u.x, u.z]); }; assert.deepEqual(held(false), held(true));
-  const v = field(), g = ring(v, -60, 60, 12, 24); run(v, .5); v.command(0, g.map((u) => u.id), { t: 'move', x: 20, z: 0 }); run(v, 45); const q = g.map((u) => [u.x, u.z]); assert.ok(g.every((u) => u.order.t === 'idle')); run(v, 20); assert.ok(g.every((u, i) => Math.hypot(u.x - q[i][0], u.z - q[i][1]) < 1));
+  const v = field(), g = ring(v, -60, 60, 12, 24); run(v, .5); v.command(0, g.map((u) => u.id), { t: 'move', x: 20, z: 0 }); run(v, 45); const q = g.map((u) => [u.x, u.z]); assert.ok(g.every((u) => u.order.t === 'idle' && u.ranked)); run(v, 20); assert.ok(g.every((u, i) => Math.hypot(u.x - q[i][0], u.z - q[i][1]) < 1));
 });
 test('the first one gets the very spot, and no free place is taken beyond a wall', () => {
   const w = field(), [a, b] = ring(w, 0, 0, 2, 40); const s = w.spotFor(a, 0, 0); assert.deepEqual([s.x, s.z], [0, 0]); w.command(0, [a.id], { t: 'move', x: 0, z: 0 }); const t = w.spotFor(b, 0, 0); assert.ok(Math.hypot(t.x, t.z) > 7 && Math.hypot(t.x, t.z) < 12);
