@@ -242,10 +242,10 @@ function make(def) {
   };
   // something heavy that belongs to nobody, w by h metres, and its twin: containers so far
   const prop = (n, x, z, ry, w, h, gate = 0) => { const l = []; for (const q of [1, -1]) for (let b = 2 - h / 2; b < h / 2; b += 4) for (let a = 2 - w / 2; a < w / 2; a += 4) { const i = c(z * q + b) * N + c(x * q + a); if (used[i] || block[i] || roadCell[i] || gate && (roadCell[i + 1] || roadCell[i - 1] || roadCell[i + N] || roadCell[i - N])) return; l.push(i); } for (const i of l) block[i] = nobuild[i] = used[i] = 1; const k = Math.floor(rnd() * 5), up = rnd() < .5; for (const q of [1, -1]) props.push({ n, x: x * q, z: z * q, ry: n[0] === '@' && q < 0 ? ry + 3.14159 : ry, c: k, up }); };
-  oils.slice(0, oils.length / 2).forEach((o) => close('oil', o.x, o.z, 4));
+  const wild = def.folk === null; /* open country, for trials: no pumps either */ if (!wild) oils.slice(0, oils.length / 2).forEach((o) => close('oil', o.x, o.z, 4));
   // Nobody starts with a much longer way to the first pump than the others. Whoever would gets one of their own, at about the distance the luckiest have, where they can drive to in a straight line
   { const way = (q) => Math.min(999, ...neutral.filter((b) => b.t === 'oil').map((b) => hyp((b.cx + 1) * CELL - HALF - q.x, (b.cz + 1) * CELL - HALF - q.z))), fair = Math.min(110, Math.max(66, Math.min(...starts.map(way))));
-    for (const q of starts) { if (way(q) < fair + 40) continue; const a0 = atan2(-q.x, -q.z);
+    for (const q of starts) { if (wild || way(q) < fair + 40) continue; const a0 = atan2(-q.x, -q.z);
       seek: for (const wood of [0, 1]) /* first where the way there is open, and if there is no such place, behind a strip of wood */ for (const r of [fair, fair - 10, fair + 12, fair + 24, fair + 38, fair - 22, fair + 54]) for (let i = 0; i < 16; i++) { const a = a0 + (i + 1 >> 1) * (i & 1 ? 1 : -1) * Math.PI / 8, x = q.x + sin(a) * r, z = q.z + cos(a) * r; if (Math.max(Math.abs(x), Math.abs(z)) > HALF - 24 || [...nodes, ...hamlets].some((n) => hyp(n.x - x, n.z - z) < 20)) continue;
         let dry = true; for (let d = 12; d <= r + 6 && dry; d += 3) { const i = c(q.z + cos(a) * d) * N + c(q.x + sin(a) * d); dry = !block[i] || wood && block[i] === 2; } if (dry && close('oil', x, z, 1)) break seek; } } }
   if (des) des.town(both, P, rnd, c, hamlets, close); else if (own) own.town({ both, tryPut, close, run, prop, c, P, rnd, N, starts, nodes }); else tryPut('church', N / 2 + 3, N / 2 - 7, 0);
