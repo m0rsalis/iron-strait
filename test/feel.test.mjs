@@ -1,7 +1,7 @@
 // How a fight feels, in seconds. The bands follow what tactical strategy games settled on: a tank takes several hits from another tank, a gun position stops infantry and kills it slowly
 // enough to pull back, cover makes men last a few times longer and never for ever, and nobody is gone before the player could look.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { World } from '../src/sim/world.js'; import { MAPS, N } from '../src/sim/map.js'; import { AIM } from '../src/sim/data.js';
-const world = (seed = 1) => { const w = new World({ map: MAPS[5], seed, credits: 0, players: [0, 1].map((i) => ({ faction: i, color: i, team: i, level: null, name: 'p' + i })) }); w.checkEnd = () => {}; w.powered = () => true; for (const p of w.players) p.reveals.push({ x: 0, z: 0, r: 500, until: 1e9 }); return w; };
+const world = (seed = 1) => { const w = new World({ map: { ...MAPS[5], folk: null }, seed, credits: 0, players: [0, 1].map((i) => ({ faction: i, color: i, team: i, level: null, name: 'p' + i })) }); w.checkEnd = () => {}; w.powered = () => true; for (const p of w.players) p.reveals.push({ x: 0, z: 0, r: 500, until: 1e9 }); return w; };
 const open = (w) => { for (let r = 0; r < 60; r++) for (let q = -r; q <= r; q++) for (const s of [-1, 1]) { const cx = N / 2 + q, cz = N / 2 + r * s; let ok = true; for (let i = -14; i <= 14 && ok; i++) for (let j = -7; j <= 7 && ok; j++) if (w.block[(cz + j) * N + cx + i]) ok = false; if (ok) return { cx, cz, x: (cx - N / 2) * 4, z: (cz - N / 2) * 4 }; } };
 // seconds until the last of them is dead. They do not shoot back and stay where they are
 const last = (from, type, { d = 20, dig = false, face = -1 } = {}) => {

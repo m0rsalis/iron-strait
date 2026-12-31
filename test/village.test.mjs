@@ -1,0 +1,32 @@
+// Villages: there are enough houses, and an army can still move and fight between them.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { World } from '../src/sim/world.js'; import { MAPS } from '../src/sim/map.js';
+const COUNTRY = [0, 1, 2, 3, 5, 9, 10, 12, 13, 18, 19, 20, 21, 23, 24, 26, 27, 28, 29, 30], HOME = new Set(['house', 'house2', 'barn', 'chalet', 'inn', 'church']);
+const mk = (m) => new World({ map: MAPS[m], seed: 1, credits: 0, players: [0, 1].map((i) => ({ faction: i, team: i, level: null, color: i, name: 'p' + i, start: i })) });
+// every cell gets the number of the piece of ground it belongs to; size: how large each piece is
+const pieces = (w, foot) => { const N = w.map.N, of = new Int32Array(N * N), size = [0]; for (let s = 0; s < N * N; s++) { if (of[s] || !w.passable(s, foot)) continue; const id = size.length, q = [s]; of[s] = id; for (let k = 0; k < q.length; k++) { const i = q[k], x = i % N, z = i / N | 0; for (const [X, Z] of [[x + 1, z], [x - 1, z], [x, z + 1], [x, z - 1]]) { const j = Z * N + X; if (X < 1 || Z < 1 || X >= N - 1 || Z >= N - 1 || of[j] || !w.passable(j, foot)) continue; of[j] = id; q.push(j); } } size.push(q.length); } return { of, size }; };
+const ring = (w, b) => { const N = w.map.N, { w: W, h: H } = b.d, l = []; for (let z = -1; z <= H; z++) for (let x = -1; x <= W; x++) if (x < 0 || z < 0 || x >= W || z >= H) l.push((b.cz + z) * N + b.cx + x); return l; };
+
+test('the villages of every country map have streets of houses', () => {
+  let all = 0; for (const m of COUNTRY) { const n = mk(m).blds.filter((b) => HOME.has(b.type)).length; all += n; assert.ok(n >= 15, `${MAPS[m].name}: ${n} houses`); }
+  assert.ok(all > COUNTRY.length * 34, `${all} houses on ${COUNTRY.length} maps`);
+});
+
+test('men reach every house, and no house shuts in a vehicle', () => {
+  let seen = 0;
+  for (const m of COUNTRY) {
+    const w = mk(m), foot = pieces(w, true), veh = pieces(w, false);
+    for (const b of w.blds) {
+      if (!HOME.has(b.type)) continue; seen++; const r = ring(w, b), at = `${MAPS[m].name}: ${b.type} at ${b.x}, ${b.z}`;
+      assert.ok(r.some((i) => foot.size[foot.of[i]] > 300), at + ' cannot be reached on foot');
+      // whatever lies next to a planned house is open ground, or was shut in by woods and rocks before
+      if (w.map.neutral.some((q) => q.plan && q.cx === b.cx && q.cz === b.cz)) assert.ok(new Set(r.filter((i) => veh.of[i]).map((i) => veh.of[i])).size === 1, at + ' cuts the ground for vehicles in two');
+    }
+  }
+  assert.ok(seen > 600, `only ${seen} houses looked at`);
+});
+
+test('a truck whose place at the pile is taken loads from behind the others', () => {
+  const w = mk(5), n = w.nodes[0]; w.checkEnd = () => {}; for (const u of [...w.units]) w.remove(u); n.amt = n.max = 1e6; const u = w.addUnit('truck', 0, n.x + 15, n.z); u.d = { ...u.d, harv: 1e6 };
+  w.setOrder(u, { t: 'harvest', node: n.id }); u.order.at = n.id; u.order.bay = 0; w.requestPath = (q) => { q.path = null; q.wantPath = false; }; // no way to its place, whatever it asks
+  let first = 0; for (let i = 0; i < 20 * 12; i++) { w.step(); w.events.length = 0; if (u.loading) first ||= w.time; } assert.ok(first > 3 && first < 8, `loads after ${first} s`);
+});

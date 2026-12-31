@@ -5,7 +5,7 @@ import { World } from '../src/sim/world.js';
 import { MAPS } from '../src/sim/map.js';
 import { boxes, hullOf } from '../src/sim/lines.js';
 
-const field = () => { const w = new World({ map: MAPS[5], seed: 3, credits: 0, players: [0, 1].map((i) => ({ faction: i, nat: 0, color: i, team: i, name: 'p' + i, start: i })) }); w.checkEnd = () => {}; for (const u of w.units.slice()) w.remove(u); return w; };
+const field = () => { const w = new World({ map: { ...MAPS[5], folk: null }, seed: 3, credits: 0, players: [0, 1].map((i) => ({ faction: i, nat: 0, color: i, team: i, name: 'p' + i, start: i })) }); w.checkEnd = () => {}; for (const u of w.units.slice()) w.remove(u); return w; };
 const run = (w, s) => { for (let i = 0; i < s * 20; i++) { w.step(); w.events.length = 0; } };
 const gaps = (l) => l.flatMap((u, i) => l.slice(0, i).map((o) => boxes(u, o, hullOf(u.type, 0), hullOf(o.type, 0))[0]));
 const ring = (w, x, z, n, r) => Array.from({ length: n }, (_, i) => { const q = w.freeNear(x + Math.sin(i / n * 6.28) * r, z + Math.cos(i / n * 6.28) * r, 'tank'); return w.addUnit('tank', 0, q.x, q.z); });

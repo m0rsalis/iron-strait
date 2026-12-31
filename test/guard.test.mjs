@@ -1,6 +1,6 @@
 // Units look after each other and emplacements reach further than what drives up to them.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { World } from '../src/sim/world.js'; import { MAPS } from '../src/sim/map.js'; import { UNITS, BUILDINGS, WEAPONS, DT } from '../src/sim/data.js';
-const world = () => { const w = new World({ map: MAPS[5], seed: 3, players: [0, 1].map((i) => ({ faction: 1, level: null, color: i, team: i })) }); return w; };
+const world = () => { const w = new World({ map: { ...MAPS[5], folk: null }, seed: 3, players: [0, 1].map((i) => ({ faction: 1, level: null, color: i, team: i })) }); return w; };
 // a clear strip of ground, so that nothing but distance decides
 const field = (w, L) => { const N = Math.sqrt(w.block.length), c = (v) => Math.floor((v + N * 2) / 4), ok = (x, z) => w.block[c(z) * N + c(x)] === 0; for (let z = -160; z < 160; z += 4) next: for (let x = -170; x < 170 - L; x += 4) { for (let a = -8; a <= L + 8; a += 4) for (let b = -16; b <= 16; b += 4) if (!ok(x + a, z + b)) continue next; if (w.blds.some((b) => Math.hypot(b.x - x - L / 2, b.z - z) < L)) continue; return { x, z }; } throw new Error('no field'); };
 const run = (w, s, f) => { for (let i = 0; i < s / DT; i++) { w.step(); w.events.length = 0; if (f?.()) return i * DT; } return null; }, tough = (...l) => l.forEach((u) => { u.hp = u.mhp = 1e6; });

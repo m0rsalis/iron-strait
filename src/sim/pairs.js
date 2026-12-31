@@ -11,7 +11,7 @@ export function rothenfurt(S) {
   const hill = (x, z) => { const [X, Z] = z < 0 ? [x, z] : [-x, -z]; return smooth(74, 30, Math.abs(X - 116) * .8 + Math.abs(Z + 92) + even(x, z, 40, 5) * 60) ; }; // a wooded rise above the ford that lies further from the base
   const wood = (x, z) => { const n = even(x, z, 30, 9), o = off(x, z), a = Math.max(Math.abs(x), Math.abs(z)); return o > 26 && (hill(x, z) > .35 && n > -.04 || n > .055 || a > 196 && n > -.01) ? 1 : 0; };
   return {
-    seats: 2, base: 52, high: 1, twins: 1, starts: [[-84, -146], [84, 146]], village: { x: 0, z: 0, r: 20 },
+    seats: 2, base: 52, high: 1, twins: 1, starts: [[-84, -146], [84, 146]], folk: [16, 9], village: { x: 0, z: 0, r: 20 },
     nodes: [[-146, -164, 36000], [-22, -186, 36000], [-178, -64, 30000], [66, -52, 30000], [186, -150, 28000]], oils: [[128, -196], [-58, -44]], hamlets: [[-36, -40]], wood, water, ford,
     height: (x, z, calm) => { const o = off(x, z); let h = 3.4 + (even(x, z, 34, 20) * 4.5 + fine(x, z, 9) * .8) * (1 - calm) * smooth(16, 40, o) + smooth(30, 120, Math.abs(z)) * 2.2 + hill(x, z) * 9 * (1 - calm); h = mix(h, Math.min(h, 1.5), smooth(34, 15, o)); const k = water(x, z); return k > 0 ? pour(Math.max(h, .36), k, ford(x)) : Math.max(h, .36); },
     shut: () => false,
@@ -32,7 +32,7 @@ export function klippen(S) {
   const CRAG = [[-118, 96, 8], [-20, -196, 8], [-176, 60, 7], [-26, 74, 7], [-122, -34, 6], [-8, -104, 6]], crag = (x, z) => { let d = -99; for (const [a, b, r] of CRAG) for (const s of [1, -1]) { const X = x - a * s, Z = z - b * s; if (Math.abs(X) < 30 && Math.abs(Z) < 30) d = Math.max(d, r - Math.sqrt(X * X + Z * Z) + fine(x, z, 9) * 7); } return d; };
   const wood = (x, z) => { const d = Math.max(deep(x, z), crag(x, z)), n = even(x, z, 32, 9); return d > 12 ? n > -.03 ? 1 : 0 : d > -2 ? 0 : d > -15 && n > -.005 || n > .05 ? 1 : 0; };
   return {
-    seats: 2, base: 52, high: 1, twins: 1, starts: [[-152, -24], [152, 24]], village: { x: 0, z: 0, r: 26 },
+    seats: 2, base: 52, high: 1, twins: 1, starts: [[-152, -24], [152, 24]], folk: [8, 8], alpine: 1, village: { x: 0, z: 0, r: 26 },
     nodes: [[-196, -84, 36000], [-150, 58, 36000], [-6, -152, 32000], [-80, 176, 30000], [-172, -186, 28000]], oils: [[-24, -58], [-190, 158]], hamlets: [[-104, 134]], wood, deep,
     height: (x, z, calm) => { const d = deep(x, z), e = crag(x, z); let h = 4 + smooth(150, 0, Math.abs(x)) * 5 + (even(x, z, 28, 20) * 5 + fine(x, z, 8) * .8) * (1 - calm) * smooth(1, -9, Math.max(d, e)); if (d > 0) h += cliff(d, 13 + even(x, z, 40, 40) * 12); if (e > 0) h += smooth(0, 5, e) * (7 + even(x, z, 20, 60) * 6); return h; },
     shut: (x, z) => Math.max(deep(x, z), crag(x, z)) > -4, bridges: [],

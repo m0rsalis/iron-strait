@@ -14,7 +14,7 @@ export function wildenjoch(S) {
   const water = (x, z) => { const [X, Z] = turn(x, z); return smooth(7.5, 3.6, Math.abs(Z - brook(X)) + fine(x, z, 9) * 3) * smooth(-108, -126, X + Math.abs(Z - brook(X)) * 2); };
   const wood = (x, z) => { const [X, Z] = turn(x, z), d = deep(x, z), n = even(x, z, 30, 9); if (d > 14) return n > -.06 ? 1 : 0; if (d > -1) return 0; const g = dip(X) * smooth(-34, -28, d) * (Z > 0 ? 1 : 0); return g > .5 ? n > -.05 ? 1 : 0 : d > -20 && shelf(X) * (Z < 0 ? 1 : 0) < .1 && n > .015 ? 1 : 0; };
   return {
-    seats: 4, base: 50, high: 1, starts: [[-206, -84], [206, 84], [-206, 84], [206, -84]], village: { x: 0, z: 0, r: 30 },
+    seats: 4, base: 50, high: 1, starts: [[-206, -84], [206, 84], [-206, 84], [206, -84]], folk: [8, 7], alpine: 1, village: { x: 0, z: 0, r: 30 },
     nodes: [[-258, -122, 36000], [-258, 122, 36000], [-86, -108, 32000], [-26, 62, 32000]], oils: [[-128, 34]], hamlets: [[-46, -34]], wood, deep, water, ford,
     height: (x, z, calm) => {
       const [X, Z] = turn(x, z), d = deep(x, z), f = floor(X); let h = f + (even(x, z, 26, 20) * 3.2 + fine(x, z, 8) * .7) * (1 - calm) * smooth(0, -10, d);
@@ -39,7 +39,7 @@ export function brenada(S) {
   const ledge = (x, z) => { const [X, Z] = x > 0 ? [x, z] : [-x, -z]; return smooth(-243, -248, Z) * smooth(46, 51, X) * smooth(98, 92, X); }, ramp = (x, z) => { const [X, Z] = x > 0 ? [x, z] : [-x, -z]; return smooth(66, 70, X) * smooth(90, 86, X) * smooth(-204, -246, Z) * (Z > -250 ? 1 : 0); };
   const wood = (x, z) => { const d = deep(x, z), n = even(x, z, 28, 9); return d > 14 ? n > -.05 ? 1 : 0 : d > -1 ? 0 : d > -17 && ledge(x, z) < .1 && ramp(x, z) < .05 && Math.abs(x) > 58 && n > -.01 ? 1 : 0; };
   return {
-    seats: 6, base: 50, high: 1, starts: [[-170, -190], [170, 190], [-170, 0], [170, 0], [-170, 190], [170, -190]], village: { x: 0, z: 0, r: 26 },
+    seats: 6, base: 50, high: 1, starts: [[-170, -190], [170, 190], [-170, 0], [170, 0], [-170, 190], [170, -190]], folk: [8, 7], alpine: 1, village: { x: 0, z: 0, r: 26 },
     nodes: [[-226, -156, 36000], [-226, 34, 36000], [-226, 224, 36000], [-228, -36, 32000], [34, -58, 32000], [-44, -228, 32000], [68, -266, 32000]], oils: [[-74, -95], [-74, 95]], hamlets: [[-64, 0]], wood, deep, water, ford, bed,
     height: (x, z, calm) => {
       const a = Math.abs(x), d = deep(x, z), b = bed(x, z); let h = 3.5 + smooth(90, 250, a) * 2.4 + (even(x, z, 26, 20) * 3 + fine(x, z, 8) * .7) * (1 - calm) * smooth(0, -10, d);

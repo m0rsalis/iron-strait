@@ -1,6 +1,6 @@
 // Planes in the air turn to where one clicks; the big missile shows where it comes down.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { World, angDiff } from '../src/sim/world.js'; import { MAPS } from '../src/sim/map.js'; import { UNITS } from '../src/sim/data.js'; import { CAM_DIR } from '../src/render/globals.js'; import { Input } from '../src/ui/input.js';
-const world = () => new World({ map: MAPS[5], seed: 3, credits: 0, players: [0, 1].map((k) => ({ faction: k, color: k, team: k, level: null, name: 'p' + k, start: k })) });
+const world = () => new World({ map: { ...MAPS[5], folk: null }, seed: 3, credits: 0, players: [0, 1].map((k) => ({ faction: k, color: k, team: k, level: null, name: 'p' + k, start: k })) });
 const air = (w, type, x = 0, z = 0, hd = 1) => { const af = w.blds.find((b) => b.type === 'airfield') || w.addBuilding('airfield', 0, 20, 20, true), d = UNITS[type], u = w.addUnit(type, 0, x, z, d.role ? { ph: 'fly', fuel: 60, bank: 0, pitch: 0, base: af.id } : {}); u.alt = d.alt; u.y = w.h(x, z) + d.alt; u.spd = d.speed; u.hd = hd; u.trn = 0; return u; };
 // the first real turn it makes, and how near it comes
 const flown = (w, u, X, Z, s = 8) => { let turn = 0, h = u.hd, first = 0, near = 1e9; for (let i = 0; i < s * 20; i++) { w.step(); w.events.length = 0; turn += angDiff(h, u.hd); h = u.hd; if (!first && Math.abs(turn) > .25) first = Math.sign(turn); near = Math.min(near, Math.hypot(u.x - X, u.z - Z)); } return { first, near }; };
