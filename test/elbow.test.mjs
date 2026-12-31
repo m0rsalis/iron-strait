@@ -29,3 +29,8 @@ test('no free place in a minefield one knows of', () => {
   const w = field(), [a, b] = ring(w, 0, 0, 2, 40); w.command(0, [a.id], { t: 'move', x: 0, z: 0 }); const t = w.spotFor(b, 0, 0), bad = new Set(); const c = (v) => Math.floor((v + w.map.HALF) / 4); for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) bad.add((c(t.z) + j) * w.map.N + c(t.x) + i); w.mined = () => bad;
   const n = w.spotFor(b, 0, 0); assert.ok(Math.hypot(n.x, n.z) > 7); assert.ok(!bad.has(c(n.z) * w.map.N + c(n.x)), 'it takes another one');
 });
+test('no vehicle stays with a corner in a building: it rolls clear, digs in where all of it has room, and sets up its gun clear of the wall', () => {
+  const beside = (type, dx, dz, hd) => { const w = field(), c = w.freeNear(0, 0, 'tank'), q = Math.floor((c.x + w.map.HALF) / 4), r = Math.floor((c.z + w.map.HALF) / 4), b = w.addBuilding('power', 0, q, r, true), u = w.addUnit(type, 0, b.x + dx, b.z + dz); u.hd = hd; w.setOrder(u, { t: 'idle' }); return [w, u]; };
+  for (const [type, dx, dz, hd] of [['tank', 0, 6, 0], ['ifv', 8, 1, 1.57], ['jeep', 0, 5.5, .3], ['arty', 8, 0, 1.2]]) { const [w, u] = beside(type, dx, dz, hd); assert.equal(w.hullFits(u), false, `${type}: a corner is in the wall`); run(w, 14); assert.ok(w.hullFits(u), `${type} still is in the wall at ${u.x.toFixed(1)}, ${u.z.toFixed(1)}`); if (type === 'arty') { run(w, 12); assert.equal(u.dep, 1, 'and is set up in the end'); assert.ok(w.hullFits(u)); } }
+  const [w, u] = beside('tank', 0, 6, 0); w.command(0, [u.id], { t: 'dig' }); run(w, 40); assert.ok(u.berm, 'it is dug in'); assert.ok(w.hullFits(u));
+});

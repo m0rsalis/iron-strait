@@ -47,7 +47,7 @@ const REACH = 3.7; // from the cell diagonal to a building's corner it is 2.83 m
 // what the ranks are worth: recruit, veteran, elite. An elite crew also fires every single shot twice, sees to its own repairs and shoots further
 // All of it together multiplies: an elite tank is worth about two and a half fresh ones. It once was eight, and the side with the first veterans won
 const RATE = [1, .93, .85], twice = (e, w) => e.rank > 1 && w.burst < 2 && w.cd > 1.5;
-const HULL = [[1.5, .7], [1.5, -.7], [-1.5, .7], [-1.5, -.7]]; // the four corners of a vehicle, in units of its radius
+const HULL = [[1, 1], [1, -1], [-1, 1], [-1, -1]]; // the four corners of a vehicle: front or back, and which side
 const LATE = {
   missile(pid, x, z) { this.blast(x, z, 26, 1500, 'demo', pid, 'missile'); }, // only in matches saved before missiles could be shot down
   eye(pid, x, z, r) { this.players[pid].reveals.push({ x, z, r, until: this.time + 20 }); },
@@ -566,8 +566,9 @@ export class World {
       if (d.crush && u.moving && o.d.cls === 'inf' && this.enemy(u.p, o.p) && u.spd > 2 && l < 2 && !this.dug(o)) { u.crushL = u.crushL || []; u.crushL.push(o); return; }
       if (d.cls === 'inf' && o.d.crush && this.enemy(u.p, o.p)) return;
       let k = (m - l) / m; if (d.cls !== 'inf' && o.d.cls === 'inf') k *= .12; else if (o.moving && !u.moving) k *= 1.5; else if (!o.moving && u.moving) k *= .6; const ax = (u.x - o.x) / l, az = (u.z - o.z) / l; sx += ax * k; sz += az * k; if (u.moving) { const s = ax * gz - az * gx > 0 ? 1 : -1; sx += gz * s * k * .8; sz -= gx * s * k * .8; } });
-    // and its corners stay out of walls, not only its middle
-    if (park) for (const [f, s] of HULL) { const x = us * f + uc * s, z = uc * f - us * s; if (!this.passAt(u.x + x * d.r, u.z + z * d.r, u)) { const l = hyp(x, z); sx -= x / l * .22; sz -= z / l * .22; } }
+    // And its corners stay out of walls, not only its middle. By the hull as it is drawn: measured shorter, it was parked with its nose in a bunker. Parked it rolls clear; on the move it keeps
+    // to the side only, or a wall ahead would brake it, and who is stuck squeezes through
+    if (car && !u.moving && !d.harv && !u.hold && !u.pit && !(u.dep > 0) && !(u.order.t === 'berm' && u.order.n > 0) || conv && !u.fails) { const hs = sin(u.hd), hc = cos(u.hd), W = hu[0] - .2, L = hu[1] - .3; for (const [f, s] of HULL) { const a = f * L, b = s * W, X = u.x + hs * a + hc * b, Z = u.z + hc * a - hs * b; if (this.passAt(X, Z, u) || !this.owner[cellOf(Z) * N + cellOf(X)] && (conv || !park)) continue; /* on the move only buildings count: pushed off the edges of a bridge a column would jam */ if (conv) { if (s) { sx -= hc * s * .3; sz += hs * s * .3; } } else { sx -= (hs * f * 1.5 + hc * s * .7) * .15; sz -= (hc * f * 1.5 - hs * s * .7) * .15; } } }
     // supply dumps are driven round, not over. Who gets stuck at one may cut the corner
     if (car && want > 0 && !u.fails) for (const n of this.nodes) { const x = u.x - n.x, z = u.z - n.z, q = x * x + z * z; if (q > HEAP * HEAP || n.amt < n.max * .05) continue; const l = Math.sqrt(q) || .01, k = Math.min(1, (HEAP - l) / 1.6), s = x * gz - z * gx > 0 ? 1 : -1; sx += x / l * k + gz * s * k; sz += z / l * k - gx * s * k; }
     if (u.crushL) { for (const o of u.crushL) if (!o.dead) { this.ev('crush', { e: o }); this.kill(o, u); } u.crushL = null; }
