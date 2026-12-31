@@ -4,8 +4,8 @@ export const DT = 0.05;
 
 // Damage multiplier per warhead against each armour class.
 export const WARHEAD = {
-  bullet: { inf: 1, light: .25, heavy: .06, air: .3, bldg: .1, ship: .04 },
-  hmg:    { inf: 1, light: .5, heavy: .05, air: .7, bldg: .35, ship: .1 },
+  bullet: { inf: 1, light: .2, heavy: .02, air: .3, bldg: .03, ship: .04 },
+  hmg:    { inf: 1, light: .5, heavy: .03, air: .7, bldg: .12, ship: .1 },
   flak:   { inf: .42, light: .3, heavy: .12, air: .75, bldg: .25, ship: .25 },
   auto:   { inf: 1.4, light: 1.3, heavy: .35, air: .7, bldg: .7, ship: .4 },
   ap:     { inf: .45, light: 3.2, heavy: 2.3, air: 0, bldg: 1.5, ship: .75 },
@@ -28,22 +28,22 @@ const W = (o) => ({ g: 1, a: 0, burst: 1, gap: .12, spread: 0, splash: 0, min: 0
 export const WEAPONS = {
   rifle:  W({ p: 'hitscan', wh: 'bullet', dmg: 6, cd: 1.5, burst: 2, range: 24, snd: 'rifle', a: 1 }),
   mg:     W({ p: 'hitscan', wh: 'hmg', dmg: 9, cd: .9, burst: 4, gap: .09, range: 26, snd: 'mg', a: 1 }),
-  coax:   W({ p: 'hitscan', wh: 'hmg', dmg: 6, cd: 1.3, burst: 5, gap: .09, range: 25, snd: 'mg', a: 0, sup: 1.2 }),
+  coax:   W({ p: 'hitscan', wh: 'bullet', dmg: 6, cd: 1.3, burst: 5, gap: .09, range: 25, snd: 'mg', a: 0, sup: 1.2 }),
   sniper: W({ p: 'hitscan', wh: 'bullet', dmg: 180, cd: 4.8, range: 40, snd: 'sniper' }),
-  at:     W({ p: 'missile', wh: 'heat', dmg: 80, cd: 5.4, range: 32, speed: 45, snd: 'launch', prio: 'veh' }),
+  at:     W({ p: 'missile', wh: 'heat', dmg: 84, cd: 6.4, range: 30, speed: 45, snd: 'launch', prio: 'veh' }),
   manpad: W({ p: 'missile', wh: 'sam', dmg: 95, cd: 3, range: 46, speed: 70, g: 0, a: 1, snd: 'launch' }),
-  auto:   W({ p: 'hitscan', wh: 'auto', dmg: 18, cd: 1.15, burst: 3, gap: .13, range: 29, snd: 'auto', a: 1, sup: 1.2 }),
-  atgm:   W({ p: 'missile', wh: 'heat', dmg: 170, cd: 9, range: 36, speed: 45, snd: 'launch', prio: 'veh' }),
+  auto:   W({ p: 'hitscan', wh: 'auto', dmg: 18, cd: 1.15, burst: 3, gap: .13, range: 31, snd: 'auto', a: 1, sup: 1.2 }),
+  atgm:   W({ p: 'missile', wh: 'heat', dmg: 170, cd: 9, range: 32, speed: 45, snd: 'launch', prio: 'veh' }),
   gun:    W({ p: 'shell', wh: 'ap', dmg: 125, cd: 3.6, range: 31, speed: 160, splash: 3, snd: 'cannon', prio: 'veh' }),
   gunS:   W({ p: 'shell', wh: 'ap', dmg: 120, cd: 3.7, range: 30, speed: 160, splash: 3, snd: 'cannon', prio: 'veh' }),
   flak:   W({ p: 'hitscan', wh: 'flak', dmg: 16, cd: .55, burst: 4, gap: .05, range: 42, a: 1, snd: 'flak', prio: 'air' }),
   how:    W({ p: 'arc', wh: 'he', dmg: 215, cd: 9, range: 140, min: 18, speed: 78, splash: 7.5, spread: 3.2, snd: 'howitzer', prio: 'bldg' }),
   mlrs:   W({ p: 'arc', wh: 'rocket', dmg: 105, cd: 44, burst: 10, gap: .22, range: 150, min: 24, speed: 55, splash: 5.5, spread: 7, snd: 'rocket', prio: 'bldg' }),
   heli:   W({ p: 'missile', wh: 'heat', dmg: 100, cd: 3.5, use: 2, burst: 2, gap: .25, range: 32, speed: 55, snd: 'launch', prio: 'veh' }),
-  hmg:    W({ p: 'hitscan', wh: 'hmg', dmg: 9.4, cd: 1.6, burst: 9, gap: .075, range: 30, snd: 'mg', a: 1, sup: 2 }),
+  hmg:    W({ p: 'hitscan', wh: 'bullet', dmg: 9.4, cd: 1.6, burst: 9, gap: .075, range: 29, snd: 'mg', a: 1, sup: 2 }),
   mortar: W({ p: 'arc', wh: 'he', dmg: 118, cd: 5.2, range: 70, min: 14, speed: 40, splash: 5.4, spread: 3, snd: 'mortar' }),
   flame:  W({ p: 'shell', wh: 'fire', dmg: 75, cd: 5.2, range: 23, speed: 55, splash: 4.6, snd: 'launch', fire: [4.4, 7, 19] }),
-  tow:    W({ p: 'missile', wh: 'heat', dmg: 320, cd: 7, range: 46, speed: 52, snd: 'launch', prio: 'veh' }),
+  tow:    W({ p: 'missile', wh: 'heat', dmg: 330, cd: 5.5, range: 46, speed: 52, snd: 'launch', prio: 'veh' }),
   gunH:   W({ p: 'shell', wh: 'ap', dmg: 190, cd: 3.9, range: 33, speed: 170, splash: 3.2, snd: 'cannon', prio: 'veh' }),
   howP:   W({ p: 'arc', wh: 'he', dmg: 212, cd: 7.5, range: 130, min: 22, speed: 84, splash: 8, spread: 3.4, snd: 'howitzer' }),
   bunker: W({ p: 'hitscan', wh: 'hmg', dmg: 15, cd: .75, burst: 5, gap: .08, range: 50, snd: 'mg', a: 1 }),
@@ -93,8 +93,8 @@ export const UNITS = {
   eng:    U({ cls: 'inf', loc: 'foot', armor: 'inf', hp: 280, cost: 500, speed: 4.8, r: .7, turn: 12, eng: 1, name: ['Engineer', 'Sapper'], tip: 'One man. Captures one building or oil pump, or repairs one of yours, and stays there.' }),
   mgun:   U({ cls: 'inf', loc: 'foot', armor: 'inf', squad: 3, hp: 400, cost: 265, speed: 4.1, r: .7, turn: 12, w: ['hmg'], garrison: 1, name: ['M60 Team', 'PKM Team'], tip: 'Three machine guns. Long bursts pin infantry down: they crawl and shoot less. Put the team in a house.' }),
   mortar: U({ cls: 'inf', loc: 'foot', armor: 'inf', squad: 2, hp: 310, cost: 520, speed: 3.7, r: .8, turn: 8, w: ['mortar'], still: 1, dep: [2.5, 2], sight: 60, req: ['factory'], name: ['81 mm Mortars', '82 mm Mortars'], tip: 'Two tubes that lob shells over woods and houses. They have to be set up first, which takes a moment: B, or leave them alone. Cannot hit anything close.' }),
-  flame:  U({ cls: 'inf', loc: 'foot', armor: 'inf', squad: 3, hp: 340, cost: 450, speed: 4.4, r: .7, turn: 12, w: ['flame'], req: ['radar'], name: ['M202 Team', 'Shmel Team'], tip: 'Three incendiary launchers. The ground keeps burning and houses offer no cover.' }),
-  spec:   U({ cls: 'inf', loc: 'foot', armor: 'inf', squad: 4, hp: 520, cost: 700, speed: 5.2, r: .7, turn: 12, w: ['sniper'], sight: 72, goggles: 1, demo: 500, garrison: 1, heal: 2.5, req: ['tech'], name: ['Rangers', 'Spetsnaz'], tip: 'Four men with long-range rifles and night goggles. In the dark they see as far as by day and their shots give nothing away. Right-click a building to blow it up together.' }),
+  flame:  U({ cls: 'inf', loc: 'foot', armor: 'inf', squad: 3, hp: 340, cost: 370, speed: 4.4, r: .7, turn: 12, w: ['flame'], req: ['radar'], name: ['M202 Team', 'Shmel Team'], tip: 'Three incendiary launchers. The ground keeps burning and houses offer no cover.' }),
+  spec:   U({ cls: 'inf', loc: 'foot', armor: 'inf', squad: 4, hp: 520, cost: 520, speed: 5.2, r: .7, turn: 12, w: ['sniper'], sight: 72, goggles: 1, demo: 500, garrison: 1, heal: 2.5, req: ['tech'], name: ['Rangers', 'Spetsnaz'], tip: 'Four men with long-range rifles and night goggles. In the dark they see as far as by day and their shots give nothing away. Right-click a building to blow it up together.' }),
   truck:  U({ cls: 'veh', loc: 'wheel', armor: 'light', hp: 900, cost: 1000, speed: 10, pull: 4.5, stop: 11, r: 2.2, turn: 2.6, harv: 500, req: ['depot'], name: ['M35 Truck', 'ZIL-131 Truck'], tip: 'Hauls supplies to a depot. Two at a time load at full speed, so spread them over several dumps.' }),
   jeep:   U({ cls: 'veh', carry: 3, loc: 'wheel', armor: 'light', hp: 640, cost: 750, speed: 13.5, pull: 9, stop: 16, r: 1.7, turn: 3.6, w: ['mg'], turret: 5, sight: 72, name: ['HMMWV Scout', 'BTR-80 Scout'], tip: 'Fast scout with a heavy machine gun, and room for three soldiers.' }),
   apc:    U({ cls: 'veh', ride: 4, loc: 'track', armor: 'light', hp: 950, cost: 850, speed: 9.6, pull: 5, stop: 11, r: 2, turn: 2.5, w: ['mg'], turret: 4, carry: 8, name: ['M113', 'MT-LB'], tip: 'Carries eight soldiers inside and four on top. Right-click it to board, B or a double click to unload. Broken squads get new men beside it.' }),
@@ -197,17 +197,19 @@ export const FORCE = [1, 1.12, 1.3]; export const TWIN = .65; // what each of an
 export const HIDE = [1, .92, .75]; // what gets through to a veteran, by rank
 // a soldier in a house or on a vehicle: nobody can aim at him. Of a house, `inside` is the list of who is in it, and a list with one man in it is greater than 0 as well
 export const away = (e) => !!e && e.kind === 'u' && e.inside > 0;
-// What is left of a hit on a man who has dug in: [down in it, leaning out to shoot] for what comes in flat, and for shells from above. In the open it is two to four times the hit (POSE in posture.js), so a hole makes him
-// live about four times as long, and mortars are the answer to it
-export const HOLE = { flat: [.58, 1], steep: 1, shell: 1.6 /* and more of it when it goes off beside him */ }, TRENCH = { flat: .6, steep: 1 };
+// Cover: how many times longer a man lives in it than lying flat in the open, by what comes at him. shot: bullets and light cannon, shell: tank guns and missiles, arc: howitzers and mortars. Flames find everybody.
+// light: beside a hull, behind sandbags, among trees. solid: behind rubble or a wall. out: that much more while he leans out to shoot, and less while he hides
+export const COVER = { light: { shot: 1.9, shell: 1.7, arc: 1.3 }, solid: { shot: 2.4, shell: 2, arc: 1.4 }, hole: { shot: 2.4, shell: 1.6, arc: 1 /* and the men lie further apart than in the open, which is worth half as much again */ }, trench: { shot: 2.9, shell: 2.3, arc: 1.6 }, house: { shot: 2.35, shell: 1.6, arc: 1.7, fire: .6 }, hides: .92, out: 1.15 };
+// Whoever waits in a place he has prepared, or in cover, knows the ground in front of him and shoots so many metres further. Without it he lies in his hole and is shot at by somebody who stops just out of his reach
+export const LIE = 5;
 // tanks that dig in, berm.js
 export const BERM = { time: 9, front: .7, gap: 6.5, turn: .3, off: 1.2 }; // seconds, what is left of a hit from the front, metres between two of them, and by how much a tank has to have turned or moved to be out of it
 // what each further shooter at the same target takes off its worth for the next one, and how many count (see acquire)
 export const AIM = { each: 9, most: 4 };
-export const HOUSE = { range: 11, dmg: 1.3, roof: 2.1, firm: 2.2 };
-// Who is hit when somebody shoots at a house with soldiers in it: what is left of the shot for the men behind the walls, how many of them it reaches, and what the walls take.
+export const HOUSE = { range: 11, dmg: 1.3, roof: 1.7, firm: 2.2 };
+// Who is hit when somebody shoots at a house with soldiers in it: how many of them the shot reaches, and what the walls take. What is left of it for the men is COVER.house.
 // Bullets come through the windows and leave the bricks alone, shells and rockets open the wall and hurt whoever is behind it. For the men it is cover, about as good as a trench.
-export const INDOORS = { bullet: [.62, 1, .02], hmg: [.62, 1, .06], flak: [.4, 1, .15], auto: [.8, 1, .35], gau: [.6, 2, .5], ap: [.7, 2, .9], heat: [.7, 2, .7], he: [.6, 3, .9], rocket: [.6, 3, .9], naval: [.7, 4, 1], demo: [.5, 6, 1], fire: [.5, 4, .9] };
+export const INDOORS = { bullet: [1, .02], hmg: [1, .06], flak: [1, .15], auto: [1, .35], gau: [2, .5], ap: [2, .9], heat: [1, .7], he: [2, .9], rocket: [2, .9], naval: [3, 1], demo: [6, 1], fire: [3, .9] }; // how many men it reaches, and what the walls take
 // w,h in cells. pow > 0 makes power, < 0 uses it. tab: s(tructures) | d(efence)
 // block: what the footprint does to movement (4 stops everybody, 5 only vehicles, 6 slows vehicles, 0 nobody). minor: does not count as a base.
 const B = (o) => ({ kind: 'b', armor: 'bldg', sight: 50, req: [], w: 3, h: 3, tab: 's', wp: [], ...o });
@@ -245,11 +247,11 @@ export const BUILDINGS = {
   howpit:  B({ w: 3, h: 3, hp: 1950, cost: 2600, pow: -60, tab: 'd', wp: ['howP'], sight: 60, turret: .9, req: ['radar'], name: 'Howitzer Pit', tip: 'Shells anything you can see within a very long range. Helpless up close. Needs power.' }),
   // Bought as a set of so many pieces that are drawn by dragging (works.js). sec: seconds for the whole set, cost: of one piece. reach: squares
   // from the nearest building of the base. pit: one vehicle stands inside. lee: how well men behind it are covered. shapes: joins its neighbours
-  bags:    B({ w: 1, h: 1, hp: 700, cost: 30, set: 4, sec: 3.5, pow: 0, tab: 'd', sight: 8, block: 9, minor: 1, lee: 1, shapes: 1, reach: 11, tall: 1, req: ['barracks'], name: 'Sandbags', tip: 'Drag a line. Soldiers right behind it take 40 % less from bullets. Vehicles drive through it and flatten it.' }),
-  wall:    B({ w: 1, h: 1, hp: 2400, cost: 90, set: 4, sec: 7, pow: 0, tab: 'd', sight: 8, block: 4, minor: 1, lee: 2, shapes: 1, reach: 11, tall: 2.6, req: ['barracks'], name: 'Wall', tip: 'Drag a line. Nobody gets through, not even your own. Soldiers right behind it take 55 % less from bullets.' }),
+  bags:    B({ w: 1, h: 1, hp: 700, cost: 30, set: 4, sec: 3.5, pow: 0, tab: 'd', sight: 8, block: 9, minor: 1, lee: 1, shapes: 1, reach: 11, tall: 1, req: ['barracks'], name: 'Sandbags', tip: 'Drag a line. Soldiers right behind it last about twice as long under fire. Vehicles drive through it and flatten it.' }),
+  wall:    B({ w: 1, h: 1, hp: 2400, cost: 90, set: 4, sec: 7, pow: 0, tab: 'd', sight: 8, block: 4, minor: 1, lee: 2, shapes: 1, reach: 11, tall: 2.6, req: ['barracks'], name: 'Wall', tip: 'Drag a line. Nobody gets through, not even your own. Soldiers right behind it last more than twice as long under fire.' }),
   wire:    B({ w: 1, h: 1, hp: 200, cost: 25, set: 4, sec: 3, pow: 0, tab: 'd', sight: 6, block: 7, minor: 1, shapes: 1, reach: 11, tall: 1, req: ['barracks'], name: 'Barbed Wire', tip: 'Drag a line. Soldiers get through very slowly. Every vehicle that drives over it rolls it flat, your own too. Engineers cut it.' }),
   traps:   B({ w: 1, h: 1, hp: 1150, cost: 50, set: 4, sec: 4, pow: 0, tab: 'd', sight: 6, block: 5, minor: 1, reach: 11, tall: 1.4, req: ['barracks'], name: 'Tank Traps', tip: 'Drag a line. Welded steel beams that stop vehicles, not soldiers. Cheaper than concrete teeth, but easier to blast away.' }),
-  trench:  B({ w: 1, h: 1, hp: 900, cost: 60, set: 4, sec: 5, pow: 0, tab: 'd', sight: 14, block: 6, minor: 1, dig: 1, reach: 11, tall: 1.4, req: ['barracks'], name: 'Trench', tip: 'Drag a line. Joins the defences beside it. Right-click it with soldiers to man it: under fire they live three to four times as long as in the open. Shells and fire still get at them. Vehicles crawl across.' }),
+  trench:  B({ w: 1, h: 1, hp: 900, cost: 60, set: 4, sec: 5, pow: 0, tab: 'd', sight: 14, block: 6, minor: 1, dig: 1, reach: 11, tall: 1.4, req: ['barracks'], name: 'Trench', tip: 'Drag a line. Joins the defences beside it. Right-click it with soldiers to man it: against bullets they last about three times as long as in the open, against tank guns twice. Flames get at them as before. Vehicles crawl across.' }),
   tankpit: B({ w: 2, h: 2, hp: 2600, cost: 300, set: 4, sec: 16, pow: 0, tab: 'd', sight: 14, block: 4, minor: 1, dig: 1, pit: 1, reach: 11, tall: 2, req: ['factory'], name: 'Tank Position', tip: 'Drag to set the front. Right-click it with a tank to drive in: half the damage, and a longer reach.' }),
   // the last word in defence, one for each side
   vulcan:  B({ w: 2, h: 2, hp: 5400, cost: 4200, pow: -90, tab: 'd', wp: ['vulcan', 'towF'], sight: 78, turret: 3.4, fac: 0, req: ['tech'], name: 'Vulcan Strongpoint', tip: 'Six-barrel cannon and heavy TOW missiles behind sandbags. Stops infantry, tanks and helicopters. Needs power.' }),

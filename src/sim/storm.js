@@ -1,5 +1,6 @@
 // Taking a house from those who hold it. The squad gathers at the door and goes in together, then it is decided from room to room, and until then nobody shoots out of the windows. Methods of World.
-import { DT, FORCE, HIDE, INDOORS, WARHEAD } from './data.js';
+import { DT, FORCE, HIDE, INDOORS, WARHEAD, COVER } from './data.js';
+import { bite } from './bite.js';
 export const STORM = { gather: 5 /* seconds they wait for one another at the door */, near: 10, beat: .5, hand: { rifle: 15, mgun: 13, spec: 40 }, other: 6 /* a launcher is of no use on a staircase */ };
 export const storm = {
   hand(u) { return (STORM.hand[u.type] || STORM.other) * FORCE[u.rank] * (u.d.dmgMul || 1); },
@@ -20,9 +21,9 @@ export const storm = {
     for (const [t, dmg, by] of hurt) { if (!t || t.dead) continue; t.hp -= dmg; t.lastHit = this.time; if (t.hp > 0) continue; const l = R.ids.includes(t.id) ? R.ids : b.inside; l.splice(l.indexOf(t.id), 1); this.kill(t, by); } this.ev('room', { e: b, n: hurt.length });
   },
   // Somebody shoots at a house with soldiers in it: they and the walls share what comes in, by what it is (INDOORS). Returns what the walls take.
-  indoors(b, amt, wh, src) {
-    const q = INDOORS[wh], raw = q && WARHEAD[wh].bldg ? amt / WARHEAD[wh].bldg : 0; if (!raw) return amt; const [k, n, wall] = q, l = b.inside.slice(), at = Math.floor(this.rnd() * l.length); let left = Math.min(n, l.length);
-    for (let i = 0; i < l.length && left; i++, left--) { const u = this.ents.get(l[(at + i) % l.length]); if (!u) continue; u.hp -= raw * k * HIDE[u.rank]; u.lastHit = this.time; if (u.hp > 0) continue; b.inside.splice(b.inside.indexOf(u.id), 1); this.kill(u, src); }
+  indoors(b, amt, wh, src, how) {
+    const q = INDOORS[wh], raw = q && WARHEAD[wh].bldg ? amt / WARHEAD[wh].bldg : 0; if (!raw) return amt; const [n, wall] = q, l = b.inside.slice(), at = Math.floor(this.rnd() * l.length); let left = Math.min(n, l.length);
+    for (let i = 0; i < l.length && left; i++, left--) { const u = this.ents.get(l[(at + i) % l.length]); if (!u) continue; u.hp -= raw * bite(src, wh, u) * (how === 'fire' ? 1 / COVER.house.fire : this.behind(u, COVER.house, how, wh)) * HIDE[u.rank]; u.lastHit = this.time; if (u.hp > 0) continue; b.inside.splice(b.inside.indexOf(u.id), 1); this.kill(u, src); }
     if (!b.inside.length && !b.raid) { b.p = -1; this.ev('owner', { e: b }); } return raw * wall;
   },
   // nobody is left to defend it, or they have run: it belongs to those who came in

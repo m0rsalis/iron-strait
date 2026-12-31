@@ -81,6 +81,8 @@ To let friends on the same network join, start it with `node tools/serve.mjs --l
 
 If you want to change the game, `npm run dev` starts it with live reload and `npm test` runs the tests. [deploy/README.md](deploy/README.md) explains how to put it on a public server.
 
+Who beats whom, how fast, and what cover is worth is decided in one table, `tools/balance/targets.mjs`. Balance changes start there. [docs/BALANCE.md](docs/BALANCE.md) shows the table with what the game really does, and says which commands to run. `test/matrix.test.mjs` fails when the two drift apart.
+
 ## Credits
 
 This is a hobby project and not for sale. Many of the models, textures and sounds were made by other people. They are listed, with their sources, in [CREDITS.md](CREDITS.md).
