@@ -6,13 +6,13 @@ import { lib } from './models.js';
 import { grad } from './launchers.js';
 import { feel } from './feel.js';
 import { MARKS } from './nordicmarks.js';
+import { badge, roundel } from './livery.js';
 import { both, cupola, tone, GUN, PIT, IRON, RUBBER } from './forge.js';
 export { NORDIC } from './coats.js';
 const { M, hatch, antenna } = lib, C = M.camo;
 const pt = (r, g, b) => tone(r, g, b, { r: .9 }), W = pt(.36, .35, .32), R = pt(.27, .022, .026), B = pt(.022, .058, .19), Y = pt(.42, .29, .025), K = pt(.016, .016, .017), GREYD = tone(.085, .094, .102);
 // ---- the round badge on wings, one for each air force. On the ground they wear their flag (livery.js)
 const NAT = (a) => a >> 1; // 0 Sweden, 1 Finland, 2 Norway, 3 Denmark
-function roundOf(k, a, r) { const q = [[[1, Y], [.86, B]], [[1, W], [.68, B], [.36, W]], [[1, R], [.70, W], [.44, B]], [[1, R], [.60, W]]][NAT(a)]; q.forEach(([s, m], i) => k.cyl(r * s, r * s, .02, 0, .01 + i * .008, 0, 'y', m, 22)); if (!NAT(a)) for (const [x, z] of [[-.34, .22], [.34, .22], [0, -.36]]) k.cyl(r * .19, r * .19, .02, x * r, .03, z * r, 'y', Y, 6); }
 // ---- small tools
 const bar = (k, a, b, r, m) => { const A = new V3(...a), D = new V3(...b).sub(A), L = D.length(); k.at((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, Math.atan2(D.x, D.z), () => k.cyl(r, r, L, 0, 0, 0, 'z', m, 7), -Math.asin(D.y / L)); };
 const mgun = (k, x, y, z, ry = 0) => k.at(x, y, z, ry, () => { k.box(.10, .14, .52, 0, 0, 0, GUN, { b: .02 }); k.cyl(.028, .022, .62, 0, .05, .56, 'z', GUN, 8); k.cyl(.040, .040, .16, 0, .05, .36, 'z', GUN, 8); k.box(.05, .10, .10, 0, -.02, -.30, GUN, { b: .02 }); k.box(.15, .18, .20, .14, -.02, .02, M.olive, { b: .02 }); k.cyl(.03, .04, .22, 0, -.17, .02, 'y', M.dark, 8); });
@@ -32,10 +32,12 @@ const SCANS = {
   nm116: { coat: [['c', .34, .06, .34, 1], ['t', -.58, -1.30, .58, -.72, 1], ['t', -.74, -2.20, .74, -1.62], ['t', 1.02, -.6, 1.42, .6], ['t', -1.42, -.6, -1.02, .6]], crest: ['hull', 0, 1.95], air: [] },
   leo1: { coat: [['t', 1.08, 1.35, 1.62, 2.35], ['t', -1.62, 1.35, -1.08, 2.35], ['t', -.95, -2.75, .95, -2.0], ['s', .9, .72, 2.3, 1.14], ['s', -2.2, .72, -1.1, 1.14]], air: [] },
   tgb11: { coat: [['t', -.72, -.92, .72, -.12], ['s', -.42, .74, .40, 1.16]], crest: ['hull', 0, -1.45], air: [[-.72, 2.2, -1.95, 2.0]] },
+  // built by hand, with marks of their own that are too small to be told from above
+  sba111: { coat: [['t', -1.05, 2.74, 1.05, 3.34]] }, carrier: { coat: [['t', -.70, .95, .70, 1.50]] }, bgbv: { coat: [['t', .30, 1.50, 1.40, 2.10]] },
   bv206: { coat: [['t', -.62, 2.02, .62, 2.52], ['t', -.62, -1.72, .62, -1.02], ['s', -2.35, .80, -1.35, 1.22]], crest: ['hull', 0, .85] },
   bo105: { coat: [['t', -.60, -1.35, .60, -.45], ['s', -1.35, .95, -.35, 1.75], ['s', -4.05, 1.80, -3.05, 2.20], ['t', -.22, -4.05, .22, -3.05]], air: [] },
 };
-const marks = (n, p = 'hull', at, tur) => { const q = laid(MARKS[n]?.[p], at, tur), s = tur || p !== 'hull' ? {} : SCANS[n] || {}; return { coat: [...q.coat, ...(s.coat || [])], crest: s.crest || q.crest, air: [...q.air, ...(s.air || [])] }; };
+const marks = (n, p = 'hull', at, tur) => { const q = laid(MARKS[n]?.[p], at, tur), s = tur || p !== 'hull' ? {} : SCANS[n] || {}; const [dx, , dz] = at || [0, 0, 0], go = ([k, ...v]) => k === 's' ? [k, v[0] + dz, v[1], v[2] + dz, ...v.slice(3)] : k === 't' ? [k, v[0] + dx, v[1] + dz, v[2] + dx, v[3] + dz, ...v.slice(4)] : [k, v[0] + dx, v[1] + dz, ...v.slice(2)]; return { coat: [...q.coat, ...(s.coat || []).map(go)], crest: s.crest || q.crest, air: [...q.air, ...(s.air || [])] }; };
 const both2 = (a, b) => ({ coat: [...a.coat, ...b.coat], crest: b.crest || a.crest });
 const wires = (k, l) => { for (const [x, y, z, h] of l) { k.cyl(.035, .045, .14, x, y + .07, z, 'y', M.dark, 8); antenna(k, x, y + .1, z, h); } };
 
@@ -66,8 +68,8 @@ const SHIPS = {
   sweep: { of: [{ n: 'sweepn', L: 2 }], guns: [[{ n: 'sweepgn', L: 2 }, 5.9]], h: 7.5, hull: [2.7, 9.8], staff: [0, 1.75, -9.5, 2.2] },
   frigate: { of: [{ n: 'frigaten', L: 2 }], guns: [[{ n: 'frigategn', L: 2 }, 8.9], [{ n: 'frigategn', L: 2 }, -9.9, 1]], h: 9.5, hull: [2.7, 13.5], mz: { samN: [[0, 3.6, -5.6]], asroc: [[0, 4.0, 6.4]] }, staff: [0, 1.9, -13.1, 2.6] },
   cruiser: { of: [{ n: 'cruisern', L: 2 }], guns: [[{ n: 'cruisergn', L: 2 }, 11.6], [{ n: 'cruiserkn', L: 2 }, -12.0, 1]], h: 11, hull: [3.3, 17.5], mz: { samN: [[0, 4.2, -8.6]], bofors: [[2.2, 4.6, 1], [-2.2, 4.6, 1]] }, staff: [0, 2.0, -17.0, 3.2] },
-  lander: { of: [{ n: 'landern', L: 2 }], guns: [], h: 5, hull: [2.4, 7.2], mz: { mg: [[1.5, 3.2, -4], [-1.5, 3.2, -4]] }, staff: [0, 1.5, -7.0, 1.6] },
-  sub: { of: [{ n: 'nacken' }], guns: [], h: 3, hull: [1.55, 11], mz: { torp: [[.6, .2, 11], [-.6, .2, 11]] }, scope: 3.0 },
+  lander: { of: [{ n: 'landern', L: 2 }], guns: [], h: 5, hull: [2.4, 7.2], coat: [-.75, -.35, .05, .45].flatMap((x) => [['t', x, -4.6, x + .40, -4.0], ['t', x, -4.0, x + .40, -3.4]]), mz: { mg: [[1.5, 3.2, -4], [-1.5, 3.2, -4]] }, staff: [0, 1.5, -7.0, 1.6] },
+  sub: { of: [{ n: 'nacken' }], guns: [], h: 3, hull: [1.55, 11], coat: [['t', -.5, -4.6, .5, -3.8], ['t', -.5, -3.8, .5, -3.0], ['t', -.5, -3.0, .5, -2.2]], mz: { torp: [[.6, .2, 11], [-.6, .2, 11]] }, scope: 1.8 /* where the periscope stands, in the tower */ },
 };
 // ---- what the game asks for. h: what real.js lends us
 export function nordicTable(h) {
@@ -77,7 +79,7 @@ export function nordicTable(h) {
   // on tracks: hull and turret. of: [model, part of the hull, model of the turret, its part, where it turns]
   const tracked = ([n, p, tn, tp, pv], h0, { on, up, ...more } = {}) => () => { const a = marks(n, p), b = marks(tn, tp, undefined, 1), t = part([{ n: tn, p: tp }], K((k) => { wires(k, b.air); (FIT[tn] || (() => {}))(k); up?.(k); }), 'tur', pv); return { parts: [part([{ n, p }], K((k) => { wires(k, a.air); on?.(k); })), t], muzzle: tip(t), h: h0, wreck: 1, ...both2(a, b), ...more }; };
   const plain = (pieces, muzzle, h0, { on, load, ...more } = {}) => () => { const l = pieces.map((q) => marks(q.n, q.p, q.at)), kit = K((k) => { l.forEach((m) => wires(k, m.air)); pieces.forEach((q) => FIT[q.n]?.(k)); on?.(k); }); return { parts: [part(pieces, kit), ...(load ? [{ ...part([], K(load)), load: 1 }] : [])], muzzle, h: h0, wreck: 1, coat: l.flatMap((m) => m.coat), crest: l.find((m) => m.crest)?.crest, ...more }; };
-  const flown = (t) => (a) => { const { n, wing, fin, gear, ...o } = PLANES[t], skin = [{ n }], F = feel(fuse(skin, null)); return { parts: [part(skin, K((k) => { for (const s of [-1, 1]) { const [x, z, r] = wing, y = (e) => F.top(s * (x + e), z) ?? 2; k.at(s * x, y(0) + .012, z, 0, () => roundOf(k, a, r), 0, Math.atan2(y(.3) - y(-.3), .6) * s); const [fy, fz, fr] = fin, fx = F.side(s, fy, fz); if (fx !== undefined) k.at(fx + s * .012, fy, fz, 0, () => roundOf(k, a, fr), 0, -s * Math.PI / 2); } })), { ...part([], K(legs(gear))), gear: 1 }], tips: 1, skin: n, wreck: 1, ...o }; };
+  const flown = (t) => (a) => { const { n, wing, fin, gear, ...o } = PLANES[t], skin = [{ n }], F = feel(fuse(skin, null)); return { parts: [part(skin, K((k) => { for (const s of [-1, 1]) { const [x, z, r] = wing, y = (e) => F.top(s * (x + e), z) ?? 2; k.at(s * x, y(0) + .012, z, 0, () => roundel(k, a, r), 0, Math.atan2(y(.3) - y(-.3), .6) * s); const [fy, fz, fr] = fin, fx = F.side(s, fy, fz); if (fx !== undefined) k.at(fx + s * .012, fy, fz, 0, () => roundel(k, a, fr), 0, -s * Math.PI / 2); } })), { ...part([], K(legs(gear))), gear: 1 }], tips: 1, skin: n, wreck: 1, ...o }; };
   const S = .76, sm = (v) => v.map((q, i) => i < 3 ? q * S : q), ship = (t) => () => { const q = SHIPS[t], G = q.guns, hull = part(q.of, q.staff && K((k) => { const [x, y, z, l] = q.staff; k.cyl(.05, .035, l, x, y + l / 2, z, 'y', M.steel, 6); })), F = G.length && feel(hull.geo), mk = q.of.flatMap(({ n }) => marksOf(n)), guns = G.map(([g, z, rear, y = F.top(0, z)], i) => { const own = g.p, at = [0, y, z]; return { ...shrink(part([own ? g : { ...g, at }], null, 'tur', at)), aux: i, rear }; });
     return { parts: [shrink(hull), ...guns, ...mk.filter((m) => m[0] === 'dish').map(([, x, y, z, w], i) => ({ ...shrink(part([{ n: 'dish0', at: [x, y, z], s: w / 2, L: 2 }], null, 'dish', [x, y, z])), rate: i & 1 ? -1.3 : 1.7 }))], muzzle: guns.length ? tip(guns[0]) : [0, 1.5 * S, 0], mz: q.mz && Object.fromEntries(Object.entries(q.mz).map(([w, l]) => [w, l.map(sm)])), h: q.h * S, hull: sm(q.hull), bb: 1, wreck: 1, coat: q.coat?.map(([k, ...v]) => [k, ...v.slice(0, 4).map((e) => e * S), ...v.slice(4)]), funnels: mk.filter((m) => m[0] === 'stack').map(([s, ...v]) => [s, ...v.map((e) => e * S)]) }; };
   const snow = (cross) => plain([{ n: 'bv206' }], cross ? [0, 2, 1] : [0, 2.45, 2.6], 2.6, cross ? { cross: [-1.85, 1.10, .30], top: [-1.35, .42], coat: [['t', -.62, 2.02, .62, 2.52], ['t', -.62, -2.75, .62, -2.25]] } : { on: (k) => { k.box(1.35, .20, .72, 0, 2.13, -2.45, M.canvasT, { b: .08 }); } });
@@ -86,11 +88,11 @@ export function nordicTable(h) {
     mlrs: () => { const m = marks('rm70'), pv = [0, .12, -2.75]; return { parts: [part([{ n: 'rm70' }], K((k) => wires(k, m.air))), part([], K((k) => k.at(...pv, 0, () => grad(k))), 'tur', pv)], muzzle: [0, 2.36, 3.62], h: 3.4, wreck: 1, coat: m.coat, crest: m.crest }; },
     scud: () => { const pv = [0, 1.62, -2.9], m = marks('sbat'); return { parts: [part([{ n: 'sbat' }], K((k) => wires(k, m.air))), part([{ n: 'sbat', p: 'rail' }], null, 'lift', pv), { ...part([{ n: 'sbat', p: 'rb08' }], K((k) => { const [, w, d, x, y, z] = MARKS.sbat.rb08[0]; k.box(w, .015, d, x, y + .004, z, M.team, { b: 0 }); }), 'lift', pv), round: 1, base: [0, .73, -.7] }], h: 3.4, wreck: 1, foot: [1.5, 3.3], coat: m.coat, crest: m.crest }; },
     fighter: flown('fighter'), cas: flown('cas'), bomber: flown('bomber'),
-    heli: () => ({ ...plain([{ n: 'bo105' }], [1.1, 1.0, 1.0], 3.2)(), wreck: undefined }), lift: () => ({ parts: [part([{ n: 'hkp4' }])], muzzle: [0, 1, 6], h: 5.2, tips: 1 }), ...Object.fromEntries(Object.keys(SHIPS).map((t) => [t, ship(t)])) };
+    heli: () => ({ ...plain([{ n: 'bo105' }], [1.1, 1.0, 1.0], 3.2)(), wreck: undefined }), lift: (a) => { const l = [{ n: 'hkp4' }], F = feel(fuse(l, null)); return { parts: [part(l, K((k) => { k.at(0, (F.top(0, 1.6) ?? 3.2) + .03, 1.6, 0, () => badge(k, a, .62)); for (const s of [-1, 1]) { const x = F.side(s, 2.2, 1.2); if (x !== undefined) k.at(x + s * .03, 2.2, 1.2, 0, () => roundel(k, a, .42), 0, -s * Math.PI / 2); } }))], muzzle: [0, 1, 6], h: 5.2, tips: 1, skin: 'hkp4' }; }, ...Object.fromEntries(Object.keys(SHIPS).map((t) => [t, ship(t)])) };
   { const { heli, lift, sub, boat } = N; N.heli = () => { const m = heli(); m.parts.push(...rotor(4, 4.92, .30, BOHUB), ...tail(2, .95, .18, BOTAIL)); return m; }; N.lift = () => { const m = lift(); m.parts.push(...rotor(3, 7.6, .46, HK1), ...rotor(3, 7.6, .46, HK2)); return m; };
-    N.sub = () => { const m = sub(), s = base.sub[0](0); m.parts.push({ ...s.parts.find((p) => p.spin === 'scope'), scope: [0, 0, SHIPS.sub.scope * S * -.3] }); return m; }; }
+    N.sub = () => { const m = sub(), s = base.sub[0](0); m.parts.push({ ...s.parts.find((p) => p.spin === 'scope'), scope: [0, 0, SHIPS.sub.scope * S] }); return m; }; }
   // the group boat has the seats, the helm and the gun of the other open boats
-  N.rhib = () => { const b = base.rhib[0](0); return { ...b, parts: [shrink(part([{ n: 'rhibn', L: 2 }], null), 1.08), ...b.parts.slice(1)] }; };
+  N.rhib = (a) => { const b = base.rhib[0](0); return { ...b, parts: [shrink(part([{ n: 'rhibn', L: 2 }], K((k) => { for (const s of [-1, 1]) for (const z of [-2.0, .6]) k.box(.26, .03, .95, s * 1.05, 1.13, z, M.team, { b: .008 }); k.at(0, 1.13, 3.55, 0, () => badge(k, a, .42)); })), 1.08), ...b.parts.slice(1)] }; };
   // one of its own for each country; while &own is in the address they take the place of the heavy tank
   const mine = [tracked(['ikv91', 'hull', 'ikv91', 'tur', [0, 1.42, .15]], 2.5), tracked(['zsu57', 'hull', 'zsu57', 'tur', [0, 1.40, .35]], 2.8), tracked(['nm116', 'hull', 'nm116', 'tur', [0, 1.60, .30]], 2.7), tracked(['leo1', 'hull', 'leotur', 'hull', [0, 1.76, .35]], 2.9)]; if (/[?&]own/.test(location.search)) N.heavy = (a) => mine[NAT(a)](a);
   const gunOf = (a) => NAT(a) === 1 ? 'ak' : 'fal'; for (const t of ['rifle', 'eng', 'at', 'mgun']) N[t] = (a) => man(t, 0, { w: { rifle: gunOf(a), eng: gunOf(a) }[t], cloth: 1 }); N.spec = (a) => man('spec', 0, { cloth: 2 });

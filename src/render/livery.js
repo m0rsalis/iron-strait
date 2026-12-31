@@ -30,6 +30,8 @@ const BADGE = [
 let AS = null; export const badge = (k, army, r) => NORDIC && (AS ?? army) % 2 === 0 ? plain(k, AS ?? army, r) : (BADGE[army] || BADGE[army & 1])(k, r);
 // a flag with a cross as flat shapes, for the prototypes of nordic.js
 const plain = (k, a, r) => { const [f, c, i] = [[B, Y], [W, B], [R, W, B], [R, W]][a >> 1], h = r * .72; quad(k, sq(h, r), .010, f); quad(k, sq(r * .16, r), .018, c); quad(k, sq(h, r * .16, 0, r * .28), .019, c); if (i) { quad(k, sq(r * .07, r), .026, i); quad(k, sq(h, r * .07, 0, r * .28), .027, i); } };
+// what the Nordic air forces paint on wings and fins: three crowns in a yellow ring, and the roundels of the other three. The crowns are dots: at playing distance nobody sees more
+export const roundel = (k, a, r) => { [[[1, Y], [.86, B]], [[1, W], [.68, B], [.36, W]], [[1, R], [.70, W], [.44, B]], [[1, R], [.60, W]]][a >> 1].forEach(([s, m], i) => whole(k, arc(r * s), .010 + i * .010, m)); if (a < 2) for (const [x, z] of [[-.34, .22], [.34, .22], [0, -.36]]) whole(k, arc(r * .20, 0, 6.2832, 8).map(([u, v]) => [u + x * r, v + z * r]), .030, Y); };
 // the same badge as triangles with their paint, lowest first: painted into a surface it follows every bend, and whatever stands there keeps standing
 const decal = (army, r, u, v) => { const L = []; badge({ whole: (pts, y, m) => L.push({ y, m, ax: 1, s: 1, poly: pts.map(([x, z]) => [u + x, v + z]) }) }, army, r); return L.sort((a, b) => a.y - b.y); };
 
