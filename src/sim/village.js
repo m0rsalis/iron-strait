@@ -11,8 +11,8 @@ const LOW = { first: ['inn'], homes: ['house', 'house2', 'house', 'house2', 'hou
 // m: what map.js knows of the map so far. one(type, cx, cz, face) puts a building, or says no. Houses have no twins here: roads are not turned round exactly, and
 // a place that has to suit both sides hardly exists. A hamlet and its twin want the same number of houses instead. Returns the plots
 export function settle(m, { one, open, SIZES, high, dry, inn, seed }) {
-  const { N, HALF, CELL, roadLines, starts, nodes, oils, places } = m, r = mulberry(seed), kit = dry ? MUD : high ? HIGH : LOW, lots = [], cell = (v) => (v + HALF) / CELL;
-  const shut = (x, z) => starts.some((s) => hyp(s.x - x, s.z - z) < 58) || nodes.some((s) => hyp(s.x - x, s.z - z) < 28 /* trucks turn and queue there */) || oils.some((s) => hyp(s.x - x, s.z - z) < 13);
+  const { N, HALF, CELL, roadLines, starts, nodes, oils, places, guns = [] } = m, r = mulberry(seed), kit = dry ? MUD : high ? HIGH : LOW, lots = [], cell = (v) => (v + HALF) / CELL;
+  const shut = (x, z) => starts.some((s) => hyp(s.x - x, s.z - z) < 58) || guns.some((s) => hyp(s.x - x, s.z - z) < 74 /* nobody lives in front of a bunker */) || nodes.some((s) => hyp(s.x - x, s.z - z) < 28 /* trucks turn and queue there */) || oils.some((s) => hyp(s.x - x, s.z - z) < 13);
   // one building with its front (or its gable) to the street, as close to it as there is room. nx, nz: from the street to the house
   const put = (t, l, i, nx, nz, out, back = 0) => {
     const { x, z } = l[i];
