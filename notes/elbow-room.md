@@ -1,6 +1,5 @@
-# Room to move
-- Tanks keep more distance on the march, and columns on the same road draw apart. In a narrow pass they still close up.
-- Trucks that meet head-on pass each other on the right.
-- Computer armies spread out when they gather at their base.
-- A large computer attack no longer gets stuck at a flag for minutes. It takes the flag and moves on.
-- The last soldier of a group no longer runs back and forth at the corner of a wall.
+# Elbow room and burning hulls
+
+- Tanks sent to the same spot one by one now park beside each other. The late ones take the nearest free ground.
+- Vehicles left in a heap after a fight spread out by themselves. Formations and units told to hold stay where you put them.
+- A knocked-out vehicle keeps its scorched paint at first. The fire spreads from the hatches and the engine, leaves the hull black, and rust follows later.
