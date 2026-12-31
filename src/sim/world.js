@@ -7,7 +7,7 @@ import { wings } from './wing.js';
 import { arriving } from './arrive.js';
 import { fleet } from './fleet.js';
 import { sapping } from './mines.js';
-import { helping } from './aid.js';
+import { helping } from './aid.js'; import { elbows } from './elbow.js';
 import { paving } from './pave.js'; import { spade } from './spade.js'; import { berm } from './berm.js'; import { posture } from './posture.js'; import { refill } from './refill.js'; import { storm } from './storm.js'; import { riding, RIDE } from './riding.js'; import { topgun } from './topgun.js'; import { facing, BACK } from './facing.js'; import { parking } from './park.js'; import { weather } from './weather.js'; import { works, DITCH, WIRE, BAGS, FACE } from './works.js'; export { DITCH, WIRE, FACE, lineCells, runOf } from './works.js';
 import { sky } from './ballistic.js';
 import { sides } from './sides.js'; import { ground } from './ground.js';
@@ -237,7 +237,7 @@ export class World {
   sellValue(b) { return b.fox ? 0 : Math.round(b.d.cost * .5 * (.4 + .6 * b.hp / b.mhp)); }
 
   // ---------- commands (shared by the UI and the AI) ----------
-  setOrder(u, o) { /* told which way to look: it stands like that until it is sent somewhere else */ const stays = o.t === 'idle' || o.t === 'set'; if (!stays) u.front = null; else if (u.order?.fix) u.front = u.order.a; u.order = o; if (u.d.dep) u.depT = 0; if (!stays) u.fox = 0; if (!stays) u.hold = o.t === 'man' ? o.key : o.t === 'fire' && this.within(u, o) ? u.hold : 0; u.path = null; u.wantPath = false; u.burstHold = 0; if (o.t !== 'idle') { u.stuck = 0; u.fails = 0; /* counted for this order: added up over a whole match, the next jam ended the march */ } if (o.t === 'move' || o.t === 'amove') { u.hx = o.x; u.hz = o.z; } if (u.d.w.length && o.t !== 'attack') u.tgt = 0; }
+  setOrder(u, o) { /* told which way to look: it stands like that until it is sent somewhere else */ const stays = o.t === 'idle' || o.t === 'set'; if (!stays) u.front = null; else if (u.order?.fix) u.front = u.order.a; if (o.t !== 'idle') u.ranked = 0; else if (u.order?.go) u.ranked = 1; u.order = o; if (u.d.dep) u.depT = 0; if (!stays) u.fox = 0; if (!stays) u.hold = o.t === 'man' ? o.key : o.t === 'fire' && this.within(u, o) ? u.hold : 0; u.path = null; u.wantPath = false; u.burstHold = 0; if (o.t !== 'idle') { u.stuck = 0; u.fails = 0; /* counted for this order: added up over a whole match, the next jam ended the march */ } if (o.t === 'move' || o.t === 'amove') { u.hx = o.x; u.hz = o.z; } if (u.d.w.length && o.t !== 'attack') u.tgt = 0; }
   // the nearest place to this one where a ship of the fleet lies clear of those that have a place already. All of them come to lie the way they sailed
   berth(u, x, z, a, fleet) {
     for (let i = 0; i < 60; i++) { const q = 3.4 * Math.sqrt(i), w = i * 2.4, me = { type: u.type, id: u.id, hd: a, x: x + cos(w) * q * 1.5, z: z + sin(w) * q * 1.5 }; if (this.passAt(me.x, me.z, u) && fleet.every((f) => between(me, f)[0] > BERTH + 1.5)) { fleet.push(me); return [me.x, me.z]; } } return [x, z];
@@ -248,7 +248,7 @@ export class World {
     const give = (u, ord) => { if (o.queue && u.order.t !== 'idle') u.queue.push(ord); else { u.queue.length = 0; if (u.d.role) this.fresh(u); this.setOrder(u, ord); } };
     if (o.t === 'move' || o.t === 'amove') {
       const land = us.filter(marches); if (land.length > 1 && this.formUp(pid, land, o, give)) { us = us.filter((u) => !marches(u)); if (!us.length) return; }
-      const face = o.a === undefined ? {} : { a: o.a, fix: 1 }; /* a: which way to look on arrival, if the player has said so */ if (us.length === 1) return give(us[0], { t: us[0].d.w.length ? o.t : 'move', x: o.x, z: o.z, ...face });
+      const face = o.a === undefined ? {} : { a: o.a, fix: 1 }; /* a: which way to look on arrival, if the player has said so */ if (us.length === 1) return give(us[0], { t: us[0].d.w.length ? o.t : 'move', ...this.spotFor(us[0], o.x, o.z), ...face });
       // ranks: armour in front, support behind, facing the direction of travel
       let mx = 0, mz = 0; us.forEach((u) => { mx += u.x; mz += u.z; }); mx /= us.length; mz /= us.length;
       const a = o.a ?? atan2(o.x - mx, o.z - mz), fx = sin(a), fz = cos(a), pr = (u) => u.d.min || u.d.still ? 3 : u.d.harv || u.d.deploy ? 4 : u.d.loc === 'track' ? 0 : u.d.cls === 'inf' ? 1 : 2;
@@ -635,6 +635,7 @@ export class World {
           else if (scan && u.chase > 0 && !u.pit) { u.chase = -1; this.requestPath(u, u.hx, u.hz); } // whoever it was after is gone: back to its post
           else if (scan && !u.path && !u.pit && hyp(u.x - u.hx, u.z - u.hz) > (u.hold ? 1.2 : 7)) this.requestPath(u, u.hx, u.hz);
           this.tickWeapons(u, t, true); }
+        if (scan) this.elbow(u);
         break;
       case 'move':
         if (scan && u.d.cls === 'veh' && !u.d.alt && u.path && !o.f && !u.queue.length && this.taken(u)) { u.path = null; u.spd *= .5; this.nextOrder(u); break; }
@@ -761,4 +762,4 @@ export class World {
   sum() { let h = this.tick | 0; const add = (v) => { F[0] = v; h = Math.imul(h ^ I[0], 0x9e3779b1); h = Math.imul(h ^ I[1] ^ h >>> 15, 0x85ebca6b); }; for (const u of this.units) { add(u.id); add(u.x); add(u.z); add(u.hp); add(u.hd); } for (const b of this.blds) { add(b.id); add(b.hp); add(b.p); add(b.build); } for (const p of this.players) add(p.credits); for (const n of this.nodes) add(n.amt); add(this.projs.length); add(this.bms.length); return h >>> 0; }
   surrender(pid) { if (this.camp && this.players[pid].alive) { this.players[pid].alive = false; this.ev('defeat', { p: pid }); } for (const b of this.blds.slice()) if (b.p === pid) { if (b.d.neutral) { this.eject(b); b.p = -1; } else this.kill(b, null); } for (const u of this.units.slice()) if (u.p === pid) this.kill(u, null); if (this.alone && !this.over) { this.players[pid].alive = false; this.over = { team: -1, t: this.time }; this.ev('over', { team: -1 }); } this.checkEnd(); }
 }
-for (const part of [arriving, sides, ground, wings, fleet, sky, sapping, helping, works, aimed, paving, spade, berm, posture, refill, storm, forming, riding, topgun, facing, parking, weather, emplacing]) for (const k in part) { if (Object.hasOwn(World.prototype, k)) throw new Error(`two parts of the rules both have ${k}()`); World.prototype[k] = part[k]; } // one of them would quietly win
+for (const part of [arriving, sides, ground, wings, fleet, sky, sapping, helping, works, aimed, paving, spade, berm, posture, refill, storm, forming, riding, topgun, facing, parking, elbows, weather, emplacing]) for (const k in part) { if (Object.hasOwn(World.prototype, k)) throw new Error(`two parts of the rules both have ${k}()`); World.prototype[k] = part[k]; } // one of them would quietly win
