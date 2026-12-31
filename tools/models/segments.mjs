@@ -14,6 +14,7 @@ export function segments(H, S, K, L, I) {
     for (const [x, y] of roof) { const r = rr(.9, 2.6), q = y - r * rr(.02, .3); bar(k, M.rm, [x, y, -.1], [x + rr(-.15, .15), q, r], .18, .32); if (rr(0, 1) < .6) bar(k, old, [x + .7, y - .12, 0], [x + .9, y - .3 - rr(.1, .9), rr(.8, 1.9)], .14, .12); } bar(k, M.rm, [-hw + .4, roof[0][1] - .1, .12], [hw - .4, roof[0][1] - .1, .12], .14, .24);
     // the teeth of the outer walls, brick by brick
     for (const s of [-1, 1]) for (let y = .2; y < roof[0][1] - .5; y += .34) { const r = rr(.05, .55); k.box(brick, .26, .32, r, s * (hw - .19), y, r / 2, { b: 1, k: rr(.75, 1.1) }); } };
+  H.J = { torn, sheets }; // also used by blocks.mjs
   // ================================================================ a wing of a brick factory, 16 m square: the hall is 14 m deep and symmetrical, so that a piece fits either way round
   const S8 = 8, hw = 7.0, y1 = 7.4, yr = 10.9, sl = (yr - y1) / hw, over = .42;
   const bay = (n, x0, x1, o = {}) => strip(n, x0, x1, 1.5, 4.6, { gap: 1.0, broken: .18, ...o });

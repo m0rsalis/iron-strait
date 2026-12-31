@@ -2,9 +2,11 @@
 // 768 m across. Four bases on either bank, five bridges, rows of panel flats between the avenues, a square with a tower at both ends of the middle bridge
 // and the ring railway along the two outer edges. Point-symmetric like every other map.
 import { hyp, sin } from './dm.js';
-import { AVE, STR } from './city.js';
+import { AVE, STR } from './city.js'; import { blocks } from './segments.js';
 
-const SZ = { panel: [5, 3], point: [4, 4], mag: [4, 3], stal: [5, 5], oil: [2, 2], wtower: [2, 2], t34: [2, 2], halt: [4, 2] };
+const SZ = { panel: [5, 3], point: [4, 4], mag: [4, 3], stal: [5, 5], oil: [2, 2], wtower: [2, 2], t34: [2, 2], halt: [4, 2], dom: [4, 4] };
+// whole blocks built as one: apartment houses of the fifties around a court. [middle of the block, plan], and the same across the river
+const WHOLE = [[108, -56, ['#=#', '#.#']], [180, -112, ['#.#', '#=#']], [-252, -112, ['#=#', '#.#']], [-108, -224, ['#.#', '#=#']], [36, -224, ['#=#', '#.#']]];
 // one side of a block, 14 cells wide; a number leaves that many cells free
 const ROWS = [['panel', 1, 'panel'], ['panel', 'mag', 'panel'], ['point', 2, 'panel', 1], ['panel', 3, 'point'], ['mag', 1, 'panel', 1], ['point', 5, 'point']];
 export const BRIDGES = [-288, -144, 0, 144, 288], RAIL = 375;
@@ -38,10 +40,11 @@ export function krasnyVal(def, { N, HN, HALF, CELL, mulberry, smooth }) {
 
   const neutral = [], used = new Uint8Array(n2);
   const fits = (t, cx, cz, far = 62) => { const [w, h] = SZ[t]; for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) { const i = (cz + z) * N + cx + x; if (used[i] || nobuild[i] || roadCell[i] || wet((cx + x + .5) * CELL - HALF, (cz + z + .5) * CELL - HALF) > -9) return false; } const X = (cx + w / 2) * CELL - HALF, Z = (cz + h / 2) * CELL - HALF; return !near(starts, X, Z, far) && (t === 'oil' || !near(nodes, X, Z, 23)); };
-  const mark = (t, cx, cz, rot, face) => { const [w, h] = SZ[t]; for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) used[(cz + z) * N + cx + x] = 1; neutral.push({ t, cx, cz, rot, face }); };
+  const mark = (t, cx, cz, rot, face, f) => { const [w, h] = SZ[t]; for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) used[(cz + z) * N + cx + x] = 1; neutral.push(f === undefined ? { t, cx, cz, rot, face } : { t, cx, cz, rot, face, f }); };
   const both = (t, cx, cz, face, far) => { const [w, h] = SZ[t], mx = N - cx - w, mz = N - cz - h; if (!fits(t, cx, cz, far) || !fits(t, mx, mz, far)) return false; mark(t, cx, cz, 0, face); mark(t, mx, mz, 1, (face + 2) & 3); return true; };
   const at = (t, x, z, face, far) => both(t, Math.round((x + HALF) / CELL - SZ[t][0] / 2), Math.round((z + HALF) / CELL - SZ[t][1] / 2), face, far);
   oils.forEach((o) => at('oil', o.x, o.z, 0)); at('stal', 2, -110, 0); at('mag', 52, -70, 0); at('mag', -52, -70, 0); at('mag', 52, -42, 2); at('mag', -52, -42, 2); at('t34', 58, -112, 0, 40); at('wtower', -22, -350, 0, 40); at('halt', 22, -352, 0, 40);
+  for (const [x, z, plan] of WHOLE) blocks('dom', plan, cell(x) - 6, cell(z) - 4, SZ.dom, N, fits, mark);
   // Their middles lie so that they fill whole cells: x and z of a side with an even number of cells on a multiple of 4, of an odd number halfway between.
   // what is solid but no building: floodlights and terraces of the stadium, chimneys and wall of the factory, garages
   const props = [], solid = (n, x, z, ry, w, h) => { const c = []; for (const q of [1, -1]) for (let Z = -h / 2 + 2; Z < h / 2; Z += 4) for (let X = -w / 2 + 2; X < w / 2; X += 4) { const i = cell(z * q + Z) * N + cell(x * q + X); if (used[i] || roadCell[i]) return; c.push(i); } for (const i of c) { block[i] = nobuild[i] = 1; used[i] = 1; } for (const q of [1, -1]) props.push({ n, x: x * q, z: z * q, ry: ry + (q < 0 ? 3.14159 : 0) }); };
