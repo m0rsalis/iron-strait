@@ -1,7 +1,7 @@
 // Planes, ships, submarines, landings and what rank is worth. Everything runs in the bare rules, without a picture.
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { MAPS, HALF, N, seatsOf } from '../src/sim/map.js'; import { World, cellOf, runOf } from '../src/sim/world.js'; import { AI } from '../src/sim/ai.js'; import { UNITS, BUILDINGS, WEAPONS, UNEVEN } from '../src/sim/data.js';
-const mk = (id, n = 2) => { const w = new World({ map: MAPS.find((m) => m.id === id), seed: 3, credits: 99999, players: Array.from({ length: n }, (_, i) => ({ faction: i & 1, team: i, level: null })) }); for (const p of w.players) p.seen.fill(1); return w; };
+const mk = (id, n = 2) => { const w = new World({ map: { ...MAPS.find((m) => m.id === id), folk: null } /* open country */, seed: 3, credits: 99999, players: Array.from({ length: n }, (_, i) => ({ faction: i & 1, team: i, level: null })) }); for (const p of w.players) p.seen.fill(1); return w; };
 const place = (w, P, t, r = 60) => { const s = P.start, X = cellOf(s.x), Z = cellOf(s.z); for (let R = 4; R < r; R++) for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) for (let f = 0; f < (t === 'runway' ? 2 : t === 'hangar' ? 4 : 1); f++) if (Math.max(Math.abs(i), Math.abs(j)) === R && w.canPlace(P.id, t, X + i, Z + j, f)) { const b = w.addBuilding(t, P.id, X + i, Z + j, true, f); if (t !== 'runway' || room(w, P, b)) return b; w.remove(b); } return null; };
 // two hangars must fit along the runway
 const room = (w, P, r) => { const l = []; for (const q of AI.prototype.beside(r.cx, r.cz, r.face || 0, 1)) if (l.length < 2 && w.canPlace(P.id, 'hangar', ...q)) l.push(w.addBuilding('hangar', P.id, q[0], q[1], true, q[2])); l.forEach((b) => w.remove(b)); return l.length > 1; };

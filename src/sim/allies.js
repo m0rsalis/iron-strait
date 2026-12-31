@@ -18,7 +18,7 @@ export function dreitannen(S) {
   const bare = (x, z) => { const [X, Z] = west(x, z); return X > -176 && X < -62 && GATE.some(([g, w]) => Math.abs(Z - g) < w + 14 + fine(x, z, 14) * 12) || hyp(x, z * .8) < 62 + even(x, z, 24, 6) * 60; };
   const wood = (x, z) => { if (bare(x, z)) return 0; const d = deep(x, z), n = even(x, z, 30, 9), a = Math.max(Math.abs(x), Math.abs(z)); return d > 12 ? n > -.03 ? 1 : 0 : d > -2 ? 0 : d > -13 && n > .0 || rise(x, z) > .4 && n > -.03 || n > .06 || a > 228 && n > -.005 ? 1 : 0; };
   return {
-    seats: 4, base: 50, high: 1, twins: 1, starts: [[-214, -60], [214, 60], [-214, 60], [214, -60]], village: { x: 0, z: 0, r: 24 },
+    seats: 4, base: 50, high: 1, twins: 1, starts: [[-214, -60], [214, 60], [-214, 60], [214, -60]], folk: [16, 10], village: { x: 0, z: 0, r: 24 },
     nodes: [[-184, -134, 36000], [-184, 134, 36000], [-160, 6, 28000], [-20, -190, 32000], [-52, 74, 28000]], oils: [[-58, -34], [-232, -170]], hamlets: [[-46, 186]], wood, deep,
     posts: [[0, 'bunker', -134, -158], [0, 'atgun', -134, -10], [2, 'bunker', -134, 22], [2, 'atgun', -134, 158]],
     height: (x, z, calm) => { const d = deep(x, z); let h = 3.6 + smooth(120, 20, Math.abs(x)) * 2.4 + rise(x, z) * 6 * (1 - calm) + (even(x, z, 30, 20) * 4.5 + fine(x, z, 8) * .8) * (1 - calm) * smooth(1, -9, d); if (d > 0) h += cliff(d, 13 + even(x, z, 40, 40) * 12); return h; },

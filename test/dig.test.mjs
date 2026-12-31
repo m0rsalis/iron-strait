@@ -1,7 +1,7 @@
 // Trenches, tank positions and the strongpoints of each side.
 import test from 'node:test'; import { COVER } from '../src/sim/data.js'; import { POSE } from '../src/sim/posture.js'; import assert from 'node:assert/strict'; import { World, lineCells, FACE } from '../src/sim/world.js'; import { MAPS } from '../src/sim/map.js'; import { BUILDINGS, WEAPONS, DT, CELL } from '../src/sim/data.js'; import { exec, check } from '../src/sim/cmd.js'; import * as dm from '../src/sim/dm.js';
 
-const world = (f = 0) => { const w = new World({ map: MAPS[5], seed: 3, players: [0, 1].map((i) => ({ faction: i ? 1 - f : f, level: null, color: i, team: i })) }); w.powered = () => true; w.canBuild = ((o) => (p, t) => BUILDINGS[t].fac === undefined ? true : o.call(w, p, t))(w.canBuild); return w; };
+const world = (f = 0) => { const w = new World({ map: { ...MAPS[5], folk: null }, seed: 3, players: [0, 1].map((i) => ({ faction: i ? 1 - f : f, level: null, color: i, team: i })) }); w.powered = () => true; w.canBuild = ((o) => (p, t) => BUILDINGS[t].fac === undefined ? true : o.call(w, p, t))(w.canBuild); return w; };
 const n = () => Math.sqrt(world().block.length);
 const S = n(), H = S * 2, cl = (v) => Math.floor((v + H) / 4);
 const field = (w, L) => { for (let z = -160; z < 160; z += 4) next: for (let x = -170; x < 170 - L; x += 4) { for (let a = -16; a <= L + 16; a += 4) for (let b = -24; b <= 24; b += 4) if (w.block[cl(z + b) * S + cl(x + a)] || w.nobuild?.[cl(z + b) * S + cl(x + a)]) continue next; if (w.blds.some((b) => Math.hypot(b.x - x - L / 2, b.z - z) < L)) continue; return { x: x + 2, z: z + 2 }; } throw new Error('no field'); };

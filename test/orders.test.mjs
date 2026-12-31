@@ -29,7 +29,7 @@ test('losing every building and command truck ends the match', () => { const w =
 
 // Vehicles stand beside each other, not in each other. Seen as rectangles, because a tank is much longer than it is wide.
 const stuckIn = (a, b) => { let d = 9; const L = (u) => u.r * 1.55, W = (u) => u.r * .78; for (const [p, q] of [[a, b], [b, a]]) for (const t of [0, Math.PI / 2]) { const x = Math.sin(p.hd + t), z = Math.cos(p.hd + t), c = Math.abs((q.x - p.x) * x + (q.z - p.z) * z); d = Math.min(d, (t ? W(p) : L(p)) + L(q) * Math.abs(Math.sin(q.hd) * x + Math.cos(q.hd) * z) + W(q) * Math.abs(Math.cos(q.hd) * x - Math.sin(q.hd) * z) - c); } return d; };
-const parking = () => new World({ map: MAPS[5], seed: 3, credits: 0, players: [0, 1].map((i) => ({ faction: i, color: i, level: null, team: i, name: 'p' + i, start: i })) });
+const parking = () => new World({ map: { ...MAPS[5], folk: null }, seed: 3, credits: 0, players: [0, 1].map((i) => ({ faction: i, color: i, level: null, team: i, name: 'p' + i, start: i })) });
 test('vehicles sent one by one to the same point settle there, and stop', () => {
   const w = parking(), V = []; for (let i = 0; i < 12; i++) { const c = w.freeNear(-60 + i * 3, 10, 'tank'); V.push(w.addUnit(['tank', 'ifv', 'heavy'][i % 3], 0, c.x, c.z)); } V.forEach((u) => w.setOrder(u, { t: 'move', x: -90, z: 40 })); run(w, 30); const p = V.map((u) => [u.x, u.z]); run(w, 5);
   assert.ok(V.every((u) => u.order.t === 'idle'), 'some never arrive'); const far = Math.max(...V.map((u, i) => Math.hypot(u.x - p[i][0], u.z - p[i][1]))); assert.ok(far < .5, `still shuffling: ${far.toFixed(1)} m`); assert.ok(Math.max(...V.map((u) => Math.hypot(u.x + 90, u.z - 40))) < 30, 'scattered');
@@ -56,7 +56,7 @@ test('a column keeps its distance: vehicles on the road do not drive inside one 
   w.command(0, U.map((u) => u.id), { t: 'move', x: 0, z: 0 }); let inside = 0, n = 0;
   while (w.time < 95 /* 80 s on average over 24 marches: this is about who never gets there */) { w.step(); w.events.length = 0; if (w.tick % 5 || w.time < 4 || w.time > 34) continue; const D = U.filter((u) => u.moving && u.spd > 1); n += D.length;
     for (const a of D) for (const b of D) { if (a === b || Math.cos(a.hd - b.hd) < .8) continue; const x = b.x - a.x, z = b.z - a.z, al = x * Math.sin(a.hd) + z * Math.cos(a.hd), side = Math.abs(x * Math.cos(a.hd) - z * Math.sin(a.hd)); if (al > 0 && al < 4.6 && side < 2) inside++; } }
-  assert.ok(n > 1500, `only ${n} driving vehicles looked at`); assert.ok(inside / n < .04, `${inside} of ${n} drove inside the one in front`); const late = U.filter((u) => u.order.t !== 'idle' || Math.hypot(u.x, u.z) > 75); /* the first line stops where one has clicked, the last of the 24 some 65 m behind it */ assert.equal(late.length, 0, 'some never arrived');
+  assert.ok(n > 1500, `only ${n} driving vehicles looked at`); assert.ok(inside / n < .04, `${inside} of ${n} drove inside the one in front`); const late = U.filter((u) => u.order.t !== 'idle' || Math.hypot(u.x, u.z) > 100); /* the first line stops where one has clicked, the last of the 24 up to 90 m behind it, because the village leaves no room beside the road */ assert.equal(late.length, 0, 'some never arrived');
 });
 
 test('in a column nobody is drawn inside the one in front: the distance goes by the length one sees, on snow, sand and in the city', () => {

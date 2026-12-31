@@ -16,7 +16,7 @@ export function refinery(S) {
   const { even, fine } = noises(S), works = (x, z, m = 0) => Math.abs(x) < 132 + m && Math.abs(z) < 108 + m;
   const wood = (x, z) => { const a = Math.max(Math.abs(x), Math.abs(z)), n = even(x, z, 30, 9); return !works(x, z, 16) && (n > .062 || a > 256 && n > -.03) ? 1 : 0; };
   return {
-    base: 52, twins: 1, starts: [[-200, 184], [200, -184], [-200, -184], [200, 184]], village: { x: 0, z: 0, r: 128 },
+    base: 52, twins: 1, starts: [[-200, 184], [200, -184], [-200, -184], [200, 184]], folk: [0, 9], village: { x: 0, z: 0, r: 128 },
     nodes: [[-244, 138, 36000], [-154, -226, 36000], [-20, -152, 32000], [-226, -10, 32000], [96, -14, 28000]], oils: [[-60, -136], [84, -134]], hamlets: [[-206, -84]], wood,
     height: (x, z, calm) => 3.2 + (even(x, z, 40, 20) * 3.2 + fine(x, z, 9) * .6) * (1 - calm) * (works(x, z, 14) ? 0 : 1),
     shut: () => false, bridges: [],
@@ -41,7 +41,7 @@ export function airbase(S) {
   const { even, fine } = noises(S), L = 336, flatK = (x, z) => smooth(196, 164, Math.abs(z)) * smooth(380, 352, Math.abs(x));
   const wood = (x, z) => { const Z = Math.abs(z), a = Math.max(Math.abs(x), Z), n = even(x, z, 34, 9); return Z > 172 && n > .035 || a > 366 && n > -.02 && Z > 60 ? 1 : 0; };
   return {
-    seats: 6, base: 52, twins: 1, starts: [[-292, 252], [292, -252], [0, 292], [0, -292], [292, 252], [-292, -252]], village: { x: 0, z: 0, r: 40 }, run: [L, 23],
+    seats: 6, base: 52, twins: 1, starts: [[-292, 252], [292, -252], [0, 292], [0, -292], [292, 252], [-292, -252]], folk: [0, 9], village: { x: 0, z: 0, r: 40 }, run: [L, 23],
     nodes: [[-344, 220, 36000], [52, 324, 36000], [344, 220, 36000], [-146, 236, 32000], [146, 236, 32000], [-352, 34, 32000], [-196, -36, 28000], [70, 40, 28000]], oils: [[-216, 176], [92, 190]], hamlets: [[-150, 300], [170, 306]], wood,
     height: (x, z, calm) => 3.4 + (even(x, z, 44, 20) * 6 + fine(x, z, 9) * .7) * (1 - calm) * (1 - flatK(x, z)),
     shut: () => false, bridges: [], mown: (x, z) => Math.abs(z) < 152 && Math.abs(x) < 352,
@@ -67,7 +67,7 @@ export function pit(S) {
   // the works of the old deep mine, on the rim at either end
   const yard = (x, z, m = 0) => { const [X, Z] = z > 0 ? [-x, -z] : [x, z]; return inside(X, Z, -200 - m, -112 + m, -142 - m, -70 + m); };
   return {
-    base: 52, twins: 1, starts: [[-206, 174], [206, -174], [-206, -174], [206, 174]], village: { x: 0, z: 0, r: 34 }, wood, mown: (x, z) => rho(x, z) < 1.04 || yard(x, z, 4),
+    base: 52, twins: 1, starts: [[-206, 174], [206, -174], [-206, -174], [206, 174]], folk: [0, 9], village: { x: 0, z: 0, r: 34 }, wood, mown: (x, z) => rho(x, z) < 1.04 || yard(x, z, 4),
     paved: (x, z) => yard(x, z) && even(x, z, 15, 3) > -.045 ? 1 : 0, coal: (x, z) => smooth(1.05, .5, rho(x, z)),
     nodes: [[-250, 130, 36000], [-160, -226, 36000], [-44, 24, 40000], [-226, -20, 32000], [0, -196, 32000]], oils: [[-178, 40], [86, -170]], hamlets: [[-212, 44]],
     height: (x, z, calm) => { const r = rho(x, z); return r > 1.03 ? RIM + (even(x, z, 40, 20) * 5 + fine(x, z, 9) * .7) * (1 - calm) * smooth(1.03, 1.25, r) : step(r) + fine(x, z, 8) * .5 * (1 - calm); },
@@ -84,7 +84,7 @@ export function station(S) {
   const { even, fine } = noises(S), works = (x, z, m = 0) => Math.abs(x) < 112 + m && Math.abs(z) < 88 + m;
   const wood = (x, z) => { const a = Math.max(Math.abs(x), Math.abs(z)), n = even(x, z, 28, 9); return !works(x, z, 14) && (n > .05 || a > 198 && n > -.02) ? 1 : 0; };
   return {
-    seats: 2, base: 50, twins: 1, starts: [[-150, 142], [150, -142]], village: { x: 0, z: 0, r: 104 },
+    seats: 2, base: 50, twins: 1, starts: [[-150, 142], [150, -142]], folk: [0, 7], village: { x: 0, z: 0, r: 104 },
     nodes: [[-192, 104, 36000], [-86, 176, 36000], [-180, -30, 30000], [-60, -140, 32000], [60, -112, 24000]], oils: [[-150, 40], [-150, -120]], hamlets: [[-176, -96]], wood,
     height: (x, z, calm) => 3.2 + (even(x, z, 36, 20) * 4 + fine(x, z, 9) * .6) * (1 - calm) * (works(x, z, 14) ? 0 : 1),
     shut: () => false, bridges: [],

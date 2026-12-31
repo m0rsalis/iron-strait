@@ -129,7 +129,7 @@ export class Dressing {
       if (/^(oil|halt|mag|wtower|t34)$/.test(b.t) || INDUSTRY.includes(b.t)) continue; if (b.t === 'church') { // graveyard on the first free side
         for (const [ox, oz] of [[-10, 0], [14, 0], [0, 14], [0, -10]]) { let n = 0; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const px = x + ox + i * 2.5 + (this.r() - .5) * .5, pz = z + oz + j * 2.9 + (this.r() - .5) * .5; if (this.free(px, pz) && this.r() < .85) { this.put(this.r() < .55 ? 'cross' : 'grave', px, pz, (this.r() - .5) * .3, .85 + this.r() * .3, { lean: (this.r() - .5) * .22 }); n++; } } if (n > 7) break; }
         this.rect(b.cx - 3, b.cz - 3, b.cx + 6, b.cz + 6, 'picket', .7); continue; }
-      const w = b.t === 'house' || b.t === 'dacha' ? 2 : 3; this.rect(b.cx - 2, b.cz - 1, b.cx + w + 1, b.cz + 4, b.t === 'barn' ? 'fence' : 'picket', .72);
+      const w = b.t === 'house' || b.t === 'dacha' ? 2 : 3, kind = b.t === 'barn' ? 'fence' : 'picket'; if (b.face === undefined || b.t === 'inn') this.rect(b.cx - 2, b.cz - 1, b.cx + w + 1, b.cz + 4, kind, .72); else if (b.t !== 'barn') { const [dx, dz] = [[0, -1], [-1, 0], [0, 1], [1, 0]][b.face]; /* away from the street: that is where the garden lies */ this.rect(b.cx - (dx < 0 ? 4 : dx ? 0 : 1), b.cz - (dz < 0 ? 4 : dz ? 0 : 1), b.cx + w + (dx > 0 ? 4 : dx ? 0 : 1), b.cz + 2 + (dz > 0 ? 4 : dz ? 0 : 1), kind, .86); }
       if (b.t === 'barn') { for (let i = 0; i < 4; i++) near('bale', this.r() * 6, 9 + this.r() * 3, 1); near('stackH', 2, 11, .9 + this.r() * .3); if (this.r() < .45) near('tractor', -4, 10, 1.1); } else { near('logs', 1, 8, 1); if (this.r() < .4) near('well', 4, 9, 1); if (this.r() < .35) near(VILLAGE[this.r() * VILLAGE.length | 0], 3, 10, 1.05); }
     }
   }

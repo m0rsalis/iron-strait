@@ -5,7 +5,7 @@ import { joined } from './segments.js';
 import { hyp, sin } from './dm.js';
 import { CELL } from './data.js';
 import { astar } from './path.js';
-import { generateCity } from './city.js'; import { krasnyVal } from './krasny.js';
+import { settle, farms, gardens } from './village.js'; import { generateCity } from './city.js'; import { krasnyVal } from './krasny.js';
 import { desert } from './desert.js'; import { wildenjoch, brenada } from './alps.js'; import { rothenfurt, klippen } from './pairs.js'; import { kurudere, demirhan } from './turkey.js'; import { dreitannen, akkaya } from './allies.js'; import { kilometre } from './moscow.js'; import { onBridge } from './lay.js'; import { valdemar, ravnsoy, donauried, solling } from './large.js'; import { refinery, airbase, pit, station } from './industry.js';
 // Cells along one side. A map for many players may be larger (size). What reads these always gets the numbers of the map that is played: a world sets them
 // before every step (world.js), and making a map for a preview puts them back
@@ -194,7 +194,7 @@ function make(def) {
     const n = c(nodes[k].z) * N + c(nodes[k].x), from = new Int32Array(N * N).fill(-1), open = [n]; let gate = -1; from[n] = n; for (let h = 0; h < open.length && gate < 0; h++) { const i = open[h]; if (seen[i]) gate = i; else for (const d of [1, -1, N, -N]) if (from[i + d] < 0 && (!block[i + d] || block[i + d] === 2)) { from[i + d] = i; open.push(i + d); } }
     if (gate >= 0) for (let i = gate; i !== n; i = from[i]) for (const d of [0, 1, N, N + 1, -1, -N]) for (const j of [i + d, N * N - 1 - i - d]) if (block[j] === 2) { block[j] = 0; forest[j] = 0; }
   }
-  const crop = def.fields ? fields(S, block, roadCell, nearFlat) : null;
+  let crop = def.fields ? fields(S, block, roadCell, nearFlat) : null;
   // scenery
   const trees = [], rocks = [], P = (l) => l[Math.floor(rnd() * l.length)];
   const winter = def.theme === 'winter';
@@ -229,6 +229,8 @@ function make(def) {
     for (let z = -1; z <= h; z++) for (let x = -1; x <= w; x++) { const gx = cx + x, gz = cz + z, i = gz * N + gx; if (gx < 2 || gz < 2 || gx > N - 3 || gz > N - 3 || used[i] && !(used[i] === 2 && row.test(t) && (x < 0 || z < 0 || x >= w || z >= h))) return false; const inn = x >= 0 && z >= 0 && x < w && z < h; if (inn && (nobuild[i] || roadCell[i])) return false; if (inn) cells.push(i); }
     cells.forEach((i) => { used[i] = row.test(t) ? 2 : 1; }); neutral.push(face === undefined ? { t, cx, cz, rot } : { t, cx, cz, rot, face }); return true;
   };
+  // the open ground round a plot has to stay in one piece: a house in the gap between two woods would shut in whoever stands behind it
+  const around = (t, cx, cz) => { const [w, h] = SZ[t], l = []; for (let x = -1; x <= w; x++) l.push([x, -1]); for (let z = 0; z <= h; z++) l.push([w, z]); for (let x = w - 1; x >= -1; x--) l.push([x, h]); for (let z = h - 1; z >= 0; z--) l.push([-1, z]); const open = l.map(([x, z]) => !block[(cz + z) * N + cx + x]); return open.filter((o, i) => o && !open.at(i - 1)).length < 2 && open.some(Boolean); };
   const both = (t, cx, cz, face) => { const [w, h] = SZ[t], mx = N - cx - w, mz = N - cz - h; const n0 = neutral.length; if (tryPut(t, cx, cz, 0, face) && !tryPut(t, mx, mz, 1, face === undefined ? face : (face + 2) % 4)) { neutral.length = n0; } return neutral.length > n0; };
   // as near to a place as there is room, in growing squares
   const close = (t, x, z, far, face) => { const [w, h] = SZ[t], X = c(x) - (w >> 1), Z = c(z) - (h >> 1); for (let r = 0; r <= far; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (Math.max(Math.abs(i), Math.abs(j)) === r && both(t, X + i, Z + j, face)) return true; return false; };
@@ -242,10 +244,13 @@ function make(def) {
   const prop = (n, x, z, ry, w, h, gate = 0) => { const l = []; for (const q of [1, -1]) for (let b = 2 - h / 2; b < h / 2; b += 4) for (let a = 2 - w / 2; a < w / 2; a += 4) { const i = c(z * q + b) * N + c(x * q + a); if (used[i] || block[i] || roadCell[i] || gate && (roadCell[i + 1] || roadCell[i - 1] || roadCell[i + N] || roadCell[i - N])) return; l.push(i); } for (const i of l) block[i] = nobuild[i] = used[i] = 1; const k = Math.floor(rnd() * 5), up = rnd() < .5; for (const q of [1, -1]) props.push({ n, x: x * q, z: z * q, ry: n[0] === '@' && q < 0 ? ry + 3.14159 : ry, c: k, up }); };
   oils.slice(0, oils.length / 2).forEach((o) => des || own ? close('oil', o.x, o.z, 4) : both('oil', c(o.x) - 1, c(o.z) - 1));
   if (des) des.town(both, P, rnd, c, hamlets, close); else if (own) own.town({ both, tryPut, close, run, prop, c, P, rnd, N, starts, nodes }); else tryPut('church', N / 2 + 3, N / 2 - 7, 0);
+  // villages along the roads, wherever there are farms (not among dunes, works or dachas). folk: how many houses a map wants in its middle and in each hamlet
+  const folk = def.folk !== undefined ? def.folk /* null: open country, for trials */ : des || own?.arid ? null : own ? own.folk : sea ? [16, 9] : [30, 12], towns = folk ? [{ ...village, R: Math.max(62, village.r * 1.7), goal: folk[0] }, ...hamlets.map((h) => ({ ...h, R: 54, goal: folk[1] }))].filter((v) => v.goal) : [], lots = folk ? settle({ N, HALF, CELL, roadLines, starts, nodes, oils, places: [...towns, ...farms({ HALF, roadLines, starts, nodes, places: [...towns, { ...village, R: village.r }] }, S)] }, { one: (t, x, z, face) => around(t, x, z) && tryPut(t, x, z, face > 1 ? 1 : 0, face) && (neutral.at(-1).plan = 1), open: (x, z) => { const i = c(z) * N + c(x); return !block[i] && !used[i]; }, SIZES: SZ, high: !!own?.alpine, inn: !sea && !isle && !own, seed: S * 17 + 3 }) : [];
   for (let k = 0; k < 60 && neutral.length < 17 && !des && !own; k++) both(P(['house', 'house2', 'house', 'house2', 'barn']), Math.floor(N / 2 - 10 + rnd() * 20), Math.floor(N / 2 - 10 + rnd() * 10));
-  for (const h of ham) { const hc = [c(h.x), c(h.z)]; for (let k = 0, n = neutral.length; k < 50 && neutral.length < n + 8 && !des && !own; k++) both(P(['house', 'barn', 'house2']), Math.floor(hc[0] - 6 + rnd() * 11), Math.floor(hc[1] - 6 + rnd() * 11)); }
+  for (const h of ham) { const hc = [c(h.x), c(h.z)]; const near = () => neutral.filter((b) => Math.abs(b.cx - hc[0]) < 16 && Math.abs(b.cz - hc[1]) < 16).length; for (let k = 0; k < 50 && !des && !own && near() < 6; k++) both(P(['house', 'barn', 'house2']), Math.floor(hc[0] - 6 + rnd() * 11), Math.floor(hc[1] - 6 + rnd() * 11)); }
   for (const n of nodes) { const x = c(n.x), z = c(n.z); for (let q = -2; q <= 2; q++) for (let p = -2; p <= 2; p++) nobuild[(z + q) * N + x + p] = 1; }
 
+  if (lots.length) { const snow = /winter|snow|slush/.test(def.theme); if (!crop && !snow) crop = { kind: new Uint8Array(N * N), rows: new Uint8Array(N * N), hedge: new Uint8Array(N * N) }; gardens({ N, HALF, CELL }, lots, { crop, trees, seed: S, bare: snow, free: (i) => !block[i] && !roadCell[i] && !nobuild[i] && !used[i] }); }
   let paved = null; if (own?.paved) { paved = new Float32Array(HN * HN); for (let j = 0; j < HN; j++) for (let i = 0; i < HN; i++) paved[j * HN + i] = own.paved(i * 2 - HALF, j * 2 - HALF); }
   return { def, crop, des, own, paved, props, arid: des || (own?.arid ? own : null), /* land that knows no meadow: gravel, dust, thorn */ bridges: own?.bridges || [], N, SIZE, HN, HALF, H, road, roadLines, roadCell, block, nobuild, forest, trees, rocks, neutral, nodes, starts, village, hamlets, flats };
 }
