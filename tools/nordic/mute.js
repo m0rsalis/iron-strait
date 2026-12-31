@@ -1,0 +1,1 @@
+if (!window.__mute) { window.__mute = { cut: 0 }; const c = AudioNode.prototype.connect; AudioNode.prototype.connect = function (d, ...a) { if (d instanceof AudioDestinationNode && !(d.context instanceof OfflineAudioContext)) { window.__mute.cut++; return d; } return c.call(this, d, ...a); }; }
