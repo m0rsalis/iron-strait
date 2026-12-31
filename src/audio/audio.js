@@ -93,7 +93,7 @@ export class Audio {
   // Where a point sits for the listener: pan follows the screen (90 m to each side on a very wide display), D is a distance that
   // counts sideways metres less than depth. The microphone hangs 63 m up, much lower than the camera: from the camera's own
   // distance engines would be inaudible.
-  at(x, z) { const dx = x - this.vx, dz = z - this.vz, sx = (dx - dz) * .7071, sz = (dx + dz) * .7071, hw = 65.9 * this.asp; return { D: Math.hypot(sx * .386, sz * .56, 62.9), pan: clamp(sx / hw * .74, -.92, .92), off: Math.max(0, Math.abs(sx) / hw - 1) }; }
+  at(x, z) { const dx = x - this.vx, dz = z - this.vz, sx = (dx - dz) * .7071, sz = (dx + dz) * .7071, hw = 52.7 * this.asp; return { D: Math.hypot(sx * .386, sz * .56, 62.9), pan: clamp(sx / hw * .74, -.92, .92), off: Math.max(0, Math.abs(sx) / hw - 1) }; }
   gain(D, ref, max) { return D >= max ? 0 : 1 / (1 + (Math.max(0, D - 24) / ref) ** 1.5) * Math.min(1, (max - D) / (max * .3)); }
   // pushes a bus down for a moment. A weaker push never cancels a stronger one that is still running.
   duck(k, lv, hold, rel, att = .012) { const n = this[k], t = this.c.currentTime, d = this.dk[k]; if (d && t < d.t && lv > d.lv) return; this.dk[k] = { lv, t: t + hold + rel * .5 }; const p = n.gain; p.cancelScheduledValues(t); p.setTargetAtTime(lv, t, att); p.setTargetAtTime(1, t + hold, rel); }
