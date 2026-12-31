@@ -20,15 +20,15 @@ export class Through {
     this.make = (inf, tone, step) => new THREE.ShaderMaterial({
       uniforms: { tMen: SHARED.tMen, uSunDir: SHARED.uSunDir, tC: u.tC, tZ: u.tZ, tI: u.tI, uO: u.uO, uTime: u.uTime, uK2: K, uTone: { value: tone }, uRing: { value: step === 2 ? new THREE.Vector3(inf ? .05 : .12, 1.15, inf ? .55 : .72) : new THREE.Vector3(inf ? .09 : .20, 1., inf ? .22 : .32) } /* how wide in metres, how far behind the leaves, how dense */ },
       depthTest: true, depthFunc: step === 1 ? THREE.EqualDepth : THREE.GreaterDepth, depthWrite: step !== 1, colorWrite: step > 0, defines: step > 1 ? { RING: 1 } : {}, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
-      vertexShader: `${inf ? INF_PARS : SWAY_PARS} attribute vec4 aData, aMat; attribute vec3 aTeam; uniform vec3 uRing; varying vec3 vT, vW; varying float vF, vOwn;
+      vertexShader: `${inf ? INF_PARS : SWAY_PARS} attribute vec4 aData, aMat; attribute vec3 aTeam; uniform vec3 uRing; varying vec3 vT, vW; varying float vF, vOwn, vUp;
         void main(){ vec3 transformed = position, vNf = normal; ${inf ? INF_VERT : 'transformed = swP(transformed); vNf = swN(vNf, position);'} vW = normalize(mat3(instanceMatrix) * vNf); vF = 1. - abs(normalize(mat3(viewMatrix) * vW).z); vT = aTeam; vOwn = abs(aMat.w - 2.) < .5 ? 1. : 0.;
-          vec4 at = viewMatrix * instanceMatrix * vec4(transformed, 1.);
+          vec4 at = instanceMatrix * vec4(transformed, 1.); vUp = ${inf ? 'at.y - aData.y' : '1.'}; at = viewMatrix * at;
           #ifdef RING
           vec2 o = mat3(viewMatrix)[0].xy * vW.x + mat3(viewMatrix)[1].xy * vW.y + mat3(viewMatrix)[2].xy * vW.z; at.xy += o / max(length(o), .15) * uRing.x; // sideways on the screen, or the line gets thin where a plate leans
           #endif
           gl_Position = projectionMatrix * at; if (${inf ? 'aAnim.w > .01' : 'aData.x > .72'}) gl_Position = vec4(2., 2., 2., 1.); /* the dead and the burnt out are nobody's any more */ }`,
-      fragmentShader: `precision highp float; precision highp int; ${COMMON} uniform highp sampler2D tZ, tC; uniform sampler2D tI; uniform vec2 uO; uniform float uK2; uniform vec3 uTone, uSunDir, uRing; varying vec3 vT, vW; varying float vF, vOwn;
-        void main(){ ivec2 p = ivec2(floor(gl_FragCoord.xy) + uO), t = ivec2(floor(vec2(p) / ${TILE.toFixed(1)})); vec4 s = texelFetch(tI, t & ${MAP - 1}, 0); if (s.a < .5) discard; ivec2 q = ivec2(s.rg * 255. + .5) * ${TILE} + (p - t * ${TILE});
+      fragmentShader: `precision highp float; precision highp int; ${COMMON} uniform highp sampler2D tZ, tC; uniform sampler2D tI; uniform vec2 uO; uniform float uK2; uniform vec3 uTone, uSunDir, uRing; varying vec3 vT, vW; varying float vF, vOwn, vUp;
+        void main(){ if (vUp < 0.) discard; /* the legs of a man in a foxhole are under the ground, not behind something: they shone through the grass in front of him as coloured scraps */ ivec2 p = ivec2(floor(gl_FragCoord.xy) + uO), t = ivec2(floor(vec2(p) / ${TILE.toFixed(1)})); vec4 s = texelFetch(tI, t & ${MAP - 1}, 0); if (s.a < .5) discard; ivec2 q = ivec2(s.rg * 255. + .5) * ${TILE} + (p - t * ${TILE});
           float z = texelFetch(tZ, q, 0).r, d = (gl_FragCoord.z - z) * ${(FAR - NEAR).toFixed(1)} - ${CLEAR.toFixed(2)}; if (d < 0.) discard;
           gl_FragDepth = z + (${(CLEAR - .3).toFixed(2)} - .6 * min(d / 60., 1.)) / ${(FAR - NEAR).toFixed(1)}; /* the nearer the larger, and always between the leaves and the unit: more than a metre behind the leaves, because the wind moves them (plate.js) and what is kept here does not */
           #ifdef RING
@@ -62,10 +62,12 @@ export class Through {
   sync(batches) {
     this.n = 0; for (const [k, b] of batches) {
       let g = this.on.get(b); if (g === undefined) this.on.set(b, g = isUnit(k) ? { cap: 0, w: b.inf ? .9 : 3.2, sea: UNITS[kind(k)].cls === 'ship', air: !!UNITS[kind(k)].role } : null); if (!g) continue; const n = b.mesh.visible ? b.mesh.count : 0, M = b.mesh.instanceMatrix.array; let c = 0;
-      for (let i = 0; i < n; i++) { const o = i * 16; if (g.air && this.home.some((u) => Math.abs(u.x - M[o + 12]) + Math.abs(u.z - M[o + 14]) < 3)) continue; if (!g.sea && !this.covered(M[o + 12], M[o + 13], M[o + 14], g.w)) continue; if (c >= g.cap) this.grow(g, b); for (const [q, a, d] of g.of) { const A = q(b); for (let j = 0; j < d; j++) a.array[c * d + j] = A[i * d + j]; } c++; }
+      for (let i = 0; i < n; i++) { const o = i * 16; if (g.air && this.home.some((u) => Math.abs(u.x - M[o + 12]) + Math.abs(u.z - M[o + 14]) < 3)) continue; if (!g.sea && !this.covered(M[o + 12], M[o + 13], M[o + 14], g.w)) continue; if (c >= g.cap) this.grow(g, b); for (const [q, a, d] of g.of) { const A = q(b); for (let j = 0; j < d; j++) a.array[c * d + j] = A[i * d + j]; } if (b.inf) g.of[1][1].array[c * 4 + 1] = this.level(M[o + 12], M[o + 14]); c++; }
       if (g.all) { for (const m of g.all) { m.count = c; m.visible = c > 0; } if (c) for (const [, a] of g.of) a.needsUpdate = true; } this.n += c;
     }
   }
+  // how high the ground lies there, before anybody dug in it
+  level(x, z) { const a = Math.round((x + HALF) / 2), b = Math.round((z + HALF) / 2); return a >= 0 && b >= 0 && a < HN && b < HN ? this.terrain.m.H[b * HN + a] - .3 : -99; }
   grow(g, b) {
     const old = g.of, all0 = g.all, cap = g.cap = g.cap * 2 || 16, G = new THREE.BufferGeometry(), src = b.mesh.geometry, L = b.geo.userData.draw; for (const k of ['position', 'normal', 'aBone', 'aMat']) if (src.attributes[k]) G.setAttribute(k, src.attributes[k]); if (src.index) G.setIndex(src.index); if (L) G.setDrawRange(...L[1]);
     const M = new THREE.InstancedBufferAttribute(new Float32Array(cap * 16), 16); g.all = this.set(b).map((m, i) => { const me = new THREE.InstancedMesh(G, m, 0); me.instanceMatrix = M; me.frustumCulled = false; me.renderOrder = -999 + i * .1; return me; });

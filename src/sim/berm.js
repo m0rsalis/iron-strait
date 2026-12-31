@@ -14,9 +14,9 @@ export const berm = {
     let x = 0, z = 0; for (const u of l) { x += u.x; z += u.z; } x /= l.length; z /= l.length; let foe = null, fd = 100; for (const e of this.units) if (this.enemy(pid, e.p) && !(e.alt > 3) && this.visible(pid, e)) { const d = hyp(e.x - x, e.z - z); if (d < fd) { fd = d; foe = e; } }
     const a0 = foe ? atan2(foe.x - x, foe.z - z) : atan2(x - p.start.x, z - p.start.z);
     for (const u of l) {
-      const free = (X, Z) => this.soft(X, Z) && !at.some((o) => hyp(o.x - X, o.z - Z) < BERM.gap) && ![...this.berms.values()].some((o) => o.id !== u.id && hyp(o.x - X, o.z - Z) < BERM.gap); let b = null;
-      for (let r = 0; r < 5 && !b; r++) for (let i = 0; i < (r ? 8 : 1); i++) { const X = u.x + SIN[(i + u.id) & 7] * r * 2.5, Z = u.z + SIN[(i + u.id + 2) & 7] * r * 2.5; if (free(X, Z)) { b = [X, Z]; break; } }
-      if (b) { const o = { t: 'berm', x: b[0], z: b[1], a: u.front ?? a0, n: 0 }; at.push(o); give(u, o); }
+      const free = (X, Z) => this.soft(X, Z) && !at.some((o) => hyp(o.x - X, o.z - Z) < BERM.gap) && ![...this.berms.values()].some((o) => o.id !== u.id && hyp(o.x - X, o.z - Z) < BERM.gap); let b = null; const a = u.front ?? a0;
+      /* where the whole hull has room; if there is no such place, where its middle has */ for (const tidy of [true, false]) for (let r = 0; r < 5 && !b; r++) for (let i = 0; i < (r ? 8 : 1); i++) { const X = u.x + SIN[(i + u.id) & 7] * r * 2.5, Z = u.z + SIN[(i + u.id + 2) & 7] * r * 2.5; if (free(X, Z) && (!tidy || this.hullFits(u, X, Z, a))) { b = [X, Z]; break; } }
+      if (b) { const o = { t: 'berm', x: b[0], z: b[1], a, n: 0 }; at.push(o); give(u, o); }
     }
   },
   tickBerm(u, o) {

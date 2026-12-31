@@ -31,6 +31,8 @@ export const elbows = {
   },
   // nothing solid between the two: a free place behind a wall or over the river would mean a drive round half the map
   clearWay(u, ax, az, bx, bz, bad) { const n = Math.ceil(hyp(bx - ax, bz - az) / 2); for (let i = 1; i < n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n; if (!this.passAt(x, z, u) || bad?.has(cellOf(z) * N + cellOf(x))) return false; } return true; },
+  // the hull as it is drawn stands there, looking that way, without a corner in a wall
+  hullFits(u, x = u.x, z = u.z, hd = u.hd) { const [w, l] = hullOf(u.type, this.players[u.p]?.faction), s = sin(hd), c = cos(hd); for (const f of [-1, 1]) for (const q of [-1, 1]) { const a = f * (l - .3), b = q * (w - .2); if (!this.passAt(x + s * a + c * b, z + c * a - s * b, u)) return false; } return true; },
   // level ground for the whole hull, not half in a wall, not on a supply dump, and not in a minefield (bad: the squares with mines that this side knows of)
   roomFor(u, x, z, bad) { for (const [f, s] of [[0, 0], [3.8, 0], [-3.8, 0], [0, 3.8], [0, -3.8]]) if (!this.passAt(x + f, z + s, u) || bad?.has(cellOf(z + s) * N + cellOf(x + f))) return false; return !this.nodes.some((n) => n.amt > 0 && hyp(n.x - x, n.z - z) < 13); },
 };

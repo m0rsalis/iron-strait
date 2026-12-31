@@ -19,7 +19,7 @@ export const emplacing = {
     const o = u.order, up = u.dep > 0, lone = !u.path && !u.wantPath, long = (t) => (u.depT += DT) >= t;
     switch (o.t) {
       case 'set': return this.askew(u) ? 0 : 1;
-      case 'idle': if (u.depT < 0) return 0; /* packed up by hand: it waits for the order to go */ if (!lone) { u.depT = 0; return 0; } /* it wants to get away from a fire */ if (u.depW) return 1; return u.spd < .3 && long(DEP.wait) && !this.askew(u) ? 1 : 0;
+      case 'idle': if (u.depT < 0) return 0; /* packed up by hand: it waits for the order to go */ if (!lone) { u.depT = 0; return 0; } /* it wants to get away from a fire */ if (u.depW) return 1; return u.spd < .3 && long(DEP.wait) && !this.askew(u) && (this.hullFits(u) || long(DEP.wait + 5)) /* first it rolls clear of the wall */ ? 1 : 0;
       case 'fire': { const w = this.ground(u), d = hyp(o.x - u.x, o.z - u.z); return w && d >= w.min && d <= this.range(u, w) * (up ? 1 : .98) ? 1 : 0; }
       case 'attack': { const t = this.ents.get(o.id); if (!t || away(t) || !this.enemy(u.p, t.p) || !this.weaponVs(u, t)) return up ? (this.nextOrder(u), u.depW) : 0; if (this.visible(u.p, t) && this.reachOf(u, t)) { u.depT = 0; return 1; } return u.depW && !long(DEP.lost) ? 1 : 0; }
       case 'amove': { if (scan) u.tgt = this.acquire(u, this.far(u)); const t = u.tgt && this.ents.get(u.tgt); if (t && this.visible(u.p, t) && this.reachOf(u, t)) { if (u.depW) { u.depT = 0; return 1; } return long(DEP.halt) ? 1 : -1; } u.tgt = 0; if (u.depW) return long(DEP.stay) ? 0 : 1; u.depT = 0; return 0; }
