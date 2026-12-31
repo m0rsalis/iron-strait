@@ -1,3 +1,4 @@
+import { NORDIC } from './coats.js';
 // Where soldiers sit on a vehicle, the way they take to get up there, and where the man at the gun on the roof stands. Everything in the frame of the hull, in the metres of the model. No three.js here.
 // A seat: [x, y, z, facing, posture, 1 if it is on the turret]. Odd places are on the left (+x), even ones on the right: riding.js lets them jump off to that side. In the order in which they fill up,
 // so that the first four already sit at the front, on the turret and at the back. y is the surface under him (test/seats.test.mjs compares it with the model).
@@ -22,7 +23,7 @@ export const hullOf = (type, f) => (HULL[type] || HULL.jeep)[f & 1];
 export const HATCH = { tank: [[-.5, 2.38, -.32, 1, 1], [-.6, 2.2, -.05, 1, 1]], heavy: [[.55, 2.44, -.1, 1, 1], [-.45, 2.3, -.1, 1, 1]], jeep: [[0, 2.08, -.45, 1, 0], null], apc: [[0, 1.98, -.12, 1, 0], null], arv: [[1.05, 2.62, .1, 1, 0], null], rhib: [0, 1].map(() => [0, 2.21, 2.48, 1, 0, 1]) /* 1: with the gun of a tank's roof */ };
 // who steers a boat: [x, y, z of his boots]
 export const HELM = { rhib: [0, .54, -2.05] };
-export const hatchOf = (type, f) => HATCH[type]?.[f & 1] || null;
+export const hatchOf = (type, f) => NORDIC && /[?&]own/.test(location.search) && f === 2 ? null : HATCH[type]?.[f & 1] || null;
 // ---------- the way up. Legs: where to (x, y, z), how long it takes, and what he does meanwhile
 const RUN = 4.8, CROSS = 2.5, UP = .8;
 const flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]), leg = (l, to, key, v, o) => { const a = l[l.length - 1].to; l.push({ to, key, T: Math.max(.05, typeof v === 'number' && key === 'climb' ? v : (flat(a, to) + Math.abs(to[1] - a[1])) / v), ...o }); };
