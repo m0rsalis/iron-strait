@@ -218,7 +218,7 @@ export const FLARE = { burn: 1.8, fool: .55, dash: 1.1, refill: 2 };
 // Ballistic missiles: seconds they climb in sight and come down in sight. luck: how often one shot of ordinary air defence hits a small one;
 // shots: how many it fires at each; again: seconds until it can take on the next, where that is sooner than its guns reload
 // What a weapon looks and sounds like when it is not what the rules call it: the main battery of the Soviet cruiser is a salvo of missiles from the silos in its bow (faction as in facOf)
-export const seenAs = (w, f) => w === 'navy' && f === 1 ? 'granit' : w;
+export const seenAs = (w, f) => w === 'navy' && f & 1 ? 'granit' : w;
 export const BM = { up: 4, down: 3.2, luck: { sam: .30, samN: .30, manpad: .08, flak: .10, vulcan: .12 }, shots: { sam: 2, samN: 2 }, again: { sam: .7, samN: .7, abm: 1.2 } };
 export const BUILDINGS = {
   hq:      B({ w: 4, h: 4, hp: 2600, cost: 3000, pow: 0, sight: 72, name: 'Command HQ', tip: 'Runs the base. Without it you cannot build.' }),
