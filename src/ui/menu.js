@@ -32,7 +32,7 @@ const REPO = 'https://github.com/m0rsalis/iron-strait';
 export class Menu {
   constructor(opt, onStart, audio, onNet, onMap) {
     this.o = opt; this.audio = audio; this.onStart = onStart; this.onNet = onNet; this.onMap = onMap; this.st = opt.setup ||= { map: 0, credits: 10000, me: { faction: 0, color: 0 }, foes: [{ faction: 1, color: 1, level: 1, team: 1 }] }; if (!MAPS[this.st.map]) this.st.map = 0; this.st.hold ??= true; this.st.sky ??= opt.sky !== 'still';
-    this.el = el('div'); this.el.id = 'menu'; const ui = document.getElementById('ui'); ui.className = ''; ui.append(this.el); this.key = (e) => { if (e.key === 'Escape' && !this.el.hidden && this.at !== 'home') { audio.click(); this.show('home'); } }; addEventListener('keydown', this.key); this.acc = new Corner(audio, () => this.show('account'), () => this.show('home')); this.show(last);
+    this.el = el('div'); this.el.id = 'menu'; const ui = document.getElementById('ui'); ui.className = ''; ui.append(this.el); this.key = (e) => { if (e.key === 'Escape' && !this.el.hidden && this.at !== 'home') { audio.click(); this.show('home'); } }; addEventListener('keydown', this.key); this.acc = new Corner(audio, () => this.show('account'), () => this.show('home')); this.acc.range = async () => { const { outing } = await import('./range.js'); this.onStart(outing()); }; this.show(last);
   }
   remove() { shut(); this.acc.end(); removeEventListener('keydown', this.key); this.el.remove(); }
   // one page at a time: home, solo, options, keys, music, account
