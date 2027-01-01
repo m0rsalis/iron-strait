@@ -1,6 +1,6 @@
 // What a gun sets up around itself before it fires: spades or jacks in the ground, the barrel or launcher raised, crates and crew out, and a net on
 // poles beside it. All of it follows one number, how far the gun is set up (0 to 1, see sim/deploy.js), so packing up is the same in reverse.
-import * as THREE from 'three'; import { Kit, mat } from './kit.js'; import { CAM_DIR } from './globals.js'; import { third } from '../sim/data.js';
+import * as THREE from 'three'; import { Kit, mat } from './kit.js'; import { CAM_DIR } from './globals.js'; import { WEAPONS, third } from '../sim/data.js';
 const rgb = (r, g, b) => new THREE.Color(r, g, b), K = (fn) => { const k = new Kit(); fn(k); return k.geo(); }, step = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
 const EARTH = [mat(6, rgb(.120, .078, .044), 1.2), mat(6, rgb(.155, .102, .058), 1.2)], SCRAP = [[.036, .046, .022], [.105, .092, .052]].map((c) => mat(6, rgb(...c), 1.15, 0, 6)), POLE = mat(1, rgb(.10, .105, .07), .7, .3);
 // frame: [half width, back, front] of the low frame the launcher is hinged to, seen from the pivot; ram: [aside, where it pushes, where it stands]; pod: its rockets come in closed boxes of six, not one by one
@@ -56,3 +56,6 @@ export function crew(q, k, T, id, busy) {
   const x = -q.w, out = step(.22, .52, k), mid = (q.z[0] + q.z[1]) / 2 - .2, w = k < 1 && k < .52; const door = [x - .2, q.z[0] + 1.0], ammo = [x - .75, mid - .2], look = [x - 1.0, mid + 3.3]; const go = (a, b, t, turn = 0) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, Math.atan2(b[0] - a[0], b[1] - a[1]) + turn, 0, 1, Math.hypot(b[0] - a[0], b[1] - a[1]) * t]; if (w) return [go(door, ammo, out), go(door, look, out)];
   const t = (T + id * 1.7) % 11, a = !busy ? [...ammo, -1.6, 1, 0, 0] : t < 3.4 ? [...ammo, -1.6, 1, 0, 0] : t < 5.2 ? go(ammo, door, (t - 3.4) / 1.8) : t < 8 ? [...door, 1.57, 0, 0, 0] : t < 9.8 ? go(door, ammo, (t - 8) / 1.8) : [...ammo, -1.6, 1, 0, 0]; return [a, [...look, null, 0, 0, 0]];
 }
+
+// How far a launcher that folds down for the road has come up (the M901): 0 folded, 1 ready. It goes up when the vehicle stops, or a moment before its target comes into reach, and is up when the first missile leaves: on the attack that is half a second after the crew has seen somebody
+export const stand = (w, e, v, dt) => { const t = e.moving && e.tgt && w.ents.get(e.tgt), near = t && Math.hypot(t.x - e.x, t.z - e.z) - (t.r || t.d.r || 4) < w.range(e, WEAPONS[e.d.w[0]]) + 6, up = near || !e.moving ? 1 : 0; v ??= up; return v + Math.max(-dt * .7, Math.min(dt * (near || e.tgt ? 2.4 : .9), up - v)); };
