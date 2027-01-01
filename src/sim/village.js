@@ -49,6 +49,24 @@ export function gardens(m, lots, { free, crop, trees, seed, bare, tree = 5 }) {
   }
   return out;
 }
+// The land around a village where it rains enough: blocks of long strips side by side, each with a crop of its own, a balk of grass around every block and hedges along some of them. Woods, roads, houses
+// and slopes cut into the blocks as they do outside. The farther from the village, the fewer blocks; between them the meadows stay. mix: shares of stubble, ploughed earth and green crop. flat(i): a plough
+// gets there. bushes(x, z, tall): a hedge grows there. Returns the strips as [x, z, width, length, kind, rows], in cells
+export function strips(m, places, { crop, flat, seed, mix, bushes, far = 175 }) {
+  const { N, HALF, CELL } = m, r = mulberry(seed + 33), out = [], lie = (v) => v * CELL - HALF;
+  const block = (x0, z0, x1, z1) => {
+    const w = x1 - x0, h = z1 - z0; if (w > 19 || h > 19) { const v = w > h, L = v ? w : h, c = Math.round(L * (.38 + r() * .24)); if (v) { block(x0, z0, x0 + c, z1); block(x0 + c, z0, x1, z1); } else { block(x0, z0, x1, z0 + c); block(x0, z0 + c, x1, z1); } return; }
+    const X = lie((x0 + x1) / 2), Z = lie((z0 + z1) / 2), d = Math.min(...places.map((p) => hyp(p.x - X, p.z - Z))), lot = r(), long = w === h ? r() < .5 : w > h, turn = [r(), r()]; let ok = 0, all = 0; for (let z = z0 + 1; z < z1; z++) for (let x = x0 + 1; x < x1; x++) { all++; if (flat(z * N + x)) ok++; }
+    if (lot > 1.3 - d / far || ok < all * .30 || ok < 32) return;
+    for (let at = (long ? z0 : x0) + 1, end = long ? z1 : x1, last = 0; at < end;) { let q = 3 + r() * r() * 6 | 0; if (end - at - q < 3) q = end - at; const t = r(), tone = 1 + (r() * 126 | 0); let kind = t < mix[0] ? 1 : t < mix[0] + mix[1] ? 2 : 3; if (kind === last) kind = 1 + (kind + (r() < .5 ? 0 : 1)) % 3; last = kind;
+      const s = long ? [x0 + 1, at, w - 1, q] : [at, z0 + 1, q, h - 1]; at += q; for (let z = s[1]; z < s[1] + s[3]; z++) for (let x = s[0]; x < s[0] + s[2]; x++) { const i = z * N + x; if (flat(i) && !crop.kind[i]) { crop.kind[i] = kind; crop.rows[i] = long ? 1 : 0; crop.tone[i] = tone; } } out.push([...s, kind, long ? 1 : 0]); }
+    const hedge = (x, z, dx, dz, l) => { for (let i = 0; i < l * 2.2; i++) { if (r() < .22) { i += r() * 3 | 0; continue; } /* gaps, where carts and cattle get through */ const X = x + dx * i / 2.2, Z = z + dz * i / 2.2; if (flat((Z | 0) * N + (X | 0))) bushes(lie(X) + (r() - .5) * 1.6, lie(Z) + (r() - .5) * 1.6, r() < .13); } };
+    if (turn[0] < .45) hedge(x0, z0 + .5, 1, 0, w); if (turn[1] < .45) hedge(x0 + .5, z0, 0, 1, h);
+  };
+  block(3, 3, N - 3, N - 3);
+  for (let z = 3; z < N - 3; z++) for (let x = 3; x < N - 3; x++) { const i = z * N + x; if (crop.tone[i] && [1, -1, N, -N].filter((d) => crop.tone[i + d]).length < 2) crop.kind[i] = crop.tone[i] = 0; } // no crumbs between the trees
+  return out;
+}
 // The land around a village where little rain falls: small plots of stubble and ploughed soil with a strip of stones and thorn between them, green ones only where water is
 // near. green(x, z): how much water the ground holds, 0 to 1. flat(i): a plough gets there
 export function acres(m, places, { crop, flat, green, seed, far = 92 }) {
