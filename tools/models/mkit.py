@@ -2,7 +2,7 @@
 import bpy, math
 from mathutils import Matrix, Vector
 PI = math.pi
-COL = dict(paint=(.16,.18,.10), track=(.07,.065,.06), rubber=(.02,.02,.022), glass=(.02,.03,.035), dark=(.035,.035,.035), canvas=(.20,.18,.11), pack=(.075,.085,.045), roll=(.12,.115,.07), wood=(.24,.15,.07), white=(.55,.55,.5), red=(.35,.03,.02), brass=(.35,.24,.07), steel=(.30,.29,.27), engine=(.21,.24,.22), orange=(.62,.20,.02), bottle=(.10,.15,.24), rust=(.22,.10,.05), round=(.17,.19,.10), nose=(.40,.36,.26), blade=(.21,.22,.12))
+COL = dict(paint=(.16,.18,.10), track=(.07,.065,.06), rubber=(.02,.02,.022), glass=(.02,.03,.035), dark=(.035,.035,.035), canvas=(.20,.18,.11), pack=(.075,.085,.045), roll=(.12,.115,.07), wood=(.24,.15,.07), log=(.085,.058,.036), white=(.55,.55,.5), red=(.35,.03,.02), brass=(.35,.24,.07), steel=(.30,.29,.27), engine=(.21,.24,.22), orange=(.62,.20,.02), bottle=(.10,.15,.24), rust=(.22,.10,.05), round=(.17,.19,.10), nose=(.40,.36,.26), blade=(.21,.22,.12))
 class Kit:  # game axes: x left, y up, z forward; Blender gets (x, -z, y)
     def __init__(s): s.o = []; s.M = Matrix(); s.part = 'hull'; s.mats = {}
     def mat(s, n):
@@ -60,3 +60,10 @@ class Kit:  # game axes: x left, y up, z forward; Blender gets (x, -z, y)
             for q in (-1, 1): m = s.at(x + q * w * .22, y + math.cos(a + q * .06) * R, z + math.sin(a + q * .06) * R, a + q * .06); s.box(w * .46, .05, .085, 0, 0, 0, 'rubber', .01, ry=q * .35); s.M = m
         o = x + side * w * .18; s.ring([(R * .60, -.12), (R * .60, .14), (R * .54, .14), (R * .50, .02), (R * .30, -.02), (R * .26, -.02), (R * .26, -.12)], o, y, z, 'paint', 30) if side > 0 else s.ring([(R * .60, .12), (R * .60, -.14), (R * .54, -.14), (R * .50, -.02), (R * .30, .02), (R * .26, .02), (R * .26, .12)], o, y, z, 'paint', 30)
         s.cyl(R * .27, .14, o + side * .03, y, z, 'x', n=20, b=.03); s.cyl(R * .15, .10, o + side * .13, y, z, 'x', n=14, b=.03); [s.cyl(.022, .05, o + side * .02, y + math.cos(a) * R * .40, z + math.sin(a) * R * .40, 'x', 'steel', 6, b=0) for a in [i * PI / 5 for i in range(10)]]
+def save(name, build, out):  # one mesh for every part and material
+    bpy.ops.wm.read_factory_settings(use_empty=True); k = Kit(); build(k); by = {}
+    for o in k.o: by.setdefault((o.name.split('.')[0], o.data.materials[0].name), []).append(o)
+    for (p, m), l in by.items():
+        bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in l]; bpy.context.view_layer.objects.active = l[0]; bpy.ops.object.join(); l[0].name = f'{p}_{m}'; l[0].data.name = l[0].name
+    for o in bpy.data.objects: o.data.transform(Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1))))
+    print(name, sum(len(o.data.polygons) for o in bpy.data.objects), 'faces'); bpy.ops.export_scene.gltf(filepath=f'{out}/{name}.glb', export_format='GLB', export_apply=True)

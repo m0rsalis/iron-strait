@@ -92,11 +92,5 @@ def hammer(k):  # the head of the M901: an armoured face with cut corners in fro
 def leader(k):  # the squad leader's own hatch behind the driver, with the machine gun on its post
     k.cyl(.33, .06, .74, 1.86, .18, n=28, b=.015); k.cyl(.28, .05, .74, 1.91, .18, n=28, b=.02); [k.box(.14, .07, .07, .74 + math.sin(q) * .32, 1.90, .18 + math.cos(q) * .32, b=.012, ry=q) or k.box(.11, .04, .012, .74 + math.sin(q) * .36, 1.90, .18 + math.cos(q) * .36, 'glass', .002, ry=q) for q in (-.9, -.2, .5, 1.2)]
     k.cyl(.03, .26, 1.08, 1.96, .30, mt='dark', n=10); m = k.at(1.08, 2.12, .38, -.06, .12); k.box(.07, .10, .42, 0, 0, -.08, 'dark', .01); k.cyl(.016, .50, 0, .01, .36, 'z', 'dark', 10); k.cyl(.026, .18, 0, .01, .22, 'z', 'dark', 10); k.box(.05, .09, .24, 0, -.02, -.38, 'dark', .012); k.box(.12, .12, .16, -.10, -.03, .02, 'paint', .012); k.M = m
-def mk(name, top):
-    bpy.ops.wm.read_factory_settings(use_empty=True); k = Kit(); hull(k); top(k); by = {}
-    for o in k.o: by.setdefault((o.name.split('.')[0], o.data.materials[0].name), []).append(o)
-    for (p, m), l in by.items():
-        bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in l]; bpy.context.view_layer.objects.active = l[0]; bpy.ops.object.join(); l[0].name = f'{p}_{m}'; l[0].data.name = l[0].name
-    for o in bpy.data.objects: o.data.transform(Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1))))
-    print(name, sum(len(o.data.polygons) for o in bpy.data.objects), 'faces'); bpy.ops.export_scene.gltf(filepath=f'{OUT}/{name}.glb', export_format='GLB', export_apply=True)
+mk = lambda name, top: save(name, lambda k: (hull(k), top(k)), OUT)
 mk('m113', lambda k: (cupola(k), stow(k))); mk('m901', lambda k: (hammer(k), leader(k), ruck(k, 1, -1.2), ruck(k, -1, -1.3, .1), ruck(k, -1, -.82, -.1)))
