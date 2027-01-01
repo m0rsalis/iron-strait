@@ -6,7 +6,7 @@ import sys, math, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from mkit import *
 OUT = sys.argv[sys.argv.index('--') + 1]; os.makedirs(OUT, exist_ok=True)
 TZ = -1.50  # the launcher turns here
-WZ = [2.10 - i * .84 for i in range(6)]; WY, WR, TX = .365, .330, 1.20
+WZ = [2.10 - i * .84 for i in range(6)]; WY, WR, TX = .375, .340, 1.20
 DECK = 1.14; ENG = 2.00  # the flat deck over the tracks, the roof over the engine
 CAB = 1.72  # the back wall of the cab
 def plate(k, x, y, z, w, d, rx=0, h=.045, grip=0):  # a cover with its dark joint
@@ -15,15 +15,15 @@ def plate(k, x, y, z, w, d, rx=0, h=.045, grip=0):  # a cover with its dark join
     k.M = m
 def hull(k):
     k.prism([(.44, -3.05), (.72, -3.36), (1.06, -3.40), (1.06, 3.20), (.92, 3.36), (.46, 2.66)], -.92, .92, b=.02)
-    # the flat deck, as wide as the whole vehicle, with a low apron over the tracks
+    # the flat deck, as wide as the whole vehicle, with a narrow edge: nothing hides the wheels or the run of the track above them
     k.box(2.97, .09, 6.72, 0, DECK - .045, -.10, b=.014)
     for s in (-1, 1):
-        k.box(.045, .20, 6.50, s * 1.465, .985, -.14, b=.010); [k.box(.05, .20, .03, s * 1.468, .985, z, 'dark', .004) for z in (-2.2, -.9, .4, 1.7)]
+        k.box(.045, .11, 6.50, s * 1.465, 1.04, -.14, b=.010)
         k.box(.50, .42, .03, s * 1.20, .87, 3.285, 'dark', .008, rx=-.10); k.box(.50, .34, .03, s * 1.20, .90, -3.475, 'dark', .008, rx=.10)
         # running gear: six double wheels with gaps between them, toothed wheel in front, plain one behind, two small rollers on top
         for z in WZ:
-            for q in (-1, 1): k.ring([(WR, -.085), (WR, .085), (WR - .070, .09), (WR - .070, -.09)], s * TX + q * .12, WY, z, 'rubber', 30)
-            k.ring([(WR - .065, -.03), (WR - .065, .205), (.12, .205), (.12, -.03)], s * TX if s > 0 else s * TX, WY, z, n=30) if s > 0 else k.ring([(WR - .065, .03), (WR - .065, -.205), (.12, -.205), (.12, .03)], s * TX, WY, z, n=30)
+            for q in (-1, 1): k.ring([(WR, -.085), (WR, .085), (WR - .095, .10), (WR - .095, -.10)], s * TX + q * .12, WY, z, 'rubber', 30)
+            k.ring([(WR - .09, -.03), (WR - .09, .205), (.12, .205), (.12, -.03)], s * TX if s > 0 else s * TX, WY, z, n=30) if s > 0 else k.ring([(WR - .09, .03), (WR - .09, -.205), (.12, -.205), (.12, .03)], s * TX, WY, z, n=30)
             k.cyl(.13, .11, s * (TX + .175), WY, z, 'x', n=18, b=.02); k.box(.10, .11, .42, s * .98, .47, z + .15, 'dark', .02, rx=.35)
         sp = (2.90, .70, .285); idl = (-2.92, .62, .27)
         for q in (-1, 1):
@@ -40,18 +40,18 @@ def hull(k):
     k.loft([(DECK, 3.24, 1.27), (1.24, 3.24, 1.27), (2.50, 2.56, 1.17), (2.56, 2.49, 1.16), (2.56, CAB, 1.16), (DECK, CAB - .04, 1.27)], b=.022)
     k.box(2.97, .10, .16, 0, DECK + .005, 3.24, b=.014)
     a = math.atan2(3.24 - 2.56, 2.50 - 1.24); at = lambda q: (2.50 - q * math.cos(a), 2.56 + q * math.sin(a))  # q metres down the slope from the edge of the roof
-    y, z = at(.35); m = k.at(0, y, z, -a)
+    y, z = at(.38); m = k.at(0, y, z, -a)
     for x in (-.735, 0, .735):
-        k.box(.66, .56, .05, x, 0, .012, b=.012); k.box(.56, .47, .02, x, 0, .034, 'dark', .003); [k.box(.57, .095, .05, x, q, .050, b=.010, rx=-.30) for q in (-.155, 0, .155)]
-    k.M = m; y, z = at(1.10); m = k.at(0, y, z, -a)
+        k.box(.68, .64, .04, x, 0, .006, b=.010); k.box(.50, .48, .02, x, 0, .022, 'dark', .002); [k.box(w, h, .05, x + a, b_, .036, b=.010) for w, h, a, b_ in ((.68, .09, 0, .28), (.68, .09, 0, -.28), (.10, .64, .29, 0), (.10, .64, -.29, 0))]; [k.box(.50, .10, .03, x, q, .032, b=.004) for q in (-.085, .085)]
+    k.M = m; y, z = at(1.09); m = k.at(0, y, z, -a)
     for s in (-1, 1):
         k.box(.50, .24, .04, s * .88, 0, .006, 'dark', .006); k.box(.54, .035, .07, s * .88, .135, .02, b=.008)
-        k.cyl(.078, .03, s * (.88 + .13), 0, .030, 'z', 'steel', 20, b=0); k.cyl(.078, .03, s * (.88 - .05), 0, .030, 'z', 'steel', 20, b=0); k.box(.10, .12, .03, s * (.88 - .185), 0, .030, 'orange', .006)
+        k.cyl(.090, .03, s * .74, 0, .030, 'z', 'steel', 20, b=0); k.cyl(.090, .03, s * .93, 0, .030, 'z', 'steel', 20, b=0); k.box(.09, .14, .03, s * 1.07, 0, .030, 'orange', .006)
     k.box(.22, .10, .05, 0, .24, .01, b=.010); k.M = m
     # doors: joint, window with its frame, step; a flat mirror on a stout arm
     for s in (-1, 1):
         m = k.at(s * 1.225, 1.84, 2.16, 0, 0, s * .070); k.box(.03, 1.18, .80, 0, 0, 0, 'dark', .004); k.box(.07, 1.10, .72, s * .006, 0, 0, b=.016); k.box(.08, .40, .50, s * .008, .28, .0, 'dark', .008); k.box(.09, .33, .42, s * .008, .28, .0, 'glass', .006); k.box(.05, .05, .18, s * .055, -.08, -.22, 'dark', .008); k.M = m
-        k.box(.20, .06, .06, s * 1.28, 2.16, 2.66, b=.010); k.box(.05, .30, .17, s * 1.385, 2.16, 2.66, 'dark', .012)
+        k.box(.20, .06, .06, s * 1.28, 2.16, 2.66, b=.010); k.box(.20, .30, .05, s * 1.385, 2.16, 2.66, b=.012)
     # roof: the hatch on the right, where its gunner stands, a flat cover left
     k.cyl(.38, .03, -.52, 2.575, 2.10, mt='dark', n=32, b=0); k.cyl(.34, .10, -.52, 2.60, 2.10, n=32, b=.016); k.cyl(.25, .05, -.52, 2.66, 2.10, n=28, b=.014); k.box(.055, .05, .20, -.62, 2.70, 2.08, 'dark', .01)
     plate(k, .54, 2.56, 2.10, .84, .54, 0, .04)
@@ -59,25 +59,24 @@ def hull(k):
     k.loft([(DECK, CAB - .05, 1.24), (ENG, CAB - .05, 1.21), (ENG, .72, 1.21), (DECK, .68, 1.24)], b=.018)
     plate(k, 0, ENG, 1.18, 2.20, .78, 0, .03)
     for z in (1.42, .95): m = k.at(1.235, 1.57, z, 0, 0, .035); k.box(.025, .72, .47, 0, 0, 0, 'dark', .004); k.box(.05, .65, .40, .008, 0, 0, b=.014); k.box(.03, .05, .12, .04, .05, .10, 'dark', .008); k.M = m
-    m = k.at(-1.235, 1.57, 1.03, 0, 0, -.035); k.box(.10, .84, .68, -.01, 0, 0, b=.014); k.box(.02, .74, .58, -.062, 0, 0, 'dark', .003); [k.box(.05, .74, .085, -.070, 0, q, b=.010) for q in (-.20, 0, .20)]; k.M = m
-    k.cyl(.13, .78, -1.27, 1.55, 1.52, 'y', n=20, b=.03)
-    for s in (-1, 1): k.box(.16, .20, .46, s * 1.36, DECK + .10, .30, b=.016)
-    # deck behind: the turntable, and dark plates where the launcher rests
-    k.cyl(1.02, .10, 0, DECK + .04, TZ, n=48, b=.016); k.cyl(1.10, .03, 0, DECK + .012, TZ, mt='dark', n=48, b=0); [k.box(.30, .03, 1.2, x, DECK + .012, -.15, 'dark', .004) for x in (-1.1, 1.1)]
+    m = k.at(-1.235, 1.57, 1.03, 0, 0, -.035); k.box(.10, .84, .68, -.01, 0, 0, b=.014); k.box(.02, .68, .54, -.062, -.04, 0, 'dark', .003); [k.box(.05, .68, .09, -.070, -.04, q, b=.010) for q in (-.10, .10)]; k.cyl(.11, .68, -.02, .40, 0, 'z', n=18, b=.03); k.M = m
+    k.box(.12, .80, .30, -1.235, 1.56, 1.53, b=.030)
+    # deck behind: bare but for the turntable, which the frame of the launcher hides
+    k.cyl(1.02, .03, 0, DECK + .012, TZ, n=48, b=.008)
     k.box(1.60, .30, .05, 0, .92, -3.41, b=.014); k.box(.20, .18, .14, 0, .72, -3.42, b=.02)
 W, Y0, Y1, Z0, Z1, TIP = 1.455, 1.235, 2.59, -3.46, .60, 1.52  # the armoured box of the launcher; how far its hoists reach
-PX, PY, PW, PH = .68, 1.97, 1.02, .74  # the two openings of the face: their middle, width and height
+PX, PY, PW, PH = .70, 1.97, 1.06, .76  # the two openings of the face: their middle, width and height
 def face(k, z, q):  # one end of the box: an armoured plate with two openings, a broad post between them and a broad band above; in each opening six tubes behind pale round covers. q: 1 looks forward, -1 back
-    F = lambda x, y, w, h: k.box(w, h, .09, x, y, z, b=.012); hi, lo = PY + PH / 2, PY - PH / 2; B = 1.60 - lo
+    F = lambda x, y, w, h: k.box(w, h, .09, x, y, z, b=.012); hi, lo = PY + PH / 2, PY - PH / 2
     F(0, (hi + Y1 - .03) / 2, 2 * W - .12, Y1 - .03 - hi); F(0, PY, 2 * PX - PW, PH); [F(s * (PX + PW / 2 + W - .03) / 2, PY, W - .03 - PX - PW / 2, PH) for s in (-1, 1)]; F(0, lo - .05, 2 * W - .12, .10)
     for s in (-1, 1):
         k.box(PW + .02, PH + .02, .02, s * PX, PY, z - q * .05, 'dark', .002)
         for i in (-1, 0, 1):
-            for j in (-1, 1): k.cyl(.143, .03, s * PX + i * .330, PY + j * .178, z - q * .020, 'z', 'cover', 26, b=0)
+            for j in (-1, 1): k.cyl(.136, .03, s * PX + i * .345, PY + j * .184, z + q * .005, 'z', 'coverf' if q > 0 else 'cover', 26, b=0)
 def launcher(k):
     k.part = 'tur'; k.cyl(.94, .10, 0, DECK + .12, TZ, n=44, b=.016)
     # walls (the lower rear corner is cut off), roof and floor of the box, open at both ends
-    for s in (-1, 1): k.prism([(Y0, Z0 + .34), (Y0, Z1), (Y1, Z1), (Y1, Z0), (Y0 + .42, Z0)], s * (W - .07), s * W, b=.014)
+    for s in (-1, 1): (k.prism([(Y0 + .15, Z0 + .22), (Y0 + .15, Z1), (Y1, Z1), (Y1, Z0), (Y0 + .42, Z0)], s * (W - .07), s * W, b=.014), k.box(.10, .10, Z1 - Z0 - .30, s * (W - .09), Y0 + .05, (Z0 + Z1) / 2 + .15, b=.012), k.box(.04, .09, Z1 - Z0 - .30, s * (W - .09), Y0 + .12, (Z0 + Z1) / 2 + .15, 'dark', 0))
     k.box(2 * W - .06, .07, Z1 - Z0, 0, Y1 - .035, (Z0 + Z1) / 2, b=.014); k.box(2 * W - .10, .10, Z1 - Z0 - .70, 0, Y0 + .06, (Z0 + Z1) / 2 + .15, b=.014); k.box(2 * W - .2, .9, 2.4, 0, 1.95, (Z0 + Z1) / 2, 'dark', .01)
     face(k, Z1 - .06, 1); face(k, Z0 + .06, -1)
     # below the tubes a dark hollow with three stout posts
@@ -88,6 +87,6 @@ def launcher(k):
     # roof: two smooth halves with one joint between, broad matt treads that keep boots from slipping
     k.box(.085, .014, Z1 - Z0 - .1, 0, Y1 + .002, (Z0 + Z1) / 2, 'dark', 0)
     for s in (-1, 1): [k.box(.20, .10, .20, s * 1.05, Y1 - .03, z, b=.014) for z in (Z0 + .30,)]
-    for s in (-1, 1): k.box(.05, .09, Z1 - Z0 - .50, s * (W + .006), Y0 + .09, (Z0 + Z1) / 2 + .22, b=.010); k.box(.012, Y1 - Y0 - .08, .05, s * (W + .002), (Y0 + Y1) / 2, -.95, 'dark', 0)
+    for s in (-1, 1): k.box(.012, Y1 - Y0 - .08, .05, s * (W + .002), (Y0 + Y1) / 2, -.95, 'dark', 0)
     k.part = 'hull'
 save('m270', lambda k: (hull(k), launcher(k)), OUT)

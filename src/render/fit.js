@@ -16,8 +16,13 @@ export class Relief {
     for (let i = i0; i < i0 + n; i += 3) {
       const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, ua = (P[a + U] - u0) / res - .5, va = (P[a + V] - v0) / res - .5, ub = (P[b + U] - u0) / res - .5, vb = (P[b + V] - v0) / res - .5, uc = (P[c + U] - u0) / res - .5, vc = (P[c + V] - v0) / res - .5, ar = (ub - ua) * (vc - va) - (uc - ua) * (vb - va); if (Math.abs(ar) < 1e-6) continue;
       const x0 = Math.max(0, Math.ceil(Math.min(ua, ub, uc))), x1 = Math.min(W - 1, Math.floor(Math.max(ua, ub, uc))), y0 = Math.max(0, Math.ceil(Math.min(va, vb, vc))), y1 = Math.min(H - 1, Math.floor(Math.max(va, vb, vc))), da = P[a + ax] * s, db = P[b + ax] * s, dc = P[c + ax] * s, kd = Math.floor(E[I[i]]), gl = F[I[i] * 4 + 3] > 9.5 && kd >= 3 && kd < 5 ? 1 : 0;
-      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const wb = ((x - ua) * (vc - va) - (uc - ua) * (y - va)) / ar, wc = ((ub - ua) * (y - va) - (x - ua) * (vb - va)) / ar; if (wb < -.001 || wc < -.001 || wb + wc > 1.001) continue; const d = da + (db - da) * wb + (dc - da) * wc, k = y * W + x; if (d > D[k]) { D[k] = d; G[k] = gl; } }
+      this.fillT(D, G, W, x0, x1, y0, y1, ua, va, ub, vb, uc, vc, ar, da, db, dc, gl);
     }
+  }
+  // One triangle. In a function of its own because of Safari: with this loop inside the constructor its compiler at times returned an empty picture, always, until the page
+  // was loaded again, and vehicles came without badge, luggage and owner's colour. Only the browser shows it: build some thirty of them in Safari and count what is filled
+  fillT(D, G, W, x0, x1, y0, y1, ua, va, ub, vb, uc, vc, ar, da, db, dc, gl) {
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const wb = ((x - ua) * (vc - va) - (uc - ua) * (y - va)) / ar, wc = ((ub - ua) * (y - va) - (x - ua) * (vb - va)) / ar; if (wb < -.001 || wc < -.001 || wb + wc > 1.001) continue; const d = da + (db - da) * wb + (dc - da) * wc, k = y * W + x; if (d > D[k]) { D[k] = d; G[k] = gl; } }
   }
   at(u, v) { const x = Math.floor((u - this.u0) / this.res), y = Math.floor((v - this.v0) / this.res); return x < 0 || y < 0 || x >= this.W || y >= this.H ? -1e9 : this.D[y * this.W + x]; }
   glass(u, v) { const x = Math.floor((u - this.u0) / this.res), y = Math.floor((v - this.v0) / this.res); return x >= 0 && y >= 0 && x < this.W && y < this.H && this.G[y * this.W + x]; }

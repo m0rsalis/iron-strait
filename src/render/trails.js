@@ -38,7 +38,7 @@ export class Trails {
         if (X && n < MAXV - 8 && (o > .003 || X[7] > .003)) { put(X[0], X[1], X[2], 1, X[6], k, c, X[7]); put(X[3], X[4], X[5], -1, X[6], k, c, X[7]); put(Y[3], Y[4], Y[5], -1, Y[6], k, c, o); put(Y[0], Y[1], Y[2], 1, Y[6], k, c, o); } X = Y; }
     }
     for (const [x, y, z, X, Y, Z, t] of this.ropes) { let o = null; for (let i = 0; i <= 8 && n < MAXV - 4; i++) { const q = i / 8, w = Math.sin(t * 5 + i * .8) * .16 * q, a = [x + (X - x) * q + w, y + (Y - y) * q, z + (Z - z) * q - w]; if (o) for (const [e, b] of [[o, 1], [o, -1], [a, -1], [a, 1]]) put(e[0] + CAM_RIGHT.x * .055 * b, e[1], e[2] + CAM_RIGHT.z * .055 * b, b, 0, 3, [.09, .085, .07], 1); o = a; } } this.ropes.length = 0;
-    for (const [x, y, z, s, c, i] of this.dots) if (n < MAXV - 4) for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) put(x + (CAM_RIGHT.x * a + CAM_UP.x * b) * s + CAM_DIR.x * -.3, y + (CAM_RIGHT.y * a + CAM_UP.y * b) * s, z + (CAM_RIGHT.z * a + CAM_UP.z * b) * s, a, b, 2, c, i); this.dots.length = 0;
+    for (const [x, y, z, s, c, i] of this.dots) if (n < MAXV - 4) for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) put(x + (CAM_RIGHT.x * a + CAM_UP.x * b) * s + CAM_DIR.x * .35, y + (CAM_RIGHT.y * a + CAM_UP.y * b) * s + CAM_DIR.y * .35, z + (CAM_RIGHT.z * a + CAM_UP.z * b) * s + CAM_DIR.z * .35 /* towards the eye, so that it lies over its lamp and not half in the hull */, a, b, 2, c, i); this.dots.length = 0;
     this.g.setDrawRange(0, n / 4 * 6); this.me.visible = n > 0 || (this.first = (this.first || 0) + 1) < 4; if (n) for (const a of this.at) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; }
   }
 }
@@ -62,7 +62,7 @@ export function aircraft(tr, u, s, m, T, night, east, puff, now, land) {
 // Where a vehicle has its headlamps: [aside, up, ahead] on the finished model, one for each of the three sides. Measured on the models (test/headlights.test.mjs holds them against the hull)
 export const LAMPS = {
     tank: [[.86, 1.36, 3.42], [.76, 1.33, 2.68], [1.40, 1.24, 3.36]], heavy: [[.90, 1.39, 3.37], [.95, 1.22, 3.38], [0.84, 1.24, 3.44]], ifv: [[1.16, 1.48, 2.98], [1.06, 1.53, 2.85], [1.06, 1.88, 1.30]], apc: [[.93, 1.38, 2.24], [1.19, 1.27, 3.34], [0.72, 1.10, 3.16]], td: [[.93, 1.38, 2.24], [.86, 1.25, 2.93], [0.78, 1.10, 2.67]],
-    spaa: [[.84, 1.48, 2.84], [1.25, 1.36, 2.56], [0.78, 1.10, 2.67]], arty: [[1.16, 1.27, 2.96], [.90, 1.18, 3.65], [1.10, 1.50, 3.14]], mlrs: [[.95, 1.55, 3.16], [.76, 1.45, 3.69], [0.95, 1.12, 4.55]], scud: [[1.02, 1.32, 3.24], [1.10, 1.24, 6.02], [0.92, 1.38, 3.48]], jeep: [[.76, 1.09, 2.72], [1.09, 1.70, 2.72], [0.68, 1.10, 2.13]],
+    spaa: [[.84, 1.48, 2.84], [1.25, 1.36, 2.56], [0.78, 1.10, 2.67]], arty: [[1.16, 1.27, 2.96], [.90, 1.18, 3.65], [1.10, 1.50, 3.14]], mlrs: [[.84, 1.54, 3.12], [.76, 1.45, 3.69], [0.95, 1.12, 4.55]], scud: [[1.02, 1.32, 3.24], [1.10, 1.24, 6.02], [0.92, 1.38, 3.48]], jeep: [[.76, 1.09, 2.72], [1.09, 1.70, 2.72], [0.68, 1.10, 2.13]],
     truck: [[.57, 1.43, 3.42], [.82, 1.18, 3.18], [0.92, 1.38, 3.48]], fixer: [[.57, 1.43, 3.53], [.82, 1.16, 3.25], [1.20, 1.60, 3.18]], ambu: [[.76, 1.09, 2.34], [.66, 1.05, 2.17], [0.72, 1.10, 3.16]], mlay: [[.86, 1.24, 3.08], [.98, 1.43, 3.18], [0.92, 1.38, 4.88]], mcv: [[.62, 1.57, 3.71], [.76, 1.44, 4.02], [1.06, 1.88, 1.30]],
     arv: [[1.42, 1.44, 3.32]], tos: [0, [.76, 1.33, 2.68]], dana: [0, [.98, 1.20, 4.40]],
     ikv: [0, 0, [1.22, 1.30, 3.30]], sav57: [0, 0, [.72, 1.30, 2.84]], nm116: [0, 0, [.80, 1.26, 2.07]], leo1: [0, 0, [.86, 1.10, 3.10]],
