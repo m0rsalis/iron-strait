@@ -99,7 +99,7 @@ const danaGun = (px, py, pz) => (x, y, z) => Math.abs(x + px) < .245 && y + py >
 T.dana = [null, () => ({ parts: [part([{ n: 'dana' }]), part([{ n: 'dana', p: 'tur', cut: danaGun(0, 0, -.1) }], K((k) => { }), 'tur', [0, 0, -.1]), { ...part([{ n: 'dana', p: 'tur', cut: (x, y, z) => !danaGun(...danaAxle)(x, y, z) }], null, 'guns', danaAxle), pivot: [0, 2.90, -.15], rest: 0, high: 1, on: 1 }], muzzle: [0, 3.2, 6.4], h: 3.3, wreck: 1 })];
 // the missile lies on a cradle that tips up about the bar at the back; base: where its tail is, seen from that bar
 const tel = (n, pv, base, foot, crest) => () => ({ parts: [part([{ n }]), part([{ n, p: 'tur' }], null, 'lift', pv), { ...part([{ n, p: 'srbm' }], null, 'lift', pv), round: 1, base }], h: 3.4, wreck: 1, foot, crest });
-T.scud = [tel('scud0', [0, 1.52, -2.70], [0, .38, -.34], [1.35, 3.2]), tel('scud1', [0, 1.62, -5.10], [0, .68, 0], [1.5, 5.5], ['hull', -.92, 3.72])];
+T.scud = [tel('scud0', [0, 1.52, -2.70], [0, .38, -.34], [1.35, 3.2]), tel('scud1', [0, 1.62, -5.10], [0, .68, 0], [1.5, 5.5], ['hull', -1.02, 4.40])];
 // mine layers share a sheet with the repair vehicle and the ambulance of their side
 // Pieces that move while their vehicle is at work, see `labour` in entities.js. The Skorpion tips its launchers further out over the ground it mines, the GMZ carries its plough high and lowers it to lay,
 // and the crane of the wrecker, which rests over the tail, turns to the vehicle under repair. turn: how far, in radians; axis: about which line through its pivot

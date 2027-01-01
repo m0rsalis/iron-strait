@@ -19,7 +19,7 @@ export const SIZES = {
   arty1: [7.26, 2.85, '2S1 Gvozdika', 'https://ru.wikipedia.org/wiki/2%D0%A11'],
   mlrs0: [6.97, 2.97, 'M270 MLRS', 'https://afvdatabase.com/usa/mlrs.html'],
   mlrs1: [7.35, 2.4, 'BM-21 Grad', 'https://ru.wikipedia.org/wiki/%D0%91%D0%9C-21'],
-  scud1: [13.36, 3.02, '9P117M Scud-B launcher', 'http://hvvkiurv.ru/index.php?id=194'],
+  scud1: [13.36, 3.02, '9P117M Scud-B launcher', 'http://hvvkiurv.ru/index.php?id=194', 1],
   tos: [6.86, 3.46, 'TOS-1 Buratino', 'https://ru.wikipedia.org/wiki/%D0%A2%D0%9E%D0%A1-1'],
   arv: [7.57, 3.25, 'Bergepanzer 2', 'https://de.wikipedia.org/wiki/Bergepanzer_2'],
   mlay0: [5.87, 2.68, 'Skorpion mine-laying system', 'https://de.wikipedia.org/wiki/Minenwurfsystem_Skorpion'],
@@ -41,6 +41,6 @@ export const MAY = {
   mlrs1: [.06, .13, 'mirrors'],
   mlay0: [.06, .11, 'width with the throwing racks'],
   tgb11: [.08, .27, 'NOT CHECKED YET: mirrors, or too wide'],
-  scud1: [.13, .13, 'NOT CHECKED YET: shorter and wider than published'],
+  scud1: [.065, .12, 'the mirrors stand out beyond the published 3.02 m, the body does not'],
   mlay1: [.15, .08, 'NOT CHECKED YET: published length may be with the plough down']
 };

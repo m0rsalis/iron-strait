@@ -80,41 +80,73 @@ def scud0(k):  # M752: tracked carrier with an open bed. The driver has a narrow
     for s in (-1, 1): k.box(.07, .13, 3.7, s * .30, 1.44, -.86, b=.014); [k.box(.05, .09, .30, s * .34, 1.44, -2.3 + i * .60, 'dark', .012) for i in range(6)]; k.ram((s * .20, 1.30, -1.75), (s * .26, 1.44, -.40), .055)
     [k.box(.66, .06, .11, 0, 1.41, -2.5 + i * .68, b=.016) for i in range(6)]; [k.ring([(.36, -.05), (.36, .05), (.315, .05), (.315, -.05)], 0, 1.90, z, 'paint', 26, 'z') for z in (-1.62, .72)]; [k.box(.10, .26, .13, s * .29, 1.61, z, b=.02) for s in (-1, 1) for z in (-1.62, .72)]
     k.part = 'srbm'; rocket(k, 6.0, .285, 2.1, (.30, .86), -3.04, 1.90, 'round', 'white'); k.part = 'hull'
-# ---------------------------------------------------------------- Scud on the MAZ-543: two cabs with the missile between them, eight big wheels, launching table at the back
+# ---------------------------------------------------------------- Scud on the MAZ-543, after photographs (Wikimedia Commons: "1980s - soviet Scud B" from above and ahead, "SCUD 2" and "Scud SS-1" for the front and
+# the right side, "Bratislava 17 Slovakia4" for the left one, "SpB-Museum-artillery-84" and "9P117M in TLT-5323" for the back) and its measures: 13.36 m long with the missile, 3.02 m wide, the missile 11.2 m
+def frus(k, a, b, mt='paint', bev=.02):  # a block between two level rectangles (x0, x1, z0, z1, y)
+    V = [(x, r[4], z) for r in (a, b) for x, z in ((r[0], r[2]), (r[1], r[2]), (r[1], r[3]), (r[0], r[3]))]; k.add(V, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], mt, bev)
 def scud1(k):
-    Z = (3.62, 1.52, -1.86, -3.96); R = .74
+    Z = (3.62, 1.52, -1.86, -3.96); R = .74; F = 5.90
     for s in (-1, 1): [k.wheel(s * 1.20, R - .01, z, R, .54, s) for z in Z]
-    [k.cyl(.11, 2.0, 0, .76, z, 'x', 'dark', 12) for z in Z]; [k.cyl(.28, .36, 0, .78, z, 'z', 'dark', 18, b=.03) for z in Z]; k.cyl(.13, 9.6, 0, .84, -.3, 'z', 'dark', 14); [k.box(.16, .36, 11.0, s * .46, 1.22, -.20, 'dark', .02) for s in (-1, 1)]
-    for s in (-1, 1):  # the two cabs, faceted, with the glass leaning back to front
-        k.loft([(.86, 5.46, 1.42), (1.10, 5.86, 1.46), (1.62, 5.92, 1.50), (2.30, 5.44, 1.44), (2.40, 5.16, 1.42), (2.40, 4.44, 1.42), (2.28, 4.30, 1.46), (1.30, 4.26, 1.50), (.92, 4.34, 1.48)], (.50, s), b=.03)
-        glass(k, .74, .54, s * .97, 2.00, 5.70, -.60); k.rod([(s * .75, 1.80, 5.86), (s * 1.05, 2.02, 5.72)], .012, 'dark', 5); glass(k, .46, .40, s * 1.475, 2.02, 5.14, 0, s * PI / 2); glass(k, .34, .40, s * 1.475, 2.02, 4.60, 0, s * PI / 2); k.box(.03, .82, .66, s * 1.492, 1.62, 5.08, b=.012); [k.box(.014, .92, .03, s * 1.505, 1.62, 5.08 + q * .355, 'dark', .003) for q in (-1, 1)]; k.box(.05, .04, .16, s * 1.52, 1.66, 4.88, 'steel', .01); k.box(.40, .06, .30, s * .96, 2.43, 4.80, b=.02); k.cyl(.20, .05, s * .96, 2.45, 4.80, n=22, b=.015)
-        k.lamp(s * 1.10, 1.24, 5.88, .10); k.lamp(s * .80, 1.24, 5.88, .075); k.box(.16, .10, .06, s * 1.36, 1.44, 5.86, 'orange', .014); k.rod([(s * 1.42, 2.26, 5.46), (s * 1.68, 2.36, 5.60), (s * 1.68, 1.96, 5.60), (s * 1.48, 1.86, 5.64)], .018, 'dark', 6); k.box(.17, .34, .05, s * 1.70, 2.14, 5.60, 'dark', .02); ladder(k, s * 1.52, .62, 1.24, 5.02, .40, 'x')
-        # mudguards over each pair, lockers and tanks between, side walls up to the missile
-        for za, zb in ((Z[0], Z[1]), (Z[2], Z[3])):
-            P = [(1.10, za + .92), (1.44, za + .62), (1.60, za + .26), (1.60, zb - .26), (1.44, zb - .62), (1.10, zb - .92)]
-            for p, q in zip(P, P[1:]): L = math.dist(p, q); an = math.atan2(p[0] - q[0], p[1] - q[1]); k.box(.62, .04, L + .02, s * 1.20, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, b=.008, rx=-an); k.box(.035, .10, L + .01, s * 1.505, (p[0] + q[0]) / 2 - .03, (p[1] + q[1]) / 2, b=.008, rx=-an)
-        # the tall cabinet with its doors that stands between the two pairs of wheels
-        k.box(.26, 1.20, 1.52, s * 1.38, 1.30, -.17, b=.035); [k.box(.02, 1.08, .03, s * 1.515, 1.30, -.17 + q * .70, 'dark', .003) for q in (-1, 0, 1)]; [k.box(.03, 1.02, .60, s * 1.512, 1.30, -.17 + q * .35, b=.014) for q in (-1, 1)]; [k.box(.05, .16, .05, s * 1.535, 1.36, -.17 + q * .11, 'dark', .012) for q in (-1, 1)]
-        k.loft([(1.40, 4.22, 1.48), (2.06, 4.14, 1.40), (2.30, 3.80, 1.26), (2.30, 1.0, 1.26), (2.06, .62, 1.38), (1.40, .56, 1.48)], (.62, s), b=.03); [k.box(.03, .56, .86, s * 1.455, 1.76, z, b=.012, rz=s * .10) for z in (2.34, 1.32)]; [k.box(.05, .05, .14, s * 1.475, 1.80, z + .30, 'dark', .01) for z in (2.34, 1.32)]; [glass(k, .36, .36, s * 1.445, 1.86, z, 0, s * PI / 2) for z in (3.66, 3.14)]; k.box(.02, .60, .03, s * 1.45, 1.74, 2.86, 'dark', .003, rz=s * .12)
-        k.loft([(1.40, .30, 1.48), (1.90, .24, 1.42), (1.98, 0, 1.36), (1.98, -4.60, 1.36), (1.86, -4.90, 1.42), (1.40, -4.96, 1.48)], (.66, s), b=.025); [k.box(.03, .38, .92, s * 1.45, 1.66, -1.52 - i * 1.02, b=.012, rz=s * .10) for i in range(2)]; [k.box(.05, .05, .14, s * 1.47, 1.72, -1.82 - i * 1.02, 'dark', .01) for i in range(2)]; [k.box(.5, .03, .9, s * .99, 1.99, -.55 - i * 1.08, b=.01) for i in range(3)]
-        # rounded housings over the last wheels, where the gear that lifts the missile sits
-        k.loft([(1.40, -3.84, 1.49), (2.04, -3.88, 1.47), (2.28, -4.02, 1.43), (2.38, -4.26, 1.41), (2.38, -4.50, 1.41), (2.28, -4.76, 1.43), (2.04, -4.92, 1.47), (1.40, -4.98, 1.49)], (.74, s), b=.03); [k.box(.70, .03, .05, s * 1.09, 2.39, z, b=.01) for z in (-4.26, -4.50)]; k.box(.03, .44, .62, s * 1.485, 1.72, -4.40, b=.014); k.box(.05, .05, .14, s * 1.50, 1.80, -4.18, 'dark', .01)
-        k.box(.46, .03, 1.7, s * .94, 2.31, 2.9, b=.01); [k.box(.42, .03, .05, s * .94, 2.325, 2.3 + i * .60, 'dark', .003) for i in range(3)]
-        k.box(.26, .52, .26, s * 1.22, 1.16, -5.30, b=.03); k.cyl(.08, .5, s * 1.22, .74, -5.30, mt='steel', n=14); k.cyl(.27, .07, s * 1.22, .46, -5.30, n=22, b=.02); k.box(.26, .12, .06, s * 1.24, 1.30, -5.46, 'dark', .02); k.cyl(.045, .03, s * 1.18, 1.30, -5.50, 'z', 'red', 12, b=0); k.cyl(.045, .03, s * 1.30, 1.30, -5.50, 'z', 'orange', 12, b=0)
-    k.box(2.86, .26, .20, 0, .98, 5.92, b=.04); k.box(.40, .13, .012, 0, 1.0, 6.03, 'white', .004); [k.box(.12, .20, .18, x, .84, 5.98, b=.025) for x in (-.5, .5)]; 
-    # between the cabs the cover of the engine: broad upright bars in front, louvres on top, the nose of the missile over it
-    k.loft([(1.08, 5.84, .505), (1.72, 5.84, .505), (1.80, 5.72, .505), (1.80, 4.44, .505), (1.08, 4.44, .505)], b=.025); k.box(.98, .64, .03, 0, 1.42, 5.85, 'dark', .004); [k.box(.055, .64, .08, -.42 + i * .12, 1.42, 5.87, b=.014) for i in range(8)]; [k.box(1.02, .06, .09, 0, y, 5.87, b=.014) for y in (1.10, 1.74)]
-    k.box(.86, .02, .74, 0, 1.805, 5.02, 'dark', .002); [k.box(.90, .04, .09, 0, 1.825, 4.70 + i * .16, b=.01, rx=.35) for i in range(5)]
-    k.cyl(.15, 1.1, .92, 2.44, 1.7, 'z', 'rust', 16, b=.03); k.rod([(.92, 2.44, 1.15), (.92, 2.52, .98), (.98, 2.66, .86)], .07, 'rust', 10)
-    k.box(1.3, .30, .34, 0, 1.34, -5.16, b=.03); k.cyl(.11, 2.3, 0, 1.62, -5.10, 'x', 'steel', 18); [k.box(.16, .52, .30, s * .82, 1.50, -5.10, b=.03) for s in (-1, 1)]
-    # erector: a cradle of two long beams with a ladder down its back, clamps, and the round table the missile stands on. It turns on the bar at (0, 1.62, -5.10)
-    k.part = 'tur'; y = 1.86
-    for s in (-1, 1): k.box(.11, .22, 9.3, s * .56, y - .12, -.36, b=.018); [k.box(.05, .14, .50, s * .625, y - .12, -4.5 + i * .92, 'dark', .012) for i in range(10)]; k.ram((s * .34, 1.36, -3.10), (s * .40, y - .16, -1.0), .085)
-    [k.box(1.2, .09, .14, 0, y - .20, -4.7 + i * .93, b=.018) for i in range(10)]; [k.rod([(-.5, y - .20, -4.7 + i * .93), (.5, y - .20, -3.77 + i * .93)], .028, 'paint', 7) for i in range(9)]
-    for z in (-3.5, -.6, 2.5):
-        k.ring([(.53, -.07), (.53, .07), (.455, .07), (.455, -.07)], 0, y + .44, z, 'paint', 30, 'z'); [k.box(.16, .40, .18, s * .50, y + .16, z, b=.025) for s in (-1, 1)]; [k.box(.12, .12, .20, s * .53, y + .44, z, 'steel', .02) for s in (-1, 1)]
-    k.cyl(.60, .16, 0, y + .44, -5.24, 'z', n=30, b=.03); k.cyl(.40, .30, 0, y + .44, -5.40, 'z', 'dark', 24, b=.03); [k.box(.18, .18, .26, math.cos(a) * .55, y + .44 + math.sin(a) * .55, -5.16, 'steel', .02) for a in [PI / 4 + i * PI / 2 for i in range(4)]]; k.hose((.62, y, -4.4), (.62, y, 3.6), .05, .03); k.hose((-.62, y, -4.4), (-.62, y, 3.6), .05, .03)
-    k.part = 'srbm'; rocket(k, 10.4, .44, 2.6, (.34, .95), -5.10, y + .44, 'round', 'white'); k.part = 'hull'
+    [k.cyl(.11, 2.0, 0, .76, z, 'x', 'dark', 12) for z in Z]; [k.cyl(.28, .36, 0, .78, z, 'z', 'dark', 18, b=.03) for z in Z]; k.cyl(.13, 9.6, 0, .84, -.3, 'z', 'dark', 14); [k.box(.16, .36, 10.8, s * .46, 1.22, -.10, 'dark', .02) for s in (-1, 1)]; k.box(1.50, .05, 9.3, 0, 1.43, -.50, 'dark', .005)
+    for s in (-1, 1):
+        # cab: a box whose rear corner is cut away over the front wheel, and on it the glass house that leans in on all sides
+        k.loft([(1.12, F - .10, 1.47), (1.24, F, 1.50), (1.84, F, 1.50), (1.84, 3.70, 1.50), (1.62, 3.70, 1.50), (1.30, 4.30, 1.50), (1.12, 4.44, 1.47)], (.72, s), b=.025)
+        x = sorted((s * .72, s * 1.50)); u = sorted((s * .78, s * 1.27)); frus(k, (*x, 3.70, F - .02, 1.84), (*u, 3.84, F - .36, 2.56), bev=.045)
+        glass(k, .58, .46, s * 1.065, 2.19, F - .185, -.46, bar=.06); q = s * PI / 2; [glass(k, w, .36, s * 1.385, 2.19, z, -.31, q, bar=.06) for z, w in ((5.24, .36), (4.72, .36), (4.22, .36))]; glass(k, .62, .34, s * .742, 2.18, 5.06, -.08, -q, bar=.05)
+        [k.box(.03, .34, .34, s * 1.508, 1.58, z, b=.03) for z in (4.74, 4.24)]; [k.box(.016, .66, .045, s * 1.502, 1.50, z, 'dark', .004) for z in (5.00, 4.49)]; k.box(.40, .16, .02, s * 1.0, 1.66, F + .005, b=.03)
+        k.cyl(.125, .10, s * 1.28, 1.48, F + .03, 'z', n=22, b=.02); k.cyl(.105, .03, s * 1.28, 1.48, F + .085, 'z', 'glass', 20, b=0)
+        k.rod([(s * 1.46, 2.02, F - .12), (s * 1.60, 2.10, F - .02)], .022, 'dark', 6); k.box(.15, .30, .05, s * 1.60, 2.12, F - .02, 'dark', .03); ladder(k, s * 1.44, .66, 1.16, 4.96, .40, 'x')
+        # cabinet behind it: upright below, leaning in above, its flat lid with broad ribs
+        P = [(s * .88, 1.44), (s * 1.50, 1.60), (s * 1.50, 1.90), (s * 1.26, 2.42), (s * .88, 2.42)]; k.along(P, .66, 3.58, b=.03); k.box(.03, .09, 2.90, s * 1.505, 1.93, 2.12, b=.012); [k.box(.05, .016, 2.7, s * (1.00 + i * .14), 2.425, 2.12, 'dark', .003) for i in range(2)]
+        m = k.at(s * 1.372, 2.16, 2.12, 0, 0, s * .464); k.box(.018, .50, .055, 0, 0, -.02, 'dark', .003); [k.box(.018, .50, .055, 0, 0, z, 'dark', .003) for z in (-1.30, 1.30)]
+        if s < 0: [k.box(.05, .30, .07, 0, -.04, .30 + i * .17, 'dark', .005) for i in range(5)]
+        else: k.box(.03, .38, .44, 0, .0, .62, 'dark', .03); k.box(.05, .05, .5, .0, .23, .62, b=.01)
+        k.M = m
+        # the tall panel with its door between the pairs of wheels; above, it reaches back over the third wheel
+        k.prism([(.74, .44), (1.64, .58), (1.64, -1.06), (.74, -.94)], s * .98, s * 1.50, b=.025); k.prism([(1.62, .58), (2.24, .58), (2.24, -1.96), (1.62, -1.72)], s * .90, s * 1.50, b=.025)
+        k.cyl(.19, .03, s * 1.505, 1.82, -.78, 'x', n=26, b=.01); k.cyl(.145, .03, s * 1.515, 1.82, -.78, 'x', 'steel', 24, b=0); k.cyl(.15, .03, s * 1.505, 1.92, .10, 'x', n=22, b=.01); k.box(.03, .34, .30, s * 1.505, 1.75, .10, b=.01); [k.box(.016, 1.30, .055, s * 1.502, 1.48, z, 'dark', .003) for z in (-.32,)]; k.box(.05, .07, .16, s * 1.52, 1.45, -.46, 'dark', .01)
+        k.box(.50, .03, 1.02, s * 1.20, 2.255, -1.34, b=.012); k.box(.50, .03, 1.02, s * 1.20, 2.255, -.10, b=.012)
+        # low deck over the rear wheels, with its guards and an open rack along the edge
+        zs = [(1.16, -4.84), (1.46, -4.62), (1.58, -4.30), (1.58, -1.52), (1.46, -1.20), (1.16, -.98)]
+        for p, q in zip(zs, zs[1:]): L = math.dist(p, q); an = math.atan2(q[0] - p[0], q[1] - p[1]); k.box(.60, .05, L + .02, s * 1.20, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, b=.008, rx=-an)
+        k.box(.72, .12, 3.62, s * 1.13, 1.68, -3.52, b=.015); k.prism([(1.00, -2.72), (1.60, -2.50), (1.60, -3.32), (1.00, -3.10)], s * 1.40, s * 1.49, b=.012)
+        k.box(.10, .30, 1.30, s * 1.40, 1.88, -2.66, 'dark', .004); [k.box(.08, .05, 1.34, s * 1.45, y, -2.66, b=.01) for y in (1.76, 2.03)]; [k.box(.08, .30, .065, s * 1.45, 1.89, -2.03 - i * .21, b=.01) for i in range(7)]
+        # legs on which the back stands when the missile is raised
+        k.box(.24, .56, .26, s * 1.22, 1.20, -5.26, b=.03); k.cyl(.08, .42, s * 1.22, .78, -5.26, mt='steel', n=14); k.cyl(.25, .08, s * 1.22, .56, -5.26, n=22, b=.02); k.box(.24, .12, .06, s * 1.22, 1.38, -5.42, 'red', .02)
+        for i in range(2): k.hose((s * .86, 1.62, -5.30 - i * .05), (s * .62, 1.52, -5.44 - i * .05), .62 - i * .14, .035, n=10)
+    # right: two boxes of instruments; left: the rounded housing of the gear
+    k.locker(.60, .58, .66, -1.14, 2.03, -3.84, -1, 2); k.locker(.56, .74, .62, -1.12, 2.11, -4.62, -1, 2); k.box(.50, .18, .9, 1.12, 1.82, -3.78, b=.03)
+    k.prism([(1.74, -4.16)] + [(1.86 + math.sin(a) * .56, -4.72 + math.cos(a) * .56) for a in [i * PI / 9 for i in range(10)]] + [(1.74, -5.28)], .84, 1.40, b=.03); k.cyl(.16, .08, 1.41, 1.92, -4.72, 'x', n=20, b=.02)
+    # bumper: one black beam with cut corners; the floor of the nose slopes back from it
+    k.along([(-1.40, .84), (1.40, .84), (1.50, .96), (1.50, 1.18), (-1.50, 1.18), (-1.50, .96)], F - .16, F + .12, 'dark', .03); k.prism([(.90, F - .10), (1.14, F - .10), (1.14, 4.46), (.66, 4.66)], -.95, .95, 'dark', .02); [k.cyl(.085, .05, x, 1.01, F + .12, 'z', 'glass', 16, b=0) for x in (-1.22, 1.22)]; k.box(.22, .22, .12, 0, 1.01, F + .15, 'steel', .03)
+    # engine: a broad grille that stands out before the cabs, upright bars with dark gaps; its lid with four hinged ribs
+    k.prism([(1.18, F + .10), (1.82, F + .10), (1.92, F - .06), (1.92, 4.70), (1.18, 4.70)], -.69, .69, b=.03); k.box(1.24, .60, .03, 0, 1.50, F + .105, 'dark', .004); [k.box(.075, .62, .07, -.57 + i * .19, 1.50, F + .135, b=.014) for i in range(7)]; [k.box(1.34, .07, .07, 0, y, F + .13, b=.014) for y in (1.19, 1.82)]
+    [k.box(.10, .05, .62, -.48 + i * .32, 1.935, F - .48, b=.018) for i in range(4)]; k.box(1.24, .02, .07, 0, 1.925, F - .86, 'dark', .002); [k.box(1.16, .03, .11, 0, 1.935, F - 1.02 - i * .22, 'dark', .004) for i in range(1)]
+    # roof of the right cab: aerial socket; of the left one: searchlight in its cage; a rolled sheet on the cabinet behind
+    k.cyl(.11, .05, -1.02, 2.58, 4.80, n=18, b=.02); k.cyl(.11, .15, 1.02, 2.72, 5.06, 'z', n=18, b=.03); k.cyl(.095, .02, 1.02, 2.72, 5.14, 'z', 'glass', 16, b=0); k.cyl(.03, .12, 1.02, 2.60, 5.06, n=10)
+    k.box(1.16, .30, .30, 0, 1.36, -5.24, b=.03); k.cyl(.11, 1.22, 0, 1.62, -5.10, 'x', 'steel', 18)
+    # what shows between the cabinets once the missile stands: cross members, two long tanks, pipes, a box of valves
+    [k.box(1.40, .12, .14, 0, 1.50, 4.2 - i * .88, b=.02) for i in range(11)]; [k.cyl(.17, 2.5, x, 1.66, z, 'z', n=18, b=.05) for x, z in ((-.42, 2.5), (.42, 2.5), (-.42, -1.2))]; [k.cyl(.185, .08, x, 1.66, z + q, 'z', 'dark', 18, b=.01) for x, z in ((-.42, 2.5), (.42, 2.5), (-.42, -1.2)) for q in (-.7, .7)]
+    k.box(.56, .30, 1.1, .38, 1.66, -.5, b=.03); k.box(.50, .26, .8, .36, 1.64, -2.0, b=.03); k.box(.9, .24, .7, 0, 1.63, -3.5, b=.03); [k.rod([(x, 1.60, 3.9), (x, 1.60, -4.9)], .045, m, 8) for x, m in ((0, 'steel'), (.13, 'paint'), (-.13, 'paint'))]
+    # ---- what turns on the bar at (0, 1.62, -5.10): two lattice beams beside the missile, feet under it, one heavy clamp behind the warhead, the guard round the nose, the table it stands on
+    k.part = 'tur'; y = 2.50; B = .77
+    for s in (-1, 1):
+        [k.box(.11, .075, 6.15, s * B, q, -1.55, b=.014) for q in (2.27, 2.57)]; k.box(.04, .26, 6.1, s * (B - .03), 2.42, -1.55, 'dark', .003); [k.box(.10, .28, .085, s * B, 2.42, -4.55 + i * .43, b=.010) for i in range(15)]
+        k.prism([(1.50, -5.24), (1.50, -4.96), (2.22, -4.20), (2.60, -4.20), (2.60, -4.90), (1.92, -5.34)], s * (B - .13), s * (B + .03), b=.02)
+        k.box(.14, .66, .30, s * .79, 2.58, 1.66, b=.03); k.cyl(.10, .20, s * .80, 2.98, 1.66, n=14, b=.02); m = k.at(s * .50, 3.00, 1.70, 0, s * .42, s * -.42); k.box(.62, .11, .13, 0, 0, 0, b=.02); k.box(.56, .09, .10, -s * .02, .0, .24, b=.02); k.M = m; k.box(.20, .15, .30, s * .19, 3.06, 1.90, 'steel', .03)
+        k.rod([(s * .78, 2.50, 1.74), (s * .74, 2.50, 2.70), (s * .74, 2.50, 3.20), (s * .55, 2.50, 3.60), (s * .55, 2.50, 4.36), (s * .34, 2.50, 4.92), (0, 2.50, 5.06)], .038, 'paint', 8)
+    k.ring([(.50, -.11), (.50, .11), (.452, .11), (.452, -.11)], 0, y, 1.66, 'dark', 30, 'z'); k.ring([(.475, -.05), (.475, .05), (.452, .05), (.452, -.05)], 0, y, 1.20, 'dark', 30, 'z'); [k.box(1.50, .10, .22, 0, 2.00, z, b=.02) for z in (-4.0, -2.4, -.8, .8)]; k.box(.62, .07, 5.6, 0, 1.98, -1.6, b=.015)
+    # the table: a ring behind the tail, held by a frame of bent tube
+    k.ring([(.56, -.06), (.56, .06), (.34, .06), (.34, -.06)], 0, y, -6.45, 'paint', 30, 'z'); [k.box(.14, .14, .18, math.cos(a) * .50, y + math.sin(a) * .50, -6.38, 'steel', .02) for a in [PI / 4 + i * PI / 2 for i in range(4)]]; k.cyl(.24, .14, 0, y, -6.55, 'z', 'dark', 20, b=.03)
+    k.rod([(-.68, 1.72, -5.02), (-.70, 1.86, -6.52), (-.70, 2.94, -6.60), (-.56, 3.08, -6.61), (.56, 3.08, -6.61), (.70, 2.94, -6.60), (.70, 1.86, -6.52), (.68, 1.72, -5.02)], .065, 'paint', 10); k.rod([(-.70, 1.92, -6.54), (.70, 1.92, -6.54)], .055, 'paint', 10)
+    # the missile: a warhead that tapers in two steps, a coloured tip behind a white ring, four fins
+    k.part = 'srbm'; r = .44; T = -6.34; k.ring([(r * .94, 0), (r, .06), (r, 8.06), (r * .96, 8.5), (r * .86, 9.1), (r * .70, 9.75), (r * .50, 10.35), (r * .34, 10.72)] + [(.0, 10.72), (.0, 0)], 0, y, T, 'round', 30, 'z'); k.ring([(r * .345, 10.70), (r * .33, 10.78), (0, 10.78), (0, 10.70)], 0, y, T, 'white', 24, 'z'); k.ring([(r * .33, 10.77), (r * .20, 11.0), (.02, 11.2), (0, 11.2), (0, 10.77)], 0, y, T, 'rust', 24, 'z')
+    [k.ring([(r + .006, q - .035), (r + .006, q + .035), (r - .02, q + .035), (r - .02, q - .035)], 0, y, T, 'dark', 30, 'z') for q in (8.06, 5.2, 2.5, 1.0)]; k.cyl(r * .55, .16, 0, y, T - .04, 'z', 'dark', 18, r2=r * .36)
+    for a in (.85, -.85): m = k.at(0, y, T, 0, 0, a); k.box(.08, .06, 6.9, 0, r + .01, 4.55, 'round', .015); k.M = m  # channels for the cables
+    for a, z, w, h, mt in ((.38, 6.7, .24, .30, 'dark'), (-.42, 3.9, .24, .30, 'dark'), (.35, 1.8, .22, .26, 'dark'), (-.30, 7.2, .05, .42, 'white'), (.34, 5.9, .05, .36, 'white')): m = k.at(0, y, T, 0, 0, a); k.box(w, .012, h, 0, r + .002, z, mt, .002); mt == 'dark' and k.box(w - .09, .016, h - .09, 0, r + .004, z, 'round', .002); k.M = m
+    for i in range(4):
+        m = k.at(0, y, T, 0, 0, PI / 4 + i * PI / 2); k.add([(q, r * .9, z) for q in (-.03, .03) for z in (.04, 1.05)] + [(q, r + .44, z) for q in (-.014, .014) for z in (.04, .46)], [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)], 'round', .004); k.M = m
+    k.part = 'hull'
 
 # ---------------------------------------------------------------- Patriot: four canisters on a turntable, on its trailer with the outriggers down
 def abm0(k):
