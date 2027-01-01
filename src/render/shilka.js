@@ -1,4 +1,5 @@
-// The Shilka: hull and turret are the scan of a real one, which nothing drawn by hand came near. Two things on it were poor and are built here after photographs, and both move:
+// The Shilka: its turret is the scan of a real one, which nothing drawn by hand came near; the hull is built after photographs (tools/models/shilka.py), the one of the scan was bare.
+// Two things on the turret were poor and are built here, and both move:
 // the four guns, thin as wire in the scan, which rise to what flies, and the radar, a closed drum on two arms that looks around on its own.
 // x to its left, y up, z forward, in metres.
 import { Vector3 as V3 } from 'three';
@@ -26,5 +27,5 @@ function dress(k) {
   k.box(.60, .54, .06, 0, 2.08, .47, PIT, { b: 0 }); k.box(.60, .05, 1.0, 0, 1.80, 1.0, PIT, { b: 0 }); both((s) => k.box(.02, .50, .98, s * .296, 2.08, .98, M.camo, { b: 0 })); // the slot: armour on both sides, dark at the bottom
   { const [a, b, c, d] = [[1.25, 2.40, 1.00], [.92, 2.38, 1.49], [.92, 2.11, 1.61], [1.66, 2.11, .72]].map(([x, y, z]) => new V3(x + .012, y + .010, z + .016)); k.quad(a, b, c, d, M.camo); } // the wall behind the left pod is black in the paint of the scan
 }
-export const scan = (part, K) => () => ({ parts: [part([{ n: 'spaa1' }], K((k) => k.cyl(1.30, 1.30, .07, 0, 1.60, TUR[2], 'y', PIT, 28))), part([{ n: 'spaa1', p: 'tur', cut: old }], K(dress), 'tur', TUR), ...MOVES.map(({ kit, ...o }) => ({ ...part([], K(kit)), ...o, on: 1 }))],
-  muzzle: MUZZLE.map((v, i) => v - TUR[i]), mouth: MOVES[0].mouth, own: 1 /* nothing is tied to this turret: its shape is what one knows it by */, h: 3.4, wreck: 1 });
+export const scan = (part, K) => () => ({ parts: [part([{ n: 'spaab1' }], K((k) => k.cyl(1.30, 1.30, .07, 0, 1.60, TUR[2], 'y', PIT, 28))), part([{ n: 'spaa1', p: 'tur', cut: old }], K(dress), 'tur', TUR), ...MOVES.map(({ kit, ...o }) => ({ ...part([], K(kit)), ...o, on: 1 }))],
+  muzzle: MUZZLE.map((v, i) => v - TUR[i]), mouth: MOVES[0].mouth, own: 1 /* nothing is tied to this turret: its shape is what one knows it by */, h: 3.4, wreck: 1, crest: ['hull', -.50, 2.34], keep: [[.60, 2.28, .9, .9], [0, -1.80, 2.4, .55]] /* the driver's lid, the louvres */ });
