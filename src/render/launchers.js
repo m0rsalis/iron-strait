@@ -24,11 +24,10 @@ export function grad(k) {
   k.box(.26, .34, .46, .86, 1.48, .1, M.camo, { b: .03 }); k.cyl(.15, .15, .03, 1.02, 1.72, .12, 'x', IRON, 14); k.cyl(.12, .12, .03, 1.02, 1.55, -.22, 'x', IRON, 12); k.box(.10, .24, .12, 1.02, 1.92, .30, M.dark, { b: .02 }); k.box(.05, .06, .03, 1.02, 2.06, .37, M.glass, { b: 0 });
   k.box(.30, .22, .5, -.84, 1.46, -.1, M.camo, { b: .03 });
 }
-export function gradHull(k) { // a locker on each side between cab and launcher, and the spare wheel upright behind the cab (half of the scanned one went with the scanned launcher)
+export function gradHull(k) { // the spare wheel stands upright behind the cab
   spare(k, 'mlrs1', .03, 1.32, .27);
-  k.box(2.5, .08, .95, 0, 1.29, -.20, M.camo, { b: .02 }); both((s) => { k.box(.52, .34, .74, s * .95, 1.36, -.22, M.camo, { b: .03 }); k.box(.54, .03, .05, s * .95, 1.60, .10, SEAM, { b: 0 }); });
+  k.box(2.5, .08, .95, 0, 1.29, -.20, M.camo, { b: .02 });
 }
-export const lockers = (k, T) => { both((s) => { k.box(.46, .035, .68, s * .95, 1.69, -.22, T, { b: .01 }); k.box(.05, .26, .62, s * 1.225, 1.40, -.22, T, { b: .01 }); }); return 4; }; // their lids and doors wear the owner's colour
 export function m270(k, F) {
   const C = cover(k, F);
   both((s) => { k.box(1.34, .06, 1.10, s * .77, 2.96, 1.19, M.camo, { b: .02 }); louvres(k, 1.08, .78, s * .77, 3.03, 1.22, 8); C.rect(s, 2.92, 2.44, 2.30, 2.98, M.glass, .03, 2, 2); }); // engine decks over the two pits, and the windows in the doors. The windscreens stay as they were scanned, behind their armoured slats
