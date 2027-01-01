@@ -95,7 +95,7 @@ const T = {
 // ---- what only one army has
 // arv, tos and dana come from tools/models/special.py; the first two sit on the hull of a tank
 T.arv = [() => ({ parts: [part([{ n: 'heavy0' }, { n: 'arv' }], K((k) => { })), part([{ n: 'arv', p: 'tur' }], null, 'tur', [1.02, 0, .22])], muzzle: [0, 2.95, 1.75], h: 3.2, wreck: 1 }), null];
-T.tos = [null, () => ({ parts: [part([{ n: 'tank1' }, { n: 'tos' }]), part([{ n: 'tos', p: 'tur' }], K((k) => { }), 'tur', [0, 0, -.3])], muzzle: [0, 3.18, 2.0], h: 3.6, wreck: 1 })];
+T.tos = [null, () => ({ parts: [part([{ n: 'tank1' }, { n: 'tos' }]), part([{ n: 'tos', p: 'tur' }], K((k) => { }), 'tur', [0, 0, .15]), { ...part([{ n: 'tos', p: 'foot' }], null, undefined, [0, 0, .15]), stay: 1 }], muzzle: [0, 2.90, 1.85], h: 3.5, wreck: 1 })];
 // the gun hangs in the slot between the two halves of its turret: a part of its own, so it stays straight when it rises
 T.dana = [null, () => ({ parts: [part([{ n: 'dana' }]), part([{ n: 'dana', p: 'tur' }], K((k) => { }), 'tur', [0, 0, -.1]), { ...part([{ n: 'dana', p: 'gun' }], null, 'guns', [0, 2.46, .95]), pivot: [0, 2.46, 1.05], rest: 0, high: 1, on: 1 }], muzzle: [0, 2.75, 6.7], h: 3.1, wreck: 1, crest: ['hull', 0, 2.62] })];
 // the missile lies on a cradle that tips up about the bar at the back; base: where its tail is, seen from that bar
