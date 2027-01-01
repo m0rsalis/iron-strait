@@ -51,7 +51,7 @@ export const LOAD = {
   heavy1: [['whip', 0.72, -0.95, .16, .16, 1], ['grille', 0, -2.78, 1.50, .46]],
   jeep0: [['whip', .86, -2.06, .16, .16]],
   jeep1: [['whip', .92, -1.66, .16, .16]],
-  scud1: [['tools', -.95, -3.20, 1.1, .24, 0, 90], ['rope', .95, -3.20, 1.3, .28, 0, 90], ['lid', .92, 2.95, .46, 1.10], ['lid', .95, 3.95, .46, .40]],
+  scud1: [['tools', -.95, -3.20, 1.1, .24, 0, 90], ['lid', .92, 2.95, .46, 1.10], ['lid', .95, 3.95, .46, .40]],
 };
 // h and t: where there is room on hull and turret (Spots of livery.js, which know what is taken)
 export function stow(type, army, kh, h, kt, t, tur, own) {
