@@ -4,9 +4,10 @@ const dir = process.env.MODELS || new URL('../public/models/', import.meta.url).
 for (const f of ['hero', 'hero_n']) { let j, b; try { j = JSON.parse(readFileSync(dir + f + '.json')); b = readFileSync(dir + f + '.bin'); } catch { continue; } for (const n in j.models) all[n] = [j.models[n], b]; }
 // how far a part reaches along an axis, without the last thousandth of its points: an aerial is no length
 // whole: with all its parts, as a launcher is measured with its missile on it
+const ON = { tos: 'tank1' }; // what stands on the hull of another vehicle is measured with that hull
 function reach(name, axis, whole) {
-  const [m, b] = all[name], lo = [], hi = [];
-  for (const [g] of whole ? Object.values(m.parts) : [m.parts.hull]) { const p = new Uint16Array(b.buffer.slice(b.byteOffset + g.p, b.byteOffset + g.p + g.nv * 6)), v = []; for (let i = axis; i < p.length; i += 3) v.push(p[i]); v.sort((a, c) => a - c); const sc = Array.isArray(g.sc) ? g.sc[axis] : g.sc, at = (q) => v[Math.round((v.length - 1) * q)] * sc + g.lo[axis]; lo.push(at(.001)); hi.push(at(.999)); }
+  const lo = [], hi = [];
+  for (const [m, b] of [all[name], ...(ON[name] && all[ON[name]] ? [all[ON[name]]] : [])]) for (const [g] of whole ? Object.values(m.parts) : [m.parts.hull]) { const p = new Uint16Array(b.buffer.slice(b.byteOffset + g.p, b.byteOffset + g.p + g.nv * 6)), v = []; for (let i = axis; i < p.length; i += 3) v.push(p[i]); v.sort((a, c) => a - c); const sc = Array.isArray(g.sc) ? g.sc[axis] : g.sc, at = (q) => v[Math.round((v.length - 1) * q)] * sc + g.lo[axis]; lo.push(at(.001)); hi.push(at(.999)); }
   return Math.max(...hi) - Math.min(...lo);
 }
 const named = (k) => all[k] ? k : Object.keys(all).find((n) => n.startsWith(k));
