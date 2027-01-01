@@ -15,6 +15,7 @@ on:
 
 permissions:
   contents: read
+  actions: read # check.yml looks up whether these files have been tested already
 
 # one at a time, and never stopped halfway
 concurrency:

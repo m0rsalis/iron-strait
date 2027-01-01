@@ -1,4 +1,6 @@
 # Tests and builds the game: for every pull request, and as the first half of deploy.yml.
+# The tests run on four machines at once. When all of them pass, an artifact named after the tree of the commit (everything in it, this file too) says so,
+# and a release of exactly the same files does not run them again. If anything else was merged in between, the tree is another one and they do run.
 name: Check
 on:
   pull_request:
@@ -11,16 +13,67 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: check-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
-  check:
-    name: Test and build
+  before:
+    name: Tested already?
     runs-on: ubuntu-24.04
-    timeout-minutes: 35 # the tests take 14 to 19 minutes, depending on the machine
+    timeout-minutes: 5
+    outputs:
+      tree: ${{ steps.look.outputs.tree }}
+      tested: ${{ steps.look.outputs.tested }}
+    steps:
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          tree=$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$GITHUB_SHA" -q .tree.sha)
+          n=0
+          # only for a release, and only what a branch of this repository has passed: a fork could say anything
+          [ -z "$VERSION" ] || n=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=tested-$tree" -q '[.artifacts[] | select(.expired | not) | select(.workflow_run.head_repository_id == .workflow_run.repository_id)] | length') || n=0
+          [ "$n" -gt 0 ] && tested=true || tested=false
+          printf 'tree=%s\ntested=%s\n' "$tree" "$tested" | tee -a "$GITHUB_OUTPUT"
+
+  # Its steps are left out one by one if there is nothing to test. If the job itself were skipped, GitHub would skip the deployment after it too.
+  test:
+    name: Tests, part ${{ matrix.part }} of 4
+    needs: before
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    env:
+      TESTED: ${{ needs.before.outputs.tested }}
+    steps:
+      - if: env.TESTED != 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: env.TESTED != 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - if: env.TESTED != 'true'
+        run: npm ci --no-audit --no-fund
+      - if: env.TESTED != 'true'
+        run: npm test
+        env:
+          NODE_OPTIONS: --test-shard=${{ matrix.part }}/4
+
+  build:
+    name: Build
+    needs: before
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -37,8 +90,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: npm test
       - name: Test the accounts with the Node and the SQLite of the server
+        if: needs.before.outputs.tested != 'true'
         run: |
           docker run --rm -v "$PWD:/game:ro" -w /game debian:13 sh -ec '
             apt-get update -q >/dev/null
@@ -66,6 +119,30 @@ jobs:
         with:
           name: notes
           path: ${{ runner.temp }}/notes.md
+          retention-days: 30
+          if-no-files-found: error
+          overwrite: true
+
+  # The name that the rules of the branch main ask for. always(): a job that is skipped because another one failed would count as passed.
+  check:
+    name: Test and build
+    needs: [before, test, build]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ needs.before.result }} ${{ needs.test.result }} ${{ needs.build.result }}
+          TREE: ${{ needs.before.outputs.tree }}
+        run: |
+          echo "before, tests, build: $RESULTS"
+          [ "$RESULTS" = "success success success" ]
+          echo "$TREE" >"$RUNNER_TEMP/tested.txt"
+      - if: needs.before.outputs.tested != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tested-${{ needs.before.outputs.tree }}
+          path: ${{ runner.temp }}/tested.txt
           retention-days: 30
           if-no-files-found: error
           overwrite: true
