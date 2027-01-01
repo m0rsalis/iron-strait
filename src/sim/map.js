@@ -2,7 +2,7 @@
 // Everything is point-symmetric so opposing starts are fair.
 // Optional in a map: open (gentle swells instead of terraces and cliffs), fields (a patchwork of crops), rich (one more pair of supply sites), city (see city.js).
 import { joined } from './segments.js';
-import { hyp, sin } from './dm.js';
+import { hyp, sin, cos, atan2 } from './dm.js';
 import { CELL } from './data.js';
 import { astar } from './path.js';
 import { settle, farms, gardens, acres } from './village.js'; import { generateCity } from './city.js'; import { krasnyVal } from './krasny.js';
@@ -242,7 +242,12 @@ function make(def) {
   };
   // something heavy that belongs to nobody, w by h metres, and its twin: containers so far
   const prop = (n, x, z, ry, w, h, gate = 0) => { const l = []; for (const q of [1, -1]) for (let b = 2 - h / 2; b < h / 2; b += 4) for (let a = 2 - w / 2; a < w / 2; a += 4) { const i = c(z * q + b) * N + c(x * q + a); if (used[i] || block[i] || roadCell[i] || gate && (roadCell[i + 1] || roadCell[i - 1] || roadCell[i + N] || roadCell[i - N])) return; l.push(i); } for (const i of l) block[i] = nobuild[i] = used[i] = 1; const k = Math.floor(rnd() * 5), up = rnd() < .5; for (const q of [1, -1]) props.push({ n, x: x * q, z: z * q, ry: n[0] === '@' && q < 0 ? ry + 3.14159 : ry, c: k, up }); };
-  oils.slice(0, oils.length / 2).forEach((o) => des || own ? close('oil', o.x, o.z, 4) : both('oil', c(o.x) - 1, c(o.z) - 1));
+  const wild = def.folk === null; /* open country, for trials: no pumps either */ if (!wild) oils.slice(0, oils.length / 2).forEach((o) => close('oil', o.x, o.z, 4));
+  // Nobody starts with a much longer way to the first pump than the others. Whoever would gets one of their own, at about the distance the luckiest have, where they can drive to in a straight line
+  { const way = (q) => Math.min(999, ...neutral.filter((b) => b.t === 'oil').map((b) => hyp((b.cx + 1) * CELL - HALF - q.x, (b.cz + 1) * CELL - HALF - q.z))), fair = Math.min(110, Math.max(66, Math.min(...starts.map(way))));
+    for (const q of starts) { if (wild || way(q) < fair + 40) continue; const a0 = atan2(-q.x, -q.z);
+      seek: for (const wood of [0, 1]) /* first where the way there is open, and if there is no such place, behind a strip of wood */ for (const r of [fair, fair - 10, fair + 12, fair + 24, fair + 38, fair - 22, fair + 54]) for (let i = 0; i < 16; i++) { const a = a0 + (i + 1 >> 1) * (i & 1 ? 1 : -1) * Math.PI / 8, x = q.x + sin(a) * r, z = q.z + cos(a) * r; if (Math.max(Math.abs(x), Math.abs(z)) > HALF - 24 || [...nodes, ...hamlets].some((n) => hyp(n.x - x, n.z - z) < 20)) continue;
+        let dry = true; for (let d = 12; d <= r + 6 && dry; d += 3) { const i = c(q.z + cos(a) * d) * N + c(q.x + sin(a) * d); dry = !block[i] || wood && block[i] === 2; } if (dry && close('oil', x, z, 1)) break seek; } } }
   if (des) des.town(both, P, rnd, c, hamlets, close); else if (own) own.town({ both, tryPut, close, run, prop, c, P, rnd, N, starts, nodes }); else tryPut('church', N / 2 + 3, N / 2 - 7, 0);
   // villages along the roads, wherever there are farms (not among works or dachas). folk: how many houses a map wants in its middle and in each hamlet
   const folk = def.folk !== undefined ? def.folk /* null: open country, for trials */ : des || own ? (des || own).folk : sea ? [16, 9] : [30, 12], towns = folk ? [{ ...village, R: Math.max(62, village.r * 1.7), goal: folk[0] }, ...hamlets.map((h) => ({ ...h, R: 54, goal: folk[1] }))].filter((v) => v.goal) : [], lots = folk ? settle({ N, HALF, CELL, roadLines, starts, nodes, oils, guns: (own?.posts || []).flatMap(([, , x, z]) => [{ x, z }, { x: -x, z: -z }]), places: [...towns, ...farms({ HALF, roadLines, starts, nodes, places: [...towns, { ...village, R: village.r }] }, S)] }, { one: (t, x, z, face) => around(t, x, z) && tryPut(t, x, z, face > 1 ? 1 : 0, face) && (neutral.at(-1).plan = 1), open: (x, z) => { const i = c(z) * N + c(x); return !block[i] && !used[i]; }, SIZES: SZ, high: !!own?.alpine, dry: !!(des || own?.arid), inn: !sea && !isle && !own, seed: S * 17 + 3 }) : [];
