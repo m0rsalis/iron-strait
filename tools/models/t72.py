@@ -15,7 +15,7 @@ def hull(k):
     sl = math.atan2(.49, 1.04)
     m = k.at(0, 1.175, 2.54, sl)  # on the glacis: the splash board, lamps in their cages, hooks
     for s in (-1, 1):
-        k.box(.045, .11, .90, s * .36, .05, -.04, b=.01, ry=-s * .62); k.box(.05, .14, .05, s * .11, .06, .36, b=.01)
+        k.box(.055, .13, 1.13, s * .455, .05, -.12, b=.012, ry=-s * .925)  # the splash board: one wide V across the whole plate, its point low in the middle
         k.cyl(.105, .13, s * .76, .17, -.10, 'z', n=20, b=.02); k.cyl(.085, .02, s * .76, .17, -.03, 'z', 'glass', 18, b=0); k.box(.06, .12, .06, s * .76, .05, -.12, 'dark', .01); [k.rod([(s * .76 + q * .15, 0, .02), (s * .76 + q * .15, .28, .02), (s * .76 + q * .15, .28, -.20), (s * .76 + q * .15, 0, -.24)], .018, 'dark', 6) for q in (-1, 1)]; k.rod([(s * .76 - .15, .28, .02), (s * .76 + .15, .28, .02)], .018, 'dark', 6)
         k.box(.13, .14, .18, s * .74, .05, .42, b=.03); k.rod([(s * .74 - .09, .05, .50), (s * .74 - .09, .13, .58), (s * .74 + .09, .13, .58), (s * .74 + .09, .05, .50)], .025, 'dark', 7)
     k.M = m
@@ -55,7 +55,8 @@ def hull(k):
         k.prism([(1.30, -2.92), (1.36, -3.34), (1.24, -3.36), (1.06, -3.02)], s * .60 - .03, s * .60 + .03, b=.008); k.box(.15, .15, .07, s * 1.50, 1.38, -3.0, 'red', .015); k.box(.14, .16, .12, s * .66, .84, -3.02, 'dark', .03)
     # engine deck: covers behind the turret, the wide field of louvres over the radiators, the outlet of the fan behind it
     plate(k, -.50, 1.42, -1.17, .84, .34); plate(k, .50, 1.42, -1.17, .84, .34); k.box(1.92, .09, .42, 0, 1.455, -1.60, b=.02); [k.box(1.80, .03, .05, 0, 1.505, -1.60 + q * .11, b=.01) for q in (-1, 0, 1)]
-    k.box(1.90, .12, 1.08, 0, 1.46, -2.38, b=.02); m = k.at(0, 1.525, -2.28); louvres(k, 1.82, .82, 4, .22, .32); k.M = m; m = k.at(0, 1.50, -2.90, -.22); louvres(k, 1.74, .30, 1, .22, -.3); k.M = m
+    # the radiator lies under one field of mesh in a heavy frame, with a bar along it and two across: slats would run together into a ladder
+    k.box(1.90, .12, 1.08, 0, 1.46, -2.38, b=.02); m = k.at(0, 1.525, -2.28); k.box(1.76, .02, .76, 0, .004, 0, 'dark', .002); [k.box(1.84, .06, .075, 0, .02, q * .375, b=.014) for q in (-1, 1)]; [k.box(.075, .06, .82, q * .885, .02, 0, b=.014) for q in (-1, 1)]; [k.box(.06, .05, .70, q * .30, .02, 0, b=.014) for q in (-1, 1)]; k.M = m; m = k.at(0, 1.50, -2.90, -.22); louvres(k, 1.74, .30, 1, .22, -.3); k.M = m
     k.hose((-.80, 1.16, -3.07), (.80, 1.16, -3.07), .12, .028, 'dark', 9); k.box(.22, .18, .12, 0, .80, -3.0, 'dark', .03)
 def turret(k):
     k.part = 'tur'; n = 44
@@ -74,19 +75,19 @@ def turret(k):
     y = 1.66; k.box(.50, .44, .24, 0, y + .01, 1.58, b=.08, taper=(.86, .80)); k.cyl(.20, .34, 0, y, 1.72, 'z', 'roll', 22, b=.06); k.cyl(.125, .16, 0, y, 1.94, 'z', 'dark', 20, b=.02)
     k.cyl(.092, 4.10, 0, y, 4.0, 'z', n=18, b=0); k.cyl(.138, .86, 0, y, 3.62, 'z', n=22, b=.05); [k.cyl(.104, .05, 0, y, z, 'z', 'dark', 18, b=.006) for z in (2.55, 3.13, 4.12, 4.78, 5.40)]; k.cyl(.104, .16, 0, y, 6.01, 'z', n=18, b=.012); k.cyl(.066, .02, 0, y, 6.095, 'z', 'dark', 14, b=0); k.cyl(.035, .14, -.27, y + .04, 1.66, 'z', 'dark', 9)
     # searchlight right of the gun on its arm
-    k.box(.12, .12, .34, -.60, 1.80, 1.44, 'dark', .02); k.cyl(.20, .20, -.60, 1.86, 1.62, 'z', n=26, b=.04); k.cyl(.165, .02, -.60, 1.86, 1.722, 'z', 'glass', 24, b=0); k.cyl(.10, .12, -.60, 1.86, 1.48, 'z', n=18, b=.03)
+    k.box(.12, .12, .34, -.60, 1.80, 1.44, 'dark', .02); k.cyl(.22, .20, -.52, 1.84, 1.62, 'z', n=26, b=.04); k.cyl(.175, .02, -.52, 1.84, 1.722, 'z', 'dark', 24, b=0); k.cyl(.155, .03, -.52, 1.84, 1.735, 'z', n=24, b=.008); k.cyl(.10, .12, -.52, 1.84, 1.48, 'z', n=18, b=.03)  # its glass is behind a lid, as on most photographs
     # commander on the right: low cupola that turns, its glass blocks and sight in front, lid
     X, Z = -.52, -.03; k.cyl(.46, .09, X, 2.06, Z, n=36, b=.025); k.cyl(.36, .10, X, 2.14, Z, n=32, b=.03); k.cyl(.30, .05, X, 2.20, Z - .02, n=28, b=.02); k.box(.05, .05, .20, X + .14, 2.235, Z - .05, 'dark', .012)
     for i in range(5): a = -1.1 + i * .55; k.box(.17 if i != 2 else .24, .10 if i != 2 else .15, .10, X + math.sin(a) * .40, 2.13, Z + math.cos(a) * .40, b=.018, ry=a); k.box(.12 if i != 2 else .18, .055, .014, X + math.sin(a) * .458, 2.14, Z + math.cos(a) * .458, 'glass', .002, ry=a)
     # gunner on the left: round lid, his day sight in an armoured box, the night sight beside it
     k.cyl(.37, .05, .50, 2.065, -.20, n=32, b=.014); k.cyl(.31, .05, .50, 2.10, -.20, n=30, b=.02); k.box(.05, .05, .18, .62, 2.135, -.24, 'dark', .012); k.box(.14, .07, .09, .50, 2.12, -.02, b=.015)
     k.box(.30, .20, .36, .46, 2.05, .78, b=.025, taper=(.9, .9)); k.box(.20, .09, .016, .46, 2.06, .965, 'glass', .003); k.box(.22, .16, .24, .78, 2.0, .36, b=.02); k.box(.15, .08, .016, .78, 2.01, .485, 'glass', .003)
-    # smoke tubes on the cheeks: seven left, five right, in a fan
-    for s, N in ((1, 7), (-1, 5)):
-        for i in range(N): a = .42 + i * .125; R = r(a) + .01; q = k.at(s * math.sin(a) * R, 1.80 - i * .006, TZ + math.cos(a) * R, 1.15, s * (a * .55)); k.cyl(.048, .25, 0, .07, 0, 'y', 'dark', 12, b=.006); k.cyl(.055, .035, 0, .18, 0, 'y', n=12, b=.004); k.M = q
-    # bins: along the right flank, across the back, a smaller one on the left; the breathing tube for deep water lies behind
-    def bin_(x, z, w, d, ry, h=.34, y=1.80): m = k.at(x, y, z, 0, ry); k.box(w, h, d, 0, 0, 0, b=.03); k.box(w + .03, .03, d + .03, 0, h / 2 + .005, 0, b=.01); [k.box(.05, .09, .02, q * w * .3, h / 2 - .05, d / 2 + .01, 'dark', .008) for q in (-1, 1)]; [k.box(w - .10, .025, .02, 0, e, d / 2 + .004, b=.006) for e in (-.10, 0)]; k.M = m
-    bin_(-1.17, -.16, .94, .27, -1.28); bin_(-.66, -.86, .92, .30, PI + .48); bin_(.24, -.98, .86, .30, PI - .10); bin_(1.19, -.10, .66, .24, 1.30, .28, 1.78)
+    # smoke tubes on the cheeks, in two slanted banks. The real ones are seven and five; at this size they would run together, so there are fewer and each has its true thickness
+    for s, N in ((1, 5), (-1, 4)):
+        for i in range(N): a = (.40 if s > 0 else .58) + i * .155; R = r(a) + .05; q = k.at(s * math.sin(a) * R, 1.74 + i * .018, TZ + math.cos(a) * R, .90, s * (a * .45)); k.cyl(.060, .34, 0, .10, 0, 'y', n=14, b=.008); k.cyl(.046, .02, 0, .275, 0, 'y', 'dark', 14, b=0); k.box(.10, .05, .12, 0, -.06, -.02, 'dark', .01); k.M = q
+    # bins: one of a metre on the rear half of the right flank, with pressed ribs, and one across the back on the left; between them the wall is bare, and so is the cheek ahead. Measured on a photograph from the side
+    def bin_(x, z, w, d, ry, h=.34, y=1.80): m = k.at(x, y, z, 0, ry); k.box(w, h, d, 0, 0, 0, b=.03); k.box(w + .03, .03, d + .03, 0, h / 2 + .005, 0, b=.01); [k.box(.05, .09, .02, q * w * .3, h / 2 - .05, d / 2 + .01, 'dark', .008) for q in (-1, 1)]; [k.box(w - .14, .05, .045, 0, e, d / 2 + .008, b=.014) for e in (-.11, .04)]; k.M = m
+    bin_(-1.19, -.28, .98, .32, -1.40, .38, 1.80); bin_(.28, -1.00, 1.00, .34, PI - .08, .38, 1.82); bin_(1.19, -.10, .60, .22, 1.30, .26, 1.78)
     m = k.at(.93, 1.82, -.66, 0, .62); k.cyl(.11, .86, 0, 0, 0, 'x', n=20, b=.02); [k.cyl(.12, .04, q * .28, 0, 0, 'x', 'dark', 20, b=.006) for q in (-1, 1)]; k.M = m
     [k.rod([(s * .88, 1.92, .96), (s * .92, 2.0, .98), (s * 1.0, 1.98, .78), (s * 1.0, 1.90, .76)], .020, 'dark') for s in (-1, 1)]; k.box(.24, .12, .24, -.02, 2.02, -.60, b=.012); k.part = 'hull'
 if __name__ == '__main__': save('t72', lambda k: (hull(k), turret(k)), OUT)
