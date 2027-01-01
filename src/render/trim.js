@@ -38,11 +38,20 @@ export function wheels(geo, ix, s) {
   for (let t = 0; t < s.length; t++) { const z = U.getZ(ix[t * 3]); if (z > -1.5) continue; const r = -z - (z < -3.5 ? 4 : 2), k = [0, 1, 2].map((c) => { const v = ix[t * 3 + c], x = U.getX(v); return Math.round((P.getX(v) - x) * Math.sign(x) * 200) + ',' + Math.round(Math.hypot(P.getY(v) - r, P.getZ(v) - U.getY(v)) * 200); }).sort().join(); let q = by.get(k); if (!q) by.set(k, q = [0, []]); q[0] |= s[t]; q[1].push(t); }
   for (const [on, l] of by.values()) if (on) for (const t of l) s[t] = 1;
 }
+// Gun barrels, rods and rails: pieces of their own that are long and no thicker than a good arm. The distance anything may move is as large as their radius, so whole tubes
+// were folded flat and the muzzle hung in the air. Their corners stay where they are.
+export function thin(geo, ix) {
+  const P = geo.attributes.position.array, n = P.length / 3, up = new Int32Array(n).fill(-1), at = new Map(), lock = new Uint8Array(n), top = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+  for (const i of ix) if (up[i] < 0) { const k = (Math.round(P[i * 3] * 500) + 8192) * 268435456 + (Math.round(P[i * 3 + 1] * 500) + 8192) * 16384 + Math.round(P[i * 3 + 2] * 500) + 8192, j = at.get(k); if (j === undefined) at.set(k, up[i] = i); else up[i] = j; }
+  for (let i = 0; i < ix.length; i += 3) { const a = top(ix[i]); up[top(ix[i + 1])] = a; up[top(ix[i + 2])] = a; }
+  const box = new Map(); for (const i of ix) { const k = top(i); let b = box.get(k); if (!b) box.set(k, b = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9]); for (let c = 0; c < 3; c++) { const v = P[i * 3 + c]; if (v < b[c * 2]) b[c * 2] = v; if (v > b[c * 2 + 1]) b[c * 2 + 1] = v; } }
+  const slim = new Set(); for (const [k, b] of box) { const s = [b[1] - b[0], b[3] - b[2], b[5] - b[4]].sort((a, b) => a - b); if (s[1] < .34 && s[2] > .3 && s[2] > s[1] * 2.2) slim.add(k); } if (!slim.size) return null; for (const i of ix) if (slim.has(top(i))) lock[i] = 1; return lock;
+}
 // err: how far anything may move, in metres; see: also leave out what is never seen
 export function trim(r, geo, err, see) {
   const L = geo.userData.draw, old = geo.index.array, n = L[0][1], keep = n - (geo.userData.fine || 0) /* what lies flat on the surface, such as a badge, would be merged into it: it stays as it is */; let ix = [], fine = []; const s = see && seen(r, geo, n), Z = geo.attributes.aUv, rolls = (t) => Z && Z.getZ(old[t * 3]) < -1.1; if (s) wheels(geo, old, s); for (let t = 0; t < n / 3; t++) if (!s || s[t]) (t * 3 < keep && !rolls(t) /* unevenly joined, a wheel would wobble */ ? ix : fine).push(old[t * 3], old[t * 3 + 1], old[t * 3 + 2]);
   const g = geo.attributes, c = g.position.count, on = KEEP.filter(([k]) => g[k]), W = on.flatMap(([, s, f]) => Array(s).fill(f)), A = new Float32Array(c * W.length); let k = 0; for (const [q, s] of on) for (let j = 0; j < s; j++, k++) for (let i = 0; i < c; i++) A[i * W.length + k] = g[q].getComponent(i, j);
-  [ix] = MS.simplifyWithAttributes(new Uint32Array(ix), new Float32Array(g.position.array), 3, A, W.length, W, null, 0, err, ['ErrorAbsolute']);
+  [ix] = MS.simplifyWithAttributes(new Uint32Array(ix), new Float32Array(g.position.array), 3, A, W.length, W, g.aBone ? null : thin(geo, ix), 0, err, ['ErrorAbsolute']);
   if (g.aBone && g.aUv && g.aMat && g.aCol) ix = figure(geo, ix);
   if (fine.length) { const all = new Uint32Array(ix.length + fine.length); all.set(ix); all.set(fine, ix.length); ix = all; }
   const X = new old.constructor(ix.length + L[1][1]); X.set(ix); X.set(old.subarray(L[1][0], L[1][0] + L[1][1]), ix.length); geo.setIndex(new THREE.BufferAttribute(X, 1)); geo.setDrawRange(0, ix.length); geo.userData.draw = [[0, ix.length], [ix.length, L[1][1]]]; geo.userData.trim = [n / 3, ix.length / 3];

@@ -75,18 +75,18 @@ def turret(k):
     # the column with the crown mount: round cheeks, the gun above everything
     k.cyl(.27, .22, 0, 2.33, -.34, n=26, b=.03, r2=.22)
     k.loft([(2.38, .10, .15), (2.66, .02, .17), (2.90, -.22, .20), (2.95, -.52, .21), (2.88, -.96, .17), (2.50, -1.04, .15), (2.36, -.78, .18)], b=.05)
-    for s in (-1, 1): k.cyl(.30, .05, s * .215, 2.64, -.44, 'x', n=30, b=.015); k.cyl(.10, .05, s * .25, 2.64, -.44, 'x', 'dark', 16, b=.012); [k.cyl(.020, .03, s * .245, 2.64 + math.cos(a) * .23, -.44 + math.sin(a) * .23, 'x', 'dark', 6, b=0) for a in [i * PI / 5 for i in range(10)]]
+    for s in (-1, 1): k.cyl(.30, .05, s * .215, 2.64, -.44, 'x', n=30, b=.015); k.cyl(.11, .05, s * .25, 2.64, -.44, 'x', n=18, b=.014)
     k.box(.20, .20, .30, 0, 2.67, .12, b=.04, taper=(.8, .8)); k.cyl(.070, .34, 0, 2.67, .40, 'z', 'dark', 16, b=.01); k.cyl(.052, 1.16, 0, 2.67, 1.12, 'z', 'dark', 14, b=0); k.cyl(.074, .17, 0, 2.67, 1.70, 'z', 'dark', 14, b=.01); k.cyl(.034, .46, -.13, 2.60, .34, 'z', 'dark', 10)
     # box of the searchlight on the left of the gun, its lid open to the front, the belt boxes on the right
     k.box(.30, .38, .42, .40, 2.80, -.38, b=.02); k.box(.34, .04, .46, .40, 3.0, -.38, b=.012); k.box(.24, .28, .016, .40, 2.80, -.168, 'glass', .003); k.box(.10, .22, .10, .28, 2.56, -.38, b=.02)
-    k.box(.20, .26, .36, -.34, 2.62, -.62, b=.02); k.box(.16, .05, .30, -.34, 2.77, -.62, 'dark', .012)
+    k.box(.20, .26, .36, -.34, 2.62, -.62, b=.02)
     # six smoke mortars in two rows on the left, the guard round the gunner's sight before them
     for i in range(3):
-        for j in range(2): q = k.at(.34 + j * .15, 2.46 + i * .13, .14 - i * .04, .95, .30); k.cyl(.052, .25, 0, .06, 0, 'y', 'dark', 14, b=.008); k.cyl(.058, .03, 0, .12, 0, 'y', n=14, b=.004); k.M = q
+        for j in range(2): q = k.at(.34 + j * .15, 2.46 + i * .13, .14 - i * .04, .95, .30); k.cyl(.056, .26, 0, .06, 0, 'y', n=14, b=.008); k.cyl(.043, .02, 0, .195, 0, 'y', 'dark', 14, b=0); k.M = q
     k.box(.10, .40, .08, .36, 2.52, -.02, b=.015)
     k.box(.24, .17, .20, .42, 2.32, .34, b=.02); k.box(.19, .10, .014, .42, 2.33, .446, 'glass', .002); k.rod([(.27, 2.24, .48), (.27, 2.46, .48), (.57, 2.46, .48), (.57, 2.24, .48)], .016)
-    # the missile launcher on its post at the commander's right hand
-    k.cyl(.05, .30, -.76, 2.36, .02, n=12, b=.01); k.box(.16, .18, .30, -.76, 2.50, .02, b=.02); q = k.at(-.76, 2.66, .10, -.05); k.cyl(.085, 1.16, 0, 0, 0, 'z', 'round', 20, b=.008); [k.cyl(.098, .07, 0, 0, z, 'z', 'dark', 20, b=.008) for z in (-.56, -.14, .24, .56)]; k.box(.13, .13, .30, .14, -.05, -.10, 'dark', .02); k.M = q
+    # the missile launcher on its post at the commander's right hand, well clear of the gun: close to it the two ran into one dark knot
+    k.cyl(.06, .34, -.80, 2.34, .02, n=12, b=.01); k.box(.16, .18, .30, -.84, 2.50, .02, b=.02); q = k.at(-.88, 2.66, .10, -.05); k.cyl(.085, 1.16, 0, 0, 0, 'z', 'round', 20, b=.008); [k.cyl(.098, .07, 0, 0, z, 'z', 'dark', 20, b=.008) for z in (-.56, .56)]; k.box(.13, .13, .30, .14, -.05, -.10, 'paint', .02); k.M = q
     # bolts on the cheeks, lifting eyes, a roll on the back
     for s in (-1, 1): [k.cyl(.026, .03, s * .995, 2.0, .20 - i * .26, 'x', 'dark', 8, b=0) for i in range(3)]; k.rod([(s * .62, 2.25, -.44), (s * .68, 2.31, -.46), (s * .62, 2.26, -.54)], .018, 'paint')
     k.tarp(.95, .11, 0, 2.10, -.88, 'x', 3, 'pack'); k.M = m; k.part = 'hull'

@@ -6,7 +6,7 @@ import { lib } from './models.js'; import { both, tone, GUN, JACKET, PIT, IRON }
 const { M } = lib;
 export const TUR = [0, 0, 0], LIFT = .10, GUNS = { x: 1.07, y: 2.46, z: -.34, reach: 4.72 }; // where the guns rise, how far they look up
 export const MUZZLE = [0, GUNS.y + Math.sin(LIFT) * GUNS.reach, GUNS.z + Math.cos(LIFT) * GUNS.reach];
-const PLATE = tone(.050, .056, .044, { r: .62 }), DOME = tone(.066, .074, .056, { r: .5 });
+const PLATE = tone(.026, .030, .023, { r: .80 }), DOME = tone(.036, .042, .031, { r: .68 });
 // a body from one outline to the next: rows = [z, outline], every outline a ring of [x, y] seen from the front, against the clock
 function loft(k, rows, s, m) {
   const P = ([z, o], i) => new V3(s * o[i][0], o[i][1], z), n = rows[0][1].length, q = (a, b, c, d) => k.quad(...(s < 0 ? [d, c, b, a] : [a, b, c, d]), m);

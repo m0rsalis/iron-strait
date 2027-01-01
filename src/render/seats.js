@@ -5,8 +5,8 @@ import { north, third } from '../sim/data.js';
 const L = Math.PI / 2, R = -L, B = Math.PI;
 export const SEATS = {
   tank: [
-    [[1.5, 1.35, 2.7, L, 'sit'], [-1.12, 2.14, -1.5, R, 'sit', 1], [1.0, 1.59, -3.45, B, 'sit'], [-1.5, 1.35, 2.7, R, 'sit'], [1.12, 2.12, -1.3, L, 'sit', 1], [-1.0, 1.59, -3.45, B, 'sit'], [.75, 2.17, 1.15, .3, 'rest', 1], [-.1, 2.16, -1.75, 2.8, 'squat', 1]],
-    [[1.25, 1.35, 2.35, L, 'sit'], [-.45, 2.25, -1.08, -2.5, 'sit', 1], [1.2, 1.46, -2.3, L, 'sit'], [-1.25, 1.35, 2.35, R, 'sit'], [.8, 2.02, .1, 1.3, 'sit', 1], [-1.2, 1.46, -2.3, R, 'sit'], [.5, 2.25, -1.08, 2.6, 'sit', 1], [-.1, 1.61, -2.4, B, 'squat']]],
+    [[1.5, 1.35, 2.7, L, 'sit'], [-.95, 2.30, -1.5, R, 'sit', 1], [1.0, 1.59, -3.45, B, 'sit'], [-1.5, 1.35, 2.7, R, 'sit'], [.95, 2.30, -1.3, L, 'sit', 1], [-1.0, 1.59, -3.45, B, 'sit'], [.62, 2.30, .62, .3, 'rest', 1], [-.1, 2.30, -1.70, 2.8, 'squat', 1]],
+    [[1.25, 1.35, 2.35, L, 'sit'], [.30, 2.23, -1.05, -2.8, 'sit', 1], [1.2, 1.46, -2.3, L, 'sit'], [-1.25, 1.35, 2.35, R, 'sit'], [.8, 2.02, .1, 1.3, 'sit', 1], [-1.2, 1.46, -2.3, R, 'sit'], [.12, 2.06, .45, .3, 'rest', 1], [-.1, 1.61, -2.4, B, 'squat']]],
   heavy: [
     [[1.4, 1.42, 2.6, L, 'sit'], [-1.08, 2.28, -1.4, R, 'sit', 1], [1.35, 1.67, -2.9, L, 'sit'], [-1.4, 1.42, 2.6, R, 'sit'], [1.12, 2.3, -1.5, L, 'sit', 1], [-1.35, 1.67, -2.9, R, 'sit'], [-.35, 2.28, 1.2, -.3, 'rest', 1], [.2, 2.33, -1.8, B, 'squat', 1]],
     [[1.25, 1.41, 2.2, L, 'sit'], [-1.24, 2.12, -1.0, R, 'sit', 1], [1.2, 1.48, -2.55, L, 'sit'], [-1.25, 1.41, 2.2, R, 'sit'], [1.2, 2.11, -.55, L, 'sit', 1], [-1.2, 1.48, -2.55, R, 'sit'], [.45, 2.25, -1.8, B, 'sit', 1], [-.4, 2.17, -1.85, B, 'sit', 1]]],
@@ -33,7 +33,7 @@ export const seatOf = (type, f, n) => { const l = seatsOf(type, f); return l[(n 
 const HULL = { tank: [[1.95, 3.8], [1.75, 3.5]], heavy: [[1.85, 3.6], [1.75, 3.5]], ifv: [[1.65, 3.45], [1.65, 3.45]], apc: [[1.4, 2.4], [1.45, 3.05]], jeep: [[1.15, 2.5], [1.4, 3.7]], rhib: [[1.57, 4.5], [1.57, 4.5]] };
 export const hullOf = (type, f) => north(f) ? NHULL[type] || NHULL.jeep : (HULL[type] || HULL.jeep)[f & 1];
 // The gunner: [x, y, z of the middle of his hatch, 1 if it turns with the turret, 1 if his gun turns by itself]. The guns of the others belong to the turret itself
-export const HATCH = { tank: [[-.5, 2.38, -.32, 1, 1], [-.6, 2.2, -.05, 1, 1]], heavy: [[.55, 2.44, -.1, 1, 1], [-.45, 2.3, -.1, 1, 1]], jeep: [[0, 2.08, -.45, 1, 0], null], apc: [[0, 1.98, -.12, 1, 0], null], arv: [[1.05, 2.62, .1, 1, 0], null], rhib: [0, 1].map(() => [0, 2.21, 2.48, 1, 0, 1]) /* 1: with the gun of a tank's roof */ };
+export const HATCH = { tank: [[-.5, 2.54, -.32, 1, 1], [-.6, 2.2, -.05, 1, 1]], heavy: [[.55, 2.44, -.1, 1, 1], [-.45, 2.3, -.1, 1, 1]], jeep: [[0, 2.08, -.45, 1, 0], null], apc: [[0, 1.98, -.12, 1, 0], null], arv: [[1.05, 2.62, .1, 1, 0], null], rhib: [0, 1].map(() => [0, 2.21, 2.48, 1, 0, 1]) /* 1: with the gun of a tank's roof */ };
 // who steers a boat: [x, y, z of his boots]
 export const HELM = { rhib: [0, .54, -2.05] };
 // the Nordic ones: the S-tank and the Centurion have their commander's lid on the right, the snow carrier its ring over the front cab

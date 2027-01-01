@@ -38,13 +38,13 @@ export const stowed = {}; // what found its place on which vehicle, for the test
 // Places picked by hand on drawings from above (tools/models/plan.mjs), where crews of the real thing keep it: name, x, z, width, depth, on the turret, turned, group. What does not lie flat there is left off, and a test says so.
 // A piece with a group (1, 2, 3) is on about half of these vehicles, by the number of each (gone in kit.js): no two crews pack alike
 export const LOAD = {
-  tank0: [['whip', -1.10, -2.05, .16, .16, 1], ['whip', 1.10, -2.05, .16, .16, 1], ['roll', .06, -2.46, .95, .30, 1, 0, 1], ['crate', -1.02, -2.44, .58, .30, 1, 0, 2], ['links', .80, 2.95, .8, .28, 0, 0, 3]] /* the basket behind the turret; the roof belongs to the men who ride along */,
+  tank0: [['whip', -.98, -1.86, .16, .16, 1], ['whip', .98, -1.86, .16, .16, 1], ['links', .80, 2.95, .8, .28, 0, 0, 3]] /* nothing behind the turret: the engine deck is free there; the roof belongs to the men who ride along */,
   heavy0: [['whip', -.72, -2.02, .16, .16, 1], ['whip', .72, -2.02, .16, .16, 1], ['roll', .03, -3.63, .9, .26, 0, 0, 1]],
   ifv0: [['whip', 1.05, -3.10, .16, .16], ['roll', .0, -3.12, 1.3, .30, 0, 0, 1], ['cans', -.92, -2.84, .52, .24, 0, 0, 2]],
   ifv1: [['whip', 1.03, -1.17, .16, .16], ['roll', .72, -1.80, .9, .28, 0, 0, 1], ['crate', -.72, -1.81, .54, .27, 0, 0, 2]],
-  apc0: [['whip', -1.0, -1.95, .16, .16], ['cans', 1.02, -1.74, .76, .2, 0, 90, 1], ['roll', .28, 1.37, .9, .28, 0, 0, 2]],
+  apc0: [['whip', -1.0, -1.95, .16, .16], ['cans', 1.02, -1.74, .76, .2, 0, 90, 1], ['roll', .30, .36, .9, .28, 0, 0, 2]],
   td0: [['whip', .86, -2.22, .16, .16]],
-  apc1: [['whip', -.05, .96, .16, .16], ['roll', -.23, -2.04, .8, .26, 0, 0, 1], ['crate', .1, .32, .70, .44, 0, 0, 2]],
+  apc1: [['whip', -.05, .96, .16, .16]] /* its roof is bare on every photograph */,
   arty0: [['whip', 0.95, -1.95, .16, .16, 1], ['roll', .68, -2.08, 1.0, .32, 1], ['lid', -.45, -.62, .66, .46, 1], ['rope', -.75, 2.20, 1.0, .28]],
   arty1: [['whip', .06, -2.30, .16, .16, 1]],
   spaa0: [['whip', -0.4, -0.95, .16, .16, 1]],

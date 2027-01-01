@@ -8,13 +8,13 @@ def hull(k):
     # upper hull over the tracks, lower hull between them
     k.prism([(.98, -2.43), (1.83, -2.38), (1.83, 1.50), (1.12, 2.40), (.98, 2.43)], -1.27, 1.27, b=.02); k.prism([(.42, -2.36), (1.0, -2.43), (1.0, 2.43), (.88, 2.43), (.42, 1.95)], -.86, .86, b=.02)
     for s in (-1, 1):  # track covers with the swept front corner
-        k.prism([(.90, -2.30), (1.02, -2.34), (1.02, 2.38), (.93, 2.36)], s * 1.20, s * 1.345, b=.01); k.box(.02, .30, 4.35, s * 1.335, .80, -.02, 'rubber', .006)
+        k.prism([(.90, -2.30), (1.02, -2.34), (1.02, 2.38), (.93, 2.36)], s * 1.20, s * 1.345, b=.01); k.box(.03, .26, 4.35, s * 1.335, .82, -.02, 'dark', .010)
         k.bolts([(s * 1.352, .93, -2.1 + i * .28) for i in range(16)], .014, .02, 'x')
         # running gear: five double wheels, toothed sprocket in front, idler behind, a loop of single links
         zs = [-1.42 + i * .665 for i in range(5)]; W = [(z, .43, .305) for z in zs]
         for z, y, r in W:
             for q in (-1, 1): c = s * 1.055 + q * .105; k.ring([(r, -.055), (r, .055), (r - .05, .06), (r - .05, -.06)], c, y, z, 'rubber'); k.ring([(r - .05, -.05), (r - .05, .05), (.15, .03), (.10, .055), (.10, -.055), (.15, -.03)], c, y, z)
-            k.cyl(.085, .10, s * 1.24, y, z, 'x', n=16, b=.02); k.bolts([(s * 1.225, y + math.cos(a) * .13, z + math.sin(a) * .13) for a in [i * PI / 4 for i in range(8)]], .015, .03, 'x'); k.box(.08, .10, .42, s * .93, .50, z + .18, 'dark', .02, rx=.35)
+            k.cyl(r - .055, .05, s * 1.205, y, z, 'x', n=26, b=.014); k.cyl(.085, .10, s * 1.24, y, z, 'x', n=16, b=.02); k.bolts([(s * 1.235, y + math.cos(a) * .13, z + math.sin(a) * .13) for a in [i * PI / 4 for i in range(8)]], .015, .03, 'x'); k.box(.08, .10, .42, s * .93, .50, z + .18, 'dark', .02, rx=.35)
         sp = (2.02, .62, .255); idl = (-2.02, .50, .235)
         for q in (-1, 1):
             c = s * 1.055 + q * .12; k.ring([(sp[2] - .03, -.02), (sp[2] - .03, .02), (.10, .03), (.10, -.03)], c, sp[1], sp[0]); [k.box(.035, .07, .055, c, sp[1] + math.cos(a) * (sp[2] - .01), sp[0] + math.sin(a) * (sp[2] - .01), 'paint', .01, rx=a) for a in [i * PI / 5 for i in range(10)]]
@@ -35,12 +35,13 @@ def hull(k):
         k.box(.03, .05, 1.1, s * 1.285, 1.52, -.35, 'wood', .012); k.box(.03, .16, .24, s * 1.285, 1.52, -1.02, 'dark', .02); [k.box(.05, .08, .04, s * 1.29, 1.52, z, 'dark', .008) for z in (-.75, .1)]
         k.rod([(s * 1.29, 1.18, 1.75), (s * 1.30, 1.24, .9), (s * 1.30, 1.20, 0), (s * 1.30, 1.25, -.9), (s * 1.29, 1.20, -1.85)], .016, 'dark'); k.box(.04, .07, .10, s * 1.285, 1.62, 1.34, 'dark', .015); k.rod([(s * 1.05, 1.83, 1.34), (s * 1.05, 1.92, 1.40), (s * 1.05, 1.83, 1.46)], .018, 'paint'); k.rod([(s * 1.05, 1.83, -2.16), (s * 1.05, 1.92, -2.22), (s * 1.05, 1.82, -2.28)], .018, 'paint')
         # headlights in their guards, mirrors, tow hooks
-        m = k.at(s * .93, 1.38, 2.10, .0); k.box(.34, .04, .22, 0, -.09, .02, b=.01); [k.cyl(.062, .09, q, 0, .06, 'z', n=16, b=.015) or k.cyl(.052, .012, q, 0, .108, 'z', 'glass', 16, b=0) for q in (-.075, .075)]; k.box(.06, .05, .05, 0, .09, .05, 'red', .01); k.rod([(-.18, -.09, .13), (-.18, .13, .13), (.18, .13, .13), (.18, -.09, .13)], .011, 'paint'); k.rod([(-.18, .13, .13), (-.18, .13, -.08)], .011, 'paint'); k.rod([(.18, .13, .13), (.18, .13, -.08)], .011, 'paint'); k.M = m
+        m = k.at(s * 1.00, 1.70, 1.74); k.box(.44, .05, .26, 0, -.10, .0, b=.014); [k.cyl(.095, .13, q, 0, .07, 'z', n=18, b=.014) for q in (-.105, .105)]; k.cyl(.075, .02, s * .105, 0, .145, 'z', 'white', 18, b=0); k.cyl(.075, .02, -s * .105, 0, .145, 'z', 'dark', 18, b=0); k.rod([(-.23, -.10, .17), (-.23, .15, .10), (.23, .15, .10), (.23, -.10, .17)], .020, 'paint', 7); k.M = m
         k.box(.09, .13, .12, s * .55, .72, 2.36, 'paint', .02); k.rod([(s * .55, .66, 2.40), (s * .55, .62, 2.50), (s * .55, .72, 2.52)], .024, 'dark')
-        # four smoke dischargers on the front corner, as on the A2
-        m = k.at(s * 1.08, 1.70, 1.80, -.5, s * .30); k.box(.24, .05, .20, 0, -.06, 0, b=.01); [k.cyl(.042, .17, x, .04, z, 'y', 'dark', 12, b=.006) for x in (-.055, .055) for z in (-.05, .05)]; k.M = m
-    # trim vane folded on the glacis
-    a = math.atan2(1.83 - 1.12, 2.40 - 1.50); m = k.at(0, 1.40, 2.12, a); k.box(1.50, .035, .86, 0, .055, -.05, b=.012); [k.box(.05, .06, .82, x, .095, -.05, b=.01) for x in (-.70, -.22, .22, .70)]; [k.box(1.46, .06, .05, 0, .093, z, b=.01) for z in (-.44, .34)]; [k.cyl(.02, .16, x, .06, .40, 'x', 'dark', 8) for x in (-.6, .6)]; k.M = m
+        # four smoke tubes in one block below the lamps, as on the A2
+        m = k.at(s * 1.04, 1.40, 2.16, -.20, s * .20); k.box(.36, .26, .16, 0, 0, 0, b=.03); [k.cyl(.060, .10, x, y, .10, 'z', n=14, b=.01) for x in (-.085, .085) for y in (-.06, .065)]; [k.cyl(.045, .02, x, y, .152, 'z', 'dark', 14, b=0) for x in (-.085, .085) for y in (-.06, .065)]; k.M = m
+    # the door over the engine fills most of the front plate, a little to the right, with round lower corners; its hinge bar along the top, a handle, and the plate it is bolted to
+    a = math.atan2(1.83 - 1.12, 2.40 - 1.50); m = k.at(-.20, 1.475, 1.95, a - PI / 2); O = lambda e: [(-.64 - e, .47 + e), (-.64 - e, -.24), *[(-.42 - (.22 + e) * math.cos(q), -.24 - (.22 + e) * math.sin(q)) for q in (.4, .8, 1.2)], (-.42, -.46 - e), (.42, -.46 - e), *[(.42 + (.22 + e) * math.sin(q), -.24 - (.22 + e) * math.cos(q)) for q in (.4, .8, 1.2)], (.64 + e, -.24), (.64 + e, .47 + e)]
+    k.along(O(.035), -.01, .020, 'dark', .004); k.along(O(-.012), .0, .055, b=.016); k.rod([(-.60, .44, .075), (.60, .44, .075)], .032, 'paint', 8); [k.box(.10, .12, .06, x, .42, .06, b=.014) for x in (-.5, 0, .5)]; k.rod([(.16, -.30, .05), (.20, -.20, .11), (.30, -.10, .11), (.34, 0, .05)], .024, 'paint', 7); k.M = m
     # roof: engine grilles right front, driver's hatch left front, ventilator, large rear hatch
     # slats stand 5 cm deep: whatever is flatter than 3.5 cm is ironed out when the model is packed, and its picture is torn
     for w, d, z in ((.80, .56, 1.17), (.62, .38, .64)):
