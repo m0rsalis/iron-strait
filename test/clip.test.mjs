@@ -1,6 +1,6 @@
 // What rides on a vehicle and moves must not go through what stands on it: the missile of the Lance once lay through its own cab, and the crane of the wrecker through the men's seats.
 import { allModels } from './models.mjs'; import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { model } from '../src/render/models.js';
+import { model } from '../src/render/models.js'; import { Entities } from '../src/render/entities.js'; import * as THREE from 'three';
 const P = new URL('../public/models/', import.meta.url), json = (n) => JSON.parse(readFileSync(new URL(n + '.json', P))), bin = (n) => { const b = readFileSync(new URL(n + '.bin', P)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
 allModels();
 const DEEP = .06 /* metres an edge has to reach out on both sides of a wall: a foot that only stands on the deck does not count */, sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], mix = (f, ...p) => [0, 1, 2].map((i) => f(...p.map((q) => q[i])));
@@ -19,4 +19,11 @@ test('a missile lies beside the cab of its launcher, not through it', () => {
 test('the crane of the wrecker swings clear of its own truck', () => {
   const m = model('fixer', 0), hull = hullOf(m), p = m.parts.find((q) => q.job === 'crane'), turn = (a) => ([x, y, z]) => at(p)([x * Math.cos(a) + z * Math.sin(a), y, z * Math.cos(a) - x * Math.sin(a)]);
   for (let k = -1; k <= 1; k += .125) assert.equal(through(hull, p.geo, turn(k * p.turn)), 0, `turned by ${(k * p.turn).toFixed(2)}`); assert.ok(through(hull, p.geo, turn(Math.PI)) > 20, 'turned to the front it would go through the cab: that must be seen');
+});
+test('the raised Scud stands on its table, pushed up by its ram, with both jacks on the ground', () => {
+  const m = model('scud', 1), put = (p, up) => { const M = Entities.prototype.partM.call(null, { M: new THREE.Matrix4() }, p, up, new THREE.Matrix4()), b = new THREE.Box3(), v = new THREE.Vector3(), a = p.geo.attributes.position; for (let i = 0; i < a.count; i++) b.expandByPoint(v.fromBufferAttribute(a, i).applyMatrix4(M)); return b; };
+  const foot = (up) => put(m.parts.find((p) => p.round), up).min.y, jack = (up) => put(m.parts.find((p) => p.spin === 'foot'), up).min.y, tubes = m.parts.filter((p) => p.spin === 'ram');
+  assert.ok(foot(1) > 1 && foot(1) < 1.5, `the missile ends ${foot(1).toFixed(2)} m above the ground; photographs show 1.2 to 1.4`); assert.ok(Math.abs(jack(1)) < .05 && jack(0) > .4, 'the jacks come down with the missile up, and are drawn in on the road');
+  for (const up of [0, .25, .5, .75, 1]) { const b = tubes.map((p) => put(p, up)); for (let i = 1; i < b.length; i++) assert.ok(b[i].intersectsBox(b[i - 1]), `the tubes of the ram come apart at ${up}`); }
+  assert.ok(put(tubes.at(-1), 1).max.y > 3.5, 'the ram does not reach the cradle');
 });

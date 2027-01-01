@@ -56,7 +56,7 @@ export function face(parts, turn, o, d, side = .45) {
 // Where a shot-up vehicle burns, in the space of its hull (z runs to the front): out of the turret or the cab, over the engine at the back, out of the driver's
 // hatch and in the fuel that has run out beside it. All of them stand on what is really there, or the flames would burn inside the armour. at: the place,
 // s: the size, wait and t: when it starts and how long it lasts. Asked once for every model
-const SEATS = new WeakMap(), FREE = new Set(['rotor', 'tail', 'flag', 'lift', 'rig', 'scope', 'scan', 'guns']);
+const SEATS = new WeakMap(), FREE = new Set(['rotor', 'tail', 'flag', 'lift', 'ram', 'foot', 'rig', 'scope', 'scan', 'guns']);
 const burns = (p) => p.geo?.attributes?.position && !FREE.has(p.spin) && !p.on && !p.load && !p.round && (!p.spin || p.spin === 'tur');
 export const aflame = (m) => m.parts.filter(burns).map((p) => p.geo); // what has to be looked up before it is first asked for
 export function seats(m, parts, popped) {

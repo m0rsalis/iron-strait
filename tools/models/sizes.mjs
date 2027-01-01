@@ -1,5 +1,5 @@
 // Published sizes of the real vehicles in metres: length of the hull without the gun, width, and one page they come from.
-// Collected from search extracts on 1 Jan 2027: check a figure at its source before changing a model because of it. Not in the table: vehicles whose sources contradict each other (M752 Lance, RM-70, DANA).
+// Collected from search extracts on 1 Jan 2027: check a figure at its source before changing a model because of it. Not in the table: vehicles whose sources contradict each other (M752 Lance, DANA).
 export const SIZES = {
   tank0: [7.92, 3.66, 'M1 Abrams', 'https://afvdatabase.com/usa/m1abrams.html'],
   tank1: [6.95, 3.59, 'T-72A / T-72M1', 'https://ru.wikipedia.org/wiki/%D0%A2-72'],
@@ -19,16 +19,17 @@ export const SIZES = {
   arty1: [7.26, 2.85, '2S1 Gvozdika', 'https://ru.wikipedia.org/wiki/2%D0%A11'],
   mlrs0: [6.97, 2.97, 'M270 MLRS', 'https://afvdatabase.com/usa/mlrs.html'],
   mlrs1: [7.35, 2.4, 'BM-21 Grad', 'https://ru.wikipedia.org/wiki/%D0%91%D0%9C-21'],
-  scud1: [13.36, 3.02, '9P117M Scud-B launcher', 'http://hvvkiurv.ru/index.php?id=194'],
+  scud1: [13.36, 3.02, '9P117M Scud-B launcher', 'http://hvvkiurv.ru/index.php?id=194', 1],
   tos: [6.86, 3.46, 'TOS-1 Buratino', 'https://ru.wikipedia.org/wiki/%D0%A2%D0%9E%D0%A1-1'],
   arv: [7.57, 3.25, 'Bergepanzer 2', 'https://de.wikipedia.org/wiki/Bergepanzer_2'],
   mlay0: [5.87, 2.68, 'Skorpion mine-laying system', 'https://de.wikipedia.org/wiki/Minenwurfsystem_Skorpion'],
-  mlay1: [8.62, 3.25, 'GMZ', 'https://ru.wikipedia.org/wiki/%D0%93%D0%9C%D0%97'],
+  mlay1: [8.62, 3.25, 'GMZ', 'https://ru.wikipedia.org/wiki/%D0%93%D0%9C%D0%97', 1],
   ikv: [6.41, 3.0, 'Ikv 91', 'https://sv.wikipedia.org/wiki/Infanterikanonvagn_91'],
   leo1: [7.09, 3.37, 'Leopard 1A5', 'https://knds.com/en/products/systems/leopard/leopard-1-a5'],
   nm116: [5.45, 2.84, 'NM-116', 'https://tanks-encyclopedia.com/coldwar-norway-nm-116-panserjager/'],
   strv103: [7.04, 3.6, 'Stridsvagn 103', 'https://sv.wikipedia.org/wiki/Stridsvagn_103'],
   strv104: [7.823, 3.39, 'Stridsvagn 104', 'https://sv.wikipedia.org/wiki/Stridsvagn_104'],
+  rm70: [8.75, 2.5, 'RM-70', 'https://armatec.bg/products/rm-70', 1],
   tgb11: [4.35, 1.9, 'Volvo C303 Tgb 11', 'https://sv.wikipedia.org/wiki/Terr%C3%A4ngbil_11'],
 };
 // Where a model may be further off than the rest, and why. [length, width]: the share it may differ by
@@ -40,7 +41,6 @@ export const MAY = {
   arv: [.07, .13, 'tools on its flanks'],
   mlrs1: [.06, .13, 'mirrors'],
   mlay0: [.06, .11, 'width with the throwing racks'],
-  tgb11: [.08, .27, 'NOT CHECKED YET: mirrors, or too wide'],
-  scud1: [.13, .13, 'NOT CHECKED YET: shorter and wider than published'],
-  mlay1: [.15, .08, 'NOT CHECKED YET: published length may be with the plough down']
+  tgb11: [.08, .27, 'the mirrors stand out to 1.20 m on each side, the body is 1.90 m wide; hooks in front and the spare wheel behind count in the length'],
+  scud1: [.065, .12, 'the mirrors stand out beyond the published 3.02 m, the body does not']
 };

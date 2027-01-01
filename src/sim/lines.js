@@ -6,7 +6,7 @@ export const WIDE = 13, DEEP = 13; // from one vehicle to the next: a tank is dr
 // Half the length of a vehicle as it is drawn, metres. A driver keeps clear of the tail in front by this, not by the circle that stands for him in the rules: that one is
 // small enough to slip between houses, and by it a column drove along with every bow inside the next stern
 // (three numbers: one for each side, where they differ)
-const LONG = { truck: [4.2, 4.2, 4.4], jeep: [3.1, 4.6, 2.6], apc: [3.2, 3.8, 4], ifv: [4.3, 4.3, 3.5], tank: [4.6, 4.3, 4.5], td: [3.1, 3.4, 3.4], heavy: [4.3, 4.3, 4.4], spaa: [4.8, 3.8, 3.4], arty: [4.6, 5, 4.2], mlrs: [4.2, 5.5, 5.3], scud: [3.9, 6.9, 4.4], fixer: [4.7, 4.7, 5], ambu: [3.3, 2.7, 4], mlay: [3.6, 5.3, 6], mcv: [4.5, 5.1, 3.5], arv: 4.7, tos: 5.1, dana: 6.2, ikv: 4.1, sav57: 3.9, nm116: 3.2, leo1: 4 };
+const LONG = { truck: [4.2, 4.2, 4.4], jeep: [3.1, 4.6, 2.6], apc: [3.2, 3.8, 4], ifv: [4.3, 4.3, 3.5], tank: [4.6, 4.3, 4.5], td: [3.1, 3.4, 3.4], heavy: [4.3, 4.3, 4.4], spaa: [4.8, 3.8, 3.4], arty: [4.6, 5, 4.2], mlrs: [4.2, 4.6, 5.3], scud: [3.9, 8.0, 4.4], fixer: [4.7, 4.7, 5], ambu: [3.3, 2.7, 4], mlay: [3.6, 5.3, 6], mcv: [4.5, 5.1, 3.5], arv: 4.7, tos: 4.3, dana: 5.6, ikv: 4.1, sav57: 3.9, nm116: 3.2, leo1: 4 };
 export const NOSE = 1.8; // free ground between two vehicles in a column
 const of = (army) => army > 7 ? 2 : army & 1; // which of the three
 export const longOf = (type, side = 0) => { const l = LONG[type]; return l?.length ? l[of(side)] ?? l[0] : l ?? 4; };

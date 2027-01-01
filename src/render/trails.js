@@ -62,16 +62,17 @@ export function aircraft(tr, u, s, m, T, night, east, puff, now, land) {
 // Where a vehicle has its headlamps: [aside, up, ahead] on the finished model, one for each of the three sides. Measured on the models (test/headlights.test.mjs holds them against the hull)
 export const LAMPS = {
     tank: [[.86, 1.36, 3.42], [.76, 1.33, 2.68], [1.40, 1.24, 3.36]], heavy: [[.90, 1.39, 3.37], [.95, 1.22, 3.38], [0.84, 1.24, 3.44]], ifv: [[1.16, 1.48, 2.98], [1.06, 1.53, 2.85], [1.06, 1.88, 1.30]], apc: [[.93, 1.38, 2.24], [1.19, 1.27, 3.34], [0.72, 1.10, 3.16]], td: [[.93, 1.38, 2.24], [.86, 1.25, 2.93], [0.78, 1.10, 2.67]],
-    spaa: [[.84, 1.48, 2.84], [1.25, 1.36, 2.56], [0.78, 1.10, 2.67]], arty: [[1.16, 1.27, 2.96], [.90, 1.18, 3.65], [1.10, 1.50, 3.14]], mlrs: [[.84, 1.54, 3.12], [.76, 1.45, 3.69], [0.95, 1.12, 4.55]], scud: [[1.02, 1.32, 3.24], [1.10, 1.24, 6.02], [0.92, 1.38, 3.48]], jeep: [[.76, 1.09, 2.72], [1.09, 1.70, 2.72], [0.68, 1.10, 2.13]],
-    truck: [[.57, 1.43, 3.42], [.82, 1.18, 3.18], [0.92, 1.38, 3.48]], fixer: [[.57, 1.43, 3.53], [.82, 1.16, 3.25], [1.20, 1.60, 3.18]], ambu: [[.76, 1.09, 2.34], [.66, 1.05, 2.17], [0.72, 1.10, 3.16]], mlay: [[.86, 1.24, 3.08], [.98, 1.43, 3.18], [0.92, 1.38, 4.88]], mcv: [[.62, 1.57, 3.71], [.76, 1.44, 4.02], [1.06, 1.88, 1.30]],
-    arv: [[1.42, 1.44, 3.32]], tos: [0, [.76, 1.33, 2.68]], dana: [0, [.98, 1.20, 4.40]],
+    spaa: [[.84, 1.48, 2.84], [1.25, 1.36, 2.56], [0.78, 1.10, 2.67]], arty: [[1.16, 1.27, 2.96], [.90, 1.18, 3.65], [1.10, 1.50, 3.14]], mlrs: [[.84, 1.54, 3.12], [.76, 1.45, 3.69], [0.92, 1.08, 4.36]], scud: [[1.02, 1.32, 3.24], [1.28, 1.48, 6.00], [0.92, 1.38, 3.48]], jeep: [[.76, 1.09, 2.72], [1.09, 1.70, 2.72], [0.68, 1.10, 2.13]],
+    truck: [[.57, 1.43, 3.42], [.82, 1.18, 3.18], [0.92, 1.38, 3.48]], fixer: [[.57, 1.43, 3.53], [.82, 1.16, 3.25], [1.20, 1.60, 3.18]], ambu: [[.76, 1.09, 2.34], [.66, 1.05, 2.17], [0.72, 1.10, 3.16]], mlay: [[.93, 1.69, 2.88], [1.14, 1.40, 3.06], [0.92, 1.38, 4.88]], mcv: [[.62, 1.57, 3.71], [.76, 1.44, 4.02], [1.06, 1.88, 1.30]],
+    arv: [[1.42, 1.44, 3.32]], tos: [0, [.76, 1.33, 2.68]], dana: [0, [.68, 1.20, 4.42]],
     ikv: [0, 0, [1.22, 1.30, 3.30]], sav57: [0, 0, [.72, 1.30, 2.84]], nm116: [0, 0, [.80, 1.26, 2.07]], leo1: [0, 0, [.86, 1.10, 3.10]],
 };
 const TAIL = [1, .06, .025], HEAD = [1, .84, .58];
 // The lamps of a vehicle at night: white in front, as bright as they look into the eye, and two dull red ones at the back. Without them the beam on the ground came from nowhere
+const REAR = { scud: [null, [1.22, 1.38, -5.47]], mlrs: [null, [1.00, .99, -3.36], [1.02, 1.24, -4.03]] }; // tail lamps that do not sit on the last thing at the back
 const STERN = new WeakMap(), stern = (m) => { let t = STERN.get(m); if (!t) { const p = m.parts[0].geo.attributes.position; let z = 0, w = 0; for (let k = 0; k < p.count; k++) z = Math.min(z, p.getZ(k)); for (let k = 0; k < p.count; k++) if (p.getZ(k) < z + .3) w = Math.max(w, Math.abs(p.getX(k))); STERN.set(m, t = [Math.max(.5, w - .18), 1.0, z - .03]); } return t; };
 export function headlamps(tr, u, s, side, night, m) {
   const q = LAMPS[u.type]?.[side]; if (!q || !s.M || night < .03) return; const a = s.hd ?? u.hd, at = (Math.sin(a) * CAM_DIR.x + Math.cos(a) * CAM_DIR.z) / Math.hypot(CAM_DIR.x, CAM_DIR.z);
   for (const e of [-1, 1]) { v.set(q[0] * e, q[1], q[2]).applyMatrix4(s.M); tr.dot(v.x, v.y, v.z, .62, HEAD, night * (.18 + .97 * Math.max(0, at * .5 + .5) ** 1.6)); }
-  if (at < .35) for (const e of [-1, 1]) { const b = stern(m); v.set(b[0] * e, b[1], b[2]).applyMatrix4(s.M); tr.dot(v.x, v.y, v.z, .30, TAIL, night * .55); }
+  if (at < .35) for (const e of [-1, 1]) { const b = REAR[u.type]?.[side] || stern(m); v.set(b[0] * e, b[1], b[2]).applyMatrix4(s.M); tr.dot(v.x, v.y, v.z, .30, TAIL, night * .55); }
 }
