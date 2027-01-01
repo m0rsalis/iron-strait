@@ -69,9 +69,10 @@ export const LAMPS = {
 };
 const TAIL = [1, .06, .025], HEAD = [1, .84, .58];
 // The lamps of a vehicle at night: white in front, as bright as they look into the eye, and two dull red ones at the back. Without them the beam on the ground came from nowhere
+const REAR = { scud: [null, [1.22, 1.38, -5.47]] }; // tail lamps that do not sit on the last thing at the back
 const STERN = new WeakMap(), stern = (m) => { let t = STERN.get(m); if (!t) { const p = m.parts[0].geo.attributes.position; let z = 0, w = 0; for (let k = 0; k < p.count; k++) z = Math.min(z, p.getZ(k)); for (let k = 0; k < p.count; k++) if (p.getZ(k) < z + .3) w = Math.max(w, Math.abs(p.getX(k))); STERN.set(m, t = [Math.max(.5, w - .18), 1.0, z - .03]); } return t; };
 export function headlamps(tr, u, s, side, night, m) {
   const q = LAMPS[u.type]?.[side]; if (!q || !s.M || night < .03) return; const a = s.hd ?? u.hd, at = (Math.sin(a) * CAM_DIR.x + Math.cos(a) * CAM_DIR.z) / Math.hypot(CAM_DIR.x, CAM_DIR.z);
   for (const e of [-1, 1]) { v.set(q[0] * e, q[1], q[2]).applyMatrix4(s.M); tr.dot(v.x, v.y, v.z, .62, HEAD, night * (.18 + .97 * Math.max(0, at * .5 + .5) ** 1.6)); }
-  if (at < .35) for (const e of [-1, 1]) { const b = stern(m); v.set(b[0] * e, b[1], b[2]).applyMatrix4(s.M); tr.dot(v.x, v.y, v.z, .30, TAIL, night * .55); }
+  if (at < .35) for (const e of [-1, 1]) { const b = REAR[u.type]?.[side] || stern(m); v.set(b[0] * e, b[1], b[2]).applyMatrix4(s.M); tr.dot(v.x, v.y, v.z, .30, TAIL, night * .55); }
 }

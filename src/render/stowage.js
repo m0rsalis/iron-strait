@@ -68,7 +68,7 @@ export const LOAD = {
   fixern: [['roll', .59, 2.06, .9, .28, 0, 0, 1], ['crate', -.61, -2.74, .54, .30, 0, 0, 2]],
   mlrsn: [['crate', .87, -.98, .54, .30, 0, 0, 1], ['roll', -.81, -.42, .9, .28, 0, 0, 2]],
   scudn: [['crate', .84, -3.30, .54, .30, 0, 0, 1], ['crate', -.84, -2.74, .54, .30, 0, 0, 2]],
-  scud1: [['roll', 1.07, 2.90, .9, .26, 0, 90, 1], ['crate', 1.12, -3.78, .54, .30, 0, 90, 2]],
+  scud1: [['roll', 1.07, 2.90, .9, .30, 0, 90, 0], ['crate', 1.12, -3.78, .54, .30, 0, 90, 2]],
 };
 // what belongs to this army: its own list, or that of its side. n: the Nordic countries, whose vehicles are the same in all four
 export const loadOf = (type, army) => (army > 7 ? LOAD[type + 'n'] : LOAD[type + army] || LOAD[type + (army & 1)]) || [];
