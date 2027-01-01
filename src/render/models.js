@@ -195,8 +195,8 @@ export const EXTRA = ['jet', 'plane', 'missile', 'bombs', 'round', 'finned', 'bi
 // Main colour, blotches, second blotches, dust, for every army: sides 0 and 1, then the next army of each. Lighter than the real paint, which is as dark as the
 // grass it stands on: from this high up nobody would find his own tanks. Sand next to green and black is what the eye catches on a meadow
 const PAINT = [null, null,
-  [[.094, .116, .046], [.132, .112, .064], [.013, .013, .013], [.112, .106, .056]], /* Britain: green, stone and black */ [[.225, .188, .092], [.225, .188, .092], [.074, .092, .036], [.250, .205, .115]], // Czechoslovakia: khaki, green over it
-  [[.080, .112, .054], [.122, .072, .038], [.015, .016, .015], [.106, .110, .058]], /* West Germany: green, brown, black */ [[.158, .176, .132], [.158, .176, .132], [.064, .076, .054], [.220, .195, .130]], // East Germany: pale grey green
+  [[.094, .116, .046], [.132, .112, .064], [.013, .013, .013], [.112, .106, .056]], /* Britain: green, stone and black */ [[.156, .142, .066], [.156, .142, .066], [.070, .088, .036], [.176, .150, .082]], // Czechoslovakia: khaki, green over it
+  [[.080, .112, .054], [.122, .072, .038], [.015, .016, .015], [.106, .110, .058]], /* West Germany: green, brown, black */ [[.122, .140, .096], [.122, .140, .096], [.064, .076, .052], [.158, .150, .098]], // East Germany: pale grey green
   [[.090, .114, .044], [.128, .078, .040], [.016, .016, .015], [.150, .126, .072]], /* France: green, brown, black, much sand */ [[.110, .128, .048], [.182, .162, .088], [.050, .060, .028], [.176, .152, .086]]]; // Poland: olive with sand
 // the same armies in the desert: sand over everything, and each has its own way of breaking it up
 const SAND = [[[.300, .222, .132], [.170, .112, .064], [.095, .088, .054], [.360, .270, .165]], [[.262, .206, .112], [.128, .118, .056], [.128, .118, .056], [.340, .255, .150]], [[.318, .250, .158], [.318, .250, .158], [.082, .090, .052], [.370, .280, .175]], [[.240, .186, .100], [.240, .186, .100], [.150, .120, .066], [.330, .250, .150]],
