@@ -33,28 +33,30 @@ export function barrel(geo) {
 }
 // What a tank gun carries: narrow clamps that hold its thermal cover, each as thick as the tube at that place, and a mouth black from firing. The paint, the wear and the smoke drum are those of the scan
 const dress = (k, g) => { let last = 0; for (let j = 6; j < g.half.length - 2; j++) { const r = g.half[j], z = g.tip - (j + .5) * g.Z; if (j - last < 9 || Math.abs(g.half[j - 1] - r) > .012 || Math.abs(g.half[j + 1] - r) > .012) continue; k.cyl(r + .010, r + .010, .045, g.x, g.y, z, 'z', CLAMP, 12); last = j; } const r = mouth(g); k.cyl(r * .66, r * .66, .02, g.x, g.y, g.tip + .004, 'z', PIT, 12); k.cyl(r + .006, r + .006, .09, g.x, g.y, g.tip - .05, 'z', SOOT, 12); }, mouth = (g) => Math.min(g.half[1], g.r * 1.15);
+export const GROUP = 16; // added to the edge value of a corner for each group
 export const stowed = {}; // what found its place on which vehicle, for the test
-// Places picked by hand on drawings from above (tools/models/plan.mjs), where crews of the real thing keep it: name, x, z, width, depth, on the turret, turned. What does not lie flat there is left off, and a test says so
+// Places picked by hand on drawings from above (tools/models/plan.mjs), where crews of the real thing keep it: name, x, z, width, depth, on the turret, turned, group. What does not lie flat there is left off, and a test says so.
+// A piece with a group (1, 2, 3) is on about half of these vehicles, by the number of each (gone in kit.js): no two crews pack alike
 export const LOAD = {
-  tank0: [['whip', -1.10, -2.05, .16, .16, 1], ['whip', 1.10, -2.05, .16, .16, 1], ['roll', .06, -2.46, .95, .30, 1]] /* the basket behind the turret; the roof belongs to the men who ride along */,
-  heavy0: [['whip', -.72, -2.02, .16, .16, 1], ['whip', .72, -2.02, .16, .16, 1]],
-  ifv0: [['whip', 1.05, -3.10, .16, .16], ['roll', .0, -3.12, 1.3, .30]],
-  ifv1: [['whip', 1.03, -1.17, .16, .16]],
-  apc0: [['whip', -1.0, -1.95, .16, .16], ['cans', 1.02, -1.74, .76, .2, 0, 90]],
-  td0: [['whip', 1.0, -1.95, .16, .16], ['cans', -.98, -1.3, .76, .2, 0, 90]],
-  apc1: [['whip', -.05, .96, .16, .16]],
+  tank0: [['whip', -1.10, -2.05, .16, .16, 1], ['whip', 1.10, -2.05, .16, .16, 1], ['roll', .06, -2.46, .95, .30, 1, 0, 1], ['crate', -1.02, -2.44, .58, .30, 1, 0, 2], ['links', .80, 2.95, .8, .28, 0, 0, 3]] /* the basket behind the turret; the roof belongs to the men who ride along */,
+  heavy0: [['whip', -.72, -2.02, .16, .16, 1], ['whip', .72, -2.02, .16, .16, 1], ['roll', .03, -3.63, .9, .26, 0, 0, 1]],
+  ifv0: [['whip', 1.05, -3.10, .16, .16], ['roll', .0, -3.12, 1.3, .30, 0, 0, 1], ['cans', -1.02, -3.10, .52, .24, 0, 0, 2]],
+  ifv1: [['whip', 1.03, -1.17, .16, .16], ['roll', .72, -1.80, .9, .28, 0, 0, 1], ['crate', -.72, -1.81, .54, .27, 0, 0, 2]],
+  apc0: [['whip', -1.0, -1.95, .16, .16], ['cans', 1.02, -1.74, .76, .2, 0, 90, 1], ['roll', .28, 1.37, .9, .28, 0, 0, 2]],
+  td0: [['whip', 1.0, -1.95, .16, .16], ['cans', -.98, -1.3, .76, .2, 0, 90, 1]],
+  apc1: [['whip', -.05, .96, .16, .16], ['roll', -.23, -2.04, .8, .26, 0, 0, 1], ['crate', .1, .32, .70, .44, 0, 0, 2]],
   arty0: [['whip', 0.95, -1.95, .16, .16, 1], ['roll', .68, -2.08, 1.0, .32, 1], ['lid', -.45, -.62, .66, .46, 1], ['rope', -.75, 2.20, 1.0, .28]],
   arty1: [['whip', -0.1, -2.45, .16, .16, 1], ['roll', .56, -2.40, 1.0, .32, 1], ['grille', 0, .62, .8, .5], ['lid', -.25, -1.05, .7, .5, 1], ['tools', .1, 3.25, .9, .26]],
   spaa0: [['whip', -0.4, -0.95, .16, .16, 1]],
   spaa1: [['whip', 1.3, -0.95, .16, .16, 1], ['lid', .92, .55, .80, .95, 1], ['lid', -.78, .62, .74, .60, 1], ['lid', .95, -1.45, .80, .42, 1]],
-  tank1: [['whip', -.02, -.60, .16, .16, 1], ['tools', 1.34, .70, .95, .24, 0, 90]],
+  tank1: [['whip', -.02, -.60, .16, .16, 1], ['tools', 1.34, .70, .95, .24, 0, 90], ['roll', 1.32, -1.5, .6, .24, 0, 90, 1]],
   heavy1: [['whip', 0.72, -0.95, .16, .16, 1], ['grille', 0, -2.78, 1.50, .46]],
   jeep0: [['whip', .86, -2.06, .16, .16]],
-  jeep1: [['whip', .92, -1.66, .16, .16]],
+  jeep1: [['whip', .92, -1.66, .16, .16], ['roll', 0, -.28, 1.2, .30, 0, 0, 1], ['crate', .72, -.95, .62, .36, 0, 90, 2]],
   scud1: [['tools', -.95, -3.20, 1.1, .24, 0, 90], ['lid', .92, 2.95, .46, 1.10], ['lid', .95, 3.95, .46, .40]],
 };
 // h and t: where there is room on hull and turret (Spots of livery.js, which know what is taken)
 export function stow(type, army, kh, h, kt, t, tur, own) {
   const P = stowed[type + army] = {}; let seed = army * 7 + type.length * 13 + type.charCodeAt(0) * 3 + 11; const pick = (l) => l[(seed = seed * 16807 % 2147483647) % l.length], gun = tur && (type === 'tank' || type === 'heavy') && barrel(tur.geo), pv = tur?.pivot || [0, 0, 0]; if (gun) { dress(kt, gun); P.gun = +gun.len.toFixed(1); P.bore = +gun.r.toFixed(3); }
-  for (const [name, x, z, w, d, up, yaw = 0] of LOAD[type + army] || LOAD[type + (army & 1)] || []) { const S = up ? t : h, k = up ? kt : kh, u = x - (up ? pv[0] : 0), v = z - (up ? pv[2] : 0), f = S?.r.rest(u, v, yaw ? d : w, yaw ? w : d, .04, .10); if (!f) { (P.no ||= []).push(name + ' ' + x + ' ' + z); continue; } k.at(u, f.d, v, 0, () => yaw ? k.at(0, 0, 0, yaw * Math.PI / 180, () => PIECE[name](k, w, d, name === 'roll' ? pick(CLOTH) : pick(WOOD))) : PIECE[name](k, w, d, name === 'roll' ? pick(CLOTH) : pick(WOOD)), ...(name === 'whip' ? [0, 0] /* an aerial stands upright on a sloping plate too */ : [-Math.atan(f.dv), Math.atan(f.du)])); P[name] = (P[name] || 0) + 1; }
+  for (const [name, x, z, w, d, up, yaw = 0, group = 0] of LOAD[type + army] || LOAD[type + (army & 1)] || []) { const S = up ? t : h, k = up ? kt : kh, u = x - (up ? pv[0] : 0), v = z - (up ? pv[2] : 0), f = S?.r.rest(u, v, yaw ? d : w, yaw ? w : d, .04, .10); if (!f) { (P.no ||= []).push(name + ' ' + x + ' ' + z); continue; } const from = k.e.length; k.at(u, f.d, v, 0, () => yaw ? k.at(0, 0, 0, yaw * Math.PI / 180, () => PIECE[name](k, w, d, name === 'roll' ? pick(CLOTH) : pick(WOOD))) : PIECE[name](k, w, d, name === 'roll' ? pick(CLOTH) : pick(WOOD)), ...(name === 'whip' ? [0, 0] /* an aerial stands upright on a sloping plate too */ : [-Math.atan(f.dv), Math.atan(f.du)])); if (group) for (let i = from; i < k.e.length; i++) k.e[i] += GROUP * group; P[name] = (P[name] || 0) + 1; }
 }

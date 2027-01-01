@@ -44,7 +44,7 @@ test('every vehicle, ship and aircraft points where it goes', () => {
     const mx = A.reduce((q, e) => q + e[0], 0) / A.length, my = A.reduce((q, e) => q + e[1], 0) / A.length, deg = Math.atan(A.reduce((q, e) => q + (e[0] - mx) * (e[1] - my), 0) / A.reduce((q, e) => q + (e[0] - mx) ** 2, 0)) * 57.3; if (Math.abs(deg) > 2.5) bad.push(`${t}${f} ${deg.toFixed(1)}`); } assert.ok(n > 60, 'looked at ' + n); assert.deepEqual(bad, []);
 });
 // ---- what the crew hangs on it (stowage.js), and the Shilka that is built by hand
-import { elite } from '../src/render/fit.js'; import { LOAD, stowed, barrel } from '../src/render/stowage.js'; import { SEATS } from '../src/render/seats.js'; import { COAT } from '../src/render/coat.js'; import { hung } from '../src/render/drape.js'; import { BAYS } from '../src/sim/data.js'; import { M109, GVOZDIKA } from '../src/render/howitzers.js'; import * as SHILKA from '../src/render/shilka.js'; import { Entities } from '../src/render/entities.js'; import * as T80 from '../src/render/t80.js'; import * as GEPARD from '../src/render/gepard.js'; import { Matrix4, Vector3 } from 'three';
+import { elite } from '../src/render/fit.js'; import { GROUP, LOAD, stowed, barrel } from '../src/render/stowage.js'; import { SEATS } from '../src/render/seats.js'; import { COAT } from '../src/render/coat.js'; import { hung } from '../src/render/drape.js'; import { BAYS } from '../src/sim/data.js'; import { M109, GVOZDIKA } from '../src/render/howitzers.js'; import * as SHILKA from '../src/render/shilka.js'; import { Entities } from '../src/render/entities.js'; import * as T80 from '../src/render/t80.js'; import * as GEPARD from '../src/render/gepard.js'; import { Matrix4, Vector3 } from 'three';
 test('what a crew hangs on its vehicle lies flat, away from the men who ride along and off the badge', () => {
   const bad = []; let n = 0; for (const [t, f] of ALL.filter(([t, f]) => LOAD[t + f] || LOAD[t + (f & 1)] || t === 'tank' || t === 'heavy')) { const m = model(t, f), p = stowed[t + f] || {}; if (p.no) bad.push(t + f + ' does not lie flat: ' + p.no); if ((t === 'tank' || t === 'heavy') && !(p.gun > 2)) bad.push(t + f + ': its gun was not found');
     const ink = m.parts.filter((q) => !q.load && q.geo.index).flatMap((q) => { const a = q.geo.attributes, C = a.aCol.array, P = a.position.array, o = q.pivot || [0, 0, 0], L = []; for (const i of q.geo.index.array.subarray(0, q.geo.userData.draw[0][1])) if (INKS.some(([r, g]) => Math.abs(C[i * 3] - r) < 1e-4 && Math.abs(C[i * 3 + 1] - g) < 1e-4)) L.push([P[i * 3] + o[0], P[i * 3 + 2] + o[2], q.spin === 'tur']); return L; });
@@ -92,4 +92,10 @@ test('no gun of a defence hangs so low that it frays like the slab', async () =>
     }
   }
   assert.ok(seen >= 3, `only ${seen} long guns looked at`);
+});
+test('loose luggage carries the number of its group, and nothing else on a vehicle does', () => { // the vertex shader folds a group away on the vehicles that do not carry it (gone in kit.js): a hull with such a number would vanish
+  let n = 0; for (const [t, f] of ALL.filter(([t, f]) => LOAD[t + f] || LOAD[t + (f & 1)])) {
+    const want = new Set((LOAD[t + f] || LOAD[t + (f & 1)]).map((q) => q[7] || 0).filter(Boolean)), got = new Map(); for (const p of model(t, f).parts) { const E = p.geo.attributes.aEdge, P = p.geo.attributes.position; if (!E) continue; for (let i = 0; i < E.count; i++) { const g = Math.floor(E.getX(i) / GROUP); if (!g) continue; const b = got.get(g) || [1e9, -1e9, 1e9, -1e9]; got.set(g, [Math.min(b[0], P.getX(i)), Math.max(b[1], P.getX(i)), Math.min(b[2], P.getZ(i)), Math.max(b[3], P.getZ(i))]); } }
+    assert.deepEqual([...got.keys()].sort(), [...want].sort(), t + f); for (const [g, b] of got) { n++; assert.ok(b[1] - b[0] < 1.6 && b[3] - b[2] < 1.6, `${t}${f}: group ${g} is ${(b[1] - b[0]).toFixed(1)} by ${(b[3] - b[2]).toFixed(1)} m, more than a piece of luggage`); }
+  } assert.ok(n > 30, 'looked at ' + n);
 });
