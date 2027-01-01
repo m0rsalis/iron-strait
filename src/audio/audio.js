@@ -46,7 +46,7 @@ const BOTH = { truck: 1, turb: 1 }; // recordings both sides share
 const NV = 8, NH = 3, CAP = 60; // engine voices, helicopter voices, one-shots at once
 
 export class Audio {
-  constructor(opts) { this.o = opts; this.buf = {}; this.vbuf = {}; this.last = {}; this.live = 0; this.shots = []; this.take = {}; this.queue = []; this.busy = 0; this.fac = 0; this.entT = new Map(); this.loops = {}; this.eng = new Map(); this.fires = []; this.dk = {}; this.heat = 0; this.vx = this.vz = 0; this.vd = 118; this.asp = 1.78; this.still = 0; }
+  constructor(opts) { this.o = opts; this.buf = {}; this.vbuf = {}; this.last = {}; this.live = 0; this.shots = []; this.rack = []; this.take = {}; this.queue = []; this.busy = 0; this.fac = 0; this.entT = new Map(); this.loops = {}; this.eng = new Map(); this.fires = []; this.dk = {}; this.heat = 0; this.vx = this.vz = 0; this.vd = 118; this.asp = 1.78; this.still = 0; }
   // Browsers let a page sound only after a click or key press. Everything is set up before that, so that the music is there at once when it may
   // play; start() is for every click and key press and also fetches the rest of the sounds.
   start() { this.open(); this.c.resume().catch(() => {}); const q = ORDER.slice(), run = async () => { while (q.length) await this.need(q.shift()); }; this.loaded ||= this.ready.then(() => Promise.all([run(), run(), run()])); return this.ready; }
@@ -98,12 +98,19 @@ export class Audio {
   // pushes a bus down for a moment. A weaker push never cancels a stronger one that is still running.
   duck(k, lv, hold, rel, att = .012) { const n = this[k], t = this.c.currentTime, d = this.dk[k]; if (d && t < d.t && lv > d.lv) return; this.dk[k] = { lv, t: t + hold + rel * .5 }; const p = n.gain; p.cancelScheduledValues(t); p.setTargetAtTime(lv, t, att); p.setTargetAtTime(1, t + hold, rel); }
   name(g) { const n = TAKES[g]; if (!n) return g; let i = 1 + (Math.random() * n | 0); if (i === this.take[g]) i = i % n + 1; this.take[g] = i; return g + i; }
+  // Filter, fader, panner and echo send of one sound. They are used again and again: Safari never lets go of the filter of a sound that was cut off
+  // and looks at each of them for every few milliseconds of sound. After two hours of a large match nothing else fitted in any more, and it crackled.
+  strip() {
+    const q = this.rack.pop(); if (q) { for (const a of [q.g.gain, q.p.pan, q.f.frequency]) a.cancelScheduledValues(0); return q; }
+    const c = this.c, f = c.createBiquadFilter(), e = c.createGain(); f.type = 'lowpass'; e.connect(this.send); return { f, e, g: c.createGain(), p: c.createStereoPanner() };
+  }
+  shelve(q) { q.g.disconnect(); q.f.disconnect(); q.p.disconnect(); this.rack.push(q); }
   // one buffer into a bus, with voice stealing: the quietest and least important sound gives way
   voice(b, v, o) {
     const c = this.c, now = c.currentTime, score = v * (1 + (o.pri || 0)); if (this.shots.length >= CAP) { let w = null; for (const s of this.shots) { const k = s.score * clamp((s.end - now) / s.len, .05, 1); if (!w || k < w.k) w = { k, s }; } if (w.k >= score) return null; this.drop(w.s); }
-    const s = c.createBufferSource(), g = c.createGain(), t = now + (o.delay || 0); s.buffer = b; s.playbackRate.value = o.rate || 1; g.gain.value = v; if (o.fadeIn) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + o.fadeIn); } let n = s; if (o.lp && o.lp < 15000) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = .5; f.frequency.value = o.lp; n.connect(f); n = f; } n.connect(g); n = g;
-    const r = { s, g, score, len: b.duration / s.playbackRate.value }; r.end = t + r.len; if (o.pan != null) { const p = r.p = c.createStereoPanner(); p.pan.value = o.pan; n.connect(p); n = p; } n.connect(o.bus || this.sfx); if (o.send > .01) { const e = c.createGain(); e.gain.value = o.send; n.connect(e); e.connect(this.send); }
-    this.shots.push(r); this.live = this.shots.length; s.onended = () => { const i = this.shots.indexOf(r); if (i >= 0) this.shots.splice(i, 1); this.live = this.shots.length; n.disconnect(); }; s.start(t, o.off || 0); return r;
+    const s = c.createBufferSource(), q = this.strip(), { f, g, p, e } = q, t = now + (o.delay || 0); s.buffer = b; s.playbackRate.value = o.rate || 1; g.gain.value = v; if (o.fadeIn) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + o.fadeIn); } s.connect(g); let n = g; /* the fader comes first, so that nothing of a sound cut off is left in the filter for the next one */ if (o.lp && o.lp < 15000) { f.Q.value = .5; f.frequency.value = o.lp; n.connect(f); n = f; }
+    const r = { s, g, score, len: b.duration / s.playbackRate.value }; r.end = t + r.len; if (o.pan != null) { r.p = p; p.pan.value = o.pan; n.connect(p); n = p; } n.connect(o.bus || this.sfx); if (o.send > .01) { e.gain.value = o.send; n.connect(e); }
+    this.shots.push(r); this.live = this.shots.length; s.onended = () => { const i = this.shots.indexOf(r); if (i >= 0) this.shots.splice(i, 1); this.live = this.shots.length; this.shelve(q); }; s.start(t, o.off || 0); return r;
   }
   drop(r) { const t = this.c.currentTime, i = this.shots.indexOf(r); if (i >= 0) this.shots.splice(i, 1); this.live = this.shots.length; r.g.gain.cancelScheduledValues(t); r.g.gain.setTargetAtTime(0, t, .015); try { r.s.stop(t + .08); } catch { /* already over */ } }
   // non-positional one-shot by file name
@@ -208,11 +215,11 @@ export class Audio {
   // ---- engines ----
   acquire(u) {
     const c = this.c, heli = !!u.d.alt, red = this.side(u), E = heli ? null : u.type === 'mlrs' && red ? ENG.grad : u.type === 'scud' && red ? ENG.maz : u.type === 'td' && red ? ENG.wheels : u.type === 'tank' && !red ? ENG.turb /* M1 Abrams */ : u.type === 'heavy' && red ? ENG.turbH /* T-80U */ : ENG[u.type] || (u.d.loc === 'wheel' ? ENG.truck : ENG.ifv), pre = red ? 's_' : 'n_'; const names = heli ? ['heli_rotor', 'heli_turb'] : [(BOTH[E.set] ? '' : pre) + E.set + '_idle', (BOTH[E.set] ? '' : pre) + E.set + '_load', E.run, ...(u.d.loc === 'track' && E.run !== 'wheels' ? ['squeal'] : [])]; if (names.some((n) => !this.buf[n])) return null;
-    const f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner(); f.type = 'lowpass'; f.Q.value = .4; f.frequency.value = 1500; g.gain.value = 0; f.connect(g); g.connect(p); p.connect(this.engB);
+    const strip = this.strip(), { f, g, p } = strip; f.Q.value = .4; f.frequency.value = 1500; g.gain.value = 0; f.connect(g); g.connect(p); p.connect(this.engB);
     const L = names.map((n, i) => { const s = c.createBufferSource(), a = c.createGain(); s.buffer = this.buf[n]; s.loop = true; a.gain.value = 0; s.connect(a); a.connect(!heli && i < 2 ? f : g); if (heli && !i) { a.disconnect(); a.connect(f); } s.start(0, Math.random() * s.buffer.duration); return { s, a }; });
-    const v = { u, E, heli, red, L, f, g, p, det: 1 + ((u.id * 37 % 17) / 17 - .5) * .07, rpm: u.moving ? .7 : 0, vs: clamp(Math.abs(u.spd) / u.d.speed, 0, 1), mv: u.moving, t0: -9, thr: 0, gear: 0 }; v.q = (E ? E.q : 1) * v.det * (red ? .95 : 1.02); this.eng.set(u.id, v); return v;
+    const v = { u, E, heli, red, L, strip, f, g, p, det: 1 + ((u.id * 37 % 17) / 17 - .5) * .07, rpm: u.moving ? .7 : 0, vs: clamp(Math.abs(u.spd) / u.d.speed, 0, 1), mv: u.moving, t0: -9, thr: 0, gear: 0 }; v.q = (E ? E.q : 1) * v.det * (red ? .95 : 1.02); this.eng.set(u.id, v); return v;
   }
-  release(id, v, tc = .25) { this.eng.delete(id); const t = this.c.currentTime; v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0, t, tc); for (const l of v.L) l.s.stop(t + tc * 6); v.L[0].s.onended = () => v.p.disconnect(); }
+  release(id, v, tc = .25) { this.eng.delete(id); const t = this.c.currentTime; v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0, t, tc); for (const l of v.L) l.s.stop(t + tc * 6); v.L[0].s.onended = () => { for (const l of v.L) l.a.disconnect(); this.shelve(v.strip); }; }
   engines(dt, world) {
     const c = this.c, t = c.currentTime, veh = [], air = []; let bed = 0, bp = 0, tq = null;
     for (const u of world.units) { const a = !!u.d.alt; if (!u.shown || u.inside || u.dead || (!a && u.d.cls !== 'veh' && u.d.cls !== 'ship') || u.d.role && (u.ph === 'dock' || u.ph === 'in' && u.spd < .1) || u.dive) continue; const q = this.at(u.x, u.z), k = a ? this.gain(q.D, 60, 190) : this.gain(q.D, 42, 150); if (k < .02) continue; (a ? air : veh).push({ u, q, k, r: k * (a || u.moving || u.spd > .5 ? 1 : .5) * (this.eng.has(u.id) ? 1.25 : 1) }); }
