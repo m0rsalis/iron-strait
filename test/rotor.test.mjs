@@ -1,7 +1,7 @@
 // The rotors of helicopters: no picture rate at which they seem to stand still or to turn backwards, and they come to rest on the ground.
-import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { turn, trace, smear, FULL, TAIL, SOLID } from '../src/render/rotor.js'; import { UNITS, mayHave } from '../src/sim/data.js'; import { setReal } from '../src/render/real.js'; import { model } from '../src/render/models.js';
+import { allModels } from './models.mjs'; import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { turn, trace, smear, FULL, TAIL, SOLID } from '../src/render/rotor.js'; import { UNITS, mayHave } from '../src/sim/data.js'; import { model } from '../src/render/models.js';
 const P = new URL('../public/models/', import.meta.url), J = (n) => JSON.parse(readFileSync(new URL(n + '.json', P))), B = (n) => { const b = readFileSync(new URL(n + '.bin', P)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
-setReal(J('real').models, B('real'), J('hero').models, B('hero'), 0, J('bld').models, B('bld'), 0, 0);
+allModels();
 test('one picture is never more than half a gap away from the last, unless the blades have become an even disc', () => {
   let discs = 0; for (const n of [2, 3, 4, 5]) for (const dt of [1 / 120, 1 / 60, 1 / 50, 1 / 30, 1 / 20, 1 / 15]) for (let v = 0; v <= FULL * TAIL; v += .5) { const gap = Math.PI * 2 / n, t = trace(v, n, dt); assert.ok(t <= gap + 1e-9); if (v * dt >= gap * .5) { discs++; assert.ok(gap - t < 1e-9, `${n} blades, ${v} rad/s, ${dt}`); assert.equal(smear(v), 1); } } assert.ok(discs > 50);
 });

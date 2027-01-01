@@ -1,11 +1,10 @@
 // Models of the game as plain arrays, for the pictures that are rendered in Blender (see scene.py).
-// usage: node export.mjs <outDir> type:army[:posture[:phase]] ...      army: the side (0 or 1) plus twice the number of the army
+// usage: node export.mjs <outDir> type:army[:posture[:phase]] ...      army: its number, as in armyOf() of data.js
 // posture: for soldiers, one of the postures or actions in acts.js. It is worked out here, as the graphics card does it in the game
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'; import { setReal } from '../../src/render/real.js'; import { model, palette } from '../../src/render/models.js'; import { solve, HOLD, pose } from '../../src/render/man.js'; import { P as POSES, ACTS } from '../../src/render/acts.js'; import { SEATS, HATCH } from '../../src/render/seats.js';
-const P = new URL('../../public/models/', import.meta.url), J = (n) => JSON.parse(readFileSync(new URL(n + '.json', P))), B = (n) => { const b = readFileSync(new URL(n + '.bin', P)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
-const SHADE = 1000, HAND = readFileSync(new URL('../../src/render/assets.js', import.meta.url), 'utf8').match(/export const SURF = \[([^\]]+)\]/)[1].split(',').map((s) => s.trim().slice(1, -1)), bld = J('bld'); // sheets with the shade of buildings start here
-setReal(J('real').models, B('real'), J('hero').models, B('hero'), 0, bld.models, B('bld'), SHADE, HAND.length);
-const [out, ...want] = process.argv.slice(2); mkdirSync(out, { recursive: true }); writeFileSync(`${out}/lists.json`, JSON.stringify({ surf: [...HAND, ...bld.tex], shade: SHADE, seats: SEATS, hatch: HATCH }));
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'; import { allModels } from '../../test/models.mjs'; import { model, palette } from '../../src/render/models.js'; import { solve, HOLD, pose } from '../../src/render/man.js'; import { P as POSES, ACTS } from '../../src/render/acts.js'; import { SEATS, HATCH, seatsOf } from '../../src/render/seats.js'; 
+const SHADE = 1000, NORTH = 500, HAND = readFileSync(new URL('../../src/render/assets.js', import.meta.url), 'utf8').match(/export const SURF = \[([^\]]+)\]/)[1].split(',').map((s) => s.trim().slice(1, -1)); // sheets with the shade of buildings start at SHADE, those of the North so much later than the others
+const { surf } = allModels(0, SHADE, HAND.length, NORTH, SHADE + NORTH);
+const [out, ...want] = process.argv.slice(2); mkdirSync(out, { recursive: true }); writeFileSync(`${out}/lists.json`, JSON.stringify({ surf: [...HAND, ...surf.slice(HAND.length)], shade: SHADE, north: NORTH, seats: Object.fromEntries([...Object.keys(SEATS), 'ikv', 'nm116', 'leo1'].map((k) => [k, [0, 1, 8].map((a) => seatsOf(k, a))])) /* by side: NATO, USSR, the North */, hatch: HATCH }));
 for (const w of want) try {
   const [t, f, act, ph = 0] = w.split(':'), m = model(t, +f), parts = [], bufs = []; let at = 0; const put = (a) => { const b = Buffer.from(a.buffer, a.byteOffset, a.byteLength), r = [at, a.length]; bufs.push(b); at += b.length; return r; };
   const M = act && solve(ACTS[act] ? ACTS[act](pose({}), +ph) : POSES[act], HOLD.rifle, new Float32Array(16 * 12));

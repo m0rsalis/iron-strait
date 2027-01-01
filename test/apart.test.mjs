@@ -1,0 +1,13 @@
+// The models of the North are in files of their own, and only a match with a Nordic army loads them. So nobody else may need them, and nothing of them may slip back into the files for everybody
+import test from 'node:test'; import assert from 'node:assert/strict'; import { existsSync, readFileSync, readdirSync } from 'node:fs'; import { J, B } from './models.mjs'; import { setReal } from '../src/render/real.js'; import { model } from '../src/render/models.js'; import { UNITS, BUILDINGS, isOf } from '../src/sim/data.js';
+const sheets = (kind, tail) => readdirSync(new URL('../public/models/skins/', import.meta.url)).filter((f) => new RegExp(`^${kind}\\d+${tail}\\.webp$`).test(f)).length;
+test('the files for everybody hold nothing that only the North uses, and every sheet is there', () => {
+  for (const [k, tail, n] of [['hero', 'c', 20], ['bld', '', 30]]) { const a = J(k), b = J(k + '_n'), N = Object.keys(b.models); assert.ok(N.length >= n, k + ' ' + N.length); assert.deepEqual(N.filter((m) => a.models[m]), []); const s = k === 'hero' ? 'h' : 'b'; assert.equal(sheets(s, tail), a.sheets, k); assert.equal(sheets(s + 'n', tail), b.sheets, k + '_n'); assert.ok(B(k).byteLength > B(k + '_n').byteLength); }
+});
+test('the surfaces that only Nordic buildings have are known from the start, and lie in the folder', () => {
+  const src = readFileSync(new URL('../src/render/assets.js', import.meta.url), 'utf8'), L = [...src.match(/export const NORTH = \[([^\]]*)\]/)[1].matchAll(/'(\w+)'/g)].map((m) => m[1]), base = new Set(J('bld').tex); assert.deepEqual(J('bld_n').tex.filter((t) => !base.has(t)).sort(), [...L].sort()); for (const t of L) for (const k of ['diff', 'nor', 'arm']) assert.ok(existsSync(new URL(`../public/tex/${t}_${k}.jpg`, import.meta.url)), t + k);
+});
+test('NATO and the Pact can be drawn without them, the North only with them', () => {
+  const bld = J('bld'); setReal(J('real').models, B('real'), J('hero').models, B('hero'), 0, bld.models, B('bld'), 0, 0); const list = [...Object.keys(UNITS), ...Object.values(BUILDINGS).filter((d) => d.tab).map((d) => d.id)], tell = (e) => { const c = console.error; let bad = null; console.error = (...a) => { bad = a.join(' '); }; try { const m = e(); if (!m.parts.length) bad = 'empty'; } catch (x) { bad = x.message; } console.error = c; return bad; };
+  const bad = []; let n = 0; for (const t of list) for (let a = 0; a < 8; a++) { const d = UNITS[t] || BUILDINGS[t]; if (!isOf(d, a & 1)) continue; n++; const e = tell(() => model(t, a)); if (e) bad.push(`${t} ${a}: ${e}`); } assert.ok(n > 300, n); assert.deepEqual(bad, []);
+});

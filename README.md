@@ -1,6 +1,6 @@
 # Iron Strait 1985
 
-A real-time strategy game that runs in the browser. On 2 August 1985 a ferry left Denmark for East Germany fifty minutes late and met a minesweeper in the fog. It is now 24 October, day 47 of the war, and NATO and the Warsaw Pact are fighting over cold islands, wet forests, an oasis and one very unlucky city.
+A real-time strategy game that runs in the browser. On 2 August 1985 a ferry left Denmark for East Germany fifty minutes late and met a minesweeper in the fog. It is now 24 October, day 47 of the war, and NATO, the Warsaw Pact and a Nordic alliance that had enough of both are fighting over cold islands, wet forests, an oasis and one very unlucky city.
 
 **[Play it at ironstrait.m0rsalis.com](https://ironstrait.m0rsalis.com/)**. It works best on a computer with a decent graphics chip.
 
@@ -8,9 +8,9 @@ A real-time strategy game that runs in the browser. On 2 August 1985 a ferry lef
 
 ## The war
 
-The Iron Strait is the way out of the Baltic, between Denmark and Germany. Both sides mined it in August, and the pilots who had to mark the wrecks on the chart gave it the name. The Soviet Baltic Fleet wants to get out. NATO would prefer it to stay. Since then the front has spread from the north of Norway to the Egyptian desert, and nobody has used a nuclear weapon.
+The Iron Strait is the way out of the Baltic, between Denmark and Germany. Both sides mined it in August, and the pilots who had to mark the wrecks on the chart gave it the name. The Soviet Baltic Fleet wants to get out. NATO would prefer it to stay. Since then the front has spread from the north of Norway to the Egyptian desert, and nobody has used a nuclear weapon. Ten days ago Sweden, Finland, Norway and Denmark put their armies under one command, and it shoots at whoever comes too close.
 
-The whole story is in [docs/story.md](docs/story.md), with the front line and what the eight armies think of each other.
+The whole story is in [docs/story.md](docs/story.md), with the front line and what the twelve armies think of each other.
 
 ## About the game
 
@@ -47,12 +47,14 @@ Play against the computer, or against and alongside friends, with computer playe
 
 Each side has four armies, with their own flags and paint and one thing that only they can build:
 
-| NATO | | Warsaw Pact | |
-| --- | --- | --- | --- |
-| United States | F-117 stealth bomber | Soviet Union | TOS-1 fire rockets |
-| Great Britain | Harrier jump jet | Czechoslovakia | DANA wheeled howitzer |
-| West Germany | Bergepanzer recovery tank | East Germany | Border watchtower |
-| France | Fortress battery | Poland | Mi-2 armed helicopter |
+| NATO | | Warsaw Pact | | Nordic alliance | |
+| --- | --- | --- | --- | --- | --- |
+| United States | F-117 stealth bomber | Soviet Union | TOS-1 fire rockets | Sweden | Ikv 91 light tank |
+| Great Britain | Harrier jump jet | Czechoslovakia | DANA wheeled howitzer | Finland | ItPsv SU-57 flak tank |
+| West Germany | Bergepanzer recovery tank | East Germany | Border watchtower | Norway | NM-116 tank hunter |
+| France | Fortress battery | Poland | Mi-2 armed helicopter | Denmark | Leopard 1A3 tank |
+
+NATO has fewer and better units, and it sees and shoots further. The Pact has many cheap ones that arrive sooner. The Nordic alliance stands between the two in strength and price and is the quickest: its guns fire and leave at once, its planes are ready again in half the time, and the Home Guard appears where it is called.
 
 | | |
 | --- | --- |

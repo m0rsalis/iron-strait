@@ -1,8 +1,8 @@
 // Everything the rules can build must also have a detailed model, a place in the menus, an engine sound and springs. A missing entry falls back quietly in the game.
-import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { UNITS, BUILDINGS, mayHave } from '../src/sim/data.js'; import { setReal, hasReal } from '../src/render/real.js'; import { model } from '../src/render/models.js'; import { SPRING } from '../src/render/sway.js'; import { shareLight } from '../src/render/lights.js'; import { ENG } from '../src/audio/audio.js'; import { TYPES } from '../src/ui/hud.js';
+import { allModels } from './models.mjs'; import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
+import { UNITS, BUILDINGS, mayHave } from '../src/sim/data.js'; import { hasReal } from '../src/render/real.js'; import { model } from '../src/render/models.js'; import { SPRING } from '../src/render/sway.js'; import { shareLight } from '../src/render/lights.js'; import { ENG } from '../src/audio/audio.js'; import { TYPES } from '../src/ui/hud.js';
 const P = new URL('../public/models/', import.meta.url), J = (n) => JSON.parse(readFileSync(new URL(n + '.json', P))), B = (n) => { const b = readFileSync(new URL(n + '.bin', P)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
-setReal(J('real').models, B('real'), J('hero').models, B('hero'), 0, J('bld').models, B('bld'), 0, 0);
+allModels();
 const built = Object.values(BUILDINGS).filter((d) => d.tab), all = [...Object.keys(UNITS), ...built.map((d) => d.id)];
 test('every unit and building of all eight armies has a detailed model that can be built', () => {
   assert.ok(all.length > 35, 'only ' + all.length); const bad = [], log = console.error; console.error = (...a) => bad.push(a.join(' '));
@@ -22,7 +22,7 @@ test('the pictures of every simulated blast have the size that the player of the
   }
 });
 test('no two buildings share a model, and every model stands on its own plot', () => { // the city's tenements once took the name of the village terraces, and stood in every village
-  const src = readFileSync(new URL('../src/render/real.js', import.meta.url), 'utf8'), names = new Set(Object.keys(J('bld').models)), by = {}; for (const m of src.matchAll(/T\.(\w+) = (kinds\(\[[^\]]*\]|(?:both|\[)[^;]*?\{ n: '\w+' (?:\+ i )?\}|\[[\d., ]+\]\.map\([^;]*?\{ n: '\w+' \+ i \}|five\('\w+')/g)) { const many = /\+ i|^five/.test(m[2]); for (const q of m[2].matchAll(/'(\w+)'/g)) for (const n of many ? [0, 1, 2, 3, 4].map((i) => q[1] + i) : [q[1]]) if (names.has(n)) (by[n] ||= new Set()).add(m[1]); }
+  const src = readFileSync(new URL('../src/render/real.js', import.meta.url), 'utf8'), names = new Set(Object.keys({ ...J('bld').models, ...J('bld_n').models })), by = {}; for (const m of src.matchAll(/T\.(\w+) = (kinds\(\[[^\]]*\]|(?:both|\[)[^;]*?\{ n: '\w+' (?:\+ i )?\}|\[[\d., ]+\]\.map\([^;]*?\{ n: '\w+' \+ i \}|five\('\w+')/g)) { const many = /\+ i|^five/.test(m[2]); for (const q of m[2].matchAll(/'(\w+)'/g)) for (const n of many ? [0, 1, 2, 3, 4].map((i) => q[1] + i) : [q[1]]) if (names.has(n)) (by[n] ||= new Set()).add(m[1]); }
   assert.ok(by.farm0?.has('house2') && by.row0?.has('row') && by.shop3?.has('shop'), 'the list is read'); const twice = Object.entries(by).filter(([, s]) => s.size > 1 && ![...s].every((t) => /^pipe/.test(t))).map(([n, s]) => n + ': ' + [...s]); assert.deepEqual(twice, []);
   const wide = []; for (const [t, d] of Object.entries(BUILDINGS)) if (d.neutral && hasReal(t, 0)) for (let f = 0; f < 5; f++) for (const p of hasReal(t, f) ? model(t, f).parts : []) { p.geo?.computeBoundingBox?.(); const b = p.geo?.boundingBox; if (b && !p.mv && (Math.max(b.max.x, -b.min.x) > d.w * 2 + 3.6 || Math.max(b.max.z, -b.min.z) > d.h * 2 + 3.6)) wide.push(`${t}${f} ${b.min.x.toFixed(1)}..${b.max.x.toFixed(1)} on ${d.w * 4}`); } assert.deepEqual([...new Set(wide)], []);
 });

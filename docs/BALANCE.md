@@ -6,11 +6,13 @@ This page is written by `tools/balance/page.mjs`. The balance itself is decided 
 2. Run `node tools/balance/fit.mjs`. It lets every pair fight on a flat test field under the real rules and works out how hard each has to hit (`src/sim/fit.js`).
 3. Run `node tools/balance/page.mjs` for this page. `test/matrix.test.mjs` fails when the game and the table differ by more than 22 % or one shot.
 
-At the moment the game and the table agree in every line.
+The game differs from the table here:
+
+- dome against spaa: 4.0 s, should be 5
 
 ## How long it takes
 
-Seconds one attacker (a squad, a vehicle, a gun position) needs for one target in the open and from the front that does not shoot back. – means it achieves nothing, an empty field that it cannot aim at it. The numbers are the middle of both sides: NATO units are a little better one by one, Soviet ones cheaper.
+Seconds one attacker (a squad, a vehicle, a gun position) needs for one target in the open and from the front that does not shoot back. – means it achieves nothing, an empty field that it cannot aim at it. The numbers are the middle of both sides: NATO units are a little better one by one, Soviet ones cheaper, and what the North shares with them stands in between (see below).
 
 | Attacker | Riflemen | MG team | Rocket team | Flame team | Mortars | Rangers | AA team | Engineer | Scout car | Truck | APC | IFV | AA tank | Tank destroyer | Howitzer | Rocket truck | Tank | Heavy tank | Gunship | Transport heli | MG nest | ATGM post | Howitzer pit | Vulcan | Gun fort | Base building |
 | --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |
@@ -42,6 +44,11 @@ Seconds one attacker (a squad, a vehicle, a gun position) needs for one target i
 | **Bergepanzer**<!--arv--> | 22 | 16 | 12 | 14 | 9 | 36 | 12 | 4 | 28 | 22 | 50 | 95 | 50 | 50 | 34 | 28 | – | – | 28 | 30 | – | – | – |  | – | – |
 | **Border tower**<!--border--> | 10 | 7 | 6 | 7 | 5 | 15 | 6 | 2 | 13 | 11 | 24 | 45 | 24 | 24 | 17 | 13 | – | – | 11 | 13 |  |  |  |  |  |  |
 | **Fortress battery**<!--redoubt--> | 15 | 14 | 12 | 13 | 7 | 22 | 12 | 4 | 18 | 13 | 26 | 34 | 25 | 25 | 21 | 18 | 75 | 120 |  |  |  |  |  |  |  |  |
+| **Ikv 91**<!--ikv--> | 25 | 18 | 10 | 15 | 8 | 36 | 12 | 3 | 4 | 4 | 9 | 11 | 8 | 9 | 8 | 5 | 19 | 42 |  |  | 36 | 36 | 36 | 110 | 135 | 40 |
+| **NM-116**<!--nm116--> | 26 | 19 | 11 | 16 | 8 | 38 | 13 | 3 | 5 | 5 | 10 | 13 | 9 | 10 | 9 | 7 | 22 | 50 |  |  | 40 | 40 | 40 | 120 | 145 | 44 |
+| **Leopard 1**<!--leo1--> | 21 | 16 | 9 | 13 | 7 | 32 | 10 | 3 | 4 | 4 | 7 | 9 | 6 | 7 | 6 | 5 | 14 | 30 |  |  | 30 | 30 | 30 | 90 | 110 | 34 |
+| **ItPsv SU-57**<!--sav57--> | 15 | 12 | 9 | 10 | 7 | 24 | 9 | 3 | 10 | 8 | 16 | 22 | 16 | 16 | 12 | 10 | 60 | 140 | 6 | 7 | 60 | 60 | 60 | 170 | 200 | 60 |
+| **Coast gun**<!--dome--> | 10 | 9 | 7 | 9 | 6 | 16 | 7 | 3 | 5 | 3 | 6 | 8 | 5 | 5 | 5 | 6 | 12 | 23 | 10 | 11 |  |  |  |  |  |  |
 
 ## At sea
 
@@ -89,6 +96,11 @@ And the shore that fires back. Every gun position on land reaches a frigate that
 | **Vulcan** | 5 | 17 | 7 | 7 | 24 | 52 |
 | **Gun fort** | 6 | 26 | 11 | 10 | 36 | 80 |
 | **Fortress battery** | 14 | 57 | 24 | 25 | 88 | 190 |
+| **Ikv 91** | 8 | 42 | 17 | 18 | 60 | 135 |
+| **NM-116** | 9 | 46 | 19 | 20 | 68 | 150 |
+| **Leopard 1** | 7 | 36 | 15 | 16 | 52 | 115 |
+| **ItPsv SU-57** | 10 | 50 | 18 | 18 | 75 | 160 |
+| **Coast gun** | 3 | 22 | 9 | 9 | 30 | 66 |
 
 ## Salvos
 
@@ -110,7 +122,7 @@ The jet that hovers and the light gunship are out of ammunition after 30 and 14 
 
 ## Who has no column
 
-These take as much as somebody of the same build, in proportion to their health bars: Ambulance like Scout car, Repair truck like Truck, Minelayer like APC, Big missile like Rocket truck (times 1.35 under direct fire), DANA like Howitzer, TOS-1 like Tank (times 0.7 under direct fire), Bergepanzer like Tank, Mobile HQ like Heavy tank, Harrier like Gunship, Mi-2 Hoplite like Gunship, SAM site like ATGM post, Missile defence like ATGM post, Border tower like MG nest, Fortress battery like Gun fort.
+These take as much as somebody of the same build, in proportion to their health bars: Ambulance like Scout car, Repair truck like Truck, Minelayer like APC, Big missile like Rocket truck (times 1.35 under direct fire), DANA like Howitzer, TOS-1 like Tank (times 0.7 under direct fire), Bergepanzer like Tank, Mobile HQ like Heavy tank, Harrier like Gunship, Mi-2 Hoplite like Gunship, SAM site like ATGM post, Missile defence like ATGM post, Border tower like MG nest, Fortress battery like Gun fort, Ikv 91 like IFV, NM-116 like IFV, ItPsv SU-57 like AA tank, Leopard 1 like Tank, Coast gun like Gun fort.
 
 ## From the air
 
@@ -139,6 +151,8 @@ What crossing one air defence costs: a plane attacks something right beside it a
 | **Gun fort** | 12 (12) | 12 (8) | 6 (8) |
 | **MG nest** | 12 (12) | 12 (15) | 6 (8) |
 | **Border tower** | 12 (12) | 12 (12) | 6 (10) |
+| **ItPsv SU-57** | 60 (59) | 72 (72) | 26 (27) |
+| **Coast gun** | 12 (13) | 12 (14) | 6 (10) |
 | **Missile boat** | 25 (22) | 30 (31) | 12 (15) |
 | **Frigate** | 60 (57) | 70 (72) | 40 (41) |
 | **Battleship** | 60 (57) | 70 (71) | 40 (41) |
@@ -233,6 +247,16 @@ Both shoot. The attacker comes from out of range, or from 20 metres when it says
 | Tank | Fortress battery | from the front | 0 % | 41 % | 85 |
 | Heavy tank | Fortress battery | from the front | 18 % | 0 % | 108 |
 | Bergepanzer | Riflemen | in the open | 99 % | 0 % | 21 |
+| Ikv 91 | Tank | from the front | 0 % | 51 % | 9 |
+| NM-116 | Tank | from the front | 0 % | 50 % | 11 |
+| Leopard 1 | Tank | from the front | 0 % | 16 % | 11 |
+| Ikv 91 | IFV | from the front | 9 % | 0 % | 12 |
+| NM-116 | Riflemen | in the open | 97 % | 0 % | 30 |
+| ItPsv SU-57 | APC | from the front | 73 % | 0 % | 16 |
+| ItPsv SU-57 | Gunship | from the front | 42 % | 0 % | 6 |
+| Tank | Coast gun | from the front | 0 % | 91 % | 12 |
+| Riflemen | Coast gun | from the front | 0 % | 100 % | 10 |
+| Frigate | Coast gun | from the front | 0 % | 60 % | 31 |
 | Gunship | Tank | from the front | 87 % | 0 % | 10 |
 | Gunship | AA tank | from the front | 0 % | 59 % | 4 |
 | AA team | Gunship | from the front | 0 % | 58 % | 12 |
@@ -241,6 +265,29 @@ Both shoot. The attacker comes from out of range, or from 20 metres when it says
 | Mi-2 Hoplite | Riflemen | in the open | 81 % | 0 % | 14 |
 | Mi-2 Hoplite | AA tank | from the front | 0 % | 82 % | 2 |
 | Mi-2 Hoplite | Tank | from the front | 0 % | 89 % | 17 |
+
+## Where the North stands
+
+Everything the North shares with the other two, fighting the same opponents. 1 is the middle between NATO and USSR, 1.2 is a fifth better. Written as NATO / USSR / North. What only the North has stands in the tables above, next to everybody else.
+
+|  | Strikes | Lasts | Costs | Worth for the money |
+| --- | --: | --: | --: | --: |
+| Riflemen | 0.93 / 1.08 / 0.99 | 0.94 / 1.06 / 1.03 | 1.19 / 0.84 / 1.01 | 0.79 / 1.27 / 1.00 |
+| MG team | 1.04 / 0.96 / 0.96 | 1.00 / 1.00 / 1.00 | 1.07 / 0.94 / 1.02 | 0.95 / 1.05 / 0.97 |
+| Rocket team | 0.99 / 1.01 / 1.20 | 1.00 / 1.00 / 1.00 | 1.08 / 0.93 / 1.03 | 0.93 / 1.08 / 1.06 |
+| Mortars | 1.01 / 0.99 / 1.02 | 1.00 / 1.00 / 1.00 | 1.05 / 0.95 / 1.00 | 0.96 / 1.05 / 1.01 |
+| Rangers | 1.00 / 1.00 / 1.00 | 1.00 / 1.00 / 1.00 | 1.00 / 1.00 / 1.00 | 1.00 / 1.00 / 1.00 |
+| Scout car | 1.00 / 1.00 / 1.00 | 1.00 / 1.00 / 1.00 | 1.00 / 1.00 / 1.00 | 1.00 / 1.00 / 1.00 |
+| APC | 1.00 / 1.00 / 1.00 | 1.08 / 0.93 / 0.90 | 1.06 / 0.94 / 0.94 | 0.97 / 1.03 / 1.01 |
+| IFV | 1.00 / 1.00 / 1.00 | 1.10 / 0.91 / 1.00 | 1.07 / 0.93 / 0.99 | 0.98 / 1.02 / 1.01 |
+| AA tank | 1.00 / 1.00 / 0.45 | 1.00 / 1.00 / 1.00 | 1.07 / 0.94 / 0.90 | 0.94 / 1.07 / 0.75 |
+| Tank destroyer | 1.00 / 1.00 / 1.00 | 1.00 / 1.00 / 1.00 | 1.10 / 0.91 / 1.00 | 0.91 / 1.10 / 1.00 |
+| Tank | 0.95 / 1.05 / 0.97 | 1.02 / 0.98 / 1.13 | 1.19 / 0.84 / 1.00 | 0.83 / 1.21 / 1.04 |
+| Heavy tank | 1.17 / 0.86 / 0.92 | 1.02 / 0.98 / 1.01 | 1.12 / 0.89 / 0.99 | 0.98 / 1.02 / 0.98 |
+| Howitzer | 1.03 / 0.97 / 1.08 | 0.89 / 1.12 / 0.89 | 1.12 / 0.89 / 1.04 | 0.85 / 1.17 / 0.94 |
+| Rocket truck | 1.00 / 1.00 / 1.00 | 1.00 / 1.00 / 1.01 | 1.41 / 0.71 / 1.06 | 0.71 / 1.41 / 0.95 |
+| AA team | 1.00 / 1.00 / 1.00 | 1.00 / 1.00 / 1.00 | 1.00 / 1.00 / 1.00 | 1.00 / 1.00 / 1.00 |
+| Gunship | 1.06 / 0.95 / 0.17 | 0.91 / 1.10 / 0.86 | 1.00 / 1.00 / 0.76 | 0.98 / 1.02 / 0.50 |
 
 ## Is the better unit worth it?
 

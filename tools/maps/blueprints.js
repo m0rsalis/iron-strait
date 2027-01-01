@@ -2,16 +2,36 @@
 // should have opened. What is hidden is drawn faintly, as on a wire model. In a page of the dev server, once the game has loaded: (await import('/tools/maps/blueprints.js')).sheet('tos') gives a canvas; save it as JPEG.
 import * as THREE from 'three';
 import { model } from '/src/render/models.js';
-import { UNITS, BUILDINGS, NATIONS } from '/src/sim/data.js';
+import { UNITS, BUILDINGS, NATIONS, armyOf } from '/src/sim/data.js';
 
 export const W = 960, H = 600; const S = 2.5, INK = '#2b2f36';
 // how each sheet is marked, in the language of the army that is looking at the thing. l: the length of the real one in metres, w: its width, h: its height
+// hull: draws the hull anew. The one in the game was taken from photographs: right from the camera, but its many small folds turn into scribble here
 export const SHEETS = {
   stealth: { mark: 'TOP SECRET', no: 'TO 1F-117A-1', l: 20.09, w: 13.2, el: 38, az: 32 }, harrier: { mark: 'SECRET', no: 'AP 101B-0603', l: 14.27, w: 7.7, el: 34, az: 36 },
   arv: { mark: 'GEHEIM', no: 'TDv 2320/012', l: 7.68, w: 3.25 }, redoubt: { mark: 'SECRET DÉFENSE', no: 'MAT 1085', el: 30 },
   tos: { mark: 'СОВ. СЕКРЕТНО', no: 'Экз. № 3', l: 9.5, w: 3.6 }, dana: { mark: 'TAJNÉ', no: 'Děl-27-14', l: 11.16, w: 3 },
   border: { mark: 'GEHEIME VERSCHLUSSSACHE', no: 'GVS 085/417', h: 11, el: 18 }, hoplite: { mark: 'TAJNE', no: 'Egz. nr 2', l: 17.42, el: 30, az: 36 },
+  ikv: { mark: 'HEMLIG', no: 'M7786-001441', l: 8.84, w: 3 }, sav57: { mark: 'SALAINEN', no: 'Kpl. 4', l: 8.48, w: 3.27 }, nm116: { mark: 'HEMMELIG', no: 'TH 9-1116', l: 5.49, w: 2.98 }, leo1: { mark: 'HEMMELIGT', no: 'HTK 185-03', l: 9.54, w: 3.37, hull: leopard },
 };
+// The hull of a Leopard 1 for its sheet, in the place and size b of the one in the game: z forward, all measures as shares of half its length, its height and half its width
+function leopard(b) {
+  const g = new THREE.Group(), L = (b.max.z - b.min.z) / 2, H = b.max.y - Math.max(0, b.min.y), X = (b.max.x - b.min.x) / 2, z0 = (b.max.z + b.min.z) / 2, add = (geo, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo); m.position.set(x * X, y * H, z0 + z * L); g.add(m); return m; };
+  const box = (w, h, l, x, y, z) => add(new THREE.BoxGeometry(w * X, h * H, l * L), x, y, z), wheel = (r, w, x, y, z) => { const c = add(new THREE.CylinderGeometry(r * H, r * H, w * X, 28), x, y, z); c.rotation.z = Math.PI / 2; return c; };
+  // an outline seen from the side, [z, y]..., drawn out to the width w
+  const side = (pts, w, x = 0) => { const q = new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(-z * L, y * H))), e = new THREE.ExtrudeGeometry(q, { depth: w * X, bevelEnabled: false }); e.translate(0, 0, -w * X / 2); e.rotateY(Math.PI / 2); return add(e, x); };
+  side([[.99, .56], [.80, .2], [-.90, .2], [-1, .42], [-1, .9], [-.1, .9], [.45, .86]], 1.16); // between the tracks
+  { const P = [[1, .62, .90], [1, .62, -.99], [.84, .98, -.97], [.84, .98, -.06], [.84, .92, .0], [.84, .90, .46]], T = [[0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 5]], v = [], at = (i, s) => [P[i][0] * X * s, P[i][1] * H, z0 + P[i][2] * L], tri = (...t) => v.push(...t.flat()); for (const [a, c, d] of T) { tri(at(a, 1), at(c, 1), at(d, 1)); tri(at(a, -1), at(d, -1), at(c, -1)); } for (let i = 0; i < 6; i++) { const j = (i + 1) % 6; tri(at(i, 1), at(i, -1), at(j, 1)); tri(at(j, 1), at(i, -1), at(j, -1)); } const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); e.computeVertexNormals(); g.add(new THREE.Mesh(e)); } // over them, leaning in
+  for (const s of [-1, 1]) {
+    const R0 = .17, k = L / H, P = []; /* the track: round the front wheel, round the drive wheel, along the ground */ for (let i = 0; i <= 14; i++) { const a = -.9 + i / 14 * 2.6; P.push([.84 + Math.cos(a) * R0 / k, .37 + Math.sin(a) * R0]); } for (let i = 0; i <= 14; i++) { const a = 1.45 + i / 14 * 2.6; P.push([-.85 + Math.cos(a) * R0 / k, .37 + Math.sin(a) * R0]); } P.push([-.64, .02], [.62, .02]); side(P, .30, s * .80);
+    for (let i = 0; i < P.length; i++) { const [az, ay] = P[i], [bz, by] = P[(i + 1) % P.length], d = Math.hypot((bz - az) * L, (by - ay) * H), n = Math.max(1, Math.round(d / (.045 * L))); for (let q = 0; q < n; q++) { const m = box(.33, .035, .022, s * .80, ay + (by - ay) * q / n, az + (bz - az) * q / n); m.rotation.x = -Math.atan2((by - ay) * H, (bz - az) * L); } }
+    for (let i = 0; i < 7; i++) for (const [q, w] of [[.215, .36], [.15, .38], [.06, .41]]) wheel(q, w, s * .80, .235, .60 - i * .2); for (const z of [.84, -.85]) for (const [q, w] of [[.14, .36], [.06, .40]]) wheel(q, w, s * .80, .37, z);
+    for (let i = 0; i < 6; i++) box(.02, .24, .268, s * .985, .52, .70 - i * .28); box(.16, .012, 1.9, s * .92, .635, -.05); // skirts of rubber, mudguards
+    for (let i = 0; i < 9; i++) box(.03, .018, .2, s * .93, .70 + i * .022, -.86); box(.1, .1, .34, s * .87, .84, .1); wheel(.05, .1, s * .62, .78, .68).rotation.set(Math.PI / 2, 0, 0); box(.2, .03, .07, s * .5, .99, -.35); // grilles of the exhaust, boxes, headlights
+  }
+  for (let j = 0; j < 2; j++) for (let i = 0; i < 13; i++) box(.56, .016, .012, (j - .5) * .66, .99, -.52 - i * .03); box(1.3, .012, .012, 0, .99, -.46); { const h = add(new THREE.CylinderGeometry(.19 * X, .19 * X, .03 * H, 30), .36, .925, .28); h.rotation.x = .05; } for (const a of [-.07, 0, .07]) box(.1, .05, .03, .36 + a * 1.6, .94, .42 - Math.abs(a) * .3); // engine deck, the driver's hatch and his periscopes
+  return g;
+}
 const rnd = (s) => () => ((s = Math.imul(s ^ s >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0) >>> 0) / 4294967296, V = (...a) => new THREE.Vector3(...a);
 const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 let R;
@@ -45,8 +65,8 @@ function paper(x, w, h, r) {
 }
 const num = (v, side) => v.toFixed(2).replace(/0$/, '').replace('.', side) + ' m';
 export async function sheet(type) {
-  const o = SHEETS[type], f = NATIONS.findIndex((l) => l.some((n) => n.own === type)), nat = NATIONS[f].findIndex((n) => n.own === type), d = UNITS[type] || BUILDINGS[type], name = Array.isArray(d.name) ? d.name[f] : d.name, w = W * S, h = H * S, c = canvas(w, h), x = c.getContext('2d'), r = rnd(type.length * 977 + type.charCodeAt(0) * 31);
-  await Promise.all(['400 40px "Saira Stencil One"', '500 40px "IBM Plex Mono"'].map((q) => document.fonts.load(q, 'АбčÉ1'))); paper(x, w, h, r); const { g } = parts(type, f + 2 * nat), box = new THREE.Box3().setFromObject(g);
+  const o = SHEETS[type], f = NATIONS.findIndex((l) => l.some((n) => n.own === type)), nat = NATIONS[f].findIndex((n) => n.own === type), d = UNITS[type] || BUILDINGS[type], name = Array.isArray(d.name) ? d.name[f] : d.name, army = armyOf({ faction: f, nat }), w = W * S, h = H * S, c = canvas(w, h), x = c.getContext('2d'), r = rnd(type.length * 977 + type.charCodeAt(0) * 31);
+  await Promise.all(['400 40px "Saira Stencil One"', '500 40px "IBM Plex Mono"'].map((q) => document.fonts.load(q, 'АбčÉ1'))); paper(x, w, h, r); const { g } = parts(type, army); if (o.hull) { const b = new THREE.Box3().setFromObject(g.children[0]); g.remove(g.children[0]); g.add(o.hull(b)); g.updateMatrixWorld(true); } const box = new THREE.Box3().setFromObject(g);
   // frame and a faint grid, as on squared drawing paper
   x.strokeStyle = 'rgba(60,62,60,.10)'; x.lineWidth = 2; const m = .055 * w; for (let i = m; i <= w - .03 * w + 1; i += w * .0305) { x.beginPath(); x.moveTo(i, .04 * h); x.lineTo(i, .96 * h); x.stroke(); } for (let j = .04 * h; j <= .96 * h + 1; j += w * .0305) { x.beginPath(); x.moveTo(m, j); x.lineTo(.97 * w, j); x.stroke(); } x.strokeStyle = INK; x.globalAlpha = .8; x.lineWidth = 4; x.strokeRect(m, .04 * h, .97 * w - m, .92 * h); x.globalAlpha = 1;
   const el = (o.el ?? 27) * Math.PI / 180, az = (o.az ?? 38) * Math.PI / 180, dir = V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)), tall = !!o.h, A = tall ? [.5, .06, .46, .73] : d.cls === 'air' ? [.24, .045, .71, .62] : [.17, .045, .78, .68]; ink(x, view(g, dir, Math.round(A[2] * w), Math.round(A[3] * h), box, .94, !d.cls), A[0] * w, A[1] * h, 2, 5);

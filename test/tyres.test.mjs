@@ -1,8 +1,8 @@
 // The wheels of everything on tyres: where the scan had them, round, on the ground, and none of the old rubber left. See src/render/tyres.js
-import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { setReal, fuse } from '../src/render/real.js'; import { model } from '../src/render/models.js'; import { UNITS, mayHave } from '../src/sim/data.js'; import { WHEELS, places } from '../src/render/tyres.js'; import { wheels } from '../src/render/trim.js'; import { WHEEL_GL } from '../src/render/kit.js'; import { wrongWheels } from './roundwheels.mjs';
+import { allModels } from './models.mjs'; import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
+import { fuse } from '../src/render/real.js'; import { model } from '../src/render/models.js'; import { UNITS, mayHave } from '../src/sim/data.js'; import { WHEELS, places } from '../src/render/tyres.js'; import { wheels } from '../src/render/trim.js'; import { WHEEL_GL } from '../src/render/kit.js'; import { wrongWheels } from './roundwheels.mjs';
 const P = new URL('../public/models/', import.meta.url), J = (n) => JSON.parse(readFileSync(new URL(n + '.json', P))), B = (n) => { const b = readFileSync(new URL(n + '.bin', P)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
-setReal(J('real').models, B('real'), J('hero').models, B('hero'), 0, J('bld').models, B('bld'), 0, 0);
+allModels();
 const ON = { jeep: [0, 1], truck: [0, 1], mcv: [0, 1], mlrs: [1], td: [1], dana: [3], scud: [1], ambu: [0, 1], fixer: [0, 1] }, ALL = Object.entries(ON).flatMap(([t, l]) => l.map((f) => [t, f, t === 'dana' ? 'dana' : t + f]));
 const NORTH = ['sba111', 'sbaplough', 'ffv', 'sbat', 'rm70', 'tgb11']; // looked at in nordic.test.mjs, they need another address
 test('every vehicle on tyres has all its wheels, round and on the ground', () => {

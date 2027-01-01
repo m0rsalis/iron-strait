@@ -1,8 +1,8 @@
 // Every vehicle and aircraft of every army must show whose it is: the owner's colour on some of its pieces, and the badge of its army.
-import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { BUILDINGS, UNITS, mayHave } from '../src/sim/data.js'; import { setReal } from '../src/render/real.js'; import { model } from '../src/render/models.js'; import { placed, INKS } from '../src/render/livery.js'; import { Relief } from '../src/render/fit.js';
+import { allModels } from './models.mjs'; import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
+import { BUILDINGS, UNITS, mayHave } from '../src/sim/data.js'; import { model } from '../src/render/models.js'; import { placed, INKS } from '../src/render/livery.js'; import { Relief } from '../src/render/fit.js';
 const P = new URL('../public/models/', import.meta.url), J = (n) => JSON.parse(readFileSync(new URL(n + '.json', P))), B = (n) => { const b = readFileSync(new URL(n + '.bin', P)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
-setReal(J('real').models, B('real'), J('hero').models, B('hero'), 0, J('bld').models, B('bld'), 0, 0);
+allModels();
 const ALL = []; for (let f = 0; f < 8; f++) for (const t in UNITS) if (UNITS[t].cls !== 'inf' && mayHave(UNITS[t], { faction: f & 1, nat: f >> 1 })) ALL.push([t, f]);
 // painted straight onto the skin of a baked model, see coat.js
 const dyed = (a, i) => Math.round(a.aMat.array[i * 4 + 3]) === 9 && Math.floor(a.aEdge.array[i] + .001) === 7;

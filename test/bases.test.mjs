@@ -1,8 +1,8 @@
 // The three sides must be told apart by the shape of their bases alone, and every lamp in the table has to hang on something.
-import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { BUILDINGS } from '../src/sim/data.js'; import { setReal } from '../src/render/real.js'; import { model } from '../src/render/models.js'; import { CAM_RIGHT, CAM_UP } from '../src/render/globals.js'; import { KIND, LAMPS, lampsOf, blink, BLINK_GL } from '../src/render/lamps.js';
+import { allModels } from './models.mjs'; import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
+import { BUILDINGS } from '../src/sim/data.js'; import { model } from '../src/render/models.js'; import { CAM_RIGHT, CAM_UP } from '../src/render/globals.js'; import { KIND, LAMPS, lampsOf, blink, BLINK_GL } from '../src/render/lamps.js';
 const P = new URL('../public/models/', import.meta.url), J = (n) => JSON.parse(readFileSync(new URL(n + '.json', P))), B = (n) => { const b = readFileSync(new URL(n + '.bin', P)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
-setReal(J('real').models, B('real'), J('hero').models, B('hero'), 0, J('bld').models, B('bld'), 0, 0);
+allModels();
 const BASE = Object.values(BUILDINGS).filter((d) => !d.neutral && d.tab !== 'd' && !d.strip).map((d) => d.id).concat('tower');
 // all triangles of a building in metres, nine numbers each. fixed: without what turns
 const tris = (type, f) => { const out = []; for (const p of model(type, f).parts) { if (p.spin) continue; const a = p.geo.attributes.position, I = p.geo.index?.array, n = I ? I.length : a.count; for (let i = 0; i < n; i++) { const j = I ? I[i] : i; out.push(a.getX(j), a.getY(j), a.getZ(j)); } } return out; };

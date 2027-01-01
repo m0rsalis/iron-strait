@@ -44,7 +44,7 @@ ikv          25    18   10     15       8    36   12    3     4      4    9   11
 nm116        26    19   11     16       8    38   13    3     5      5   10   13     9  10     9     7    22     50     .     .      40     40      40     120      145       44
 leo1         21    16    9     13       7    32   10    3     4      4    7    9     6   7     6     5    14     30     .     .      30     30      30      90      110       34
 sav57        15    12    9     10       7    24    9    3    10      8   16   22    16  16    12    10    60    140     6     7      60     60      60     170      200       60
-dome         10     9    7      9       6    16    7    3     5      3    6    8     5   5     5     6    12     23    10    11       .      .       .       .        .        .`;
+dome         10     9    7      9       6    16    7    3     5      3    6    8   4.5   5     5     6    12     23    10    11       .      .       .       .        .        .`;
 export const NEVER = 420; // what '-' means to the fitting: about seven minutes, so that after two and a half of them two thirds of the target are still there
 const read = (T, cols) => Object.fromEntries(T.trim().split('\n').slice(1).map((l) => { const [a, ...v] = l.trim().split(/\s+/); if (v.length !== cols.length) throw new Error(a + ': ' + v.length + ' numbers'); return [a, Object.fromEntries(v.map((x, i) => [cols[i], x === '.' ? null : x === '-' ? NEVER : +x]))]; }));
 export const TIME = read(T, COLS);

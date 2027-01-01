@@ -26,8 +26,19 @@ The Pact holds the southern shore and NATO the northern. The Soviet Baltic Fleet
 - **25 September.** Columns with Pact crews drive from Libya into Egypt. American troops had stayed there after their summer exercise.
 - **Night of 27 to 28 September.** Hurricane Gloria has crossed New York that day. Four cargo ships under borrowed flags come in behind it and land at Hudson Point.
 - **4 October.** NATO attacks from the Lüneburg Heath and crosses the inner German border. It reaches the Aland in the Altmark on 11 October.
+- **14 October.** The Nordic Joint Command is founded in Karlskrona, see below. Sweden and Finland give up their neutrality, and Denmark and Norway take their armies out of NATO's command.
 - **16 October.** NATO lands at Severny Mys on the Kola coast. The Soviet fighters move north to meet it.
 - **18 October.** Through the gap they left, NATO flies two divisions to the railways of Moscow, for three days. They are still there.
+
+## The Nordic Joint Command
+
+On 9 October a Soviet submarine and the American one that was following it both surfaced in the naval harbour of Karlskrona in Sweden, within an hour. Each crew said the other had pushed it there. In the same week a Danish island was shelled from both directions, and Finland found two armies asking for the same road.
+
+On 14 October Sweden, Finland, Norway and Denmark put their forces under one command, which sits in Karlskrona next to the two submarines. Its first order has one sentence: whoever shoots in the north will be shot at, and it does not matter who began. Denmark and Norway are still members of NATO. They have written to Brussels that their armies are busy.
+
+The command never had many men, so it lives from being quick. Guns fire and are gone, aircraft stand on roads in the woods, and the Home Guard is already where it has to be. It turns up far from home as well. Half of the world's peacekeepers were Nordic battalions, in Egypt, on Cyprus and on the way there, and nobody has told them to go home. Nordic merchant ships still call everywhere and carry whatever the harbour papers do not mention.
+
+On the setup screen a place has the two armies that were sent there. When the player puts a Nordic army in, it has come between them.
 
 ## The last nine days
 
@@ -72,7 +83,7 @@ What the setup screen tells about each place. The formations are invented and ca
 
 Coordinates are north and east in degrees, for drawing.
 
-- **Norway.** From the mouth of Lyngenfjord (70.0, 20.6) through Kaldvik Pass (69.3, 20.4) to the Finnish border (69.1, 20.8). The Pact is to the east. Finland and Sweden are neutral.
+- **Norway.** From the mouth of Lyngenfjord (70.0, 20.6) through Kaldvik Pass (69.3, 20.4) to the Finnish border (69.1, 20.8). The Pact is to the east. Finland and Sweden belong to neither side, and both sides have stopped at their borders.
 - **Jutland.** Along the Limfjord from Thyborøn (56.7, 8.2) by Nordsund (56.85, 9.1) and Aalborg (57.05, 9.9) to Hals (57.0, 10.3). The Pact is to the north.
 - **The Strait.** Through the middle of the Fehmarn Belt (54.6, 11.3) and the Kadet Channel (54.45, 12.2) to Varnholm (54.72, 12.55), which nobody holds. Lolland, Falster and Zealand are NATO's. Fehmarn and Bornholm are the Pact's.
 - **Germany, north.** Hohwacht Bay (54.3, 10.7), Bad Segeberg (53.9, 10.3), Mölln (53.6, 10.7), Lauenburg (53.4, 10.6), up the Elbe to Schnackenburg (53.0, 11.6), up the Aland and Milde by Osterburg (52.8, 11.75) to Gardelegen (52.5, 11.4), Helmstedt (52.2, 11.0). The Pact is to the east. Hamburg is NATO's.
@@ -84,7 +95,7 @@ Coordinates are north and east in degrees, for drawing.
 
 West Berlin is closed and left alone. The garrisons on both sides of the wall report a quiet night every morning.
 
-## The eight armies
+## The twelve armies
 
 **United States.** Here because the treaty says so and because the equipment was already in Germany. Well supplied and homesick. They think the British are always short of something and the French never answer the telephone.
 
@@ -101,6 +112,14 @@ West Berlin is closed and left alone. The garrisons on both sides of the wall re
 **East Germany.** The best prepared army of the Pact, and the one that is watched most closely by its friends. Its soldiers can read every road sign in the West. Some have an aunt behind the next one.
 
 **Poland.** In charge of the coast and the Danish islands, because the plan always said so. They fly low and keep their own list of what they were promised. They get on with the Czechoslovaks and count their fuel after the Soviets have left.
+
+**Sweden.** Out of every war since 1814. It has practised for this one all the same, and every man from eighteen to forty-seven has a place, a rifle and a bicycle. Builds its own of everything. Believes the Finns talk too little, and has not noticed that they think the opposite.
+
+**Finland.** Has a treaty with the Soviet Union and a long memory of it. Knows what to do in a forest when somebody comes down the road. Its guns are Soviet, paid for and well kept. They get on with the Norwegians and wait for the Swedes to finish the meeting.
+
+**Norway.** Guards the top of the map with a brigade, a great many boats and people who ski to work. Was in NATO a fortnight ago and still has the telephone list. They think the Danes live in a field.
+
+**Denmark.** Small, flat and in the way of everybody. It decided to be quick about it. Would like its ferry and its signals sergeant back. They think the Norwegians live on a wall.
 
 ## Glossary
 

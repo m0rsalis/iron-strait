@@ -74,7 +74,7 @@ The trees were grown and photographed from code with `tools/bake-trees.html`.
 
 ## Buildings
 
-The base buildings, village houses, barns, church, city shops, flats, offices and towers, bunker, tank barriers, gun pit and the Hawk launcher were made for this game with `tools/models/bld.mjs`, the M113 and M901 with `tools/models/m113.py`.
+The base buildings, village houses, barns, church, city shops, flats, offices and towers, bunker, tank barriers, gun pit and the Hawk launcher were made for this game with `tools/models/bld.mjs`, the Nordic bases with `tools/models/north.mjs`, the M113 and M901 with `tools/models/m113.py`.
 
 ## Sound
 

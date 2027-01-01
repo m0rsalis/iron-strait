@@ -1,10 +1,11 @@
 # The picture at the end of a match: the winner's armour in the mud at dusk under its flag, or what is left of it.
-# usage: Blender -b --factory-startup -noaudio -P scene.py -- <dir with m/ and flagN.png> <army 0..7> <win|loss> <out.png> [width] [samples]
+# usage: Blender -b --factory-startup -noaudio -P scene.py -- <dir with m/ and flagN.png> <army: 0 to 7, 8, 10, 12, 14> <win|loss> <out.png> [width] [samples]
 import bpy, sys, os, json, math, random
 import numpy as np
 from mathutils import Matrix, Vector, noise
 A = sys.argv[sys.argv.index('--') + 1:]; DIR, ARMY, WIN, OUT = A[0], int(A[1]), A[2] == 'win', A[3]; WIDE = int(A[4]) if len(A) > 4 else 1280; SPP = int(A[5]) if len(A) > 5 else 64
-PUB = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../public'); SIDE = ARMY & 1; rnd = random.Random(5 + ARMY); sc = bpy.context.scene; bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
+PUB = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../public'); SIDE = ARMY & 1; THIRD = 2 if ARMY > 7 else SIDE  # which of the three sides, for seats
+rnd = random.Random(5 + ARMY); sc = bpy.context.scene; bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 
 # ---- materials
 class N:  # a small hand for node trees
@@ -30,7 +31,7 @@ def grimy(n, b, rough, metal, P, z, fine, grime, dust, low=1.0, wet=True):  # ra
     mud = n.step(n.math('ADD', n.math('ADD', n.math('MULTIPLY', z, -.62 * low), n.math('MULTIPLY', grime, 1.3)), n.math('MULTIPLY', fine, .55)), .12, .46); b = n.mix(n.math('MULTIPLY', mud, .92), b, n.mix(dust, rgb(.055, .041, .028), rgb(.15, .115, .078))); metal = n.math('MULTIPLY', metal, n.math('SUBTRACT', 1.0, mud))
     if wet: sp = n.math('MULTIPLY', n.math('MULTIPLY', n.step(n.math('ADD', n.math('MULTIPLY', n.noise(P, 13, 3, off=31), .7), n.math('MULTIPLY', grime, .42)), .56, .61), n.step(z, 2.3, 1.0)), .85); b = n.mix(sp, b, n.mix(dust, rgb(.045, .033, .022), rgb(.13, .10, .068)))  # splashes thrown up by the tracks
     rough = n.math('ADD', rough, n.math('MULTIPLY', n.math('SUBTRACT', dust, .5), .4)); return b, (n.math('MULTIPLY', rough, n('MapRange', {'Value': n.noise(P, 2.6, 4, off=20), 'From Min': .38, 'From Max': .6, 'To Min': .5, 'To Max': 1.1}).outputs[0]) if wet else rough), metal
-LISTS = json.load(open(f'{DIR}/m/lists.json')); SURF, SHADE = LISTS['surf'], LISTS['shade']
+LISTS = json.load(open(f'{DIR}/m/lists.json')); SURF, SHADE, NORTH = LISTS['surf'], LISTS['shade'], LISTS['north']; skin = lambda k, l: f'{PUB}/models/skins/{k}{l}' if l < NORTH else f'{PUB}/models/skins/{k}n{l - NORTH}'
 SIZE = [1.6, .9, 5, 3, 3, 2.2, 4, 3.2, 3.2, 2.6, 2.4, 6, 5]  # metres to a tile of the older surfaces, as lscale() in kit.js has them
 def paint_mat(key, pal, burnt, man):  # what a face is made of: (skin sheet, kind), ('kit', surface, flag) or ('house', surface, kind, shade sheet)
     full = (key, burnt, man)
@@ -41,7 +42,7 @@ def paint_mat(key, pal, burnt, man):  # what a face is made of: (skin sheet, kin
     chips = lambda b, e: n.mix(n.math('MULTIPLY', n.step(n.math('ADD', n.math('MULTIPLY', e, .5), n.math('MULTIPLY', fine, .6)), .56, .64), .8), n.mix(n.math('MULTIPLY', n.step(e, .15, .6), .5), b, n.mix(.5, b, rgb(.20, .19, .16))), rgb(.045, .030, .022))
     if key[0] == 'house':
         _, tex, kind, sheet = key; tuv = n('UVMap', uv_map='tile').outputs[0]
-        if sheet >= 0: f = f'{PUB}/models/skins/b{sheet}.webp'; ao = n('SeparateColor', {0: n.img(f, uv, True)}).outputs[0]; edge = n.math('SUBTRACT', n.math('MULTIPLY', n('SeparateColor', {0: n.img(f, n('VectorMath', {0: uv, 1: (.5, 0, 0)}).outputs[0], True)}).outputs[0], 2.0), 1.0, clamp=True)
+        if sheet >= 0: f = skin('b', sheet) + '.webp'; ao = n('SeparateColor', {0: n.img(f, uv, True)}).outputs[0]; edge = n.math('SUBTRACT', n.math('MULTIPLY', n('SeparateColor', {0: n.img(f, n('VectorMath', {0: uv, 1: (.5, 0, 0)}).outputs[0], True)}).outputs[0], 2.0), 1.0, clamp=True)
         rough = n.math('MULTIPLY', at('ro').outputs[2], 1.0)
         if kind in (3, 4): b = rgb(.012, .015, .018); rough = .08; relief = .02; emit = (rgb(1, .50, .20), n.math('MULTIPLY', n.step(n.noise(P, .31, 0, off=2), .56, .58), .55)) if kind == 4 and WIN and not burnt else None  # a few have come home
         else:
@@ -57,7 +58,7 @@ def paint_mat(key, pal, burnt, man):  # what a face is made of: (skin sheet, kin
         elif flag == 6: rough = .95; relief = .5
         else: b = chips(b, edge); b, rough, metal = grimy(n, b, n.math('MAXIMUM', rough, .42), metal, P, z, fine, grime, dust)
     else:
-        layer, kind = key; c = n.img(f'{PUB}/models/skins/h{layer}c.webp', uv).outputs[0]; m = n('SeparateColor', {0: n.img(f'{PUB}/models/skins/h{layer}m.webp', uv, True)}); t = n.img(f'{PUB}/models/skins/h{layer}n.webp', uv, True).outputs[0]; ao = m.outputs[0]; edge = n.math('SUBTRACT', n.math('MULTIPLY', m.outputs[1], 2.0), 1.0, clamp=True); nrm = unpackn(t, .9)
+        layer, kind = key; c = n.img(skin('h', layer) + 'c.webp', uv).outputs[0]; m = n('SeparateColor', {0: n.img(skin('h', layer) + 'm.webp', uv, True)}); t = n.img(skin('h', layer) + 'n.webp', uv, True).outputs[0]; ao = m.outputs[0]; edge = n.math('SUBTRACT', n.math('MULTIPLY', m.outputs[1], 2.0), 1.0, clamp=True); nrm = unpackn(t, .9)
         shade = n.math('MINIMUM', n.math('MAXIMUM', n.math('POWER', n.math('DIVIDE', n('RGBToBW', {0: c}).outputs[0], n.math('MAXIMUM', at('avg').outputs[2], .02)), .75), .42), 1.7); rough = .58
         if kind == 1: b = n.mix(n.step(n('RGBToBW', {0: c}).outputs[0], .1, .8), rgb(.022, .019, .017), rgb(.085, .072, .06)); metal = .5; rough = .5
         elif kind == 2: b = rgb(.020, .019, .018); rough = .8
@@ -113,8 +114,9 @@ def load(name, x, y, yaw, z=0, tur=0, s=1, burnt=False, tilt=(0, 0), up=None):
 # men on a vehicle: k of its seats, and the man at the gun on its roof
 def crew(root, kind, seats, gunner=True):
     piv = Vector(root['piv'].to_list()) if 'piv' in root else Vector(); T = Matrix.Translation(piv) @ Matrix.Rotation(math.radians(root['tur']), 4, 'Z') @ Matrix.Translation(-piv)
-    for i in seats: q = LISTS['seats'][kind][SIDE][i]; load(f'rifle{ARMY}_{q[4]}0', q[0], -q[2], math.degrees(q[3]), q[1], up=root.matrix_world @ (T if len(q) > 5 and q[5] else Matrix()))
-    h = (LISTS['hatch'].get(kind) or [None, None])[SIDE]
+    L = LISTS['seats'][kind][THIRD]
+    for i in {i % len(L) for i in seats}: q = L[i]; load(f'rifle{ARMY}_{q[4]}0', q[0], -q[2], math.degrees(q[3]), q[1], up=root.matrix_world @ (T if len(q) > 5 and q[5] else Matrix()))
+    h = ((LISTS['hatch'].get(kind) or []) + [None] * 3)[THIRD]
     if h and gunner: load(f'rifle{ARMY}_serve0', h[0], -h[2], 0, h[1] - 1.02, up=root.matrix_world @ T)
 
 # ---- the ground: churned mud with water standing in it
@@ -170,13 +172,13 @@ def smoke(x, y, r, h, lean, dens, fire=0, dark=.05):
 def light(x, y, z, e, c, r=.6): l = bpy.data.lights.new('l', 'POINT'); l.energy = e; l.color = c; l.shadow_soft_size = r; o = bpy.data.objects.new('l', l); o.location = (x, y, z); sc.collection.objects.link(o)
 
 # ---- the place: a street into a town that has been fought over
-HERO = (3.3, 7.5); YAW = math.radians(-24 if not SIDE else -21); BIG = 'tank' if ARMY in (0, 3, 5, 7) else 'heavy'; big, small, air = f'{BIG}{ARMY}', f'ifv{ARMY}', f'heli{ARMY}'
+HERO = (3.3, 7.5); YAW = math.radians(-24 if not SIDE else -21); BIG = {10: 'heavy', 12: 'nm116', 14: 'heavy' if WIN else 'leo1'}.get(ARMY, 'tank' if ARMY in (0, 3, 5, 7, 8) else 'heavy'); big, small, air = f'{BIG}{ARMY}', f'ifv{ARMY}', f'heli{ARMY}'
 ground(); litter(620 if WIN else 900); grass(1500 if WIN else 900)
 hz = lambda x, y: height(x, y) - .05
 def men(l):
     for (act, x, y, a) in l: load(f'{act.split(":")[0]}{ARMY}_{act.split(":")[1]}', x, y, a, height(x, y) - .06)
 if WIN:
-    t = load(big, *HERO, math.degrees(YAW), hz(*HERO), tur=-7, tilt=(1.0, -.6)); crew(t, BIG, (0, 3, 6 if not SIDE else 4)); i = load(small, -4.6, 21, -13, hz(-4.6, 21) - .02, tur=16, tilt=(-1, 1)); crew(i, 'ifv', (0, 1, 3)); t = load(big, 8.2, 25, -20, hz(8.2, 25), tur=9); crew(t, BIG, (1, 4)); load(small, 1.6, 40, -10, hz(1.6, 40)); load(big, -9, 46, -8, hz(-9, 46), tur=-8); load(air, 9.5, 58, -30, 23, tilt=(-9, 4)); load(air, 21, 92, -28, 31, tilt=(-8, 3)); flag(-3.4, 13.2, 9.6, turn=8)
+    t = load(big, *HERO, math.degrees(YAW), hz(*HERO) - (.16 if ARMY == 8 else 0), tur=-7, tilt=(1.0, -.6)); crew(t, BIG, (0, 3, 6 if not SIDE else 4)); i = load(small, -4.6, 21, -13, hz(-4.6, 21) - .02, tur=16, tilt=(-1, 1)); crew(i, 'ifv', (0, 1, 3)); t = load(big, 8.2, 25, -20, hz(8.2, 25), tur=9); crew(t, BIG, (1, 4)); load(small, 1.6, 40, -10, hz(1.6, 40)); load(big, -9, 46, -8, hz(-9, 46), tur=-8); load(air, 9.5, 58, -30, 23, tilt=(-9, 4)); load(air, 21, 92, -28, 31, tilt=(-8, 3)); flag(-3.4, 13.2, 9.6, turn=8)
     men([('rifle:stalk0.9', -1.5, 6.4, -14), ('rifle:walk2.2', -3.9, 8.6, -6), ('mgun:walk1.4', -.9, 10.6, -12), ('rifle:walk5.3', -6.3, 11.8, -16), ('rifle:stalk2.7', -7.9, 15.6, -8), ('rifle:walk3.9', -1.7, 16.2, -10), ('rifle:walk0.6', 3.6, 17.5, -14), ('mgun:walk4.4', -.2, 22, -8), ('rifle:walk2.2', 12.2, 20.5, -22), ('rifle:stalk4.6', 13.6, 23.5, -18), ('rifle:walk5.3', 3.6, 29, -12), ('rifle:walk0.6', 5.0, 32, -12), ('rifle:walk3.9', -1.2, 33, -8)])
 else:
     load(big, *HERO, math.degrees(YAW), hz(*HERO) - .16, tur=19, burnt=True, tilt=(3.5, -5)); load(small, -4.6, 21, 40, hz(-4.6, 21) - .06, tur=50, burnt=True, tilt=(-3, 5)); load(big, 9.4, 28, -70, hz(9.4, 28), burnt=True, tur=-30); load(f'jeep{ARMY}', -7.6, 13.2, 118, hz(-7.6, 13.2) + .02, burnt=True, tilt=(4, 9)); flag(-3.4, 13.2, 8.4, turn=8); men([('rifle:rest0', -1.6, 8.4, 24), ('rifle:walk2.2', .4, 17.5, 172), ('rifle:walk5.3', -1.4, 19.4, 184), ('mgun:walk4.4', 1.6, 22.5, 176)])

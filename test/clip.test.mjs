@@ -1,8 +1,8 @@
 // What rides on a vehicle and moves must not go through what stands on it: the missile of the Lance once lay through its own cab, and the crane of the wrecker through the men's seats.
-import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { setReal } from '../src/render/real.js'; import { model } from '../src/render/models.js';
+import { allModels } from './models.mjs'; import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
+import { model } from '../src/render/models.js';
 const P = new URL('../public/models/', import.meta.url), json = (n) => JSON.parse(readFileSync(new URL(n + '.json', P))), bin = (n) => { const b = readFileSync(new URL(n + '.bin', P)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
-setReal(json('real').models, bin('real'), json('hero').models, bin('hero'), 0, json('bld').models, bin('bld'), 0, 0);
+allModels();
 const DEEP = .06 /* metres an edge has to reach out on both sides of a wall: a foot that only stands on the deck does not count */, sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], mix = (f, ...p) => [0, 1, 2].map((i) => f(...p.map((q) => q[i])));
 const faces = (g) => { const [i0, n] = g.userData.draw?.[0] || [0, g.index.count], I = g.index.array, p = g.attributes.position.array, o = []; for (let i = i0; i < i0 + n; i += 3) o.push([0, 1, 2].map((e) => [...p.slice(I[i + e] * 3, I[i + e] * 3 + 3)])); return o; };
 const walls = (g) => faces(g).map(([a, b, c]) => { const u = sub(b, a), w = sub(c, a), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...n) || 1; return { a, u, w, n: n.map((v) => v / l), lo: mix(Math.min, a, b, c), hi: mix(Math.max, a, b, c) }; });
