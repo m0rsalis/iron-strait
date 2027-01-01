@@ -2,7 +2,7 @@
 import bpy, math
 from mathutils import Matrix, Vector
 PI = math.pi
-COL = dict(paint=(.16,.18,.10), track=(.07,.065,.06), rubber=(.02,.02,.022), glass=(.02,.03,.035), dark=(.035,.035,.035), canvas=(.20,.18,.11), wood=(.24,.15,.07), white=(.55,.55,.5), red=(.35,.03,.02), brass=(.35,.24,.07), steel=(.30,.29,.27), engine=(.21,.24,.22), orange=(.62,.20,.02), bottle=(.10,.15,.24), rust=(.22,.10,.05), round=(.17,.19,.10), nose=(.40,.36,.26), blade=(.21,.22,.12))
+COL = dict(paint=(.16,.18,.10), track=(.07,.065,.06), rubber=(.02,.02,.022), glass=(.02,.03,.035), dark=(.035,.035,.035), canvas=(.20,.18,.11), pack=(.075,.085,.045), roll=(.12,.115,.07), wood=(.24,.15,.07), log=(.085,.058,.036), white=(.55,.55,.5), red=(.35,.03,.02), brass=(.35,.24,.07), steel=(.30,.29,.27), engine=(.21,.24,.22), orange=(.62,.20,.02), bottle=(.10,.15,.24), rust=(.22,.10,.05), round=(.17,.19,.10), nose=(.40,.36,.26), blade=(.21,.22,.12))
 class Kit:  # game axes: x left, y up, z forward; Blender gets (x, -z, y)
     def __init__(s): s.o = []; s.M = Matrix(); s.part = 'hull'; s.mats = {}
     def mat(s, n):
@@ -44,8 +44,8 @@ class Kit:  # game axes: x left, y up, z forward; Blender gets (x, -z, y)
     def lamp(s, x, y, z, r=.085):  # headlight behind a guard
         s.cyl(r, .13, x, y, z, 'z', n=18, b=.02); s.cyl(r * .84, .02, x, y, z + .068, 'z', 'glass', 18, b=0); q = r + .055; s.rod([(x - q, y - q, z - .02), (x - q, y - q, z + .13), (x - q, y + q, z + .13), (x + q, y + q, z + .13), (x + q, y - q, z + .13), (x + q, y - q, z - .02)], .014, 'paint', 6); s.rod([(x - q, y + q, z + .13), (x - q, y + q, z - .10)], .014, 'paint', 6); s.rod([(x + q, y + q, z + .13), (x + q, y + q, z - .10)], .014, 'paint', 6)
     def jerry(s, x, y, z, ry=0, mt='round'): m = s.at(x, y, z, 0, ry); s.box(.17, .44, .33, 0, .22, 0, mt, .035); s.box(.18, .30, .03, 0, .20, .0, mt, .01); [s.box(.02, .03, .24, q, .47, 0, mt, .008) for q in (-.045, 0, .045)]; s.cyl(.03, .05, 0, .46, .13, mt='dark', n=8); s.M = m
-    def tarp(s, L, r, x, y, z, ax='x', n=3):  # rolled canvas with straps
-        s.cyl(r, L, x, y, z, ax, 'canvas', 14, b=.05)
+    def tarp(s, L, r, x, y, z, ax='x', n=3, mt='canvas'):  # rolled canvas with straps
+        s.cyl(r, L, x, y, z, ax, mt, 14, b=.05)
         for i in range(n): q = ((i + .5) / n - .5) * L; s.cyl(r * 1.06, .045, x + (q if ax == 'x' else 0), y, z + (q if ax == 'z' else 0), ax, 'dark', 14, b=0)
     def hose(s, a, b, sag=.1, r=.03, mt='rubber', n=6): a, b = Vector(a), Vector(b); s.rod([tuple(a.lerp(b, i / n) - Vector((0, math.sin(i / n * PI) * sag, 0))) for i in range(n + 1)], r, mt, 7)
     def ram(s, a, b, r=.07, t=.55):  # hydraulic cylinder with a bright rod
@@ -60,3 +60,17 @@ class Kit:  # game axes: x left, y up, z forward; Blender gets (x, -z, y)
             for q in (-1, 1): m = s.at(x + q * w * .22, y + math.cos(a + q * .06) * R, z + math.sin(a + q * .06) * R, a + q * .06); s.box(w * .46, .05, .085, 0, 0, 0, 'rubber', .01, ry=q * .35); s.M = m
         o = x + side * w * .18; s.ring([(R * .60, -.12), (R * .60, .14), (R * .54, .14), (R * .50, .02), (R * .30, -.02), (R * .26, -.02), (R * .26, -.12)], o, y, z, 'paint', 30) if side > 0 else s.ring([(R * .60, .12), (R * .60, -.14), (R * .54, -.14), (R * .50, -.02), (R * .30, .02), (R * .26, .02), (R * .26, .12)], o, y, z, 'paint', 30)
         s.cyl(R * .27, .14, o + side * .03, y, z, 'x', n=20, b=.03); s.cyl(R * .15, .10, o + side * .13, y, z, 'x', n=14, b=.03); [s.cyl(.022, .05, o + side * .02, y + math.cos(a) * R * .40, z + math.sin(a) * R * .40, 'x', 'steel', 6, b=0) for a in [i * PI / 5 for i in range(10)]]
+    def belt(s, x, P, w=.32, pitch=.139, bar=1):  # a track: single links with teeth and pins laid along the closed line P = [(y, z)...]
+        L = [0]; [L.append(L[-1] + math.dist(a, b)) for a, b in zip(P, P[1:])]; n = round(L[-1] / pitch); j = 0
+        for i in range(n):
+            d = L[-1] * i / n
+            while L[j + 1] < d: j += 1
+            t = (d - L[j]) / (L[j + 1] - L[j] or 1); a, b = P[j], P[j + 1]; m = s.at(x, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, math.atan2(-(b[0] - a[0]), b[1] - a[1]))
+            s.box(w, .034, pitch * .705, 0, 0, 0, 'track', .008); s.box(w * .875, .030 * bar, .030, 0, -.024 * bar, 0, 'track', .006); s.box(.03, .075, .05, 0, .05, 0, 'track', .008, taper=(.6, .5)); [s.cyl(.018, w - .02, 0, 0, q * pitch * .432, 'x', 'track', 7, b=0) for q in (-1, 1)]; s.M = m
+def save(name, build, out):  # one mesh for every part and material
+    bpy.ops.wm.read_factory_settings(use_empty=True); k = Kit(); build(k); by = {}
+    for o in k.o: by.setdefault((o.name.split('.')[0], o.data.materials[0].name), []).append(o)
+    for (p, m), l in by.items():
+        bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in l]; bpy.context.view_layer.objects.active = l[0]; bpy.ops.object.join(); l[0].name = f'{p}_{m}'; l[0].data.name = l[0].name
+    for o in bpy.data.objects: o.data.transform(Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1))))
+    print(name, sum(len(o.data.polygons) for o in bpy.data.objects), 'faces'); bpy.ops.export_scene.gltf(filepath=f'{out}/{name}.glb', export_format='GLB', export_apply=True)
