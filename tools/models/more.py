@@ -266,7 +266,7 @@ def mlay0(k):  # Skorpion: M548 carrier with a windowed cab across the front and
     k.cyl(.10, .95, -1.12, 2.02, .92, mt='rust', n=16, b=.02); k.cyl(.125, .66, -1.12, 1.98, .92, mt='dark', n=18, b=.01); k.cyl(.10, .24, -1.12, 2.54, .92, mt='rust', n=14, b=.01)
     # flat bed with a low rim, six launchers
     k.box(2.62, .06, 3.96, 0, 1.36, B + 1.98, b=.014); k.box(2.40, .02, 3.80, 0, 1.40, B + 1.98, 'dark', .004); [k.box(2.62, .10, .05, 0, 1.42, z, b=.012) for z in (B + .02, 1.00)]; k.box(2.3, .30, .05, 0, 1.12, B - .02, b=.015); k.locker(.60, .34, .50, 0, 1.60, .72, 0, 0); k.box(.22, .30, 2.7, 0, 1.54, -1.10, b=.02)
-    for s in (-1, 1): [layer(k, s * .72, 1.40, z, .30, 'tubesl' if s > 0 else 'tubesr') for z in (-.02, -1.14, -2.26)]
+    for s in (-1, 1): [layer(k, s * .72, 1.40, z, .46, 'tubesl' if s > 0 else 'tubesr') for z in (-.02, -1.14, -2.26)]
     k.cyl(.012, 1.7, 1.12, 3.5, .98, mt='dark', n=6, r2=.004, b=0); k.cyl(.03, .20, 1.12, 2.62, .98, mt='dark', n=8); k.rod([(1.12, 1.4, .98), (1.12, 2.6, .98)], .022, 'paint', 7); k.part = 'hull'
 def mlay1(k):  # GMZ-2: long low engine deck in front, the box of the mine store stepped up behind it, plough and conveyor on the stern
     F, B, S = 3.46, -3.74, .10; k.part = 'lay'; Z = [-2.66, -1.86, -1.06, -.26, .58, 1.38, 2.18]
@@ -309,12 +309,13 @@ def mlay1(k):  # GMZ-2: long low engine deck in front, the box of the mine store
     k.prism([(.06, B - 1.52), (.62, B - 1.26), (.66, B - 1.14), (.10, B - 1.20)], .04, .16, 'steel', b=.012)  # plough: share, and a wing on either side that turns the earth over the mine
     [k.loft([(.12, B - 1.50, .20), (.62, B - 1.42, .66), (.70, B - 1.24, .72), (.14, B - 1.22, .24)], (.10, 1), b=.012), k.loft([(.12, B - 1.50, .02), (.62, B - 1.42, .46), (.70, B - 1.24, .52), (.14, B - 1.22, .04)], (-.10, -1), b=.012)]; k.box(1.16, .10, .12, .10, .66, B - 1.20, b=.02); [k.cyl(.17, .08, .10 + s * .72, .19, B - 1.02, 'x', 'rubber', 20, b=.02) for s in (-1, 1)]; [k.rod([(.10 + s * .60, .64, B - 1.18), (.10 + s * .72, .19, B - 1.02)], .03, 'paint', 8) for s in (-1, 1)]; k.part = 'lay'; [k.box(.10, .30, .16, .10 + s * .62, 1.50, B - .05, b=.02) for s in (-1, 1)]
     k.cyl(.012, 1.9, 1.22, T + .95, -.40, mt='dark', n=6, r2=.004, b=0); k.cyl(.035, .16, 1.22, T + .06, -.40, mt='dark', n=8); k.part = 'hull'
-def layer(k, x, y, z, a, box):  # one launcher of the Skorpion: five magazines side by side on a turntable, tipped outwards by a. Twenty tubes with round lids look out of the top
+def layer(k, x, y, z, a, box):  # one launcher of the Skorpion: five flat magazines side by side in a frame on a turntable, tipped outwards by a. Each is a smooth case like a big jerrycan, with a wire handle at its outer end
     s = 1 if x > 0 else -1; k.cyl(.34, .10, x, y + .05, z, n=28, b=.02); k.cyl(.26, .12, x, y + .15, z, n=24, b=.02); [k.prism([(y + .18, z - .30), (y + .52, z - .12), (y + .52, z + .12), (y + .18, z + .30)], x + q * .30 - .03, x + q * .30 + .03, b=.012) for q in (-1, 1)]
-    k.part = box; m = k.at(x, y + .50, z, 0, 0, -s * a); k.box(.90, .10, .98, 0, -.10, 0, b=.02)
-    for i in range(5):  # few and large features: from the distance of the game finer ones only add up to brown
-        q = -.392 + i * .196; k.box(.86, .56, .158, 0, .22, q, b=.02); [k.cyl(.060, .012, -.31 + j * .207, .502, q, 'y', 'dark', 14, b=0) for j in range(4)]; [k.box(.05, .10, .10, e * .44, .34, q, 'steel', .012) for e in (-1, 1)]
-    k.box(.92, .07, 1.04, 0, .06, 0, b=.02); k.box(.20, .16, .07, 0, .20, .53, 'round', .015); k.hose((.12, .16, .55), (.30, -.24, .40), .06, .016); k.M = m; k.part = 'lay'
+    k.part = box; m = k.at(x, y + .50, z, 0, 0, -s * a); k.box(.90, .10, .98, 0, -.10, 0, b=.02); k.box(.84, .54, .98, 0, .22, 0, b=.03)
+    for i in range(4): q = -.294 + i * .196; k.box(.80, .012, .040, 0, .488, q, 'dark', .002); k.box(.012, .40, .040, s * .420, .24, q, 'dark', .002)  # the joints between them; anything finer or deeper flickers at the size of the game
+    k.rod([(s * .36, .48, -.42), (s * .36, .57, -.42), (s * .36, .57, .42), (s * .36, .48, .42)], .030, 'dark', 7)
+    for e in (-1, 1): k.box(.86, .34, .05, 0, .10, e * .515, b=.02); k.box(.10, .44, .05, -.30, .12, e * .535, b=.012); k.box(.10, .44, .05, .30, .12, e * .535, b=.012); k.cyl(.11, .07, 0, .10, e * .53, 'z', 'dark', 18, b=.012)
+    k.M = m; k.part = 'lay'
 def side(k, *l):
     for i, f in enumerate(l): m = k.at(0, 0, AWAY * i); f(k); k.M = m
 def svc0(k): side(k, fixer0, ambu0, mlay0)
