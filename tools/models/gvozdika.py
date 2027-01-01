@@ -59,17 +59,18 @@ def hull(k):
     k.box(.96, .72, .03, -.34, 1.06, -3.425, 'dark', .004); k.box(.88, .64, .07, -.34, 1.06, -3.45, b=.03); k.box(.06, .20, .05, -.02, 1.06, -3.49, 'dark', .01); [k.box(.10, .09, .07, -.80, y, -3.46, 'dark', .012) for y in (.84, 1.28)]
     k.box(.62, .56, .24, .72, 1.14, -3.50, b=.02); [k.box(.055, .58, .05, .50 + i * .15, 1.14, -3.63, b=.01) for i in range(4)]; k.hose((-.80, .80, -3.42), (.30, .80, -3.42), .10, .026, 'dark', 8)
 # The turret seen from above: a blunt nose in three flats, two long straight walls, a straight back. Every wall leans in by the same amount
-BASE = [(.44, 1.20), (1.02, .80), (1.25, .10), (1.20, -1.36), (.98, -1.58)]; Y0, Y1 = ROOF + .045, 2.22
-TOP = [(.38, .82), (.84, .52), (1.03, -.02), (.99, -1.22), (.84, -1.36)]
+# Measured on a side view: 2.8 m long, walls 0.7 m high, the flat roof 2.35 m above the ground and 2.7 m to the top of the lamp
+BASE = [(.46, 1.20), (1.09, .80), (1.34, .10), (1.30, -1.36), (1.06, -1.60)]; Y0, Y1 = ROOF + .045, 2.36
+TOP = [(.40, .80), (.89, .50), (1.09, -.04), (1.05, -1.22), (.89, -1.36)]
 def turret(k):
     k.part = 'tur'; ringOf = lambda P: P + [(-x, z) for x, z in reversed(P)]; n = 10; V = [(x, Y0, TZ + z) for x, z in ringOf(BASE)] + [(x, Y1, TZ + z) for x, z in ringOf(TOP)]
     k.add(V, [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], 'paint', .014, cap=.5)
     # welds along the edges, so that the plates read apart
     edge = lambda i, t: tuple(V[i][c] + (V[n + i][c] - V[i][c]) * t + (.004 if c == 1 else 0) for c in range(3)); [k.rod([edge(i, .03), edge(i, .98)], .016, 'dark', 6) for i in (1, 2, 3, 4, 5, 6, 7, 8)]; k.rod([(x * .985, Y1 + .003, TZ + z * .985) for x, z in ringOf(TOP) + [TOP[0]]], .015, 'dark', 6)
     # where the gun comes out: a dark slot between two cheeks, a guard above
-    k.box(.52, .44, .50, 0, 1.96, TZ + .88, 'dark', .01); [k.prism([(1.70, TZ + .55), (1.70, TZ + 1.30), (2.02, TZ + 1.20), (2.20, TZ + .88), (2.22, TZ + .50)], s * .27, s * .37, b=.012) for s in (-1, 1)]; k.box(.56, .035, .46, 0, 2.225, TZ + .70, b=.01, rx=.12)
+    k.box(.52, .52, .50, 0, 1.99, TZ + .88, 'dark', .01); [k.prism([(1.70, TZ + .55), (1.70, TZ + 1.30), (2.06, TZ + 1.20), (2.33, TZ + .88), (Y1, TZ + .50)], s * .27, s * .37, b=.012) for s in (-1, 1)]; k.box(.56, .035, .46, 0, Y1 + .005, TZ + .70, b=.01, rx=.12)
     # commander left behind: the only raised thing, a low drum with glass all round and a flat lid, his lamp on it
-    X, Z = .50, TZ - .56; k.cyl(.43, .03, X, Y1 + .008, Z, mt='dark', n=36, b=0); k.cyl(.39, .15, X, Y1 + .075, Z, n=32, b=.018); k.cyl(.33, .05, X, Y1 + .17, Z, n=30, b=.014); k.box(.055, .05, .22, X + .12, Y1 + .205, Z, 'dark', .01)
+    X, Z = .53, TZ - .56; k.cyl(.43, .03, X, Y1 + .008, Z, mt='dark', n=36, b=0); k.cyl(.39, .15, X, Y1 + .075, Z, n=32, b=.018); k.cyl(.33, .05, X, Y1 + .17, Z, n=30, b=.014); k.box(.055, .05, .22, X + .12, Y1 + .205, Z, 'dark', .01)
     for i in range(5): a = -1.3 + i * .65; k.box(.17, .085, .07, X + math.sin(a) * .385, Y1 + .10, Z + math.cos(a) * .385, b=.012, ry=a); k.box(.13, .055, .014, X + math.sin(a) * .424, Y1 + .105, Z + math.cos(a) * .424, 'glass', .002, ry=a)
     # loader right: a flat lid; gunner's sights in front of the commander
     k.cyl(.36, .025, -.48, Y1 + .008, TZ - .30, mt='dark', n=34, b=0); k.cyl(.315, .055, -.48, Y1 + .030, TZ - .30, n=32, b=.014); k.box(.055, .05, .20, -.38, Y1 + .075, TZ - .32, 'dark', .01)
@@ -77,11 +78,14 @@ def turret(k):
     plate(k, -.40, Y1, TZ - .98, .80, .44, 0, .035)
     # on the walls: a pistol port with its chain left, lifting eyes, a bin on the right wall, tarpaulin and box across the back
     for s in (-1, 1):
-        m = k.at(s * 1.125, 1.93, TZ - .62, 0, s * PI / 2); k.M = k.M @ Matrix.Rotation(-.36, 4, 'X')
+        m = k.at(s * 1.20, 2.00, TZ - .62, 0, s * PI / 2); k.M = k.M @ Matrix.Rotation(-.335, 4, 'X')
         if s > 0: k.cyl(.10, .03, .25, 0, .02, 'z', 'dark', 20, b=.004); k.cyl(.075, .06, .25, 0, .03, 'z', n=18, b=.012); [k.box(.05, .10, .06, x, .02, .03, 'dark', .01) for x in (-.55, .62)]
         else: k.box(.96, .30, .03, .05, 0, .02, 'dark', .004); k.box(.88, .24, .17, .05, 0, .09, b=.014); [k.box(.06, .25, .02, .05 + q, 0, .18, 'dark', .004) for q in (-.28, .28)]
         k.M = m
-        k.rod([(s * .78, 2.10, TZ + .66), (s * .80, 2.24, TZ + .68), (s * .92, 2.22, TZ + .54), (s * .90, 2.10, TZ + .54)], .020, 'dark', 6)
-    k.box(.60, .24, .26, .44, 1.94, TZ - 1.60, b=.014); k.box(.62, .03, .28, .44, 2.06, TZ - 1.60, b=.008); k.box(.04, .10, .02, .44, 1.99, TZ - 1.74, 'dark', .005); k.tarp(.86, .13, -.38, 1.95, TZ - 1.60, 'x', 3, 'canvas')
+        k.rod([(s * .82, 2.22, TZ + .64), (s * .84, 2.38, TZ + .66), (s * .97, 2.36, TZ + .52), (s * .95, 2.22, TZ + .52)], .020, 'dark', 6)
+    # the long rack that wraps its back, ribbed like a radiator, and a tarpaulin on top
+    k.box(2.06, .035, .46, 0, 1.845, TZ - 1.66, b=.01); k.box(1.98, .34, .36, 0, 2.03, TZ - 1.64, b=.03, taper=(.94, .80)); [k.box(.085, .30, .05, (i - 4.5) * .195, 2.03, TZ - 1.815, b=.012, rx=-.10) for i in range(10)]
+    for s in (-1, 1): k.box(.05, .30, .30, s * .985, 2.02, TZ - 1.63, 'dark', .008)
+    k.tarp(1.10, .11, -.20, 2.235, TZ - 1.60, 'x', 3, 'canvas')
     k.part = 'hull'
 save('gvozdika', lambda k: (hull(k), turret(k)), OUT)
