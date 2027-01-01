@@ -36,12 +36,7 @@ def hull(k):
         ar(WZ[0], .345, .335, -PI / 2, -PI / 2 + .7, 4); ar(sp[0], sp[1], sp[2] + .03, -.80, PI / 2, 9)
         for i in range(1, 14): t = i / 14; P.append((sp[1] + sp[2] + .03 + (idl[1] + idl[2] - sp[1] - sp[2]) * t - math.sin(t * PI) * .04 - .014 * math.sin(t * PI * 4) ** 2, sp[0] + (idl[0] - sp[0]) * t))
         ar(idl[0], idl[1], idl[2] + .03, PI / 2, PI * 1.5 - .6, 9); ar(WZ[-1], .345, .335, -PI / 2 - .55, -PI / 2, 3); P.append(P[0])
-        L = [0]; [L.append(L[-1] + math.dist(a, b)) for a, b in zip(P, P[1:])]; n = round(L[-1] / .139); j = 0
-        for i in range(n):
-            d = L[-1] * i / n
-            while L[j + 1] < d: j += 1
-            t = (d - L[j]) / (L[j + 1] - L[j] or 1); a, b = P[j], P[j + 1]; y, z = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t; an = math.atan2(-(b[0] - a[0]), b[1] - a[1]); m = k.at(s * 1.30, y, z, an)
-            k.box(.32, .034, .098, 0, 0, 0, 'track', .008); k.box(.28, .030, .030, 0, -.024, 0, 'track', .006); k.box(.03, .075, .05, 0, .05, 0, 'track', .008, taper=(.6, .5)); [k.cyl(.018, .30, 0, 0, q * .060, 'x', 'track', 7, b=0) for q in (-1, 1)]; k.M = m
+        k.belt(s * 1.30, P)
         # lamps on the shoulders of the nose, tow hooks, lifting eyes, the cable along the edge of the roof
         k.lamp(s * 1.06, nose(2.72) + .13, 2.72, .095); k.box(.10, .14, .14, s * .62, .86, 2.92, b=.02); k.rod([(s * .62, .80, 2.98), (s * .62, .76, 3.10), (s * .62, .90, 3.12)], .026, 'dark')
         [k.box(.06, .10, .13, s * 1.15, 1.70, z, b=.025, taper=(.6, .6)) for z in (1.30, -2.98)]; k.box(.10, .10, .05, s * 1.25, 1.46, -3.24, 'red', .015)
@@ -76,5 +71,5 @@ def turret(k):
     for s in (-1, 1):
         for i in range(3): a = s * (.72 + i * .20); q = k.at(math.sin(a) * 1.03, 1.97, math.cos(a) * 1.00, .75, a); k.cyl(.052, .24, 0, .05, 0, 'y', 'dark', 14, b=.008); k.box(.09, .05, .12, 0, -.07, -.02, b=.01); k.M = q
         k.rod([(s * .80, 2.02, -.50), (s * .88, 2.06, -.52), (s * .84, 2.0, -.62)], .018, 'paint')
-    k.tarp(1.15, .115, 0, 1.93, -1.08, 'x', 3); k.box(.34, .20, .17, .62, 1.94, -.90, 'paint', .015, ry=-.62); k.box(.34, .20, .17, -.62, 1.94, -.90, 'paint', .015, ry=.62); k.M = m; k.part = 'hull'
+    k.tarp(1.15, .115, 0, 1.93, -1.08, 'x', 3, 'pack'); k.box(.34, .20, .17, .62, 1.94, -.90, 'paint', .015, ry=-.62); k.box(.34, .20, .17, -.62, 1.94, -.90, 'paint', .015, ry=.62); k.M = m; k.part = 'hull'
 save('bmp2', lambda k: (hull(k), turret(k)), OUT)
