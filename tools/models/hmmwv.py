@@ -25,12 +25,12 @@ def front(k):  # wings, bonnet, face, windscreen and mirrors: all that lies befo
         m = k.at(s * .74, hood(1.72), 1.72, HS); k.box(.06, .05, 1.36, 0, .012, 0, b=.018); k.M = m  # raised edge along the bonnet
         k.box(.05, .09, .10, s * 1.085, hood(1.14) - .05, 1.14, 'dark', .012); k.cyl(.03, .05, s * .90, hood(2.20) + .02, 2.20, mt='dark', n=10)
         k.box(.12, .05, .10, s * .55, hood(1.07) + .02, 1.07, 'dark', .014)
-    # face: seven slots, round lamps in their wells, turn lights, bumper, guard of tubes, shackles
-    k.box(.98, .22, .03, 0, 1.075, 2.452, b=.012); [k.box(.065, .165, .02, (i - 3) * .125, 1.075, 2.468, 'dark', .004) for i in range(7)]
+    # face: round lamps in their wells, turn lights, bumper, shackles. The real one has seven slots, which would run into a ladder at this size: five wider ones
+    k.box(.98, .22, .03, 0, 1.075, 2.452, b=.012); [k.box(.095, .170, .02, (i - 2) * .185, 1.075, 2.468, 'dark', .004) for i in range(5)]
     for s in (-1, 1):
-        k.cyl(.115, .03, s * .76, 1.085, 2.455, 'z', 'dark', 22, b=.006); k.cyl(.088, .03, s * .76, 1.085, 2.472, 'z', 'steel', 20, b=.008); k.box(.13, .07, .03, s * .78, .945, 2.45, 'orange', .01); k.cyl(.045, .03, s * .93, 1.09, 2.45, 'z', 'dark', 12)
-        k.rod([(s * .88, .80, 2.55), (s * .88, 1.16, 2.60), (s * .84, 1.23, 2.60), (0, 1.23, 2.60)], .027, 'dark', 8); k.rod([(s * .42, .80, 2.55), (s * .42, 1.23, 2.60)], .024, 'dark', 8); k.ring([(.075, -.018), (.075, .018), (.045, .018), (.045, -.018)], s * .62, .66, 2.59, 'dark', 16)
-    k.box(2.02, .19, .09, 0, .745, 2.53, b=.02); k.box(1.30, .05, .05, 0, .99, 2.585, 'dark', .012)
+        k.cyl(.125, .03, s * .76, 1.085, 2.455, 'z', 'dark', 22, b=.006); k.cyl(.098, .03, s * .76, 1.085, 2.472, 'z', 'white', 20, b=.008); k.box(.13, .07, .03, s * .78, .945, 2.45, 'orange', .01); k.cyl(.045, .03, s * .93, 1.09, 2.45, 'z', 'dark', 12)
+        k.ring([(.075, -.018), (.075, .018), (.045, .018), (.045, -.018)], s * .62, .66, 2.59, 'dark', 16)
+    k.box(2.02, .19, .09, 0, .745, 2.53, b=.02)
     # windscreen in two panes behind a frame, wipers
     m = k.at(0, 1.605, .937, -.198); k.box(1.76, .55, .06, 0, 0, 0, b=.016); [k.box(.77, .43, .02, s * .425, .0, .026, 'glass', .004) for s in (-1, 1)]; k.box(1.80, .05, .08, 0, .275, .02, b=.016); [k.rod([(s * .62, -.20, .035), (s * .22, -.02, .035)], .012, 'dark', 6) for s in (-1, 1)]; k.M = m
 def hull(k):
