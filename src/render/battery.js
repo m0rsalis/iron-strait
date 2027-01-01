@@ -6,7 +6,7 @@ const EARTH = [mat(6, rgb(.120, .078, .044), 1.2), mat(6, rgb(.155, .102, .058),
 // w: half the width of the hull, z: its two ends, back: what holds the tail, lift: how far the barrel or launcher rises (radians), hinge: [height, length] it turns about, seen from the pivot of the turret; box: the whole launcher tips up, not just a barrel
 export const RIG = {
   arty: [{ w: 1.72, z: [-3.07, 3.0], spade: [1.15, .85], lift: .52, hinge: [2.08] }, { w: 1.62, z: [-3.55, 3.5], spade: [1.05, .85], lift: .52, hinge: [2.0] }, { w: 1.68, z: [-3.36, 3.36], lift: .46, hinge: [2.74] }],
-  mlrs: [{ w: 1.9, z: [-3.6, 3.5], jacks: [-3.1, 2.75], lift: .50, hinge: [1.42, -1.7], box: 1, ram: [1.0, .9] }, { w: 1.45, z: [-3.8, 3.6], jacks: [-3.3], spade: [.8, .95], lift: .56, hinge: [1.55, -1.0], box: 1, ram: [.7, 1.1] }, { w: 1.28, z: [-4.2, 4.2], jacks: [-3.75], lift: .56, hinge: [1.55, -1.0], box: 1, ram: [.7, 1.1] }],
+  mlrs: [{ w: 1.52, z: [-3.55, 3.5], jacks: [-3.1, 2.75], lift: .50, hinge: [1.24, -1.75], box: 1, ram: [.75, .9] }, { w: 1.45, z: [-3.8, 3.6], jacks: [-3.3], spade: [.8, .95], lift: .56, hinge: [1.55, -1.0], box: 1, ram: [.7, 1.1] }, { w: 1.28, z: [-4.2, 4.2], jacks: [-3.75], lift: .56, hinge: [1.55, -1.0], box: 1, ram: [.7, 1.1] }],
   tos: [null, { w: 1.78, z: [-3.65, 3.5], spade: [1.2, .95], jacks: [2.9], lift: .40, hinge: [1.75, -1.9], box: 1, ram: [1.0, .8] }],
   dana: [null, { w: 1.6, z: [-4.45, 4.5], jacks: [-3.05, .35], spade: [1.0, .8], lift: .56, hinge: [2.95] }]
 };
