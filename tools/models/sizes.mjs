@@ -41,6 +41,6 @@ export const MAY = {
   arv: [.07, .13, 'tools on its flanks'],
   mlrs1: [.06, .13, 'mirrors'],
   mlay0: [.06, .11, 'width with the throwing racks'],
-  tgb11: [.08, .27, 'NOT CHECKED YET: mirrors, or too wide'],
+  tgb11: [.08, .27, 'the mirrors stand out to 1.20 m on each side, the body is 1.90 m wide; hooks in front and the spare wheel behind count in the length'],
   scud1: [.065, .12, 'the mirrors stand out beyond the published 3.02 m, the body does not']
 };
