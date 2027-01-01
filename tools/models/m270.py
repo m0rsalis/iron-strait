@@ -11,9 +11,10 @@ def plate(k, x, y, z, w, d, rx=0, h=.045, grip=0):  # a cover with its dark join
     m = k.at(x, y, z, rx); k.box(w + .09, .020, d + .09, 0, .004, 0, 'dark', .002); k.box(w, h, d, 0, h / 2, 0, b=.012)
     if grip: k.rod([(-.12, h, 0), (-.12, h + .06, 0), (.12, h + .06, 0), (.12, h, 0)], .018, 'dark', 6)
     k.M = m
-def grille(k, w, d, n):  # a frame with a few broad slats over a dark pit
-    k.box(w, .03, d, 0, .006, 0, 'dark', .003); [k.box(w, .09, .07, 0, .035, q * (d / 2 - .035), b=.01) for q in (-1, 1)]; [k.box(.07, .09, d, q * (w / 2 - .035), .035, 0, b=.01) for q in (-1, 1)]
-    [k.box(w - .10, .035, .085, 0, .045, (i - (n - 1) / 2) * (d - .14) / n, b=.006, rx=.5) for i in range(n)]
+def well(k, w, d, h=.13):  # a cooling opening: a heavy raised frame around a mesh, which from the height of the camera is one dark, even floor. One broad bar across: anything finer is narrower than two points of the screen and breaks up into a pattern
+    k.box(w - .10, .02, d - .10, 0, .012, 0, 'dark', .002)
+    for q in (-1, 1): k.box(w, h, .12, 0, h / 2, q * (d / 2 - .06), b=.016); k.box(.12, h, d - .20, q * (w / 2 - .06), h / 2, 0, b=.016)
+    k.box(w - .20, .06, .13, 0, .05, 0, b=.014)
 def hull(k):
     k.prism([(.44, -3.05), (.72, -3.36), (1.06, -3.40), (1.06, 3.20), (.92, 3.36), (.46, 2.66)], -.92, .92, b=.02)
     # the flat deck, as wide as the whole vehicle, with a low apron over the tracks
@@ -40,8 +41,8 @@ def hull(k):
     # the cab across the front: a steep face below, leaning windscreens above, flat roof; its sides lean in a little
     k.loft([(DECK, 3.24, 1.27), (1.66, 3.20, 1.27), (2.50, 2.74, 1.17), (2.56, 2.66, 1.16), (2.56, 1.98, 1.16), (DECK, 1.94, 1.27)], b=.022)
     a = math.atan2(3.20 - 2.74, 2.50 - 1.66); m = k.at(0, 2.085, 2.98, -a)
-    # three windscreens behind armoured shutters: each a dark pane, two broad slats over it, a heavy frame between
-    for x in (-.76, 0, .76): k.box(.70, .74, .02, x, .01, -.012, 'dark', .004); k.box(.58, .50, .02, x, .02, .004, 'glass', .004); [k.box(.66, .085, .045, x, y, .045, b=.010, rx=-.35) for y in (-.19, .03, .25)]
+    # three windscreens behind armoured shutters: broad slats with black slits between them, a heavy frame between the three
+    for x in (-.76, 0, .76): k.box(.70, .74, .02, x, .01, -.012, 'dark', .004); [k.box(.68, .135, .045, x, y, .030, b=.012) for y in (-.235, .02, .275)]
     [k.box(.075, .80, .08, x, 0, .02, b=.012) for x in (-1.14, -.38, .38, 1.14)]; k.M = m
     k.box(1.30, .30, .05, 0, 1.38, 3.235, b=.012); k.box(.44, .16, .02, 0, 1.40, 3.265, 'dark', .004); k.box(2.50, .05, .10, 0, 1.68, 3.225, 'dark', .01)
     # doors: joint, window with its frame, step
@@ -51,9 +52,9 @@ def hull(k):
     # roof: the hatch with its machine gun ring left, a flat cover right, two aerial feet at the back
     k.cyl(.40, .03, .50, 2.575, 2.30, mt='dark', n=32, b=0); k.cyl(.36, .10, .50, 2.60, 2.30, n=32, b=.016); k.cyl(.27, .05, .50, 2.66, 2.30, n=28, b=.014); k.box(.055, .05, .20, .60, 2.70, 2.28, 'dark', .01)
     plate(k, -.52, 2.56, 2.32, .84, .50, 0, .04); [k.cyl(.055, .12, x, 2.60, 2.04, mt='dark', n=12, b=.01) for x in (-1.0, 1.0)]
-    # engine behind the cab: a lower house with two big grilles on top, air intake between, filler caps, louvres in its flank
+    # engine behind the cab: a lower house with two big cooling openings on top, filler caps, louvres in its flank
     k.loft([(DECK, 1.96, 1.24), (ENG, 1.96, 1.20), (ENG, .74, 1.20), (DECK, .66, 1.24)], b=.018)
-    for x in (-.60, .60): m = k.at(x, ENG, 1.34); grille(k, 1.02, 1.02, 6); k.M = m
+    for x in (-.59, .59): m = k.at(x, ENG, 1.35); well(k, 1.12, 1.12); k.M = m
     for s in (-1, 1):
         m = k.at(s * 1.235, 1.58, 1.30, 0, 0, s * .045); k.box(.025, .66, .98, 0, 0, 0, 'dark', .004); k.box(.05, .58, .90, s * .008, 0, 0, b=.014); k.box(.06, .24, .50, s * .012, .08, .08, 'dark', .004); [k.box(.07, .05, .48, s * .020, y, .08, b=.008, rz=s * .5) for y in (0, .15)]; k.M = m
         k.cyl(.09, .05, s * 1.36, DECK + .02, .40, n=16, b=.01); k.box(.16, .24, .46, s * 1.35, DECK + .12, 1.10, b=.016)
