@@ -4,7 +4,7 @@
 // x to its left, y up, z forward, in metres.
 import { Vector3 as V3 } from 'three'; import { lib } from './models.js'; import { both, louvres, tone, IRON, PIT } from './forge.js'; import { cover } from './feel.js'; import { spare } from './tyres.js';
 const { M } = lib;
-const TUBE = tone(.052, .058, .042, { r: .55 }), HEAT = tone(.16, .072, .036, { r: .9 }), SEAM = tone(.030, .032, .028, { r: 1 });
+const TUBE = tone(.052, .058, .042, { r: .55 }), HEAT = tone(.16, .072, .036, { r: .9 }), RIM = tone(.115, .125, .090, { r: .8 }), SEAM = tone(.030, .032, .028, { r: 1 });
 export const RING = [0, 0, -1.9], MOUTH = [0, 2.36, 1.72]; // where the Grad's launcher turns, and its middle tubes end
 const ROWS = 4, COLS = 10, STEP = .186, R = .080, LOW = 2.06, BACK = -1.42, FRONT = 1.68;
 // the end of a tube: its rim, and the dark inside it
@@ -32,7 +32,13 @@ export function m270(k, F) {
   const C = cover(k, F);
   both((s) => { k.box(1.34, .06, 1.10, s * .77, 2.96, 1.19, M.camo, { b: .02 }); louvres(k, 1.08, .78, s * .77, 3.03, 1.22, 8); C.rect(s, 2.92, 2.44, 2.30, 2.98, M.glass, .03, 2, 2); }); // engine decks over the two pits, and the windows in the doors. The windscreens stay as they were scanned, behind their armoured slats
 }
+// a round end facing forward: flat discs of ever smaller size, one just ahead of the other
+const ends = (k, x, y, z, list) => list.forEach(([r, m], j) => { const n = 12, P = (i) => new V3(x + Math.cos(i * Math.PI * 2 / n) * r, y + Math.sin(i * Math.PI * 2 / n) * r, z + j * .006); for (let i = 1; i < n - 1; i += 2) k.quad(P(0), P(i), P(i + 1), P(i + 2), m); });
 export function pods(k) { // about its own ring
+  // Two pods side by side, each a frame with six tubes, three across and two high. The scan had a dark tangle here
+    both((s) => { k.box(1.50, 1.16, .05, s * .80, 1.47, 2.14, M.camo, { b: .01 }); k.box(1.42, 1.08, .02, s * .80, 1.51, 2.175, SEAM, { b: 0 });
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) ends(k, s * .80 + (i - 1) * .465, 1.79 + j * .52, 2.19, [[.232, RIM], [.182, PIT]]); });
+  k.box(.07, 1.20, .07, 0, 1.45, 2.17, M.camo, { b: .01 });
   both((s) => { k.at(0, 0, 0, 0, () => { k.box(.05, .56, .74, s * 1.72, 2.20, .20, HEAT, { b: 0 }); for (let i = 0; i < 6; i++) k.box(.08, .035, .70, s * 1.72, 2.25 + i * .085, .20, SEAM, { b: 0 }); }); // the scorched grille on its flanks
     k.box(.26, .13, 3.50, s * 1.30, 3.33, .15, M.camo, { b: .03 }); k.box(.30, .05, .16, s * 1.30, 3.45, 1.62, IRON, { b: 0 }); for (const z of [-1.0, -.1, .9]) k.box(.34, .05, .10, s * 1.30, 3.42, z, SEAM, { b: 0 }); }); // the two booms that lift fresh pods aboard, folded on the roof
   k.box(.05, .02, 3.4, 0, 3.34, .1, SEAM, { b: 0 }); k.box(2.2, .02, .05, 0, 3.34, .85, SEAM, { b: 0 });

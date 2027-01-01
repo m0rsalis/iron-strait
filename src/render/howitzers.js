@@ -19,9 +19,8 @@ export const M109 = {
     both((s) => k.box(.42, .56, 4.55, s * 1.17, 1.10, -.50, M.camo, { b: .03 })); k.box(2.62, .92, .10, 0, .74, -2.76, M.camo, { b: .03 }); k.box(.72, .74, .05, 0, .84, -2.82, PIT, { b: 0 }); k.box(.68, .70, .06, 0, .86, -2.83, M.camo, { b: .02 }); k.box(1.24, .16, 1.60, -.72, 1.50, 1.42, M.camo, { b: .03 }); }
 };
 export const GVOZDIKA = {
-  scan: 'arty1', TUR: [0, 0, -1.25], OLD: .38, GUN: { x: -.24, y: 2.0, z: .02, step: 1.25, bore: [3.05, .30], z1: 4.7, r: .100, br: [.170, .54] }, MUZZLE: [-.24, 2.0, 4.7], cut: torn(.90, 1.0), h: 3,
-  hull(k) { run(k, 2.46, 6.75, 1.00, .40, 7, .335, 2.18, -2.52); }
+  scan: 'arty1', TUR: [0, 0, -1.25], GUN: { x: 0, y: 2.0, z: .02, step: 1.25, bore: [3.05, .30], z1: 4.7, r: .100, br: [.170, .54] }, MUZZLE: [0, 2.0, 4.7], h: 3
 };
 // OLD: from there on the scan's own thin barrel is left out. The gun is a piece of its own, so it stays straight when it rises
-export const howitzer = (part, K, { scan: n, TUR, GUN, MUZZLE, OLD, cut, hull, h }) => () => ({ parts: [part([{ n, cut }], K(hull)), part([{ n, p: 'tur', cut: (x, y, z) => z + TUR[2] > OLD && Math.hypot(x + TUR[0] - GUN.x, y + TUR[1] - GUN.y) < .34 }], null, 'tur', TUR),
+export const howitzer = (part, K, { scan: n, TUR, GUN, MUZZLE, OLD, cut, hull, h }) => () => ({ parts: [part([{ n, cut }], hull ? K(hull) : null), part([{ n, p: 'tur', cut: OLD && ((x, y, z) => z + TUR[2] > OLD && Math.hypot(x + TUR[0] - GUN.x, y + TUR[1] - GUN.y) < .34) }], null, 'tur', TUR),
   { ...part([], K(gun(GUN))), spin: 'guns', pivot: [GUN.x - TUR[0], GUN.y - TUR[1], GUN.z - TUR[2]], rest: 0, high: 1, on: 1 }], muzzle: MUZZLE.map((v, i) => v - TUR[i]), h, wreck: 1 });

@@ -86,7 +86,7 @@ def hammer(k):  # the head of the M901: an armoured face with cut corners in fro
     # the face: a block with cut upper corners, a plate round each tube, the sight behind a slanting window
     F = [(-.74, 2.80), (.74, 2.80), (.74, 3.04), (.45, 3.36), (-.45, 3.36), (-.74, 3.04)]; k.along(F, .50, .98, b=.022); k.along([(x * 1.02, 3.08 + (y - 3.08) * 1.04) for x, y in F], .90, .95, b=.012)
     for s in (-1, 1):
-        x = s * .42; k.box(.31, .31, .03, x, 3.02, .992, b=.01); k.ring([(.145, -.02), (.145, .035), (.115, .035), (.115, -.02)], x, 3.02, 1.0, 'dark', 26, 'z'); k.cyl(.115, .014, x, 3.02, 1.005, 'z', 'rubber', 24, b=0); k.bolts([(x + a * .125, 3.02 + b * .125, 1.012) for a in (-1, 1) for b in (-1, 1)], .017, .02, 'z')
+        x = s * .455; k.cyl(.205, .03, x, 3.04, .992, 'z', n=28, b=.006); k.cyl(.160, .012, x, 3.04, 1.008, 'z', 'dark', 28, b=0)  # the two round mouths; bolts and rims of a few centimetres are noise at the size of the game
     k.along([(-.20, 2.96), (-.10, 2.86), (.12, 2.86), (.20, 3.02), (.16, 3.28), (-.04, 3.28), (-.20, 3.08)], .975, .996, 'dark', .002); k.along([(-.17, 2.97), (-.09, 2.89), (.10, 2.89), (.17, 3.03), (.13, 3.25), (-.03, 3.25), (-.17, 3.07)], .99, 1.004, 'glass', .002)
     k.rod([(-.16, 3.35, .70), (-.13, 3.43, .70), (.03, 3.43, .70), (.06, 3.35, .70)], .022, 'paint', 8); k.box(.05, .10, .16, -.42, 3.37, .74, b=.02, taper=(1, .5)); k.part = 'hull'
 def leader(k):  # the squad leader's own hatch behind the driver, with the machine gun on its post
