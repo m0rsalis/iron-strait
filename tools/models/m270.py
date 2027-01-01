@@ -22,9 +22,9 @@ def hull(k):
         k.box(.50, .42, .03, s * 1.20, .87, 3.285, 'dark', .008, rx=-.10); k.box(.50, .34, .03, s * 1.20, .90, -3.475, 'dark', .008, rx=.10)
         # running gear: six double wheels with gaps between them, toothed wheel in front, plain one behind, two small rollers on top
         for z in WZ:
-            for q in (-1, 1): k.ring([(WR, -.085), (WR, .085), (WR - .095, .10), (WR - .095, -.10)], s * TX + q * .12, WY, z, 'rubber', 30)
-            k.ring([(WR - .09, -.03), (WR - .09, .205), (.12, .205), (.12, -.03)], s * TX if s > 0 else s * TX, WY, z, n=30) if s > 0 else k.ring([(WR - .09, .03), (WR - .09, -.205), (.12, -.205), (.12, .03)], s * TX, WY, z, n=30)
-            k.cyl(.13, .11, s * (TX + .175), WY, z, 'x', n=18, b=.02); k.box(.10, .11, .42, s * .98, .47, z + .15, 'dark', .02, rx=.35)
+            for q in (-1, 1): k.ring([(WR, -.085), (WR, .085), (WR - .095, .10), (WR - .095, -.10)], s * TX + q * .165, WY, z, 'rubber', 30)
+            k.ring([(WR - .09, -.03), (WR - .09, .255), (.06, .255), (.06, -.03)], s * TX if s > 0 else s * TX, WY, z, n=30) if s > 0 else k.ring([(WR - .09, .03), (WR - .09, -.255), (.06, -.255), (.06, .03)], s * TX, WY, z, n=30)
+            k.cyl(.085, .09, s * (TX + .235), WY, z, 'x', 'dark', n=18, b=.01); k.box(.10, .11, .42, s * .98, .47, z + .15, 'dark', .02, rx=.35)
         sp = (2.90, .70, .285); idl = (-2.92, .62, .27)
         for q in (-1, 1):
             c = s * TX + q * .17; k.ring([(sp[2] - .03, -.02), (sp[2] - .03, .02), (.11, .03), (.11, -.03)], c, sp[1], sp[0]); [k.box(.04, .08, .065, c, sp[1] + math.cos(a) * (sp[2] - .01), sp[0] + math.sin(a) * (sp[2] - .01), 'paint', .01, rx=a) for a in [i * 2 * PI / 11 for i in range(11)]]
@@ -33,7 +33,7 @@ def hull(k):
         P = []; ar = lambda cz, cy, r, a0, a1, n: [P.append((cy + math.sin(a0 + (a1 - a0) * i / n) * r, cz + math.cos(a0 + (a1 - a0) * i / n) * r)) for i in range(n + 1)]
         ar(WZ[0], WY, WR + .025, -PI / 2, -PI / 2 + .50, 4); ar(sp[0], sp[1], sp[2] + .03, -.95, PI / 2, 9)
         for i in range(1, 22): t = i / 22; P.append((1.01 + (.92 - 1.01) * t - .07 * math.sin(t * PI) ** .40, sp[0] + (idl[0] - sp[0]) * t))
-        ar(idl[0], idl[1], idl[2] + .03, PI / 2, PI * 1.5 - .50, 9); ar(WZ[-1], WY, WR + .025, -PI / 2 - .48, -PI / 2, 3); P.append(P[0]); k.belt(s * TX, P, .53, .153)
+        ar(idl[0], idl[1], idl[2] + .03, PI / 2, PI * 1.5 - .50, 9); ar(WZ[-1], WY, WR + .025, -PI / 2 - .48, -PI / 2, 3); P.append(P[0]); k.belt(s * (TX - .02), P, .50, .153)
         # tow hooks on the nose, set back under the ledge; rear lamps
         k.box(.10, .16, .10, s * .55, .80, 3.20, b=.02); k.rod([(s * .55, .76, 3.22), (s * .55, .72, 3.30), (s * .55, .84, 3.32)], .026, 'dark'); k.box(.16, .12, .05, s * 1.22, 1.00, -3.47, 'red', .010)
     # the cab: one long slope from the ledge to the roof. Its upper two fifths are three shutters, each in a frame of its own; below them one plain plate with the lamps in its corners
