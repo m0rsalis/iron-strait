@@ -8,9 +8,10 @@ export function bmAt(m, t) {
   if (t < BM.up) return [m.ox, m.oy + t * t * 9, m.oz]; const k = (m.T - t) / BM.down; if (k > 1) return null; return [m.x + k * 45, m.y + k * 165, m.z - k * 45];
 }
 export const sky = {
-  // A missile is close to aircraft t. It throws flares if it has any left, and the missile follows them or not. One salvo is enough for everything that comes in while it burns
+  // A missile is close to aircraft t. It throws a flare if it has one left, and the missile follows it: one flare, one missile. So the first ones always miss and those that come after them always hit.
+  // Luck had no place here, one battery took down three planes in a row and let the next three pass. Only a fighter's missile may see through it.
   lure(q, t) {
-    q.seen = 1; if (!(t.flareT > this.time)) { if (!(t.flares > 0) || !(t.alt > 3)) return; t.flares--; t.flareT = this.time + FLARE.burn; this.ev('flares', { e: t });
+    q.seen = 1; if (!(t.flares > 0) || !(t.alt > 3)) return; t.flares--; if (!(t.flareT > this.time)) { t.flareT = this.time + FLARE.burn; this.ev('flares', { e: t });
       if (!t.d.role && !t.moving) { const l = hyp(t.x - q.src.x, t.z - q.src.z) || 1, s = this.rnd() < .5 ? 1 : -1; t.dashT = this.time + FLARE.dash; t.dashX = (t.z - q.src.z) / l * s; t.dashZ = -(t.x - q.src.x) / l * s; } }
     if (this.rnd() < FLARE.fool * (q.w.sharp || 1) /* a fighter's missile is harder to fool */) { q.tid = 0; q.x = t.x; q.z = t.z; q.y = t.y - 1; }
   },
