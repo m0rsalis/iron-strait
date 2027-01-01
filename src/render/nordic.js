@@ -28,7 +28,7 @@ const laid = (l, at = [0, 0, 0], tur = 0) => { const o = { coat: [], air: [] }; 
 const SCANS = {
   strv103: { coat: [['c', -.56, -.95, .40], ['t', .24, -1.18, .94, -.48], ['t', .52, -3.10, 1.22, -2.10], ['t', -1.22, -3.10, -.52, -2.10], ['s', -2.7, 1.12, -1.5, 1.42]], crest: ['hull', .75, 1.55], air: [[1.42, 1.98, -2.6, 2.0], [-1.42, 1.98, -2.6, 1.7]] },
   strv104: { coat: [['c', -.50, -.20, .40, 1], ['t', -.50, -1.24, .72, -.74, 1], ['t', -.95, -3.2, .95, -2.35], ['t', 1.05, 1.75, 1.66, 2.75], ['t', -1.66, 1.75, -1.05, 2.75], ['s', .9, .72, 2.3, 1.22], ['s', -2.2, .72, -1.1, 1.22]], crest: ['tur', .35, .75], air: [] },
-  nm116: { coat: [['c', .34, .06, .34, 1], ['t', -.58, -1.30, .58, -.72, 1], ['t', -.74, -2.20, .74, -1.62], ['t', 1.02, -.6, 1.42, .6], ['t', -1.42, -.6, -1.02, .6]], crest: ['hull', 0, 1.95], air: [] },
+  nm116a: { coat: [['t', -.83, -1.96, -.09, -1.56], ['t', .09, -1.96, .83, -1.56], ['t', 1.13, -.91, 1.47, .01], ['t', -1.47, -.91, -1.13, .01], ['c', .40, -.28, .30, 1], ['t', -.50, -1.53, .50, -1.27, 1], ['c', -.62, 1.06, .31]], crest: ['hull', 0, 1.90], air: [] },
   leo1a3: { coat: [['t', .07, -3.23, .97, -2.21], ['t', -.97, -3.23, -.07, -2.21], ['t', .11, -1.63, .73, -1.13, 1], ['t', -.73, -1.63, -.11, -1.13, 1], ['c', -.50, -.10, .30, 1], ['s', .51, .74, 1.40, 1.10], ['s', -2.28, .74, -1.39, 1.10]], crest: ['hull', .55, 1.98], air: [] },
   tgb11: { coat: [['t', -.72, -.92, .72, -.12], ['s', -.42, .74, .40, 1.16]], crest: ['hull', 0, -1.45], air: [[-.72, 2.2, -1.95, 2.0]] },
   // built by hand, with marks of their own that are too small to be told from above
@@ -46,7 +46,7 @@ const FIT = {
   strv103: (k) => { barrel(k, 1.72, 3.62, 5.55, .078, { bore: [4.35, .52, .125] }); },
   strv104: (k) => { barrel(k, 1.95, 2.05, 6.35, .078, { bore: [4.55, .50, .132], root: .55 }); basket(k, 1.75, .30, .50, 0, 1.92, -1.58); rolls(k, 1.45, .15, 0, 2.08, -1.80); smoke(k, 1.30, 2.12, 1.02, 6, .55); // Lyran and smoke, the basket of the crew
     k.box(.34, .22, .30, .55, 2.47, .35, C, { b: .03 }); k.box(.26, .12, .02, .55, 2.53, .51, M.glass, { b: 0 }); wires(k, [[.85, 2.40, -1.05, 2.0], [-.85, 2.40, -1.05, 1.7]]); },
-  nm116: (k) => { barrel(k, 1.95, 1.60, 4.35, .070, { bore: [3.05, .40, .108], brake: 1 }); k.box(.26, .24, .40, 0, 2.20, 1.05, C, { b: .04 }); k.box(.18, .14, .02, 0, 2.25, 1.26, M.glass, { b: 0 }); smoke(k, .98, 1.98, .72, 4, .7); mgun(k, .34, 2.76, .30, 0); rolls(k, 1.05, .13, 0, 1.98, -1.62, 1); wires(k, [[.62, 2.30, -1.05, 1.9], [-.62, 2.30, -1.05, 1.9]]); }, // the French 90, the Norwegian laser over it, smoke
+  nm116a: (k) => wires(k, [[.50, 2.28, -.75, 1.9], [-.50, 2.28, -.75, 1.9]]),
 };
 // the staff carrier: a tent rolled on its side, masts on their racks, the generator
 const staff = (k) => { both((s) => { k.box(.46, .34, .86, s * .78, 1.96, -2.12, C, { b: .04 }); k.box(.40, .02, .80, s * .78, 2.30, -2.12, M.dark, { b: 0 }); wires(k, [[s * .95, 2.3, -2.55, 3.0], [s * .98, 1.75, .25, 2.4]]); }); k.cyl(.055, .045, 2.7, -.20, 3.28, -2.2, 'y', M.steel, 10); k.box(1.1, .035, .035, -.20, 4.30, -2.2, M.steel, { b: 0 }); k.box(.035, .035, 1.1, -.20, 4.48, -2.2, M.steel, { b: 0 }); for (const q of [-.5, .5]) { k.box(.03, .30, .03, -.20 + q, 4.15, -2.2, M.steel, { b: 0 }); k.box(.03, .30, .03, -.20, 4.33, -2.2 + q, M.steel, { b: 0 }); } both((s) => bar(k, [s * .75 - .2, 2.02, -2.0], [-.2, 3.3, -2.2], .012, M.dark));
@@ -96,7 +96,7 @@ export function nordicTable(h) {
   // the group boat has the seats, the helm and the gun of the other open boats
   N.rhib = (a) => { const b = base.rhib[0](0); return { ...b, parts: [shrink(part([{ n: 'rhibn', L: 2 }], K((k) => { for (const s of [-1, 1]) for (const z of [-2.0, .6]) k.box(.26, .03, .95, s * 1.05, 1.13, z, M.team, { b: .008 }); k.at(0, 1.13, 3.55, 0, () => badge(k, a, .42)); })), 1.08), ...b.parts.slice(1)] }; };
   // one of its own for each country
-  [N.ikv, N.sav57, N.nm116, N.leo1] = [tracked(['ikv91', 'hull', 'ikv91', 'tur', [0, 1.42, .15]], 2.5), tracked(['zsu57', 'hull', 'zsu57', 'tur', [0, 1.40, .35]], 2.8), tracked(['nm116', 'hull', 'nm116', 'tur', [0, 1.60, .30]], 2.7), tracked(['leo1a3', 'hull', 'leo1a3', 'tur', [0, 1.60, .395]], 2.9)];
+  [N.ikv, N.sav57, N.nm116, N.leo1] = [tracked(['ikv91', 'hull', 'ikv91', 'tur', [0, 1.42, .15]], 2.5), tracked(['zsu57', 'hull', 'zsu57', 'tur', [0, 1.40, .35]], 2.8), tracked(['nm116a', 'hull', 'nm116a', 'tur', [0, 1.50, .30]], 2.7), tracked(['leo1a3', 'hull', 'leo1a3', 'tur', [0, 1.60, .395]], 2.9)];
   const gunOf = (a) => NAT(a) === 1 ? 'ak' : 'fal'; for (const t of ['rifle', 'eng', 'at', 'mgun']) N[t] = (a) => man(t, 0, { w: { rifle: gunOf(a), eng: gunOf(a) }[t], cloth: 1 }); N.spec = (a) => man('spec', 0, { cloth: 2 });
   N.aa = () => { const m = man('crew', 0, { cloth: 1 }); return { ...m, hold: 'none', stand: 1, parts: [m.parts[0], { geo: h.held([{ n: 'rbs70' }]) }], muzzle: [0, 1.5, 1.4] }; };
   return N;
