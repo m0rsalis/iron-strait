@@ -2,9 +2,10 @@
 import * as THREE from 'three';
 import { G } from './globals.js';
 import { BONES, HOLD, K, NB, NK, solve } from './man.js';
-import { ACTS, DEATHS, P, SIGNS, STRIDE, fall, mix, recoil, reload } from './acts.js';
+import { ACTS, DEATHS, P, SIGNS, STRIDE, agony, endOf, fall, mix, recoil, reload } from './acts.js';
 const WIDE = NB * 3, F = NB * 12, SCALE = 1.6, TURN = Math.PI * 2, HOLDS = Object.keys(HOLD);
 const o = new Float32Array(NK), prop = new Float32Array(NK), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+export { endOf };
 export const PORTRAIT = (hold) => 1 + Math.max(0, HOLDS.indexOf(hold)); // rows that never change: 0 is the rest shape, then one posture for each kind of weapon, for the pictures in the menus
 export class Cast {
   constructor() { this.cap = 0; this.n = 0; this.grow(256); }
@@ -74,5 +75,6 @@ export function act(e, s, w, dt, mvd, hold, lead) {
 export function extra(name, t, k = 0, x = 0) { if (P[name]) { o.set(P[name]); o[K.hy] += .006 * Math.sin(t * 1.5); o[K.nw] += .25 * Math.sin(t * .6); } else ACTS[name](o, t, k, x); return o; }
 // the fall of a man, from the posture in which it caught him
 export const falling = (from, n, t, air) => fall(o, from, n, t, air);
+export const suffering = (r, since) => agony(fall(o, r.from, r.n, r.t, r.air), r.end, r.t - since, r.hurt - (r.t - since), r.crawled / SCALE / STRIDE.crawl * TURN);
 export const lastOf = (s) => Float32Array.from(s.last || P.stand);
 export { BONES, K, STRIDE, SCALE, mix };
