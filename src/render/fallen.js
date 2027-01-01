@@ -26,4 +26,11 @@ export function path(r, t) {
   return at;
 }
 export const lands = (r) => r.air || (r.n === TRIP ? .5 : .72); // when he hits the ground
-export const lies = (r) => Math.max(1.3, r.air + .8); // from here on nothing moves any more
+export const rests = (r) => Math.max(1.3, r.air + .8); // the fall is over
+export const lies = (r) => rests(r) + (r.hurt || 0); // from here on nothing moves any more
+// How long he still lives, in seconds, and how far he drags himself: about every second man who is shot, and those a shell caught from some way off. Whoever it burst beside is dead at once
+export function lingers(c, end, rnd = Math.random) {
+  const p = c?.boom ? c.k > .55 ? 0 : .45 : .5; if (rnd() >= p) return { hurt: 0, drag: 0 }; const hurt = 6 + rnd() * rnd() * 14; return { hurt, drag: end === 1 ? Math.min(3.2, hurt * .26) : 0 };
+}
+// how much of his way the crawling man has behind him, t seconds after he came to lie: in pulls, slower and slower
+export const dragged = (r, t) => { if (!r.drag) return 0; const k = clamp((t - .6) / Math.max(1, r.hurt - 1.4)), s = 1 - (1 - k) * (1 - k), n = r.drag / .75; return clamp(s + .55 * Math.sin(s * n * TAU) / (n * TAU) * (k < 1 ? 1 : 0)); };

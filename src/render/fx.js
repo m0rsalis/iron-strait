@@ -353,6 +353,11 @@ export class Fx {
     const s = e.d.alt ? 3.4 : 3.6; this.fire(e.x, y + (e.d.alt && e.alt > 3 ? -1.5 : .1), e.z, s, { air: e.d.alt && e.alt > 3 }); this.debris(e.x, y + 1, e.z, 12, 11, .34, [.08, .08, .07]); if (!e.d.alt || e.alt < 3) this.brands(e.x, y + 1.2, e.z, 7, 13); if (wr) this.torch(e, wr, y); if (e.d.harv && e.load > 100) this.later.push({ t: .25, f: () => this.fire(e.x + 1, y + .4, e.z, 3) });
   }
   // a man hits the ground: a little dust pressed out from under him. k: how hard
+  // a man is hit: a dark red mist the way the bullet went on, and a few drops in it. Gone in half a second
+  gush(x, y, z, dx, dz, k) {
+    if (!this.seen(x, z)) return; for (let i = 0; i < 4; i++) { const v = (1.5 + R() * 3) * k; this.p(T.SMOKE, x + dx * .3, y, z + dz * .3, dx * v + (R() - .5) * 1.4, .5 + R() * .9, dz * v + (R() - .5) * 1.4, .28 + R() * .30, .16, (.42 + R() * .36) * k, [.125, .020, .017], .5, 1.5); }
+    for (let i = 0; i < 7; i++) { const v = (2 + R() * 5) * k; this.p(T.DIRT, x, y, z, dx * v + (R() - .5) * 2.4, .6 + R() * 2.6, dz * v + (R() - .5) * 2.4, .35 + R() * .25, .055 + R() * .05, .03, [.15, .016, .013], 1); }
+  }
   thud(x, y, z, k) { if (!this.seen(x, z) || this.w.h(x, z) < .05) return; const c = (this.dirt || [.3, .25, .18]).map((v) => v * .8 + .08), n = k > .8 ? 9 : 5; for (let i = 0; i < n; i++) { const a = i / n * 6.28 + R(), q = Math.sin(a), l = Math.cos(a); this.p(T.SMOKE, x + l * .7, y + .25, z + q * .7, l * (1 + 1.6 * k), .35 + R() * .4, q * (1 + 1.6 * k), .8 + R() * .7, .3, .7 + .7 * k + R() * .4, c, .28 + .16 * k, 0); } }
   // what the bucket wheel of a digger spills: lumps that drop from the buckets and the dust they raise
   spill(b, s, dt) {
