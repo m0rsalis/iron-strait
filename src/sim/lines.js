@@ -5,7 +5,7 @@ import { WEAPONS } from './data.js';
 export const WIDE = 13, DEEP = 13; // from one vehicle to the next: a tank is drawn nine metres long and four and a half wide
 // Half the length of a vehicle as it is drawn, metres. A driver keeps clear of the tail in front by this, not by the circle that stands for him in the rules: that one is
 // small enough to slip between houses, and by it a column drove along with every bow inside the next stern
-const LONG = { truck: 4.2, jeep: [3.1, 4.6], apc: [3.2, 3.8], ifv: 4.3, tank: [4.6, 4.3], td: 3.4, heavy: 4.3, spaa: [4.8, 3.8], arty: [4.6, 5], mlrs: [4.2, 5.5], scud: [3.9, 6.9], fixer: 4.7, ambu: [3.3, 2.7], mlay: [3.6, 5.3], mcv: [4.5, 5.1], arv: 4.7, tos: 5.1, dana: 6.2 };
+const LONG = { truck: 4.2, jeep: [3.1, 4.6], apc: [3.2, 3.8], ifv: 4.3, tank: [4.6, 4.3], td: [3.1, 3.4], heavy: 4.3, spaa: [4.8, 3.8], arty: [4.6, 5], mlrs: [4.2, 5.5], scud: [3.9, 6.9], fixer: 4.7, ambu: [3.3, 2.7], mlay: [3.6, 5.3], mcv: [4.5, 5.1], arv: 4.7, tos: 5.1, dana: 6.2 };
 export const NOSE = 1.8; // free ground between two vehicles in a column
 export const longOf = (type, side = 0) => { const l = LONG[type]; return l?.length ? l[side] : l ?? 4; };
 // Ships are long and narrow, and no circle can stand for that: half the beam and half the length as they are drawn
