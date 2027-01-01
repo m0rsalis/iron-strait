@@ -19,6 +19,8 @@ export const PIECE = {
   hatch(k, w) { const r = w / 2; k.cyl(r + .07, r + .07, .02, 0, .01, 0, 'y', PIT, 18); k.cyl(r * .94, r, .07, 0, .045, 0, 'y', M.camo, 18); k.box(w * .42, .04, .045, 0, .08, r * .2, PIT, { b: 0 }); k.box(.2, .08, .12, 0, 0, -r - .01, STEEL, { b: 0 }); },
   // a steel cable for towing, doubled, an eye at each end
   rope(k, w, d) { for (const s of [-1, 1]) { k.cyl(.036, .036, w - .2, 0, .05, s * d * .30, 'x', STEEL, 6); k.cyl(.075, .075, .05, s * (w / 2 - .09), .045, s * d * .30, 'y', STEEL, 10); k.cyl(.036, .036, d * .6, s * (w / 2 - .11), .05, 0, 'z', STEEL, 6); } for (const e of [-.25, .25]) k.box(.06, .07, d * .8, e * w, .01, 0, PIT, { b: 0 }); },
+  // a whip aerial on its spring, bent back a little by the wind of driving. h: how long
+  whip(k, w, d, m, h = 2.3) { k.cyl(.075, .095, .13, 0, .065, 0, 'y', PIT, 8); k.at(0, .1, 0, 0, () => k.cyl(.034, .026, h, 0, h / 2, 0, 'y', CLAMP, 5), -.10); },
   // a spade and a crowbar in their clamps
   tools(k, w, d) { k.cyl(.030, .030, w * .68, -w * .14, .06, -d * .22, 'x', WOOD[0], 6); k.box(w * .24, .03, d * .42, w * .33, .045, -d * .22, STEEL, { b: 0 }); k.cyl(.026, .026, w * .9, 0, .06, d * .24, 'x', STEEL, 6); for (const e of [-.34, .12]) k.box(.05, .09, d * .9, e * w, 0, 0, PIT, { b: 0 }); } };
 // The gun of a turret, read off the scan: its axis x, y, its mouth, and how thick it is every 10 cm from there back; null where there is none.
@@ -34,20 +36,20 @@ const dress = (k, g) => { let last = 0; for (let j = 6; j < g.half.length - 2; j
 export const stowed = {}; // what found its place on which vehicle, for the test
 // Places picked by hand on drawings from above (tools/models/plan.mjs), where crews of the real thing keep it: name, x, z, width, depth, on the turret, turned. What does not lie flat there is left off, and a test says so
 export const LOAD = {
-  tank0: [['roll', -.62, -2.50, .95, .30, 1], ['crate', .52, -2.50, .5, .34, 1], ['grille', -.95, -3.12, .95, .62], ['grille', .95, -3.12, .95, .62]] /* the basket behind the turret; the roof belongs to the men who ride along */,
-  heavy0: [['crate', -.24, -.70, .5, .34, 1], ['fan', -1.02, -2.88, .92, .92], ['fan', 1.02, -2.88, .92, .92]],
-  ifv0: [['roll', .0, -2.86, 1.0, .34]],
-  ifv1: [['roll', 0, -3.05, 1.2, .32], ['grille', .56, 1.48, .6, .6]],
-  apc0: [['cans', 1.02, -1.74, .76, .2, 0, 90]],
-  td0: [['cans', -.98, -1.3, .76, .2, 0, 90]],
-  apc1: [['grille', -.25, -.12, .8, .5], ['rope', 0, 2.62, 1.3, .30], ['tools', .55, -2.78, .8, .26]],
-  arty0: [['roll', .68, -2.08, 1.0, .32, 1], ['lid', -.45, -.62, .66, .46, 1], ['rope', -.75, 2.20, 1.0, .28]],
-  arty1: [['roll', .56, -2.40, 1.0, .32, 1], ['grille', 0, .62, .8, .5], ['lid', -.25, -1.05, .7, .5, 1], ['tools', .1, 3.25, .9, .26]],
-  spaa0: [['links', 0, 3.36, 1.2, .3], ['rope', 1.38, -.55, 1.5, .26, 0, 90], ['tools', -1.38, -.55, 1.0, .24, 0, 90]],
-  spaa1: [['roll', 0, -2.80, 1.5, .32], ['lid', .92, .55, .80, .95, 1], ['lid', -.78, .62, .74, .60, 1], ['lid', .95, -1.45, .80, .42, 1], ['rope', .52, 2.05, .8, .26]],
-  tank1: [['grille', 0, -2.32, 1.86, .60], ['tools', 1.30, .62, .95, .24, 0, 90]],
-  heavy1: [['grille', 0, -2.78, 1.50, .46]],
-  jeep1: [['rope', .62, -.95, .7, .26], ['hatch', .46, 1.98, .46, .46], ['hatch', -.46, 1.98, .46, .46]],
+  tank0: [['whip', -1.25, -2.42, .16, .16, 1], ['whip', 1.25, -2.42, .16, .16, 1], ['roll', -.62, -2.50, .95, .30, 1], ['crate', .52, -2.50, .5, .34, 1], ['grille', -.95, -3.12, .95, .62], ['grille', .95, -3.12, .95, .62]] /* the basket behind the turret; the roof belongs to the men who ride along */,
+  heavy0: [['whip', -.72, -1.98, .16, .16, 1], ['whip', 0.80, -1.92, .16, .16, 1], ['crate', -.24, -.70, .5, .34, 1], ['fan', -1.02, -2.88, .92, .92], ['fan', 1.02, -2.88, .92, .92]],
+  ifv0: [['whip', 1.05, -2.55, .16, .16], ['roll', .0, -2.86, 1.0, .34]],
+  ifv1: [['whip', -0.95, -1.6, .16, .16], ['roll', 0, -3.05, 1.2, .32], ['grille', .56, 1.48, .6, .6]],
+  apc0: [['whip', -1.0, -1.95, .16, .16], ['cans', 1.02, -1.74, .76, .2, 0, 90]],
+  td0: [['whip', 1.0, -1.95, .16, .16], ['cans', -.98, -1.3, .76, .2, 0, 90]],
+  apc1: [['whip', -0.95, 0.20, .16, .16], ['grille', -.25, -.12, .8, .5], ['rope', 0, 2.62, 1.3, .30], ['tools', .55, -2.78, .8, .26]],
+  arty0: [['whip', 0.95, -1.95, .16, .16, 1], ['roll', .68, -2.08, 1.0, .32, 1], ['lid', -.45, -.62, .66, .46, 1], ['rope', -.75, 2.20, 1.0, .28]],
+  arty1: [['whip', -0.1, -2.45, .16, .16, 1], ['roll', .56, -2.40, 1.0, .32, 1], ['grille', 0, .62, .8, .5], ['lid', -.25, -1.05, .7, .5, 1], ['tools', .1, 3.25, .9, .26]],
+  spaa0: [['whip', -0.4, -0.95, .16, .16, 1], ['links', 0, 3.36, 1.2, .3], ['rope', 1.38, -.55, 1.5, .26, 0, 90], ['tools', -1.38, -.55, 1.0, .24, 0, 90]],
+  spaa1: [['whip', 1.3, -0.95, .16, .16, 1], ['roll', 0, -2.80, 1.5, .32], ['lid', .92, .55, .80, .95, 1], ['lid', -.78, .62, .74, .60, 1], ['lid', .95, -1.45, .80, .42, 1], ['rope', .52, 2.05, .8, .26]],
+  tank1: [['whip', 0.25, -0.75, .16, .16, 1], ['grille', 0, -2.32, 1.86, .60], ['tools', 1.30, .62, .95, .24, 0, 90]],
+  heavy1: [['whip', 0.72, -0.95, .16, .16, 1], ['grille', 0, -2.78, 1.50, .46]],
+  jeep1: [['whip', 0.85, 0.25, .16, .16], ['rope', .62, -.95, .7, .26], ['hatch', .46, 1.98, .46, .46], ['hatch', -.46, 1.98, .46, .46]],
   scud1: [['tools', -.95, -3.20, 1.1, .24, 0, 90], ['rope', .95, -3.20, 1.3, .28, 0, 90], ['lid', .92, 2.95, .46, 1.10], ['lid', .95, 3.95, .46, .40]],
 };
 // h and t: where there is room on hull and turret (Spots of livery.js, which know what is taken)
