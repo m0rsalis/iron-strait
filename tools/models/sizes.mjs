@@ -23,7 +23,7 @@ export const SIZES = {
   tos: [6.86, 3.46, 'TOS-1 Buratino', 'https://ru.wikipedia.org/wiki/%D0%A2%D0%9E%D0%A1-1'],
   arv: [7.57, 3.25, 'Bergepanzer 2', 'https://de.wikipedia.org/wiki/Bergepanzer_2'],
   mlay0: [5.87, 2.68, 'Skorpion mine-laying system', 'https://de.wikipedia.org/wiki/Minenwurfsystem_Skorpion'],
-  mlay1: [8.62, 3.25, 'GMZ', 'https://ru.wikipedia.org/wiki/%D0%93%D0%9C%D0%97'],
+  mlay1: [8.62, 3.25, 'GMZ', 'https://ru.wikipedia.org/wiki/%D0%93%D0%9C%D0%97', 1],
   ikv: [6.41, 3.0, 'Ikv 91', 'https://sv.wikipedia.org/wiki/Infanterikanonvagn_91'],
   leo1: [7.09, 3.37, 'Leopard 1A5', 'https://knds.com/en/products/systems/leopard/leopard-1-a5'],
   nm116: [5.45, 2.84, 'NM-116', 'https://tanks-encyclopedia.com/coldwar-norway-nm-116-panserjager/'],
@@ -41,6 +41,5 @@ export const MAY = {
   mlrs1: [.06, .13, 'mirrors'],
   mlay0: [.06, .11, 'width with the throwing racks'],
   tgb11: [.08, .27, 'NOT CHECKED YET: mirrors, or too wide'],
-  scud1: [.065, .12, 'the mirrors stand out beyond the published 3.02 m, the body does not'],
-  mlay1: [.15, .08, 'NOT CHECKED YET: published length may be with the plough down']
+  scud1: [.065, .12, 'the mirrors stand out beyond the published 3.02 m, the body does not']
 };
