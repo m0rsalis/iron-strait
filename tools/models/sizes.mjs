@@ -1,0 +1,46 @@
+// Published sizes of the real vehicles in metres: length of the hull without the gun, width, and one page they come from.
+// Collected from search extracts on 1 Jan 2027: check a figure at its source before changing a model because of it. Not in the table: vehicles whose sources contradict each other (M752 Lance, RM-70, DANA).
+export const SIZES = {
+  tank0: [7.92, 3.66, 'M1 Abrams', 'https://afvdatabase.com/usa/m1abrams.html'],
+  tank1: [6.95, 3.59, 'T-72A / T-72M1', 'https://ru.wikipedia.org/wiki/%D0%A2-72'],
+  heavy0: [7.72, 3.7, 'Leopard 2A4', 'https://www.inetres.com/gp/military/cv/tank/Leopard2.html'],
+  heavy1: [6.98, 3.58, 'T-80BV', 'https://weaponsystems.net/system/832-T-80BV'],
+  ifv0: [6.55, 3.28, 'M2A2 Bradley', 'https://old.weaponsystems.net/weaponsystem/CC04%20-%20M2%20Bradley.html'],
+  ifv1: [6.735, 3.15, 'BMP-2', 'https://ru.wikipedia.org/wiki/%D0%91%D0%9C%D0%9F-2'],
+  apc0: [4.86, 2.69, 'M113A1/A2', 'https://afvdatabase.com/usa/m113.html'],
+  apc1: [6.45, 2.86, 'MT-LB', 'https://en.wikipedia.org/wiki/MT-LB'],
+  td0: [4.86, 2.69, 'M901 ITV', 'https://afvdatabase.com/usa/itvm901.html'],
+  td1: [5.75, 2.35, '9P148 Konkurs', 'https://weaponsystems.net/system/221-9P148'],
+  jeep0: [4.57, 2.16, 'HMMWV M998/M1025', 'https://man.fas.org/dod-101/sys/land/m998.htm'],
+  jeep1: [7.65, 2.9, 'BTR-80', 'https://old.weaponsystems.net/weaponsystem/CC03%20-%20BTR-80.html'],
+  spaa0: [6.85, 3.37, 'Flakpanzer Gepard', 'https://weaponsystems.net/system/69-Gepard'],
+  spaa1: [6.54, 3.13, 'ZSU-23-4 Shilka', 'https://weaponsystems.net/system/452-ZSU-23-4%20Shilka'],
+  arty0: [6.19, 3.15, 'M109A2/A3', 'https://man.fas.org/dod-101/sys/land/m109.htm'],
+  arty1: [7.26, 2.85, '2S1 Gvozdika', 'https://ru.wikipedia.org/wiki/2%D0%A11'],
+  mlrs0: [6.97, 2.97, 'M270 MLRS', 'https://afvdatabase.com/usa/mlrs.html'],
+  mlrs1: [7.35, 2.4, 'BM-21 Grad', 'https://ru.wikipedia.org/wiki/%D0%91%D0%9C-21'],
+  scud1: [13.36, 3.02, '9P117M Scud-B launcher', 'http://hvvkiurv.ru/index.php?id=194'],
+  tos: [6.86, 3.46, 'TOS-1 Buratino', 'https://ru.wikipedia.org/wiki/%D0%A2%D0%9E%D0%A1-1'],
+  arv: [7.57, 3.25, 'Bergepanzer 2', 'https://de.wikipedia.org/wiki/Bergepanzer_2'],
+  mlay0: [5.87, 2.68, 'Skorpion mine-laying system', 'https://de.wikipedia.org/wiki/Minenwurfsystem_Skorpion'],
+  mlay1: [8.62, 3.25, 'GMZ', 'https://ru.wikipedia.org/wiki/%D0%93%D0%9C%D0%97'],
+  ikv: [6.41, 3.0, 'Ikv 91', 'https://sv.wikipedia.org/wiki/Infanterikanonvagn_91'],
+  leo1: [7.09, 3.37, 'Leopard 1A5', 'https://knds.com/en/products/systems/leopard/leopard-1-a5'],
+  nm116: [5.45, 2.84, 'NM-116', 'https://tanks-encyclopedia.com/coldwar-norway-nm-116-panserjager/'],
+  strv103: [7.04, 3.6, 'Stridsvagn 103', 'https://sv.wikipedia.org/wiki/Stridsvagn_103'],
+  strv104: [7.823, 3.39, 'Stridsvagn 104', 'https://sv.wikipedia.org/wiki/Stridsvagn_104'],
+  tgb11: [4.35, 1.9, 'Volvo C303 Tgb 11', 'https://sv.wikipedia.org/wiki/Terr%C3%A4ngbil_11'],
+};
+// Where a model may be further off than the rest, and why. [length, width]: the share it may differ by
+export const MAY = {
+  jeep0: [.20, .35, 'drawn larger on purpose: at its true size it is lost beside the soldiers; mirrors count'],
+  apc0: [.06, .17, 'packs and boxes strapped to its flanks; 2.57 m at the tracks'],
+  td0: [.06, .17, 'the same hull as apc0'],
+  spaa0: [.10, .06, 'boxes at the rear of the hull'],
+  arv: [.07, .13, 'tools on its flanks'],
+  mlrs1: [.06, .13, 'mirrors'],
+  mlay0: [.06, .11, 'width with the throwing racks'],
+  tgb11: [.08, .27, 'NOT CHECKED YET: mirrors, or too wide'],
+  scud1: [.13, .13, 'NOT CHECKED YET: shorter and wider than published'],
+  mlay1: [.15, .08, 'NOT CHECKED YET: published length may be with the plough down']
+};
