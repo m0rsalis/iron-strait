@@ -36,7 +36,7 @@ const dress = (k, g) => { let last = 0; for (let j = 6; j < g.half.length - 2; j
 export const stowed = {}; // what found its place on which vehicle, for the test
 // Places picked by hand on drawings from above (tools/models/plan.mjs), where crews of the real thing keep it: name, x, z, width, depth, on the turret, turned. What does not lie flat there is left off, and a test says so
 export const LOAD = {
-  tank0: [['whip', -1.25, -2.42, .16, .16, 1], ['whip', 1.25, -2.42, .16, .16, 1], ['roll', -.62, -2.50, .95, .30, 1], ['crate', .52, -2.50, .5, .34, 1], ['grille', -.95, -3.12, .95, .62], ['grille', .95, -3.12, .95, .62]] /* the basket behind the turret; the roof belongs to the men who ride along */,
+  tank0: [['whip', -1.10, -2.05, .16, .16, 1], ['whip', 1.10, -2.05, .16, .16, 1], ['roll', .06, -2.46, .95, .30, 1]] /* the basket behind the turret; the roof belongs to the men who ride along */,
   heavy0: [['whip', -.95, -.95, .16, .16, 1], ['whip', 0.80, -1.92, .16, .16, 1], ['crate', -.24, -.70, .5, .34, 1], ['fan', -1.02, -2.88, .92, .92], ['fan', 1.02, -2.88, .92, .92]],
   ifv0: [['whip', 1.05, -3.10, .16, .16], ['roll', .0, -3.12, 1.3, .30]],
   ifv1: [['whip', 1.03, -1.17, .16, .16]],
