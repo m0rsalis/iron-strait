@@ -4,14 +4,14 @@
 import sys, math, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from mkit import *
 R = .555; AX = (2.5, -1.365, -2.735)  # 4.55 m from the front axle to the middle of the rear ones; the van of the M820 stands on a frame with 5.46 m
-BZ = 3.85  # face of the bumper: the winch lies between it and the grille
+BZ = 3.52  # face of the bumper: the lorry without a winch, which carries it close to the grille. With one, the gap read as a bumper that had come loose
 def pane(k, w, h, x, y, z, rx=0, ry=0, b=.05):  # glass in a raised frame; looks along z before it is turned
     m = k.at(x, y, z, rx, ry); k.box(w, h, .02, 0, 0, 0, 'glass', .003); [k.box(w + b * 2, b, .05, 0, q * (h / 2 + b / 2), 0, b=.01) for q in (-1, 1)]; [k.box(b, h, .05, q * (w / 2 + b / 2), 0, 0, b=.01) for q in (-1, 1)]; k.M = m
 def chassis(k, AX=AX, X=(1.03, 1.17), W=.28, L0=-3.37):
     for s in (-1, 1): k.box(.12, .26, BZ - .12 - L0, s * .42, .86, (BZ - .12 + L0) / 2, 'dark', .015); k.wheel(s * X[0], R, AX[0], R, W, s); [k.wheel(s * X[1], R, z, R, W, s) for z in AX[1:]]  # the wheels only to stand on: the game puts its own in their place
     [k.cyl(.08, 1.9, 0, R, z, 'x', 'dark', 12) for z in AX]; [k.cyl(.22, .30, 0, R, z, 'z', 'dark', 18, b=.03) for z in AX]
-    # bumper with its ends swept back, hooks, winch behind it
-    k.prism([(.72, BZ - .09), (1.04, BZ - .09), (1.04, BZ), (.80, BZ), (.72, BZ - .02)], -.84, .84, b=.02); k.box(.98, .10, .46, 0, .88, 3.53, b=.02); k.cyl(.13, .62, 0, 1.02, 3.52, 'x', 'dark', 18, b=.02); [k.box(.16, .28, .30, q * .40, 1.03, 3.52, b=.03) for q in (-1, 1)]
+    # bumper with its ends swept back, hooks, the cross member behind it
+    k.prism([(.72, BZ - .09), (1.04, BZ - .09), (1.04, BZ), (.80, BZ), (.72, BZ - .02)], -.84, .84, b=.02); k.box(1.30, .22, .34, 0, .90, 3.28, b=.02)
     for s in (-1, 1):
         m = k.at(s * 1.01, .90, BZ - .075, 0, s * .17); k.box(.40, .28, .09, 0, 0, 0, b=.02); k.M = m; k.ring([(.075, -.02), (.075, .02), (.04, .02), (.04, -.02)], s * .52, 1.08, BZ - .03, 'dark', 16, 'x')
         # bonnet side with its louvres, wing: flat on top, sloping down in front and behind, rolled edge
@@ -45,9 +45,9 @@ def m813(k):
     for s in (-1, 1):
         k.box(.05, .42, L, s * 1.10, 1.51, zm, b=.012); [k.box(.09, .06, L, s * 1.105, y, zm, b=.014) for y in (1.34, 1.72)]
         for i in range(6): k.box(.07, 1.06, .09, s * 1.14, 1.84, z0 + .22 + i * (L - .44) / 5, b=.012)
-        [k.box(.05, .12, L - .12, s * 1.095, y, zm, b=.012) for y in (1.90, 2.11, 2.32)]
+        [k.box(.05, .19, L - .12, s * 1.095, y, zm, b=.012) for y in (1.95, 2.26)]  # two broad boards: three or more run into a weave at this size
         k.box(.46, .34, .03, s * 1.02, .82, -3.46, 'dark', .006); k.box(.14, .10, .05, s * .86, 1.12, z0 - .01, 'red', .012); k.box(.10, .10, .08, s * .42, .86, z0 + .04, 'dark', .02); k.box(.07, .40, .06, s * .98, 1.52, z0 - .015, 'dark', .012)
-    k.box(2.24, .42, .05, 0, 1.51, z0 - .005, b=.012); k.box(2.24, .06, .07, 0, 1.72, z0, b=.014); k.box(2.20, .48, .05, 0, 1.53, z1, b=.012); [k.box(2.16, .12, .05, 0, y, z1, b=.012) for y in (1.90, 2.11, 2.32)]; [k.box(.07, 1.06, .08, x, 1.84, z1 + .02, b=.012) for x in (-1.02, -.36, .36, 1.02)]
+    k.box(2.24, .42, .05, 0, 1.51, z0 - .005, b=.012); k.box(2.24, .06, .07, 0, 1.72, z0, b=.014); k.box(2.20, .48, .05, 0, 1.53, z1, b=.012); [k.box(2.16, .19, .05, 0, y, z1, b=.012) for y in (1.95, 2.26)]; [k.box(.07, 1.06, .08, x, 1.84, z1 + .02, b=.012) for x in (-1.02, -.36, .36, 1.02)]
     k.box(.16, .14, .12, 0, .86, z0 + .02, 'dark', .02); k.box(.10, .90, .08, .30, 1.30, .22, 'dark', .012); k.M = o  # and the arm that holds the spare wheel upright behind the cab (real.js)
 def m820(k):  # the van: a plain box 5.2 m long behind a gap, with a high nose of its own width over the cab. After the drawings of the M820 and the M934, which carries the same box
     m = k.M.copy(); k.M = m @ Matrix.Translation((0, 0, .565)); chassis(k, (2.5, -2.275, -3.645), L0=-4.90); front(k)
