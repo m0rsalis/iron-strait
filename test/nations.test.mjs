@@ -3,8 +3,8 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import { 
 const mk = (a = [0, 0], b = [1, 0], o = {}) => new World({ map: MAPS[5], seed: 3, credits: 90000, players: [a, b].map(([faction, nat], i) => ({ faction, nat, team: i, level: null, color: i, name: 'p' + i })), ...o });
 const all = { ...UNITS, ...BUILDINGS }, run = (w, s) => { for (let i = 0; i < s * 20; i++) w.step(); }, rich = (w, p) => { const c = w.players[p].count; for (const b in BUILDINGS) if (!BUILDINGS[b].neutral) c[b] = 1; };
 test('every army has exactly one thing of its own, and nobody else can build it', () => {
-  const own = NATIONS.flat().map((n) => n.own); assert.equal(new Set(own).size, 8); assert.deepEqual(Object.keys(all).filter((t) => all[t].nat !== undefined).sort(), [...own].sort());
-  NATIONS.forEach((l, f) => l.forEach((n, i) => { const w = mk([f, i], [1 - f, 0]); rich(w, 0); for (const t of own) assert.equal(w.canBuild(w.players[0], t), t === n.own, `${n.name}: ${t}`); }));
+  const own = NATIONS.flat().map((n) => n.own); assert.equal(new Set(own).size, 12); assert.deepEqual(Object.keys(all).filter((t) => all[t].nat !== undefined).sort(), [...own].sort());
+  NATIONS.forEach((l, f) => l.forEach((n, i) => { const w = mk([f, i], [f ? 0 : 1, 0]); rich(w, 0); for (const t of own) assert.equal(w.canBuild(w.players[0], t), t === n.own, `${n.name}: ${t}`); }));
 });
 test('an unknown army is the first of its side', () => { for (const nat of [undefined, 9, -1, 'x']) assert.equal(mk([1, nat]).players[0].nat, 0); });
 test('the stealth plane is seen from close by only, by radar from twice as far', () => {
