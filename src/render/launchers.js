@@ -19,7 +19,7 @@ export function grad(k) {
     mouth(k, x, y, FRONT + d + .004, 1); mouth(k, x, y, BACK - .004, -1);
   }
   k.box(W - .1, H - .1, .05, 0, LOW + .05, mid, PIT, { b: 0 }); // no daylight between the tubes
-  for (const [z, w, m] of [[-1.12, .34, M.camo], [-.42, .24, M.team], [.94, .24, M.team]]) { k.box(W + .06, .035, w, 0, LOW + H + .005, z, m, { b: 0 }); k.box(W + .06, .05, w, 0, LOW - .055, z, m, { b: 0 }); both((s) => k.box(.045, H + .06, w, s * (W / 2 + .02), LOW - .03, z, m, { b: 0 })); }
+  for (const [z, w, m] of [[-1.12, .24, M.team], [-.20, .12, M.dark], [1.12, .12, M.dark]]) { /* two narrow frames hold the tubes, as on the real one, and the broad one at the breech wears the owner's colour */ k.box(W + .06, .035, w, 0, LOW + H + .005, z, m, { b: 0 }); k.box(W + .06, .05, w, 0, LOW - .055, z, m, { b: 0 }); both((s) => k.box(.045, H + .06, w, s * (W / 2 + .02), LOW - .03, z, m, { b: 0 })); }
   // the gunner works it from its left: hand wheels, sight and the box of the drive
   k.box(.26, .34, .46, .86, 1.48, .1, M.camo, { b: .03 }); k.cyl(.15, .15, .03, 1.02, 1.72, .12, 'x', IRON, 14); k.cyl(.12, .12, .03, 1.02, 1.55, -.22, 'x', IRON, 12); k.box(.10, .24, .12, 1.02, 1.92, .30, M.dark, { b: .02 }); k.box(.05, .06, .03, 1.02, 2.06, .37, M.glass, { b: 0 });
   k.box(.30, .22, .5, -.84, 1.46, -.1, M.camo, { b: .03 });
