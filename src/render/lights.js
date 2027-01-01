@@ -13,8 +13,8 @@ export const shareLight = (n) => 1 / (1 + Math.max(0, n - 3) * .34);
 // The quad a light is drawn on. A lamp that shines all round needs the whole disc. A beam only reaches into its cone, so the quad is laid
 // around the outline of that cone on the screen: up to three quarters of the disc would be worked out for nothing.
 export const QUAD = `attribute vec4 lP, lC, lD; uniform vec3 uCR, uCU; varying vec4 vP, vC, vD;
-  vec3 corner() { vec2 a = vec2(-1.), b = vec2(1.), u = vec2(1., 0.); if (lD.w > -.5) { vec3 d = normalize(lD.xyz); vec2 q = vec2(dot(d, uCR), dot(d, uCU)); float l = length(q); if (l > .05) { u = q / l; float be = acos(min(l, 1.)), th = acos(lD.w), s = sin(min(th, 1.5708)); a = vec2(min(0., cos(min(3.1416, be + th))), -s); b = vec2(cos(max(0., be - th)), s); } }
-    vec2 c = mix(a, b, position.xy * .5 + .5) * lP.w * 1.02 + position.xy * .3; return lP.xyz + uCR * (u.x * c.x - u.y * c.y) + uCU * (u.y * c.x + u.x * c.y); }\n`;
+  vec3 corner(float R) { vec2 a = vec2(-1.), b = vec2(1.), u = vec2(1., 0.); if (lD.w > -.5) { vec3 d = normalize(lD.xyz); vec2 q = vec2(dot(d, uCR), dot(d, uCU)); float l = length(q); if (l > .05) { u = q / l; float be = acos(min(l, 1.)), th = acos(lD.w), s = sin(min(th, 1.5708)); a = vec2(min(0., cos(min(3.1416, be + th))), -s); b = vec2(cos(max(0., be - th)), s); } }
+    vec2 c = mix(a, b, position.xy * .5 + .5) * R * 1.02 + position.xy * .3; return lP.xyz + uCR * (u.x * c.x - u.y * c.y) + uCU * (u.y * c.x + u.x * c.y); }\n`;
 export class Lights {
   constructor(group, world, ents, night) {
     this.w = world; this.en = ents; this.night = night; this.n = 0; this.flashes = [];
@@ -22,15 +22,16 @@ export class Lights {
     this.inv = { value: new THREE.Matrix4() };
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor /* light adds up in a picture of its own, the last pass multiplies the surfaces with it */,
       uniforms: { ...G, ...DEPTH, uInv: this.inv, uCR: { value: CAM_RIGHT }, uCU: { value: CAM_UP }, uCD: { value: CAM_DIR } },
-      vertexShader: QUAD + 'void main(){ vP = lP; vC = lC; vD = lD; gl_Position = projectionMatrix * viewMatrix * vec4(corner(), 1.); }',
+      vertexShader: QUAD + 'void main(){ vP = lP; vC = lC; vD = lD; gl_Position = projectionMatrix * viewMatrix * vec4(corner(lP.w), 1.); }',
       fragmentShader: COMMON + SWELL_GLSL + /* glsl */`uniform sampler2D uHeight; uniform highp sampler2D tDepth; uniform vec2 uRes; uniform mat4 uInv; uniform vec3 uCR, uCU, uCD; varying vec4 vP, vC, vD;
         /* half size: the middle of a small pixel is the corner where four big ones meet, and rounding would pick another of them in every row. So always take the same one, at its own place */ float dp(ivec2 q) { return texelFetch(tDepth, clamp(q * 2, ivec2(0), textureSize(tDepth, 0) - 1), 0).r; }
         void main(){ ivec2 u = ivec2(gl_FragCoord.xy); ivec2 ts = textureSize(tDepth, 0); float z0 = dp(u); /* no perspective: three steps along fixed directions lead to the place */ vec3 q0 = vec3((vec2(min(u * 2, ts - 1)) + .5) / vec2(ts), z0) * 2. - 1., p = uInv[0].xyz * q0.x + uInv[1].xyz * q0.y + uInv[2].xyz * q0.z + uInv[3].xyz; vec3 L = vP.xyz - p; float d2 = dot(L, L), R2 = vP.w * vP.w; if (d2 > R2) discard;
+          vec3 l = normalize(L); float sp = 1.; if (vD.w > -.5) { float k = dot(-l, normalize(vD.xyz)); if (vD.w > .85) sp = smoothstep(vD.w, mix(vD.w, 1., .75), k) * 1.15; /* a headlight: an even patch with an edge, no soft spot */ else { sp = smoothstep(vD.w, 1., k); sp *= sp * 1.5; } } if (sp <= 0.) discard; /* beside the beam, before the dear part */
           // dark water mirrors a lamp (glints.js) and hardly glows itself: lit like ground it would lie there under a brown haze
           float wet = texture2D(uHeight, mapUv(p.xz)).r; if (wet < .2) wet = smoothstep(.2, -.2, wet) * smoothstep(.65, .35, abs(p.y - .32 - swell(p.xz, uWind, uTime).x)); else wet = 0.;
           // one-sided differences on the nearer neighbour keep normals clean along silhouettes
           float a = dp(u + ivec2(1, 0)) - z0, b = z0 - dp(u - ivec2(1, 0)), c = dp(u + ivec2(0, 1)) - z0, d = z0 - dp(u - ivec2(0, 1)); vec3 k0 = vec3(length(uInv[0].xyz) / float(ts.x), length(uInv[1].xyz) / float(ts.y), length(uInv[2].xyz)) * vec3(4., 4., 2.); /* metres for two pixels, and for the whole depth */ vec3 N = normalize(uCD + uCR * ((abs(a) < abs(b) ? a : b) * k0.z / k0.x) + uCU * ((abs(c) < abs(d) ? c : d) * k0.z / k0.y));
-          float f = 1. - d2 / R2; f *= f; if (vD.w < -1.5) f *= ${BURST[0].toFixed(2)} / (1. + ${BURST[1].toFixed(2)} * d2 / R2) * mix(.5, 1., smoothstep(.5, 9., d2)); else f *= mix(.32, 1., smoothstep(1., 26., d2)); /* a hull right beside its own fire must not bleach */ vec3 l = normalize(L); float nl = max(dot(N, l), 0.) * .68 + .32; float sp = 1.; if (vD.w > -.5) { float k = dot(-l, normalize(vD.xyz)); if (vD.w > .85) sp = smoothstep(vD.w, mix(vD.w, 1., .75), k) * 1.15; /* a headlight: an even patch with an edge, no soft spot */ else { sp = smoothstep(vD.w, 1., k); sp *= sp * 1.5; } }
+          float f = 1. - d2 / R2; f *= f; if (vD.w < -1.5) f *= ${BURST[0].toFixed(2)} / (1. + ${BURST[1].toFixed(2)} * d2 / R2) * mix(.5, 1., smoothstep(.5, 9., d2)); else f *= mix(.32, 1., smoothstep(1., 26., d2)); /* a hull right beside its own fire must not bleach */ float nl = max(dot(N, l), 0.) * .68 + .32;
           float fog = uFowOn > .5 ? smoothstep(.1, .7, texture2D(uFow, mapUv(p.xz)).r) : 1.; vec3 v = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]); float gl = pow(max(dot(N, normalize(l + v)), 0.), 40.) * uWet * .7;
           gl_FragColor = vec4(vC.rgb * f * (nl + gl) * sp * fog * (1. - .78 * wet), 1.); }` });
     this.me = new THREE.Mesh(g, m); this.me.frustumCulled = false; this.me.renderOrder = 1; group.add(this.me);
