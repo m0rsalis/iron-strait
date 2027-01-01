@@ -91,12 +91,12 @@ def tos(k):  # on the hull of the T-72. After photographs of its sister with 24 
         k.cyl(.27, .05, s * .44, 1.915, .52, n=28, b=.015); k.cyl(.27, .05, s * .82, 1.96, .74, n=28, b=.015, rz=-s * .10)
         k.prism([(1.56, -.60), (1.80, -.55), (1.86, -1.60), (1.97, -2.18), (1.97, -2.44), (1.74, -2.50), (1.67, -2.20), (1.56, -1.60)], s * .80 - .06, s * .80 + .06, b=.02)
         k.cyl(.155, .62, s * .50, 1.82, -2.33, 'x', n=22, b=.025)
-    k.cyl(.10, 1.8, 0, 1.82, -2.33, 'x', 'dark', 18); [k.box(.16, .26, .22, x, 1.82, -2.33, b=.02) for x in (-.20, .20)]; k.box(1.5, .12, 1.0, 0, 1.62, -1.10, 'dark', .02)
+    k.cyl(.10, 1.8, 0, 1.82, -2.33, 'x', 'dark', 18); [k.box(.16, .26, .22, x, 1.82, -2.33, b=.02) for x in (-.20, .20)]; k.box(1.5, .12, 1.0, 0, 1.62, -1.10, b=.02)
     k.box(.34, .30, .40, -.66, 2.02, .06, b=.03); k.box(.24, .17, .02, -.66, 2.04, .275, 'glass', .004); k.cyl(.14, .22, .62, 1.98, .02, n=22, b=.03); k.cyl(.09, .10, .62, 2.12, .02, mt='dark', n=18, b=.02)
-    k.box(.40, .06, .14, -1.10, 1.60, -.60, b=.015); k.cyl(.05, .12, -1.24, 1.67, -.60, mt='dark', n=10); k.rod([(-1.24, 1.72, -.60), (-1.24, 4.0, -.62)], .012, 'dark', 5)  # the aerial stands outside the box
+    k.box(.40, .06, .14, -1.10, 1.60, -.60, b=.015); k.cyl(.05, .12, -1.24, 1.67, -.60, mt='dark', n=10)  # the foot of the aerial, outside the box; the rod itself is half a pixel wide and only leaves scratches on the box behind it
     # ---- what tips: thirty tubes, three rows of eight and one of six, in a smooth box on two side plates
     k.part = 'tur'; g = k.at(0, 1.82, -2.33, -.012)  # the joint: big drums well behind the box, so that it stands clear of the deck when it is raised
-    for s in (-1, 1): k.prism([(.40, 1.98), (.23, 1.98), (-.16, .08), (-.10, -.14), (.06, -.20), (.23, -.14), (.26, .23), (.43, .25), (.46, .58)], s * 1.077 - .035, s * 1.077 + .035, b=.012); k.cyl(.21, .20, s * .98, 0, 0, 'x', n=26, b=.02); k.cyl(.12, .05, s * 1.13, 0, 0, 'x', n=22, b=.012)
+    for s in (-1, 1): k.prism([(.54, 1.98), (.23, 1.98), (-.16, .08), (-.10, -.14), (.06, -.20), (.23, -.14), (.26, .23), (.43, .25), (.54, .56)], s * 1.077 - .035, s * 1.077 + .035, b=.012); k.cyl(.21, .20, s * .98, 0, 0, 'x', n=26, b=.02); k.cyl(.12, .05, s * 1.13, 0, 0, 'x', n=22, b=.012)
     k.box(1.9, .20, .16, 0, .34, .46, b=.02); k.at(0, .02, .88); W, B0, H, L0, L1 = 1.065, .38, 1.24, -.30, 3.42; ST = .252
     P = [(-W + .06, B0), (-W, B0 + .07), (-W, B0 + .92), (-.80, B0 + H), (.80, B0 + H), (W, B0 + .92), (W, B0 + .07), (W - .06, B0)]; off = lambda e: [(x + math.copysign(e, x), q + (e if q > B0 + .5 else -e)) for x, q in P]
     flat = lambda P, a, b: k.add([(x, q, z) for z in (a, b) for x, q in P], [tuple(range(8)), tuple(range(8, 16))] + [(i, (i + 1) % 8, 8 + (i + 1) % 8, 8 + i) for i in range(8)], 'paint', .014, 1, False, .12)  # plates, not a loaf
