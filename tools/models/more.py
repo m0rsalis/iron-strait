@@ -2,7 +2,7 @@
 # a repair vehicle, an ambulance and a mine layer (svc0, svc1; they stand AWAY metres apart, so that they do not shade each other while baking).
 # special.py takes the shapes from here and writes them out.
 from mkit import *
-import hmmwv  # the front of the light truck
+import hmmwv, m809  # the front of the light truck, and that of the five-ton lorry
 AWAY = 14
 ALL = ('scud0', 'scud1', 'abm0', 'abm1', 'svc0', 'svc1')
 
@@ -175,17 +175,17 @@ def crane(k, x, y, z, L, up):  # small slewing crane: post, jib with a sheave, h
     hy, hz = y + .92 + math.sin(up) * (L - .1), z + math.cos(up) * (L - .1); k.rod([(x, hy, hz), (x, hy - .55, hz)], .014, 'steel', 6); k.box(.12, .22, .14, x, hy - .62, hz, 'orange', .02); k.rod([(x, hy - .74, hz), (x, hy - .84, hz + .06), (x, hy - .92, hz), (x, hy - .84, hz - .06)], .024, 'dark', 8); k.ram((x, y + .40, z + .20), (x, y + .84 + math.sin(up) * L * .42, z + math.cos(up) * L * .42), .07, .5)
 
 def fixer0(k):  # M816 five-ton wrecker: the crane turns behind the cab, and on the road its boom lies to the rear, over a stand
-    k.part = 'fix'; lorry(k, (2.62, -1.24, -2.50), .54, -3.60, 3.30, (.62, 1.72, 2.62), (3.24, 1.72)); k.box(2.24, .12, 4.16, 0, 1.12, -1.54, b=.02)
+    k.part = 'fix'; m = k.M.copy(); k.M = m @ Matrix.Translation((0, 0, .12)); m809.chassis(k, (2.50, -1.36, -2.62), (1.02, 1.02), .35, -3.72); m809.front(k); k.M = m; [k.box(.16, .10, .05, s * .80, .80, -3.63, 'red', .012) for s in (-1, 1)]; k.box(2.24, .12, 4.16, 0, 1.12, -1.54, b=.02)
     for s in (-1, 1):  # low side walls with posts, bins between and before the wheels
         k.box(.05, .42, 4.10, s * 1.12, 1.38, -1.54, b=.012); k.box(.08, .05, 4.12, s * 1.12, 1.60, -1.54, b=.012); [k.box(.05, .40, .07, s * 1.16, 1.38, .40 - i * .565, b=.010) for i in range(8)]
-        k.locker(.26, .46, .62, s * 1.02, .86, .06, s, 2); k.locker(.24, .40, .44, s * 1.03, .92, -3.34, s, 1); k.box(.50, .03, 1.5, s * .98, 1.05, -1.87, 'rubber', .008); k.box(.48, .34, .03, s * .96, .84, -3.10, 'rubber', .006)
+        k.locker(.24, .40, .44, s * 1.03, .92, -3.34, s, 1); k.box(.50, .03, 1.5, s * .98, 1.05, -1.87, 'rubber', .008); k.box(.48, .34, .03, s * .96, .84, -3.10, 'rubber', .006)
         k.box(.13, .62, .13, s * .98, .84, -3.66, b=.02); k.cyl(.06, .34, s * .98, .46, -3.66, mt='steel', n=12); k.cyl(.17, .06, s * .98, .28, -3.66, n=18, b=.02)  # jacks
         k.rod([(s * .46, 1.18, -3.44), (s * .24, 2.10, -3.20)], .055, 'paint', 10); k.rod([(s * .46, 1.18, -2.60), (s * .24, 2.10, -3.14)], .045, 'paint', 10); k.box(.04, .10, .90, s * .34, .80, -3.95, 'steel', .012)  # stand and tow bars
         k.box(.09, .20, .12, s * .50, .98, -3.68, b=.02)
     k.box(.66, .09, .22, 0, 2.135, -3.17, b=.02); k.box(.50, .05, .20, 0, 2.19, -3.17, 'rubber', .012); k.cyl(.05, .80, 0, .82, -4.36, 'x', 'steel', 12)
     k.box(2.1, .30, .10, 0, 1.0, -3.62, b=.02); [k.box(.36, .16, .012, q, 1.02, -3.675, 'orange' if i % 2 else 'white', .003) for i, q in enumerate((-.72, -.36, 0, .36, .72))]
     # behind the cab: spare wheel, gas bottles in their rack, exhaust stack
-    m = k.at(-.62, 1.74, .36, 0, PI / 2); k.wheel(0, 0, 0, .50, .28, 1); k.M = m; [k.cyl(.11, 1.10, .34 + i * .27, 1.76, .40, 'y', c, 16, b=.05) for i, c in enumerate(('bottle', 'orange', 'bottle'))]; [k.box(.90, .05, .28, .61, y, .40, b=.010) for y in (1.48, 1.96)]; k.cyl(.085, 1.62, 1.08, 1.98, .42, mt='rust', n=14); k.cyl(.12, .80, 1.08, 1.90, .42, mt='dark', n=14, b=.01)
+    m = k.at(-.62, 1.74, .36, 0, PI / 2); k.wheel(0, 0, 0, .50, .28, 1); k.M = m; [k.cyl(.11, 1.10, .34 + i * .27, 1.76, .40, 'y', c, 16, b=.05) for i, c in enumerate(('bottle', 'orange', 'bottle'))]; [k.box(.90, .05, .28, .61, y, .40, b=.010) for y in (1.48, 1.96)]
     # crane: turntable, two cheeks, seat box with a canopy on the right, counter frame with the winch
     z = -.92; k.cyl(.52, .16, 0, 1.26, z, n=34, b=.03); k.part = 'crane'; k.cyl(.40, .16, 0, 1.40, z, n=30, b=.02); k.bolts([(math.cos(i * PI / 8) * .46, 1.35, z + math.sin(i * PI / 8) * .46) for i in range(16)], .022, .02, 'y', 'steel'); k.box(1.0, .10, 1.10, 0, 1.52, z, b=.02)
     for s in (-1, 1): k.prism([(1.56, z + .48), (2.46, z + .34), (2.52, z + .16), (2.42, z - .06), (1.56, z - .46)], s * .20, s * .27, b=.014); k.cyl(.11, .06, s * .29, 2.34, z + .16, 'x', 'steel', 18, b=.014)
@@ -199,7 +199,7 @@ def fixer0(k):  # M816 five-ton wrecker: the crane turns behind the cab, and on 
     hz, hy = -4.26, 2.52; k.rod([(0, hy, hz), (0, 1.92, hz)], .014, 'steel', 6); k.box(.17, .26, .12, 0, 1.80, hz, 'orange', .03); k.cyl(.08, .14, 0, 1.84, hz, 'x', 'steel', 14, b=.01); k.rod([(0, 1.67, hz), (0, 1.58, hz + .06), (0, 1.50, hz), (0, 1.56, hz - .07)], .026, 'dark', 8); k.part = 'fix'
     # deck: rear winch, chain, tool chest
     k.box(.80, .30, .52, 0, 1.33, -2.10, b=.03); k.cyl(.17, .60, 0, 1.44, -2.72, 'x', 'dark', 20, b=.02); [k.cyl(.23, .04, q, 1.44, -2.72, 'x', n=22, b=.01) for q in (-.32, .32)]; k.locker(.44, .36, .80, -.80, 1.38, -2.30, 0, 0); k.locker(.44, .36, .80, .80, 1.38, -2.30, 0, 0); k.links(3, .78, 1.22, -3.10, 0, -.16)
-    k.cyl(.07, .12, -.40, 2.70, .86, mt='orange', n=16, b=.02); k.box(.9, .10, .06, 0, 2.66, 1.30, b=.02); [k.cyl(.045, .05, q, 2.67, 1.34, 'z', 'glass', 12, b=0) for q in (-.34, .34)]; k.part = 'hull'
+    k.cyl(.07, .12, -.40, 2.74, .98, mt='orange', n=16, b=.02); k.box(.9, .10, .06, 0, 2.74, 1.44, b=.02); [k.cyl(.045, .05, q, 2.75, 1.48, 'z', 'glass', 12, b=0) for q in (-.34, .34)]; k.part = 'hull'
 def fixer1(k):  # workshop lorry: box body with small windows, bench and jib on the bumper
     k.part = 'fix'; lorry(k, (2.42, -.92, -2.16), .57, -3.40, 3.10, (.70, 1.66, 2.54), None); k.box(2.10, .10, 4.0, 0, 1.18, -1.42, 'dark', .02)
     k.loft([(1.24, .52, 1.14), (2.60, .50, 1.14), (2.92, .42, .94), (2.98, .30, .74), (2.98, -3.16, .74), (2.92, -3.28, .94), (2.60, -3.36, 1.14), (1.24, -3.38, 1.14)], b=.04); [k.box(2.32, .05, .05, 0, y, z, b=.01) for y in (1.30, 2.56) for z in (.50, -3.36)]

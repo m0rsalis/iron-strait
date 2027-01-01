@@ -1,13 +1,13 @@
 # The American five-ton lorry of the M809 family, after photographs and the drawings in its manual: the M813 with a cargo bed and the M820 with the box of a staff.
+# The M816 wrecker of more.py takes its front and its cab from here.
 # usage: Blender -b --factory-startup -noaudio -P m809.py -- <outDir>    writes m813.glb and m820.glb
 import sys, math, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from mkit import *
-OUT = sys.argv[sys.argv.index('--') + 1]; os.makedirs(OUT, exist_ok=True)
 R = .555; AX = (2.5, -.845, -2.155)
 def pane(k, w, h, x, y, z, rx=0, ry=0, b=.05):  # glass in a raised frame; looks along z before it is turned
     m = k.at(x, y, z, rx, ry); k.box(w, h, .02, 0, 0, 0, 'glass', .003); [k.box(w + b * 2, b, .05, 0, q * (h / 2 + b / 2), 0, b=.01) for q in (-1, 1)]; [k.box(b, h, .05, q * (w / 2 + b / 2), 0, 0, b=.01) for q in (-1, 1)]; k.M = m
-def chassis(k):
-    for s in (-1, 1): k.box(.12, .26, 6.5, s * .42, .86, -.12, 'dark', .015); k.wheel(s * 1.03, R, AX[0], R, .28, s); [k.wheel(s * 1.17, R, z, R, .28, s) for z in AX[1:]]  # the wheels only to stand on: the game puts its own in their place
+def chassis(k, AX=AX, X=(1.03, 1.17), W=.28, L0=-3.37):
+    for s in (-1, 1): k.box(.12, .26, 3.13 - L0, s * .42, .86, (3.13 + L0) / 2, 'dark', .015); k.wheel(s * X[0], R, AX[0], R, W, s); [k.wheel(s * X[1], R, z, R, W, s) for z in AX[1:]]  # the wheels only to stand on: the game puts its own in their place
     [k.cyl(.08, 1.9, 0, R, z, 'x', 'dark', 12) for z in AX]; [k.cyl(.22, .30, 0, R, z, 'z', 'dark', 18, b=.03) for z in AX]
     # bumper with its ends swept back, hooks, winch behind it
     k.prism([(.74, 3.36), (1.04, 3.36), (1.04, 3.45), (.74, 3.45)], -.80, .80, b=.02); k.box(.90, .24, .26, 0, .96, 3.24, 'dark', .04)
@@ -74,4 +74,6 @@ def m820(k):
     # back: double door with a lamp over it, ladder folded up beside it
     k.box(1.30, 1.62, .03, 0, 2.10, z0 - .01, b=.012); k.box(.025, 1.60, .02, 0, 2.10, z0 - .03, 'dark', .003); [pane(k, .30, .26, q * .33, 2.54, z0 - .025, 0, PI) for q in (-1, 1)]; [k.box(.04, .22, .04, q * .08, 2.0, z0 - .045, 'dark', .01) for q in (-1, 1)]; k.box(.16, .08, .06, 0, 2.99, z0 - .03, 'orange', .015)
     [k.rod([(-.94 + q * .13, 1.30, z0 - .05), (-.94 + q * .13, 2.95, z0 - .05)], .02, 'dark', 7) for q in (-1, 1)]; [k.box(.24, .03, .03, -.94, 1.42 + i * .24, z0 - .05, 'dark', .006) for i in range(7)]; k.M = m
-for n, f in (('m813', m813), ('m820', m820)): save(n, f, OUT)
+if __name__ == '__main__':
+    OUT = sys.argv[sys.argv.index('--') + 1]; os.makedirs(OUT, exist_ok=True)
+    for n, f in (('m813', m813), ('m820', m820)): save(n, f, OUT)
