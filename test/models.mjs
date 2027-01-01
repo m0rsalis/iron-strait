@@ -1,0 +1,5 @@
+// All models of the game for the tests, read from disk. allModels() gives them to real.js: what every match loads, and the files of the North behind it.
+import { readFileSync } from 'node:fs'; import { setReal, addReal } from '../src/render/real.js';
+const P = new URL('../public/models/', import.meta.url); export const J = (n) => JSON.parse(readFileSync(new URL(n + '.json', P))), B = (n) => { const b = readFileSync(new URL(n + '.bin', P)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
+// n0, n1: where the sheets of vehicles and of buildings begin, s0: where the surfaces of the buildings do; m0, m1: the same for the sheets of the North
+export function allModels(n0 = 0, n1 = 0, s0 = 0, m0 = n0, m1 = n1) { const bld = J('bld'), surf = [...Array(s0).fill(''), ...new Set([...bld.tex, ...J('bld_n').tex])]; setReal(J('real').models, B('real'), J('hero').models, B('hero'), n0, bld.models, B('bld'), n1, s0); addReal(J('hero_n'), B('hero_n'), J('bld_n'), B('bld_n'), m0, m1, surf); return { surf }; }

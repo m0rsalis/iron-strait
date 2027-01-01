@@ -1,3 +1,4 @@
+import { north, third } from '../sim/data.js';
 // Where soldiers sit on a vehicle, the way they take to get up there, and where the man at the gun on the roof stands. Everything in the frame of the hull, in the metres of the model. No three.js here.
 // A seat: [x, y, z, facing, posture, 1 if it is on the turret]. Odd places are on the left (+x), even ones on the right: riding.js lets them jump off to that side. In the order in which they fill up,
 // so that the first four already sit at the front, on the turret and at the back. y is the surface under him (test/seats.test.mjs compares it with the model).
@@ -14,15 +15,31 @@ export const SEATS = {
   // on the collar of the open boat, faces to the inside and to the bow
   rhib: [0, 1].map(() => [[1.17, 1.09, .97, -.75, 'sit'], [-1.17, 1.09, .97, .75, 'sit'], [1.17, 1.09, -1.30, -1.2, 'sit'], [-1.17, 1.09, -1.30, 1.3, 'sit'], [1.17, 1.09, -.16, -1.1, 'sit'], [-1.17, 1.09, -.16, 1.0, 'sit'], [1.17, 1.09, -2.43, -1.35, 'sit'], [-1.17, 1.09, -2.43, 1.2, 'sit']]),
 };
-export const seatOf = (type, f, n) => { const l = (SEATS[type] || SEATS.tank)[f & 1]; return l[(n - 1) % l.length]; };
+// the Nordic vehicles. The S-tank has no turret: everybody sits on the hull
+const NSEATS = {
+  tank: [[1.38, 1.52, 1.35, L, 'sit'], [-1.36, 1.82, -1.95, R, 'sit'], [1.36, 1.80, -2.55, L, 'sit'], [-1.38, 1.52, 1.35, R, 'sit'], [1.38, 1.70, .45, L, 'sit'], [-1.38, 1.70, .45, R, 'sit'], [.50, 1.86, -2.30, B, 'sit'], [-.40, 1.86, -2.55, B, 'squat']],
+  heavy: [[1.42, 1.76, 1.40, L, 'sit'], [-1.20, 2.28, .40, R, 'sit', 1], [1.36, 1.56, -2.98, L, 'sit'], [-1.42, 1.76, 1.40, R, 'sit'], [1.22, 2.28, -.40, L, 'sit', 1], [-1.36, 1.56, -2.98, R, 'sit'], [.55, 1.66, -3.28, B, 'sit'], [-.40, 1.66, -3.28, B, 'squat']],
+  ifv: [[1.0, 1.92, -1.2, L, 'sit'], [-1.0, 1.91, -1.2, R, 'sit'], [1.0, 1.92, -2.3, L, 'sit'], [-1.0, 1.91, .6, R, 'sit']],
+  apc: [[.70, 2.16, -1.1, L, 'sit'], [-.70, 2.16, -2.0, R, 'sit'], [.70, 2.16, -2.1, L, 'sit'], [-.70, 2.16, -1.1, R, 'sit']],
+  ikv: [[1.22, 1.43, -1.9, L, 'sit'], [-1.15, 1.46, -1.9, R, 'sit'], [1.22, 1.44, -2.75, L, 'sit'], [-1.15, 1.46, -2.75, R, 'sit']],
+  nm116: [[.98, 1.47, -1.50, L, 'sit'], [-.98, 1.47, -1.50, R, 'sit'], [.94, 1.30, -2.12, L, 'sit'], [-.94, 1.30, -2.12, R, 'sit']],
+  leo1: [[1.20, 1.66, -2.4, L, 'sit'], [-1.20, 1.66, -2.4, R, 'sit'], [1.08, 1.43, 1.90, L, 'sit'], [-1.08, 1.43, 1.90, R, 'sit'], [.55, 1.72, -2.95, B, 'sit'], [-.45, 1.72, -2.90, B, 'squat'], [.90, 1.25, 2.62, L, 'sit'], [-.90, 1.25, 2.62, R, 'sit']],
+  rhib: [[1.0, 1.2, .97, -.75, 'sit'], [-1.0, 1.2, .97, .75, 'sit'], [1.0, 1.2, -1.30, -1.2, 'sit'], [-1.0, 1.2, -1.30, 1.3, 'sit'], [1.0, 1.2, -.16, -1.1, 'sit'], [-1.0, 1.2, -.16, 1.0, 'sit'], [1.0, 1.2, -2.35, -1.35, 'sit'], [-1.0, 1.2, -2.35, 1.2, 'sit']],
+};
+const NHULL = { ikv: [1.6, 3.5], nm116: [1.5, 2.65], leo1: [1.75, 3.35], tank: [1.8, 3.5], heavy: [1.75, 3.7], ifv: [1.45, 2.95], apc: [.95, 3.3], jeep: [1.05, 2.3], rhib: [1.5, 5] };
+export const seatsOf = (type, f) => north(f) ? NSEATS[type] || NSEATS.tank : (SEATS[type] || SEATS.tank)[f & 1];
+export const seatOf = (type, f, n) => { const l = seatsOf(type, f); return l[(n - 1) % l.length]; };
 // half the width and half the length of a hull, for the way around it
 const HULL = { tank: [[1.95, 3.8], [1.75, 3.5]], heavy: [[1.85, 3.6], [1.75, 3.5]], ifv: [[1.65, 3.45], [1.65, 3.45]], apc: [[1.4, 2.4], [1.45, 3.05]], jeep: [[1.15, 2.5], [1.4, 3.7]], rhib: [[1.57, 4.5], [1.57, 4.5]] };
-export const hullOf = (type, f) => (HULL[type] || HULL.jeep)[f & 1];
+export const hullOf = (type, f) => north(f) ? NHULL[type] || NHULL.jeep : (HULL[type] || HULL.jeep)[f & 1];
 // The gunner: [x, y, z of the middle of his hatch, 1 if it turns with the turret, 1 if his gun turns by itself]. The guns of the others belong to the turret itself
 export const HATCH = { tank: [[-.5, 2.38, -.32, 1, 1], [-.6, 2.2, -.05, 1, 1]], heavy: [[.55, 2.44, -.1, 1, 1], [-.45, 2.3, -.1, 1, 1]], jeep: [[0, 2.08, -.45, 1, 0], null], apc: [[0, 1.98, -.12, 1, 0], null], arv: [[1.05, 2.62, .1, 1, 0], null], rhib: [0, 1].map(() => [0, 2.21, 2.48, 1, 0, 1]) /* 1: with the gun of a tank's roof */ };
 // who steers a boat: [x, y, z of his boots]
 export const HELM = { rhib: [0, .54, -2.05] };
-export const hatchOf = (type, f) => HATCH[type]?.[f & 1] || null;
+// the Nordic ones: the S-tank and the Centurion have their commander's lid on the right, the snow carrier its ring over the front cab
+// where there is no turret the man turns on the spot, with a gun of the common kind
+const spin = (x, y, z, own) => [x, y, z, 0, own, 1, 1], NORTH = { tank: spin(-.56, 2.38, -.95, 1), heavy: [-.50, 2.60, -.18, 1, 1], apc: spin(0, 2.46, 1.55, 0), jeep: spin(0, 2.50, -.10, 0), rhib: HATCH.rhib[0] };
+export const hatchOf = (type, f) => north(f) ? NORTH[type] || null : HATCH[type]?.[f & 1] || null;
 // ---------- the way up. Legs: where to (x, y, z), how long it takes, and what he does meanwhile
 const RUN = 4.8, CROSS = 2.5, UP = .8;
 const flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]), leg = (l, to, key, v, o) => { const a = l[l.length - 1].to; l.push({ to, key, T: Math.max(.05, typeof v === 'number' && key === 'climb' ? v : (flat(a, to) + Math.abs(to[1] - a[1])) / v), ...o }); };

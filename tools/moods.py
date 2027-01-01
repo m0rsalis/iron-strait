@@ -1,15 +1,16 @@
-# Voices with a mood, for the armies whose language Qwen3-TTS does not speak (3 Czech, 7 Polish). Every speaker is invented from a description and then
+# Voices with a mood, for the armies whose language Qwen3-TTS does not speak (3 Czech, 7 Polish, 8 Swedish, 10 Finnish, 12 Norwegian, 14 Danish). Every speaker is invented from a description and then
 # recorded calm, in a hurry and shouting; each line is read in the mood it belongs to, together with the others of that mood, so that it has a flow.
-#   python tools/moods.py people <VoxCPM2 folder> <scratch> [takes]          who they are: a calm sample of each, then the same person in the other moods
-#   python tools/moods.py read7 <VoxCPM2 folder> <scratch> [takes]           Polish: VoxCPM2 (Apache 2.0) speaks it itself
+#   python tools/moods.py people <VoxCPM2 folder> <scratch> [takes] [army,army]   who they are: a calm sample of each, then the same person in the other moods
+#   python tools/moods.py read <VoxCPM2 folder> <scratch> [takes] [army,army]     all but Czech: VoxCPM2 (Apache 2.0) speaks these languages itself
 #   python tools/moods.py read3 <MOSS-TTS-Local folder> <its tokenizer> <scratch> <round 1 | 2> [takes]      Czech: MOSS-TTS (Apache 2.0) in those voices. Round 1 has a slight Polish accent,
 #                                                                            round 2 takes the cleanest Czech of round 1 as its sample
 #   python tools/moods.py judge <whisper folder> <scratch>                   cuts, writes down what is heard, measures pace and pitch
-#   python tools/moods.py choose <scratch>                                   picks.json and cut/ in the form that `voices.py pack` reads
+#   python tools/moods.py alone <VoxCPM2 folder> <whisper folder> <scratch> [takes] [army,army]   after judge: lines that ran into each other or were not understood, each on its own
+#   python tools/moods.py choose <scratch> [army,army]                       picks.json and cut/ in the form that `voices.py pack` reads
 # No real person's voice is used anywhere.
 import sys, os, json, glob, time
 from voices import SPEAKERS, lines, about, off, split, level
-CS, PL = 3, 7; CALM, QUICK, LOUD = 's', 'm', 'a'
+CS, PL = 3, 7; CODE = {CS: 'cs', PL: 'pl', 8: 'sv', 10: 'fi', 12: 'no', 14: 'da'}; CALM, QUICK, LOUD = 's', 'm', 'a'
 MOOD = {
  'ann': {'s': 'serious, authoritative, brisk', 'a': 'raising the alarm, loud, urgent, tense, fast'},
  'i1': {'s': 'alert and tense, answers at once', 'm': 'in a hurry, loud, driving the men on, fast', 'a': 'screaming orders at the top of the lungs in the middle of a battle, furious, very fast'},
@@ -32,29 +33,32 @@ def vox(folder):
     mx.set_cache_limit(int(6e8)); m = load(folder)
     def say(text, how, seed, ref=None): mx.random.seed(seed); r = list(m.generate(text=text, instruct=how, inference_timesteps=12, cfg_value=2.6 if ref else 2., **({'ref_audio': ref} if ref else {}))); mx.clear_cache(); return np.concatenate([flat(q, np) for q in r]), r[0].sample_rate
     return say
-def people(folder, d, takes):  # both armies speak Polish here: it is the mood and the voice that count
+def sample(f): return PL if f == CS else f  # whose lines the samples say: the Czechs speak Polish there, it is the mood and the voice that count
+def woman(sp, f): return 'woman' in about(sp, f)
+def people(folder, d, takes, armies=(PL, CS)):
     import soundfile as sf
     os.makedirs(d + '/who', exist_ok=True); say = vox(folder)
-    for f in (PL, CS):
+    for f in armies:
         for sp in SPEAKERS:
-            G = {c: L for c, i, L in groups(sp, PL) if i == 0}
+            G = {c: L for c, i, L in groups(sp, sample(f)) if i == 0}
             for t in range(takes):
                 for c in G:
                     p = f'{d}/who/{sp}_{f}_{c}_{t}.wav'
                     if os.path.exists(p): continue
-                    t0 = time.time(); a, sr = say(script(sp, c, G[c]), (('' if 'woman' in about(sp, f) or 'A man' in about(sp, f) else 'A man with a deep male voice. ') + about(sp, f).rstrip('.') + '. ' if c == CALM else '') + MOOD[sp][c], 100 * f + t, None if c == CALM else f'{d}/who/{sp}_{f}_s_{t}.wav'); sf.write(p, a, sr); print(os.path.basename(p), round(len(a) / sr, 1), 's in', round(time.time() - t0, 1), flush=True)
+                    t0 = time.time(); a, sr = say(script(sp, c, G[c]), (('' if woman(sp, f) or 'A man' in about(sp, f) else 'A man with a deep male voice. ') + about(sp, f).rstrip('.') + '. ' if c == CALM else '') + MOOD[sp][c], 100 * f + t, None if c == CALM else f'{d}/who/{sp}_{f}_s_{t}.wav'); sf.write(p, a, sr); print(os.path.basename(p), round(len(a) / sr, 1), 's in', round(time.time() - t0, 1), flush=True)
 def best(d, sp, f):  # which of the invented people it is to be (chosen by `judge`)
     return json.load(open(d + '/who.json'))[f'{sp}_{f}']
-def read7(folder, d, takes):
+def read(folder, d, takes, armies=(PL,)):
     import soundfile as sf
     os.makedirs(d + '/raw', exist_ok=True); say = vox(folder)
     for t in range(takes):
-        for sp in SPEAKERS:
-            b = best(d, sp, PL)
-            for c, i, L in groups(sp, PL):
-                p = f'{d}/raw/{sp}_{PL}_{c}{i}_{t}.wav'
-                if os.path.exists(p): continue
-                a, sr = say(script(sp, c, L), MOOD[sp][c], 900 + t, f'{d}/who/{sp}_{PL}_{c}_{b}.wav'); sf.write(p, a, sr); print(os.path.basename(p), round(len(a) / sr, 1), flush=True)
+        for f in armies:
+            for sp in SPEAKERS:
+                b = best(d, sp, f)
+                for c, i, L in groups(sp, f):
+                    p = f'{d}/raw/{sp}_{f}_{c}{i}_{t}.wav'
+                    if os.path.exists(p): continue
+                    a, sr = say(script(sp, c, L), MOOD[sp][c], 900 + t, f'{d}/who/{sp}_{f}_{c}_{b}.wav'); sf.write(p, a, sr); print(os.path.basename(p), round(len(a) / sr, 1), flush=True)
 def read3(folder, tok, d, turn, takes):
     import numpy as np, soundfile as sf, mlx.core as mx
     from mlx_audio.tts import load
@@ -69,9 +73,10 @@ def read3(folder, tok, d, turn, takes):
             code = m.encode_reference_audio(src, num_quantizers=m.config.n_vq, source=tok); mx.eval(code); tx = script(sp, c, L)
             for t in todo: mx.random.seed(500 * turn + t); r = next(m.generate(text=tx, language='Czech', max_tokens=int(12.5 * (len(tx) * .085 + 3)), prompt_audio_codes=code, audio_tokenizer_source=tok)); a = flat(r, np); sf.write(f'{d}/raw/{sp}_{CS}_{c}{i}_{turn * 10 - 10 + t}.wav', a, r.sample_rate); mx.clear_cache()
             print(sp, c, i, len(todo), 'takes', flush=True)
-VOWELS = {CS: 'aeiouyáéěíóúůý', PL: 'aeiouyąęó'}
+VOWELS = {CS: 'aeiouyáéěíóúůý', PL: 'aeiouyąęó', **{f: 'aeiouyåäöæøé' for f in (8, 10, 12, 14)}}
 def syllables(t, f):
     n, V, t = 0, VOWELS[f], t.lower()
+    if f > PL: return max(1, sum(c in V and (not i or t[i - 1] not in V) for i, c in enumerate(t)))  # vowels side by side are one syllable up there
     for i, c in enumerate(t):
         if c in V: n += not (f == PL and c == 'i' and i + 1 < len(t) and t[i + 1] in V)
         elif f == CS and c in 'rl' and i and t[i - 1] not in V + ' ' and (i + 1 == len(t) or t[i + 1] not in V): n += 1
@@ -86,18 +91,37 @@ def measure(x, sr):  # length without silence, pitch in Hz, how far it moves in 
         if A[k] > .45: F.append(sr / k)
     if len(F) < 4: return len(y) / sr, 0, 0
     F = np.array(F); s = 12 * np.log2(F / np.median(F)); s = s[np.abs(s) < 11]; return len(y) / sr, float(np.median(F)), float(np.percentile(s, 90) - np.percentile(s, 10))
-def judge(folder, d):  # heard.json: {name: [share of wrong letters, what was heard, seconds, pitch, movement]}
-    import numpy as np, soundfile as sf
+def ear(folder, d):  # writes down what it hears in heard.json: {name: [share of wrong letters, what was heard, seconds, pitch, movement]}
+    import numpy as np
     from math import gcd
     from scipy.signal import resample_poly
     from mlx_audio.stt import load
-    m = load(folder); p = d + '/heard.json'; H = json.load(open(p)) if os.path.exists(p) else {}; os.makedirs(d + '/bits', exist_ok=True)
-    def hear(x, sr, f): g = gcd(sr, 16000); return m.generate(np.pad(resample_poly(x, 16000 // g, sr // g), 6400).astype(np.float32), language='cs' if f == CS else 'pl', verbose=False).text.strip()
+    m = load(folder); p = d + '/heard.json'; H = json.load(open(p)) if os.path.exists(p) else {}
+    def hear(x, sr, f): g = gcd(sr, 16000); return m.generate(np.pad(resample_poly(x, 16000 // g, sr // g), 6400).astype(np.float32), language=CODE[f], verbose=False).text.strip()
     def note(n, x, sr, f, text): r = hear(x, sr, f); H[n] = [round(off(text, r), 2), r, *(round(v, 2) for v in measure(x, sr))]
+    return H, note, lambda: json.dump(H, open(p, 'w'), ensure_ascii=False)
+def alone(vfolder, wfolder, d, takes, armies):  # a line is good when all of it is understood, and three good takes are enough to choose from
+    import soundfile as sf
+    say = vox(vfolder); H, note, keep = ear(wfolder, d)
+    for f in armies:
+        for sp in SPEAKERS:
+            b = best(d, sp, f)
+            for c, i, L in groups(sp, f):
+                for k, tx in L:
+                    if min((v[0] for n, v in H.items() if n.startswith(f'{k}_{f}_')), default=1) <= .1: continue
+                    for t in range(takes):
+                        q = f'{k}_{f}_{t}s'
+                        if q in H: continue
+                        x, sr = say(script(sp, c, [(k, tx)]), MOOD[sp][c], 1700 + t, f'{d}/who/{sp}_{f}_{c}_{b}.wav'); r = split(x, sr, [tx]); y = level(x[r[0][0]:r[0][1]] if r else x, sr); sf.write(f'{d}/bits/{q}.wav', y, sr); note(q, y, sr, f, tx)
+                        if sum(v[0] == 0 for n, v in H.items() if n.startswith(f'{k}_{f}_') and n[-1] == 's') > 2: break
+                    keep(); T = [v for n, v in H.items() if n.startswith(f'{k}_{f}_') and n[-1] == 's']; v = min(T); print(f, k, len(T), 'takes', v[0], tx, '|', v[1], flush=True)
+def judge(folder, d):
+    import numpy as np, soundfile as sf
+    H, note, keep = ear(folder, d); os.makedirs(d + '/bits', exist_ok=True)
     for w in sorted(glob.glob(d + '/who/*.wav')):
         n = 'who/' + os.path.basename(w)[:-4]
         if n in H: continue
-        sp, f, c, t = n[4:].split('_'); x, sr = sf.read(w); note(n, x, sr, PL, script(sp, c, {c: L for c, i, L in groups(sp, PL) if i == 0}[c]))
+        sp, f, c, t = n[4:].split('_'); f = sample(int(f)); x, sr = sf.read(w); note(n, x, sr, f, script(sp, c, {c: L for c, i, L in groups(sp, f) if i == 0}[c]))
     for w in sorted(glob.glob(d + '/raw/*.wav')):
         n = 'raw/' + os.path.basename(w)[:-4]
         if n in H: continue
@@ -107,14 +131,14 @@ def judge(folder, d):  # heard.json: {name: [share of wrong letters, what was he
             if not r or r in done or done and sum(H[f'{k}_{f}_{int(t)}a'][0] for k, _ in L if f'{k}_{f}_{int(t)}a' in H) < .12 * len(L): continue  # the first way of cutting was right
             done.append(r)
             for (k, tx), (a, b) in zip(L, r): y = level(x[a:b], sr); q = f'{k}_{f}_{int(t)}{"ab"[way]}'; sf.write(f'{d}/bits/{q}.wav', y, sr); note(q, y, sr, f, tx)
-        json.dump(H, open(p, 'w'), ensure_ascii=False)
-    json.dump(H, open(p, 'w'), ensure_ascii=False); who = {}; own = {}
-    for f in (PL, CS):  # the person who is understood in every mood, and whose voice rises when it has to
+        keep()
+    keep(); who = {}; own = {}
+    for f in sorted({int(n.split('_')[1]) for n in H if n.startswith('who/')}):  # the person who is understood in every mood, and whose voice rises when it has to
         for sp in SPEAKERS:
             T = sorted({int(n.rsplit('_', 1)[1]) for n in H if n.startswith(f'who/{sp}_{f}_')}); s = {}
             for t in T:
-                g = {c: H[f'who/{sp}_{f}_{c}_{t}'] for c in MOOD[sp]}; rise = 12 * np.log2(max(1, g['a'][3]) / max(1, g['s'][3])) if 'a' in g else 3; low = 0 if f == CS and sp == 'ann' else max(0, g['s'][3] - 190) / 60  # men, except for the Czech announcer
-                s[t] = sum(v[0] for v in g.values()) / len(g) * 4 - min(6, rise) * .08 + low + (max(0, 170 - g['s'][3]) / 40 if f == CS and sp == 'ann' else 0)
+                g = {c: H[f'who/{sp}_{f}_{c}_{t}'] for c in MOOD[sp]}; rise = 12 * np.log2(max(1, g['a'][3]) / max(1, g['s'][3])) if 'a' in g else 3; low = 0 if woman(sp, f) else max(0, g['s'][3] - 190) / 60
+                s[t] = sum(v[0] for v in g.values()) / len(g) * 4 - min(6, rise) * .08 + low + (max(0, 170 - g['s'][3]) / 40 if woman(sp, f) else 0)
             who[f'{sp}_{f}'] = min(T, key=s.get)
         if f == CS:
             for sp in SPEAKERS:
@@ -149,4 +173,5 @@ def choose(d, armies=(CS, PL)):
         if r[4] > .2: print('doubtful', *r)
 if __name__ == '__main__':
     a = sys.argv[1:]; n = lambda i, o: int(a[i]) if len(a) > i else o
-    {'people': lambda: people(a[1], a[2], n(3, 4)), 'read7': lambda: read7(a[1], a[2], n(3, 6)), 'read3': lambda: read3(a[1], a[2], a[3], int(a[4]), n(5, 5)), 'judge': lambda: judge(a[1], a[2]), 'choose': lambda: choose(a[1])}[a[0]]()
+    arm = lambda i, o: [int(q) for q in a[i].split(',')] if len(a) > i else o
+    {'people': lambda: people(a[1], a[2], n(3, 4), arm(4, (PL, CS))), 'read': lambda: read(a[1], a[2], n(3, 6), arm(4, (PL,))), 'read3': lambda: read3(a[1], a[2], a[3], int(a[4]), n(5, 5)), 'judge': lambda: judge(a[1], a[2]), 'alone': lambda: alone(a[1], a[2], a[3], n(4, 8), arm(5, tuple(CODE))), 'choose': lambda: choose(a[1], arm(2, (CS, PL)))}[a[0]]()

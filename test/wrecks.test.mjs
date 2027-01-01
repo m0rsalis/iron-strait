@@ -1,7 +1,7 @@
 // Everything that can be destroyed leaves a wreck. An error here is swallowed in a match (game.js, events) and all one sees is a vehicle that is suddenly gone; behind the menu it stopped the camera.
-import test from 'node:test'; import assert from 'node:assert/strict'; import * as THREE from 'three'; import { Entities } from '../src/render/entities.js'; import { model } from '../src/render/models.js'; import { setReal } from '../src/render/real.js'; import { UNITS, mayHave } from '../src/sim/data.js'; import { readFileSync } from 'node:fs';
+import { allModels } from './models.mjs'; import test from 'node:test'; import assert from 'node:assert/strict'; import * as THREE from 'three'; import { Entities } from '../src/render/entities.js'; import { model } from '../src/render/models.js'; import { UNITS, mayHave } from '../src/sim/data.js'; import { readFileSync } from 'node:fs';
 const P = new URL('../public/models/', import.meta.url), J = (n) => JSON.parse(readFileSync(new URL(n + '.json', P))), B = (n) => { const b = readFileSync(new URL(n + '.bin', P)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
-setReal(J('real').models, B('real'), J('hero').models, B('hero'), 0, J('bld').models, B('bld'), 0, 0);
+allModels();
 test('every vehicle, ship and aircraft of every army leaves a wreck with a place for each of its parts', () => {
   let n = 0; const loose = new Set();
   for (const [type, d] of Object.entries(UNITS)) for (let f = 0; f < 8; f++) {

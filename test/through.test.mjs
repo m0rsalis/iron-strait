@@ -1,9 +1,9 @@
 // Units behind trees and houses are drawn as they are, in the shade, with a line in the owner's colour, see src/render/through.js.
 import test from 'node:test'; import assert from 'node:assert/strict'; import * as THREE from 'three';
-import { UNITS, BUILDINGS } from '../src/sim/data.js'; import { Through, isUnit } from '../src/render/through.js'; import { Batch } from '../src/render/entities.js'; import { HALF, HN } from '../src/sim/map.js';
+import { UNITS, BUILDINGS, ARMIES, isOf, sideOf } from '../src/sim/data.js'; import { Through, isUnit } from '../src/render/through.js'; import { Batch } from '../src/render/entities.js'; import { HALF, HN } from '../src/sim/map.js';
 const plate = { U: new Proxy({}, { get: () => ({ value: null }) }) }, C = new THREE.Color(1, 0, 0), geo = () => { const g = new THREE.BoxGeometry(); g.userData.draw = [[0, 36], [0, 12]]; return g; };
 test('every kind of unit of every army is shown, and no building', () => {
-  let n = 0; for (const t in UNITS) for (let f = 0; f < 8; f++) for (const p of ['0', '1', 'e0']) { assert.ok(isUnit(t + f + '_' + p), t + f + '_' + p); n++; } assert.ok(n > 500, 'looked at ' + n);
+  let n = 0; for (const t in UNITS) for (const f of ARMIES()) for (const p of ['0', '1', 'e0']) { assert.ok(isUnit(t + f + '_' + p), t + f + '_' + p); n++; } assert.ok(n > 500, 'looked at ' + n);
   for (const t in BUILDINGS) if (!UNITS[t]) for (const k of ['0_0', '1_1s', '0_0#', '0_h']) assert.ok(!isUnit(t + k), t + k); assert.ok(!isUnit('chute0_0'));
 });
 // flat land with one house of nine metres in the middle

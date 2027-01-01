@@ -1,5 +1,6 @@
 // Every lamp on a building, for both sides: this table draws the lamp itself (real.js) and lights the yard (lights.js), so no light can
 // hang where there is no lamp. Places are in metres from the middle of the building, the front is +z.
+import { third } from '../sim/data.js';
 const POST = 0, WALL = 1, UP = 2, ROOM = 3, RED = 4, LOW = 5, EDGE = 6; export const KIND = { POST, WALL, UP, ROOM, RED, LOW, EDGE };
 const post = (x, z, h, yaw) => [POST, x, h, z, yaw], front = (...l) => l.map(([x, y, z]) => [WALL, x, y, z, 0]), side = (...l) => l.map(([x, y, z]) => [WALL, x, y, z, Math.PI / 2]); // a lamp on the wall that looks to the front, or to the right
 const up = (x, y, z, tx, ty, tz) => [UP, x, y, z, 0, tx - x, ty - y, tz - z], room = (x, y, z, r = 9) => [ROOM, x, y, z, r], red = (x, y, z) => [RED, x, y, z], low = (x, y, z) => [LOW, x, y + 1.6, z];
@@ -26,7 +27,27 @@ export const LAMPS = {
   bunker: same([low(1.0, 1.7, -1.4)]), atgun: [[low(-.9, 1.5, -1.5)], [low(.9, 1.5, -1.5)]], sam: same([low(2.9, 1.0, 2.9), low(-2.9, 1.0, 2.9)]), abm: same([low(3.2, 1.2, 3.2), low(-3.2, 1.2, 3.2)]), howpit: same([low(2.4, 1.0, 2.4), low(-2.6, 1.0, -.6)]),
   vulcan: same([low(-1.8, 1.3, -1.8)]), gunfort: same([[LOW, -3.7, 4.1, -1.4], low(2.4, 1.6, 3.1)]), redoubt: [[[LOW, -3.7, 4.1, -1.4], low(2.4, 1.6, 3.1)], []], tankpit: same([low(-2.9, 1.2, 3.2)]),
 };
-export const lampsOf = (type, f) => LAMPS[type]?.[f & 1] || [];
+// the third side (tools/models/north.mjs)
+for (const [t, l] of Object.entries({
+  hq: [post(-7.2, 1.5, 5.2, .8), ...front([-5.2, 3.9, -.5], [-1.0, 3.9, -.5], [6.7, 3.2, 5.6]), ...side([7.1, 3.1, 3.3]), low(-4.0, .3, 4.0), red(.92, 12.5, -5.2)],
+  power: [post(-5.5, 3.5, 4.6, .8), ...front([-4.0, 3.9, 2.3], [.7, 3.9, 2.3]), ...side([.95, 3.8, 1.5]), up(5.3, .4, -1.6, 2.6, 7, -2.6)],
+  depot: [post(3.7, -5.3, 5, -.8), ...front([-3.9, 3.6, .7], [-.5, 3.6, .7]), ...side([3.0, 3.8, -1.4]), post(-7.3, 5.2, 5, .8)],
+  barracks: [...front([-2.25, 2.2, 1.35], [2.35, 2.2, 1.35]), ...side([5.2, 3.1, -1.0]), post(-5.5, 3.5, 4.6, .8)],
+  factory: [post(-9.4, 6.9, 6, .8), ...front([-8.7, 3.6, 4.3], [-3.2, 3.6, 4.3], [2.4, 3.6, 4.3]), ...side([9.45, 2.8, -3.6]), room(-.8, 3.6, 0, 11)],
+  radar: [...front([.45, 2.6, .95], [2.65, 2.6, .95]), up(2.9, .4, 2.2, -.5, 7, -1.2), low(-3.3, .1, 1.9)],
+  airfield: [post(9.2, .8, 6, -1.6), post(1.2, 7.0, 6, 0), room(-4.6, 4.2, -1.2, 10), ...front([6.75, 2.9, -2.5], [9.0, 2.9, -2.5]), ...side([9.3, 2.8, -4.9]), ...pad],
+  repair: [post(-5.5, 5.4, 5, 2.4), room(-1.3, 3.4, -1.6, 9), ...front([-3.6, 3.5, 1.9], [1.0, 3.5, 1.9]), ...side([3.4, 2.3, -2.2])],
+  tech: [post(-5.6, 5.3, 5, .8), up(1.0, .4, 2.4, -.2, 7, .3), up(5.5, .4, 3.4, 4.1, 8, 1.6), ...front([-1.0, 2.65, 4.9]), room(3.9, 13.9, 1.2, 5), red(3.9, 15.1, 1.2)],
+  silo: [...front([-2.4, 3.2, -1.6], [2.4, 3.2, -1.6]), up(2.5, .4, 3.8, 0, 3, 2.0), post(5.3, 5.3, 4.7, -.8), low(-4.0, .2, 3.0)],
+  hospital: [post(-5.5, 3.5, 4.6, .8), ...front([-3.95, 2.3, 1.2], [1.95, 2.3, 1.2]), ...side([5.7, 2.3, .5]), room(-1.0, 2.5, 2.4, 6)],
+  fuel: [post(-5.6, 5.5, 5, .8), ...front([4.08, 2.05, 3.7]), room(-1.6, 2.8, 3.9, 7), up(2.3, .4, -.8, 3.6, 5, -2.6)],
+  tower: [post(1.1, 1.9, 7.6, .7), up(1.4, .4, 1.9, .3, 6, .6), room(0, 8.2, 0, 4), red(.56, 11.4, -.5)],
+  airport: [post(4.9, 4.9, 5.6, 2.4), ...front([-2.6, 2.75, .95], [1.8, 2.7, -2.4], [4.6, 2.7, -2.4]), ...side([-1.35, 3.5, -.3]), red(-2.52, 12.6, -.3)],
+  hangar: [[-5.85, 6.0, 5.1], [5.85, 6.0, 5.1], [-5.85, -.5, 4.9], [5.85, -.5, 4.9]].map(([x, z, h]) => [ROOM, x, h, z, 15]),
+  yard: [room(.15, 6.4, .8, 15), room(.15, 7.2, 5.4, 15), post(-9.2, 4.9, 6.6, 1.57), ...side([6.65, 5.5, -5.4], [6.65, 5.5, -1.4]), red(.15, 11.1, 2.3)],
+  dome: [[LOW, -4.0, 4.1, -1.0], low(2.9, .6, 3.0)],
+})) (LAMPS[t] ||= [[], []])[2] = l;
+export const lampsOf = (type, f) => LAMPS[type]?.[third(f)] || LAMPS[type]?.[0] || [];
 // Blinking red lamps. The glass (kit.js) and the light it throws follow the same clock; the height of the lamp sets when it is on.
 export const BLINK = 2.3, blink = (t, y) => { const s = Math.min(1, Math.max(0, (Math.sin(t * BLINK + y * .7) - .1) / .5)); return s * s * (3 - 2 * s); };
 export const BLINK_GL = `(.10 + .90 * smoothstep(.1, .6, sin(uTime * ${BLINK.toFixed(2)} + vLP.y * .7)))`;

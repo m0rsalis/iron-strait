@@ -2,7 +2,7 @@
 // Vehicles return { parts: [{ geo, spin?, pivot? }], muzzle, h }. spin: 'tur' | 'rotor' | 'tail' | 'dish'
 import * as THREE from 'three';
 import { Kit, mat } from './kit.js';
-import { BUILDINGS, UNITS } from '../sim/data.js'; import { rig } from './battery.js';
+import { BUILDINGS, UNITS, north, sideOf } from '../sim/data.js'; import { rig } from './battery.js'; import { COATS, COATS_W, COATS_D } from './coats.js';
 const rgb = (r, g, b) => new THREE.Color(r, g, b);
 const M = {
   camo: mat(0, rgb(.1, .1, .1), .78, .12, 1), steel: mat(1, rgb(.42, .41, .40), .6, .75), dark: mat(0, rgb(.022, .022, .022), 1, 0) /* dull: with a trace of metal its upper sides mirrored the sky and every fitting looked lilac */, black: mat(0, rgb(.012, .012, .013), .55, .3), rubber: mat(0, rgb(.020, .019, .018), 1.05), track: mat(0, rgb(.1, .1, .1), .8, 0, 5),
@@ -169,14 +169,14 @@ const B = {
   church() { const k = new Kit(); k.box(7.2, .5, 15, 0, -.1, 0, M.concD); k.box(6.4, 5.4, 9.6, 0, .3, -2.4, M.plaster, { b: .05 }); gable(k, 6.4, 9.6, 5.7, 3.8, M.slate, .4, 0, -2.4); gableWall(k, 6.4, 5.7, 3.8, -7.1, M.plaster); k.box(3.8, 11.5, 3.8, 0, .3, 4.3, M.plaster, { b: .06 }); k.box(4.2, .3, 4.2, 0, 11.8, 4.3, M.concD); k.cyl(2.75, .06, 6.2, 0, 15.2, 4.3, 'y', M.slate, 4); k.box(.1, 1.5, .1, 0, 18.2, 4.3, M.brass, { b: .01 }); k.box(.8, .1, .1, 0, 19.0, 4.3, M.brass, { b: .01 }); for (const [x, z, a] of [[0, 6.24, 'z'], [1.94, 4.3, 'x']]) { win(k, 1.0, 1.7, x, 9.4, z, a, 0); win(k, .7, 1.3, x, 6.2, z, a, 0); } for (let i = 0; i < 4; i++) win(k, .9, 2.4, 3.24, 2.0, -6 + i * 2.3, 'x', i % 2); door(k, 1.7, 2.8, 0, 6.24, M.woodD); for (let i = 0; i < 4; i++) k.box(.5, 4.2, .7, 3.4, .2, -7 + i * 2.35, M.conc, { t: [.6, 1] }); k.box(2.8, .25, 1.0, 0, 0, 6.8, M.conc); return { parts: [P(k)], h: 19 }; },
 };
 // what stands in for the newer types should their detailed models be missing
-Object.assign(V, { apc: V.ifv, td: V.jeep, heavy: V.tank, lift: V.heli }); Object.assign(B, { hospital: B.barracks, fuel: B.power, tower: B.bunker, howpit: B.atgun, teeth: B.atgun, bags: B.atgun, wall: B.atgun, wire: B.atgun, traps: B.atgun, mines: B.atgun, trench: B.bunker, tankpit: B.atgun, vulcan: B.bunker, gunfort: B.bunker });
+Object.assign(V, { apc: V.ifv, td: V.jeep, heavy: V.tank, lift: V.heli }); Object.assign(B, { hospital: B.barracks, fuel: B.power, tower: B.bunker, howpit: B.atgun, teeth: B.atgun, bags: B.atgun, wall: B.atgun, wire: B.atgun, traps: B.atgun, mines: B.atgun, trench: B.bunker, tankpit: B.atgun, vulcan: B.bunker, gunfort: B.bunker, dome: B.bunker });
 const INF = ['rifle', 'at', 'aa', 'eng', 'spec', 'mgun', 'mortar', 'flame']; const cache = {};
 const plans = {}, stuffs = []; let detail = null; export const useDetail = (fn) => { detail = fn; for (const o of [cache, plans]) for (const k in o) delete o[k]; };
 const simple = (type, fac) => INF.includes(type) ? soldier(type, fac) : (V[type] || B[type])(fac);
-// fac: the side (0 or 1) plus twice the number of the army. Only what carries the badge of an army is made once per army; the rest is shared by the side
+// fac: the number of the army, armyOf() in data.js. Only what carries the badge of an army is made once per army; the rest is shared by the side
 // (the paint of an army is a matter of the material). Neutral houses use the same number for their variant and are left alone.
-const FLAGGED = new Set(['boat', 'rhib', 'lander', 'sub', 'frigate', 'cruiser', 'truck', 'mcv', 'heli', 'lift', 'fighter', 'cas', 'bomber', 'stealth', 'harrier', 'hoplite', 'tank', 'ifv', 'jeep', 'spaa', 'arty', 'mlrs', 'heavy', 'apc', 'td', 'tos', 'dana', 'arv', 'scud', 'mlay', 'sweep', 'fixer', 'ambu']);
-export const kin = (type, fac) => FLAGGED.has(type) || BUILDINGS[type]?.neutral || !(UNITS[type] || BUILDINGS[type]) ? fac : fac & 1;
+const FLAGGED = new Set(['boat', 'rhib', 'lander', 'sub', 'frigate', 'cruiser', 'truck', 'mcv', 'heli', 'lift', 'fighter', 'cas', 'bomber', 'stealth', 'harrier', 'hoplite', 'tank', 'ifv', 'jeep', 'spaa', 'arty', 'mlrs', 'heavy', 'apc', 'td', 'tos', 'dana', 'arv', 'scud', 'mlay', 'sweep', 'fixer', 'ambu', 'ikv', 'sav57', 'nm116', 'leo1']);
+export const kin = (type, fac) => FLAGGED.has(type) || BUILDINGS[type]?.neutral || !(UNITS[type] || BUILDINGS[type]) ? fac : sideOf(fac);
 // The walls of a house: where they stand on the ground and what they are made of. Both are read off its model, so that rubble lies against the
 // wall and matches it. The outermost few hundredths are left out: a drainpipe or a step is no wall
 export function walls(type, f) {
@@ -201,5 +201,5 @@ const PAINT = [null, null,
 // the same armies in the desert: sand over everything, and each has its own way of breaking it up
 const SAND = [[[.300, .222, .132], [.170, .112, .064], [.095, .088, .054], [.360, .270, .165]], [[.262, .206, .112], [.128, .118, .056], [.128, .118, .056], [.340, .255, .150]], [[.318, .250, .158], [.318, .250, .158], [.082, .090, .052], [.370, .280, .175]], [[.240, .186, .100], [.240, .186, .100], [.150, .120, .066], [.330, .250, .150]],
   [[.290, .226, .142], [.196, .172, .124], [.120, .092, .060], [.350, .265, .165]], [[.246, .206, .134], [.246, .206, .134], [.150, .140, .100], [.330, .250, .155]], [[.330, .250, .150], [.182, .112, .060], [.182, .112, .060], [.370, .280, .175]], [[.276, .214, .118], [.110, .112, .052], [.180, .130, .074], [.340, .255, .150]]];
-export const palette = (fac, theme) => (theme === 'desert' ? SAND[fac] : theme !== 'winter' && PAINT[fac] || paintOf(fac & 1, theme)).map((a) => new THREE.Vector3(...a));
+export const palette = (fac, theme) => (north(fac) ? (theme === 'winter' ? COATS_W : theme === 'desert' ? COATS_D : COATS)[(fac - 8) >> 1].slice(0, 4) : theme === 'desert' ? SAND[fac] : theme !== 'winter' && PAINT[fac] || paintOf(fac & 1, theme)).map((a) => new THREE.Vector3(...a));
 const paintOf = (fac, theme) => (theme === 'winter' ? (fac ? /* whitewash brushed over the summer paint, most of it worn off again: a hull that is white all over cannot be told from the snow */ [[.052, .064, .034], [.052, .064, .034], [.27, .28, .27], [.040, .048, .026]] : [[.060, .068, .038], [.060, .068, .038], [.030, .030, .027], [.29, .30, .30]]) : fac ? [[.086, .104, .048], [.118, .122, .064], [.046, .056, .030], [.118, .116, .064]] : [[.088, .112, .046], [.118, .076, .042], [.014, .014, .013], [.112, .104, .054]]);

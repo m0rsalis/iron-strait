@@ -4,6 +4,7 @@
 // w: natural frequency (rad/s), z: damping, p / r: how strongly pitch and roll answer to acceleration, b: how much rough ground gets through
 export const SPRING = {
   tank: { w: 7.6, z: .24, p: .0046, r: .0030, b: .8 }, ifv: { w: 8.4, z: .24, p: .0050, r: .0036, b: 1 }, spaa: { w: 8.4, z: .24, p: .0046, r: .0034, b: 1 }, arty: { w: 6.8, z: .22, p: .0062, r: .0040, b: .8 }, mlrs: { w: 6.6, z: .22, p: .0056, r: .0046, b: .9 },
+  ikv: { w: 8.8, z: .23, p: .0052, r: .0038, b: 1.05 }, sav57: { w: 7.8, z: .23, p: .0050, r: .0034, b: .9 }, nm116: { w: 8.4, z: .23, p: .0052, r: .0036, b: 1 }, leo1: { w: 7.6, z: .24, p: .0048, r: .0030, b: .8 },
   heavy: { w: 7.2, z: .25, p: .0044, r: .0028, b: .7 }, apc: { w: 9, z: .24, p: .0048, r: .0040, b: 1.1 }, td: { w: 8.6, z: .24, p: .0050, r: .0042, b: 1.1 },
   arv: { w: 6.8, z: .24, p: .0044, r: .0028, b: .7 }, tos: { w: 6.8, z: .22, p: .0056, r: .0044, b: .8 }, dana: { w: 6.4, z: .20, p: .0066, r: .0050, b: 1.1 }, fixer: { w: 6.0, z: .20, p: .0070, r: .0060, b: 1.0 }, ambu: { w: 7.6, z: .19, p: .0080, r: .0070, b: 1.1 }, mlay: { w: 7.4, z: .24, p: .0050, r: .0034, b: .8 }, scud: { w: 5.6, z: .22, p: .0056, r: .0052, b: .9 },
   jeep: { w: 11, z: .26, p: .0040, r: .0040, b: 1.5 }, truck: { w: 6.6, z: .20, p: .0054, r: .0058, b: 1.3 }, mcv: { w: 5.4, z: .22, p: .0066, r: .0070, b: 1 },

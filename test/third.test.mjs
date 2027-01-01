@@ -1,0 +1,9 @@
+// The North is no third extreme: whatever it shares with NATO and USSR stands between the two, in what it does, in what it takes and in what it is worth for the money. What is different on purpose is named here.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { third, US } from '../tools/balance/third.mjs'; import { ALIKE, TIME } from '../tools/balance/targets.mjs'; import { jobs, pairs } from '../tools/balance/matrix.mjs';
+const OWN = { at: { hit: [1, 1.35] } /* a second kind of shell, for soldiers */, arty: { hit: [.9, 1.35] } /* five shells at once, and then a long time nothing */, spaa: { hit: [.35, 1], worth: [.6, 1.1] } /* missiles, and only against what flies; they reach much further */, heli: { hit: [.1, .5], worth: [.35, .8] } /* no cannon: of no use against soldiers, and cheap */, apc: { hold: [.85, 1.1] }, tank: { hold: [1, 1.2] } /* no turret, so a thick front */ }, FREE = .1;
+test('what the North shares with the others stands between them', async () => {
+  const r = await third(2), bad = []; assert.ok(US.length >= 15, US.length + ' units');
+  for (const u of US) for (const k of ['hit', 'hold', 'cost', 'worth']) { const [a, b, c] = r[u][k], [lo, hi] = OWN[u]?.[k] || [Math.min(a, b) * (1 - FREE), Math.max(a, b) * (1 + FREE)]; if (!(u === 'heli' && k === 'cost' || u === 'spaa' && k === 'cost') && !(c >= lo && c <= hi)) bad.push(`${u} ${k}: ${c.toFixed(2)}, NATO ${a.toFixed(2)}, USSR ${b.toFixed(2)}`); }
+  assert.deepEqual(bad, []);
+});
+test('what only the North has is fought over with both of the others', () => { const j = jobs(); for (const t of ['ikv', 'nm116', 'leo1', 'sav57', 'dome']) { assert.ok(TIME[t] && ALIKE[t], t); for (const o of [0, 1]) assert.ok(j.some((q) => q.a === t && q.fa === 2 && q.fb === o), `${t} against ${o}`); } assert.ok(pairs('rifle', 'tank').every((f) => f.fa < 2 && f.fb < 2)); });

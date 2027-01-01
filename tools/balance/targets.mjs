@@ -39,7 +39,12 @@ harrier      15    11   10      9       6    22   10    3     7      5    9   13
 hoplite      14    10    8      9       8    30    8    4     9      8   14   40    14  14    11    10     .      .    60    70       .      .       .       .        .        .
 arv          22    16   12     14       9    36   12    4    28     22   50   95    50  50    34    28     -      -    28    30       -      -       -       .        -        -
 border       10     7    6      7       5    15    6    2    13     11   24   45    24  24    17    13     -      -    11    13       .      .       .       .        .        .
-redoubt      15    14   12     13       7    22   12    4    18     13   26   34    25  25    21    18    75    120     .     .       .      .       .       .        .        .`;
+redoubt      15    14   12     13       7    22   12    4    18     13   26   34    25  25    21    18    75    120     .     .       .      .       .       .        .        .
+ikv          25    18   10     15       8    36   12    3     4      4    9   11     8   9     8     5    19     42     .     .      36     36      36     110      135       40
+nm116        26    19   11     16       8    38   13    3     5      5   10   13     9  10     9     7    22     50     .     .      40     40      40     120      145       44
+leo1         21    16    9     13       7    32   10    3     4      4    7    9     6   7     6     5    14     30     .     .      30     30      30      90      110       34
+sav57        15    12    9     10       7    24    9    3    10      8   16   22    16  16    12    10    60    140     6     7      60     60      60     170      200       60
+dome         10     9    7      9       6    16    7    3     5      3    6    8   4.5   5     5     6    12     23    10    11       .      .       .       .        .        .`;
 export const NEVER = 420; // what '-' means to the fitting: about seven minutes, so that after two and a half of them two thirds of the target are still there
 const read = (T, cols) => Object.fromEntries(T.trim().split('\n').slice(1).map((l) => { const [a, ...v] = l.trim().split(/\s+/); if (v.length !== cols.length) throw new Error(a + ': ' + v.length + ' numbers'); return [a, Object.fromEntries(v.map((x, i) => [cols[i], x === '.' ? null : x === '-' ? NEVER : +x]))]; }));
 export const TIME = read(T, COLS);
@@ -84,7 +89,12 @@ atgun        7      31     13    11       45      100
 howpit      22     110     50    50      150      280
 vulcan       5      17      7     7       24       52
 gunfort      6      26     11    10       36       80
-redoubt     14      57     24    25       88      190`, SHORE_COLS);
+redoubt     14      57     24    25       88      190
+ikv          8    42     17    18       60      135
+nm116        9    46     19    20       68      150
+leo1         7    36     15    16       52      115
+sav57       10    50     18    18       75      160
+dome         3    22      9     9       30       66`, SHORE_COLS);
 // PLANES come, do what they can with what they carry, and fly home. So: how many % of one target are gone after one flight that nobody disturbs. 100: all of it.
 // The attack plane hunts vehicles and is of little use against walls. The bomber comes later, costs more and takes down buildings and strongpoints; the stealth bomber does it where there are guns. factory stands for all buildings of a base
 export const AIR_COLS = ['rifle', 'at', 'truck', 'ifv', 'spaa', 'arty', 'tank', 'heavy', 'bunker', 'atgun', 'vulcan', 'gunfort', 'sam', 'factory', 'frigate', 'cruiser'];
@@ -109,6 +119,8 @@ vulcan     60      70        .
 gunfort    12      12        6
 bunker     12      12        6
 border     12      12        6
+sav57      60      72       26
+dome       12      12        6
 boat       25      30       12
 frigate    60      70       40
 cruiser    60      70       40`, GUARD_COLS);
@@ -131,7 +143,7 @@ hoplite     15     8     28    28     28       .      8      25      10       5`
 export const SHARE = { sortie: { ...AIR, ...HUNT }, guard: GUARD, salvo: SALVO, load: LOAD };
 export const AIR_LOOSE = 15; // the game may be off by so many points
 // Whoever has no column of their own takes as much as somebody of the same build, in proportion to the health bars. bite.js follows this list. SOFTER: and so many times of that under direct fire, because of size and armour
-export const ALIKE = { ambu: 'jeep', fixer: 'truck', mlay: 'apc', scud: 'mlrs', dana: 'arty', tos: 'tank', arv: 'tank', mcv: 'heavy', harrier: 'heli', hoplite: 'heli', sam: 'atgun', abm: 'atgun', border: 'bunker', redoubt: 'gunfort' }, SOFTER = { tos: .7, scud: 1.35 };
+export const ALIKE = { ambu: 'jeep', fixer: 'truck', mlay: 'apc', scud: 'mlrs', dana: 'arty', tos: 'tank', arv: 'tank', mcv: 'heavy', harrier: 'heli', hoplite: 'heli', sam: 'atgun', abm: 'atgun', border: 'bunker', redoubt: 'gunfort', ikv: 'ifv', nm116: 'ifv', sav57: 'spaa', leo1: 'tank', dome: 'gunfort' }, SOFTER = { tos: .7, scud: 1.35 };
 // everything together, for the tools
 export const FULL = structuredClone(TIME); for (const M of [SEA, COAST, SHORE]) for (const a in M) for (const b in M[a]) (FULL[a] ??= {})[b] ??= M[a][b];
 FULL.sam.harrier = 6; // it carries half the flares of a helicopter
@@ -139,7 +151,7 @@ FULL.sam.harrier = 6; // it carries half the flares of a helicopter
 export const SLACK = .22;
 
 // COVER: how many times longer somebody lasts than in the open and from the front, by what shoots at him. shot: bullets and light cannon, shell: tank guns and missiles, arc: howitzers and mortars, fire
-export const KIND = { rifle: 'shot', mgun: 'shot', spec: 'shot', jeep: 'shot', apc: 'shot', ifv: 'shot', spaa: 'shot', lift: 'shot', bunker: 'shot', vulcan: 'shot', gunfort: 'shot', arv: 'shot', border: 'shot', tank: 'shell', heavy: 'shell', at: 'shell', td: 'shell', mortar: 'arc', arty: 'arc', howpit: 'arc', redoubt: 'arc', flame: 'fire' };
+export const KIND = { rifle: 'shot', mgun: 'shot', spec: 'shot', jeep: 'shot', apc: 'shot', ifv: 'shot', spaa: 'shot', lift: 'shot', bunker: 'shot', vulcan: 'shot', gunfort: 'shot', arv: 'shot', border: 'shot', tank: 'shell', heavy: 'shell', at: 'shell', td: 'shell', mortar: 'arc', arty: 'arc', howpit: 'arc', redoubt: 'arc', flame: 'fire', ikv: 'shell', nm116: 'shell', leo1: 'shell', sav57: 'shot', dome: 'shell' };
 export const COVER = {
   wood:   { shot: 1.9, shell: 1.7, arc: 1.3, fire: 1 },
   bags:   { shot: 1.9, shell: 1.7, arc: 1.3, fire: 1 },
@@ -169,6 +181,8 @@ export const MEET = [
   ['frigate', 'atgun', 'front', 'a', 15, 65], ['frigate', 'gunfort', 'front', 'b', 35, 80], ['frigate', 'vulcan', 'front', 'b', 45, 90], ['cruiser', 'gunfort', 'front', 'a', 80, 100], ['tank', 'frigate', 'front', 'b', 15, 60], ['td', 'boat', 'front', 'a', 30, 85], ['tank', 'rhib', 'front', 'a', 80, 100], ['rifle', 'rhib', 'front', 'b', 40, 90],
   // the units of single nations. The border tower is a machine gun nest that sees further, the fortress battery is for what stands far away
   ['tank', 'border', 'front', 'a', 75, 100], ['rifle', 'border', 'front', 'b', 85, 100], ['rifle', 'redoubt', 'front', 'b', 85, 100], ['tank', 'redoubt', 'front', 'b', 20, 65], ['heavy', 'redoubt', 'front', 'a', 5, 50], ['arv', 'rifle', 'open', 'a', 75, 100],
+  // what only the North has. The light tanks hurt a battle tank and lose to it, the Leopard 1 is its equal, and the coast gun is a fort that is made for ships
+  ['ikv', 'tank', 'front', 'b', 15, 75], ['nm116', 'tank', 'front', 'b', 20, 80], ['leo1', 'tank', 'front', '', 0, 50], ['ikv', 'ifv', 'front', 'a', 10, 85], ['nm116', 'rifle', 'open', 'a', 60, 100], ['sav57', 'apc', 'front', 'a', 40, 100], ['sav57', 'heli', 'front', '', 0, 95], ['tank', 'dome', 'front', 'b', 50, 95], ['rifle', 'dome', 'front', 'b', 85, 100], ['frigate', 'dome', 'front', 'b', 35, 90],
   // from the air
   ['heli', 'tank', 'front', 'a', 40, 100], ['heli', 'spaa', 'front', 'b', 5, 90], ['aa', 'heli', 'front', '', 0, 90], ['harrier', 'spaa', 'front', 'b', 5, 60], ['harrier', 'rifle', 'open', 'a', 60, 100], ['hoplite', 'rifle', 'open', 'a', 55, 100], ['hoplite', 'spaa', 'front', 'b', 45, 100], ['hoplite', 'tank', 'front', 'b', 35, 90],
 ];

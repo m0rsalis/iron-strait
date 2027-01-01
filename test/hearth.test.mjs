@@ -1,7 +1,7 @@
 // Damaged buildings burn where the camera sees it.
-import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import * as THREE from 'three';
-import { setReal } from '../src/render/real.js'; import { model } from '../src/render/models.js'; import { BUILDINGS } from '../src/sim/data.js'; import { CAM_DIR } from '../src/render/globals.js'; import { alight, hearths, face } from '../src/render/hearth.js'; import { Fx } from '../src/render/fx.js';
-const P = new URL('../public/models/', import.meta.url), J = (n) => JSON.parse(readFileSync(new URL(n + '.json', P))), B = (n) => { const b = readFileSync(new URL(n + '.bin', P)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); }; setReal(J('real').models, B('real'), J('hero').models, B('hero'), 0, J('bld').models, B('bld'), 0, 0);
+import { allModels } from './models.mjs'; import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import * as THREE from 'three';
+import { model } from '../src/render/models.js'; import { BUILDINGS } from '../src/sim/data.js'; import { CAM_DIR } from '../src/render/globals.js'; import { alight, hearths, face } from '../src/render/hearth.js'; import { Fx } from '../src/render/fx.js';
+const P = new URL('../public/models/', import.meta.url), J = (n) => JSON.parse(readFileSync(new URL(n + '.json', P))), B = (n) => { const b = readFileSync(new URL(n + '.bin', P)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); }; allModels();
 const geos = (t) => model(t, 0).parts.filter((p) => !p.spin && !(p.shape > 0)).map((p) => p.geo), ray = new THREE.Raycaster(), hidden = (ms, p) => { ray.set(new THREE.Vector3(...p).addScaledVector(CAM_DIR, .05), CAM_DIR); return ray.intersectObjects(ms).length > 0; };
 test('no fire of a building is hidden behind the building, whichever way it stands', () => {
   let n = 0, inside = 0; for (const t of ['hq', 'factory', 'power', 'barracks', 'depot', 'hangar', 'radar', 'atgun', 'high', 'flats', 'house', 'church']) for (let k = 0; k < 4; k++) {

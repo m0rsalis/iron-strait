@@ -22,7 +22,7 @@ const reach = (d) => (d.wp || d.w).reduce((m, k) => Math.max(m, (WARHEAD[WEAPONS
 export const facing = {
   // a shot from src, level: what it does to this hull. Shells that fall from above find the roof, whichever way it stands
   flank(t, src) {
-    if (t.kind !== 'u' || t.d.cls !== 'veh' || t.pit || !src || src.x === undefined) return 1; const a = Math.abs(angDiff(t.hd, atan2(src.x - t.x, src.z - t.z))); if (a < FLANK.sideAt) return 1; if (a < FLANK.rearAt) return FLANK.side; t.behind = this.time; return FLANK.rear;
+    if (t.kind !== 'u' || t.d.cls !== 'veh' || t.pit || !src || src.x === undefined) return 1; const a = Math.abs(angDiff(t.hd, atan2(src.x - t.x, src.z - t.z))); if (a < FLANK.sideAt) return t.d.front || 1; if (a < FLANK.rearAt) return FLANK.side; t.behind = this.time; return FLANK.rear;
   },
   // the one to show the front to: the nearest it can see that gets through armour, else whom it shoots at, else who has just hit it
   danger(u) {
@@ -33,7 +33,7 @@ export const facing = {
   // gx, gz: the way it is about to drive. True when it should do so backwards: it has its front to somebody who can hurt it, is told to go away from him, and he could still
   // reach it, or it is not far. Once it is out of his reach it turns round and drives on as usual. An order to attack on the way is no order to fall back
   backs(u, gx, gz) {
-    if (u.d.cls !== 'veh' || !u.d.turret || !u.d.w.length || u.order.t !== 'move' || this.camp || u.fails > 1) return false; if ((this.tick + u.id) % 10 === 0 || !u.order.seen) { u.order.seen = 1; /* a new order is judged at once */ u.dng = this.danger(u)?.id || 0; }
+    if (u.d.cls !== 'veh' || !(u.d.turret || u.d.hull) || !u.d.w.length || u.order.t !== 'move' || this.camp || u.fails > 1) return false; if ((this.tick + u.id) % 10 === 0 || !u.order.seen) { u.order.seen = 1; /* a new order is judged at once */ u.dng = this.danger(u)?.id || 0; }
     const e = u.dng && this.ents.get(u.dng); if (!e) return false; const x = e.x - u.x, z = e.z - u.z, a = atan2(x, z), way = Math.abs(angDiff(a, atan2(gx, gz))); if (u.bk ? way < 1.45 : way < 1.85 || Math.abs(angDiff(u.hd, a)) > FLANK.sideAt) return false;
     return hyp(x, z) < reach(e.d) + BACK.room + (u.bk ? BACK.more : 0) || hyp(u.gx - u.x, u.gz - u.z) < BACK.near;
   },
@@ -44,7 +44,7 @@ export const facing = {
   // every tick for a vehicle that stands. Guns without a turret aim with the hull and are not touched while they do. Artillery with its spades in the ground (u.dep)
   // cannot turn at all, and what the player has told it goes before the danger: it is about to dig in that way
   front(u) { if (u.d.broad) return this.broadside(u); if (u.climbT > this.time) return; /* not while somebody climbs up */
-    if (u.d.cls !== 'veh' || !u.d.turret || u.d.still && !u.d.dep || u.dep > 0 || u.moving || u.path || u.wantPath || u.pit || u.order.t === 'berm') return; if ((this.tick + u.id) % 10 === 0) u.dng = this.danger(u)?.id || 0;
+    if (u.d.cls !== 'veh' || !(u.d.turret || u.d.hull && !u.tgt) || u.d.still && !u.d.dep || u.dep > 0 || u.moving || u.path || u.wantPath || u.pit || u.order.t === 'berm') return; if ((this.tick + u.id) % 10 === 0) u.dng = this.danger(u)?.id || 0;
     const e = u.dng && !(u.d.dep && u.front != null) && this.ents.get(u.dng); let a = e ? atan2(e.x - u.x, e.z - u.z) : u.front; if (a === undefined || a === null) return; if (e && u.front != null && Math.abs(angDiff(u.front, a)) < FLANK.keep) a = u.front; // it was told to look that way, and that still covers it
     if (u.berm && Math.abs(angDiff(u.hd, a)) < FLANK.sideAt) return; /* the bank of earth covers that way as well */ if (Math.abs(angDiff(u.hd, a)) > .05) u.hd = turnTo(u.hd, a, Math.min(u.d.turn * FLANK.turn, helm(u.d, 0)) * DT);
   },

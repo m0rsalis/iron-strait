@@ -6,8 +6,8 @@ const CLASS = { World, AI }, TYPED = { Uint8Array, Int8Array, Int16Array, Uint16
 // everything of the game's own data by its name: 'U.tank.1', 'WEAPONS.gun', 'M.3'
 let names = null; function known() {
   if (names) return names; const by = new Map(), at = new Map(), put = (o, n) => { if (!by.has(o)) by.set(o, n); at.set(n, o); };
-  for (const t in DATA.UNITS) for (const f of [0, 1]) put(DATA.unitDef(t, f), `U.${t}.${f}`); MAPS.forEach((m, i) => put(m, 'M.' + i)); const go = (o, n) => { if (!o || typeof o !== 'object') return; put(o, n); for (const k of Object.keys(o)) if (o[k] && typeof o[k] === 'object' && !by.has(o[k])) go(o[k], n + '.' + k); };
-  for (const t in DATA.UNITS) for (const f of [0, 1]) go(DATA.unitDef(t, f), `U.${t}.${f}`); MAPS.forEach((m, i) => go(m, 'M.' + i)); for (const k of Object.keys(DATA)) if (typeof DATA[k] === 'object') go(DATA[k], k); return names = { by, at };
+  for (const t in DATA.UNITS) for (const f of DATA.FACTIONS.keys()) put(DATA.unitDef(t, f), `U.${t}.${f}`); MAPS.forEach((m, i) => put(m, 'M.' + i)); const go = (o, n) => { if (!o || typeof o !== 'object') return; put(o, n); for (const k of Object.keys(o)) if (o[k] && typeof o[k] === 'object' && !by.has(o[k])) go(o[k], n + '.' + k); };
+  for (const t in DATA.UNITS) for (const f of DATA.FACTIONS.keys()) go(DATA.unitDef(t, f), `U.${t}.${f}`); MAPS.forEach((m, i) => go(m, 'M.' + i)); for (const k of Object.keys(DATA)) if (typeof DATA[k] === 'object') go(DATA[k], k); return names = { by, at };
 }
 // every object of a map in a fixed order, so that two copies of it can be laid side by side
 function pieces(map) { const { by } = known(), l = [], seen = new Set(), todo = [map]; while (todo.length) { const o = todo.pop(); if (seen.has(o) || by.has(o)) continue; seen.add(o); l.push(o); if (!ArrayBuffer.isView(o)) for (const k of Object.keys(o)) if (o[k] && typeof o[k] === 'object') todo.push(o[k]); } return l; }

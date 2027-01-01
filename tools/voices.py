@@ -1,7 +1,7 @@
 # The radio voices: every speaker is described in words, reads all of their lines in one take, and the take is cut at the pauses.
 # So a crew always sounds like the same people. Made with Qwen3-TTS VoiceDesign (Apache 2.0) through mlx-audio (MIT), on the Mac itself.
 #   1. python tools/voices.py speak <model folder> <scratch> [speaker,speaker | all] [takes] [army,army]     needs mlx-audio
-#      Qwen3 knows neither Czech nor Polish: for armies 3 and 7 steps 1 to 4 are done by tools/moods.py. No real person's voice is copied anywhere.
+#      Qwen3 knows neither Czech nor Polish nor the Nordic languages: for armies 3, 7, 8, 10, 12 and 14 steps 1 to 4 are done by tools/moods.py. No real person's voice is copied anywhere.
 #   2. python tools/voices.py cut <scratch>                    every line of every take on its own     needs numpy, scipy, soundfile
 #   3. python tools/voices.py check <whisper folder> <scratch> a speech recogniser writes down every line: how far off is it from the text?
 #   4. python tools/voices.py choose <scratch>                 for every speaker the take that is understood best (<scratch>/picks.json)
@@ -62,7 +62,7 @@ def check(model, d):  # <scratch>/heard.json: {"key_side_take": [how far off, wh
     for i, w in enumerate(sorted(glob.glob(d + '/cut/*.wav'))):
         n = os.path.basename(w)[:-4]
         if n in H: continue
-        key, t = n.rsplit('_', 1); x, sr = sf.read(w); g = gcd(sr, 16000); x = np.pad(resample_poly(x, 16000 // g, sr // g), 6400).astype(np.float32); r = m.generate(x, language={'czech': 'cs', 'polish': 'pl', **CODE}[LANG[int(key.rsplit('_', 1)[1])]], verbose=False).text.strip(); H[n] = [round(off(T[key], r), 2), r]
+        key, t = n.rsplit('_', 1); x, sr = sf.read(w); g = gcd(sr, 16000); x = np.pad(resample_poly(x, 16000 // g, sr // g), 6400).astype(np.float32); r = m.generate(x, language={'czech': 'cs', 'polish': 'pl', 'swedish': 'sv', 'finnish': 'fi', 'norwegian': 'no', 'danish': 'da', **CODE}[LANG[int(key.rsplit('_', 1)[1])]], verbose=False).text.strip(); H[n] = [round(off(T[key], r), 2), r]
         if i % 50 == 0: json.dump(H, open(p, 'w'), ensure_ascii=False); print(i, n, H[n], flush=True)
     json.dump(H, open(p, 'w'), ensure_ascii=False)
 def choose(d):  # one take per speaker, so that everybody keeps their voice; a line that went wrong there comes from the next best take

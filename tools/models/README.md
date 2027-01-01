@@ -12,6 +12,16 @@ Turret pivots, muzzle positions and stowage are in `src/render/real.js`, table `
 
 5. `node prune.mjs ../../public/models` takes the older versions of converted models, and the skins only they used, out of `real.json` and `real.bin`.
 
+## Nordic models
+
+`src/render/nordic.js` puts the third side together from two kinds of models. Scans take the steps above. The hand-built vehicles, planes and ships are in `nordic/`: `node nordic/export.mjs HI [name ...]` writes the vehicles, planes and guns in the form of step 1, and notes in `src/render/nordicmarks.js` where the owner's colour, flags and aerials go; go on with step 2. The hand-built ships are in `nordic/ships.mjs` and take the steps for buildings below, with `NORDIC=1` set for `bld.mjs`.
+
+- `clean` in `skin.mjs` takes foreign numbers, stars and museum paint off a scan and leaves the rest of its skin alone.
+- What a plane shows of the owner's colour is magenta in its skin. The game replaces it only where the recipe gives the paint the kind `raw`; with any other kind the magenta stays, or nothing shows at all.
+- `gain` in a recipe works in step 1, so a change needs a new bake.
+- Everything of this side is in files of its own, `hero_n.*`, `bld_n.*`, `skins/hn*` and `skins/bn*`, which the game loads only for a match in which it takes part. Set `SET=_n` for `packhero.mjs` and `packbld.mjs`, or the models end up with the others and everybody waits for them.
+- Its buildings are in `north.mjs`. 2 is the number of the side: `node bld.mjs BLD hq2 dome`.
+
 ## Buildings
 
 Buildings are written as code, not downloaded. Their surfaces are tiled photographs chosen at run time, so walls and roofs stay sharp. Only the shading in corners and the worn edges are baked.

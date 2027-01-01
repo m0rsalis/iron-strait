@@ -4,14 +4,15 @@ import { World } from './world.js';
 import { AI } from './ai.js';
 import { MAPS } from './map.js';
 import { exec } from './cmd.js';
+import { FACTIONS } from './data.js';
 export const TURN = 2;          // ticks in a turn: 100 ms
 export const SUM = 50;          // every so many turns the server sends its own checksum along
 // cfg: { map, seed, credits, hold (victory points: there are strongpoints, and holding them wins too; without it only the enemy counts), sky (night and weather change the fight, see weather.js; without it they stay out of it), players: [{ faction, color, level|null, team, name, start }] }
 export function build(cfg) { const w = new World({ map: MAPS[cfg.map], seed: cfg.seed, credits: cfg.credits, players: cfg.players, arrive: cfg.arrive === true, hold: cfg.hold === true, sky: cfg.sky === true }); for (const p of w.players) if (p.level != null) new AI(w, p); return w; }
 // list: [[player, command], ...]. 'ai' comes from the server alone: the computer takes a seat over, or gives it back
 export function apply(w, list) { for (const [pid, c] of list || []) { if (c[0] !== 'ai') { exec(w, pid, c); continue; } const p = w.players[pid]; if (!p?.alive) continue; p.level = c[1]; p.ai = null; if (c[1] != null) new AI(w, p); } }
-// Whoever leaves the choice of an army to chance gets one of the eight. It happens once, before the match: everybody is told the result
-export function drawn(p, rnd) { if (!p.rnd) return p; const faction = rnd() < .5 ? 0 : 1; return { ...p, rnd: false, faction, nat: Math.min(3, Math.floor(rnd() * 4)) }; }
+// Whoever leaves the choice of an army to chance gets one of the twelve. It happens once, before the match: everybody is told the result
+export function drawn(p, rnd) { if (!p.rnd) return p; const faction = Math.min(FACTIONS.length - 1, Math.floor(rnd() * FACTIONS.length)); return { ...p, rnd: false, faction, nat: Math.min(3, Math.floor(rnd() * 4)) }; }
 // Allies start next to each other. Of all ways to hand out the starting points it takes one with the shortest distances within the teams.
 // want: the point somebody has chosen, or null; of two who want the same one the first gets it
 export function seat(starts, teams, rnd, want = []) {

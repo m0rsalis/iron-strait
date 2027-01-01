@@ -35,7 +35,7 @@ const S = {
 // engine sound per unit type: set, pitch, level, running gear and its pitch. The Soviet side runs lower and uses its own recordings.
 export const ENG = {
   tank: { set: 'tank', q: 1, v: 1, run: 'trk_heavy', rq: 1 }, turb: { set: 'turb', q: 1, v: .95, run: 'trk_heavy', rq: 1 }, turbH: { set: 'turb', q: .94, v: 1, run: 'trk_heavy', rq: .94 }, ifv: { set: 'ifv', q: 1, v: .82, run: 'trk_light', rq: 1 }, spaa: { set: 'ifv', q: .92, v: .82, run: 'trk_light', rq: .92 }, arty: { set: 'ifv', q: .80, v: 1, run: 'trk_heavy', rq: 1.1 },
-  heavy: { set: 'tank', q: .92, v: 1.06, run: 'trk_heavy', rq: .94 }, apc: { set: 'ifv', q: 1.1, v: .76, run: 'trk_light', rq: 1.06 }, td: { set: 'ifv', q: 1.05, v: .76, run: 'trk_light', rq: 1.03 },
+  heavy: { set: 'tank', q: .92, v: 1.06, run: 'trk_heavy', rq: .94 }, ikv: { set: 'ifv', q: 1.02, v: .9, run: 'trk_light', rq: 1.02 }, sav57: { set: 'tank', q: 1.06, v: .95, run: 'trk_heavy', rq: 1.04 }, nm116: { set: 'ifv', q: .96, v: .9, run: 'trk_light', rq: .98 }, leo1: { set: 'tank', q: 1.04, v: 1, run: 'trk_heavy', rq: 1.02 }, apc: { set: 'ifv', q: 1.1, v: .76, run: 'trk_light', rq: 1.06 }, td: { set: 'ifv', q: 1.05, v: .76, run: 'trk_light', rq: 1.03 },
   arv: { set: 'tank', q: 1.04, v: .95, run: 'trk_heavy', rq: 1.02 }, tos: { set: 'tank', q: .90, v: 1.05, run: 'trk_heavy', rq: .92 }, dana: { set: 'truck', q: .72, v: 1.1, run: 'wheels', rq: .75 }, fixer: { set: 'truck', q: .82, v: .9, run: 'wheels', rq: .82 }, ambu: { set: 'truck', q: 1.22, v: .6, run: 'wheels', rq: 1.12 }, mlay: { set: 'ifv', q: .86, v: .9, run: 'trk_light', rq: .98 }, scud: { set: 'ifv', q: .9, v: .9, run: 'trk_light', rq: 1 }, maz: { set: 'truck', q: .62, v: 1.15, run: 'wheels', rq: .62 },
   mlrs: { set: 'ifv', q: .87, v: .95, run: 'trk_heavy', rq: 1.16 }, wheels: { set: 'truck', q: 1.12, v: .72, run: 'wheels', rq: 1.05 }, grad: { set: 'truck', q: .86, v: .95, run: 'wheels', rq: .85 }, truck: { set: 'truck', q: 1, v: .80, run: 'wheels', rq: .95 }, jeep: { set: 'truck', q: 1.34, v: .55, run: 'wheels', rq: 1.2 }, mcv: { set: 'truck', q: .76, v: 1.1, run: 'wheels', rq: .7 },
   // ships: slow diesels and turbines, and the wash of the water in place of tracks
@@ -136,7 +136,7 @@ export class Audio {
     const k = p + '_' + kind, n = this.lines?.[k] || 1; let i = 1 + (Math.random() * n | 0); if (i === this.take[k]) i = i % n + 1; if (this.busy > this.c?.currentTime) return; this.take[k] = i; this.say(k + i, true);
   }
   // ---- world events ----
-  side(e) { return this.world?.players?.[e.p]?.faction || 0; }
+  side(e) { return this.world?.players?.[e.p]?.faction === 1 ? 1 : 0; } // whose guns and engines it sounds like
   fire(o, vis) {
     const e = o.e, W = WEAPONS[o.w], red = this.side(e), w = seenAs(o.w, red & 1) === o.w ? W.snd : 'launch', now = this.c.currentTime, far = Math.hypot(o.x - e.x, o.z - e.z);
     // a heavy shell announces itself where it is going to land, also when the gun is out of sight

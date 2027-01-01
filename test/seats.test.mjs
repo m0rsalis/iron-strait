@@ -1,16 +1,16 @@
 // Soldiers on a vehicle as one sees them: the seats against the model, the way up without a jump, and the man at the gun on the roof (src/render/seats.js).
-import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { UNITS, mayHave } from '../src/sim/data.js'; import { setReal } from '../src/render/real.js'; import { model } from '../src/render/models.js'; import { SEATS, hatchOf, hullOf, lasts, onWay, seatOf, wayIn, wayOver, wayUp } from '../src/render/seats.js'; import { RIDE } from '../src/sim/riding.js'; import { longOf } from '../src/sim/lines.js'; import { VEH } from '../src/render/size.js';
+import { allModels } from './models.mjs'; import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
+import { UNITS, mayHave } from '../src/sim/data.js'; import { model } from '../src/render/models.js'; import { SEATS, hatchOf, hullOf, lasts, onWay, seatOf, seatsOf, wayIn, wayOver, wayUp } from '../src/render/seats.js'; import { RIDE } from '../src/sim/riding.js'; import { longOf } from '../src/sim/lines.js'; import { VEH } from '../src/render/size.js';
 const P = new URL('../public/models/', import.meta.url), J = (n) => JSON.parse(readFileSync(new URL(n + '.json', P))), B = (n) => { const b = readFileSync(new URL(n + '.bin', P)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
-setReal(J('real').models, B('real'), J('hero').models, B('hero'), 0, J('bld').models, B('bld'), 0, 0);
+allModels();
 // the highest surface of the parts within reach of a point, seen from above
 const top = (m, x, z, turret) => { let h = -1; for (const p of m.parts) { if (turret ? p.spin !== 'tur' : p.spin) continue; const a = p.geo.attributes.position.array, ix = p.geo.index?.array, n = ix ? ix.length : a.length / 3, o = p.pivot || [0, 0, 0]; for (let i = 0; i < n; i += 3) { const v = [0, 1, 2].map((q) => { const k = (ix ? ix[i + q] : i + q) * 3; return [a[k] + o[0], a[k + 1] + o[1], a[k + 2] + o[2]]; }), [A, C, D] = v, d = (C[0] - A[0]) * (D[2] - A[2]) - (D[0] - A[0]) * (C[2] - A[2]); if (Math.abs(d) < 1e-7) continue; const u = ((x - A[0]) * (D[2] - A[2]) - (D[0] - A[0]) * (z - A[2])) / d, w = ((C[0] - A[0]) * (z - A[2]) - (x - A[0]) * (C[2] - A[2])) / d; if (u >= 0 && w >= 0 && u + w <= 1) h = Math.max(h, A[1] + u * (C[1] - A[1]) + w * (D[1] - A[1])); } } return h; };
 test('every seat is on the surface of its vehicle, with room for a man, and they are spread over front, turret and back', () => {
   for (const t in SEATS) for (const f of [0, 1]) {
-    const l = SEATS[t][f], m = model(t, f), [w, len] = hullOf(t, f), H = hatchOf(t, f); assert.equal(l.length, UNITS[t].ride || UNITS[t].carry, `${t} ${f} has ${l.length} seats`);
+    const l = seatsOf(t, f), m = model(t, f), [w, len] = hullOf(t, f), H = hatchOf(t, f); assert.equal(l.length, UNITS[t].ride || UNITS[t].carry, `${t} ${f} has ${l.length} seats`);
     l.forEach((s, i) => { const y = top(m, s[0], s[2], !!s[5]), who = `${t} ${f} seat ${i + 1}`; assert.ok(Math.abs(y - s[1]) < .16, `${who}: ${s[1]} above a surface at ${y.toFixed(2)}`); assert.ok(Math.abs(s[0]) < w && Math.abs(s[2]) < len, who + ' beside the hull'); if (s[4] !== 'rest' && Math.abs(s[0]) > .5) assert.equal(Math.sign(s[0]), i & 1 ? -1 : 1, who + ' is on the side he jumps off');
       for (let j = 0; j < i; j++) assert.ok(Math.hypot(s[0] - l[j][0], s[2] - l[j][2]) > .7, `${who} on the lap of ${j + 1}`); if (H) assert.ok(Math.hypot(s[0] - H[0], s[2] - H[2]) > .75, who + ' in the hatch of the gunner'); });
-    if (t === 'tank' || t === 'heavy') { const four = l.slice(0, 6); assert.ok(four.some((s) => s[2] > 1.5) && four.some((s) => s[5]) && four.some((s) => s[2] < -1.5), t + ': a squad of six is spread'); }
+    if ((t === 'tank' || t === 'heavy') && m.parts.some((p) => p.spin === 'tur')) { const four = l.slice(0, 6); assert.ok(four.some((s) => s[2] > 1.5) && four.some((s) => s[5]) && four.some((s) => s[2] < -1.5), t + ': a squad of six is spread'); }
   }
 });
 test('from the ground to the seat without a jump, from every side, and before the vehicle drives on', () => {

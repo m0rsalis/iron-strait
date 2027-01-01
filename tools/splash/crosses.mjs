@@ -1,0 +1,7 @@
+// The flags of the North, 2000 x 1200 as those of flags.py: crosses, so nothing but rectangles is needed.   usage: node crosses.mjs <outDir>
+import { writeFileSync } from 'node:fs'; import { deflateSync, crc32 } from 'node:zlib';
+const W = 2000, H = 1200, WH = [226, 220, 206], chunk = (t, d) => { const b = Buffer.alloc(12 + d.length); b.writeUInt32BE(d.length, 0); b.write(t, 4, 'latin1'); d.copy(b, 8); b.writeUInt32BE(crc32(b.subarray(4, 8 + d.length)) >>> 0, 8 + d.length); return b; };
+// length and height of the real flag in its own units, the cross: [colour, left edge, its width, top edge, its height]
+const FLAGS = { 8: [16, 10, [28, 74, 134], [[222, 172, 40], 5, 2, 4, 2]], 10: [18, 11, WH, [[22, 44, 104], 5, 3, 4, 3]], 12: [22, 16, [166, 26, 40], [WH, 6, 4, 6, 4], [[24, 34, 82], 7, 2, 7, 2]], 14: [37, 28, [170, 22, 42], [WH, 12, 4, 12, 4]] };
+for (const a in FLAGS) { const [w, h, field, ...cross] = FLAGS[a], raw = Buffer.alloc((W * 3 + 1) * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const u = (x + .5) / W * w, v = (y + .5) / H * h; let c = field; for (const [q, x0, dx, y0, dy] of cross) if (u >= x0 && u < x0 + dx || v >= y0 && v < y0 + dy) c = q; raw.set(c, y * (W * 3 + 1) + 1 + x * 3); }
+  const head = Buffer.alloc(13); head.writeUInt32BE(W, 0); head.writeUInt32BE(H, 4); head[8] = 8; head[9] = 2; writeFileSync(`${process.argv[2]}/flag${a}.png`, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))])); }

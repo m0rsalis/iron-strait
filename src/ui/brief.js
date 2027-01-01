@@ -99,7 +99,7 @@ export const BRIEF = {
     day: '23 October', desc: 'South of Demirhan the road to Patnos crosses a basin of dust between two tables of white rock. NATO\'s 25th Battle Group was flown onto the western one, the Pact\'s 48th Motor Rifle Brigade onto the eastern. Three ramps lead up to each. Allies camp side by side at the top.',
     brief: 'Akkaya, which means white rock, eighty kilometres from Lake Van. Dust, wind from the south. NATO calls it High Table, the Pact Stol, which is any table. Two of us are up here and two of them over there, with a dry valley in between that has all the good supplies and a caravan inn. Nobody drives up a rock face, so they have to come by the ramps. A machine-gun nest and a missile post stand at the top for each of us. Decide who pays for the rest. The inn has walls a metre thick and room for a squad. Its owner left a price list on the door and asks for exact change.' },
 };
-// Who somebody commands: a sentence or two about each army of either side, in the order of NATIONS
+// Who somebody commands: a sentence or two about each army of every side, in the order of NATIONS
 export const ARMY = [
   ['Here because the treaty says so and because the tanks were already in Germany. Well supplied and homesick.',
     'The Army of the Rhine has practised this withdrawal for thirty years and was annoyed to be told to stop.',
@@ -109,4 +109,8 @@ export const ARMY = [
     'Here because its share of the plan was southern Germany. Careful gunners, who ask for their orders in writing.',
     'The best prepared army of the Pact, and the one that its friends watch most closely.',
     'In charge of the coast and the Danish islands, because the plan always said so. They fly low and count their fuel.'],
+  ['Out of every war since 1814. This one came into the harbour. Every man from eighteen to forty-seven has a place.',
+    'Has a treaty with one side and a long memory of the other. Knows what to do in a forest when somebody comes down the road.',
+    'Guards the top of the map with a brigade, a great many boats and people who ski to work.',
+    'Small, flat and in the way of everybody. It decided to be quick about it.'],
 ];

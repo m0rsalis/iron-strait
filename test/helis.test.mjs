@@ -1,7 +1,7 @@
 // The glass of the helicopters lies on their skin: seen from outside, nothing of the scan comes through it, and it does not hang in the air.
-import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { fuse, setReal } from '../src/render/real.js'; import { feel } from '../src/render/feel.js'; import { model } from '../src/render/models.js';
+import { allModels } from './models.mjs'; import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { fuse } from '../src/render/real.js'; import { feel } from '../src/render/feel.js'; import { model } from '../src/render/models.js';
 const P = new URL('../public/models/', import.meta.url), J = (n) => JSON.parse(readFileSync(new URL(n + '.json', P))), B = (n) => { const b = readFileSync(new URL(n + '.bin', P)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
-setReal(J('real').models, B('real'), J('hero').models, B('hero'), 0, J('bld').models, B('bld'), 0, 0);
+allModels();
 test('windows of the helicopters: no skin through the glass, none in the air, on every side', () => {
   for (const [t, f, least, own] of [['lift', 0, 60], ['lift', 1, 60], ['heli', 0, 60], ['heli', 1, 60, { yaw: 11.9, at: [-.26, 0, 0] } /* turned as in real.js; its two bubbles stand free, so only the windows behind them are looked at */]]) {
     const F = feel(fuse([{ n: t + f, ...own }], null)), g = model(t, f).parts[0].geo, P = g.attributes.position.array, K = g.attributes.aMat, I = g.index.array, seen = { left: 0, right: 0, front: 0 }, bad = []; let hole = 0;

@@ -22,6 +22,13 @@ export const WHEELS = {
   ambu1: { r: .37, w: .22, x: [-.81, .81], front: [1.16], back: [-1.14], rim: .22, n: 22, nuts: 5, flange: .60 },
   fixer0: { r: .54, w: .35, x: [-1.02, 1.02], front: [2.62], back: [-1.24, -2.50], rim: .30, n: 22, nuts: 10, flange: .55 },
   fixer1: { r: .55, w: .34, x: [-1.0, 1.0], front: [2.42], back: [-.92, -2.16], rim: .32, n: 20, nuts: 8, flange: .55 },
+  // the Nordic ones.
+  sba111: { r: .60, w: .38, x: [-1.0, 1.0], front: [2.05], back: [-1.95], rim: .34, n: 22, nuts: 10, flange: .55 },
+  sbaplough: { r: .60, w: .38, x: [-1.0, 1.0], front: [3.45], back: [-.55], rim: .34, n: 22, nuts: 10, flange: .55 },
+  ffv: { r: .48, w: .26, x: [-.92, .92], front: [], back: [-3.9], rim: .30, n: 20, nuts: 6, flange: .56 },
+  sbat: { r: .60, w: .40, x: [-1.0, 1.0], front: [2.15], back: [-1.35, -2.65], rim: .34, n: 20, nuts: 10, flange: .55 },
+  rm70: { r: .64, w: .42, x: [-1.02, 1.02], front: [3.05, 1.35], back: [-1.55, -3.0], rim: .32, n: 20, nuts: 10, flange: .54 },
+  tgb11: { r: .46, w: .29, x: [-.80, .80], front: [1.18], back: [-1.18], rim: .30, n: 20, nuts: 6, flange: .56 },
 };
 // [x, z, side, steers, wheel] of each
 export const places = (n) => { const q = WHEELS[n], o = []; if (q) for (const s of [0, 1]) { for (const z of q.front) o.push([(q.xf || q.x)[s], z, s ? 1 : -1, 1, q]); for (const z of q.back) o.push([q.x[s], z, s ? 1 : -1, 0, q]); } return o; };

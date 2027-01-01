@@ -5,15 +5,17 @@ import { WEAPONS } from './data.js';
 export const WIDE = 13, DEEP = 13; // from one vehicle to the next: a tank is drawn nine metres long and four and a half wide
 // Half the length of a vehicle as it is drawn, metres. A driver keeps clear of the tail in front by this, not by the circle that stands for him in the rules: that one is
 // small enough to slip between houses, and by it a column drove along with every bow inside the next stern
-const LONG = { truck: 4.2, jeep: [3.1, 4.6], apc: [3.2, 3.8], ifv: 4.3, tank: [4.6, 4.3], td: [3.1, 3.4], heavy: 4.3, spaa: [4.8, 3.8], arty: [4.6, 5], mlrs: [4.2, 5.5], scud: [3.9, 6.9], fixer: 4.7, ambu: [3.3, 2.7], mlay: [3.6, 5.3], mcv: [4.5, 5.1], arv: 4.7, tos: 5.1, dana: 6.2 };
+// (three numbers: one for each side, where they differ)
+const LONG = { truck: [4.2, 4.2, 4.4], jeep: [3.1, 4.6, 2.6], apc: [3.2, 3.8, 4], ifv: [4.3, 4.3, 3.5], tank: [4.6, 4.3, 4.5], td: [3.1, 3.4], heavy: [4.3, 4.3, 4.4], spaa: [4.8, 3.8, 3.4], arty: [4.6, 5, 4.2], mlrs: [4.2, 5.5, 5.3], scud: [3.9, 6.9, 4.4], fixer: [4.7, 4.7, 5], ambu: [3.3, 2.7, 4], mlay: [3.6, 5.3, 6], mcv: [4.5, 5.1, 3.5], arv: 4.7, tos: 5.1, dana: 6.2, ikv: 4.1, sav57: 3.9, nm116: 3.2, leo1: 4 };
 export const NOSE = 1.8; // free ground between two vehicles in a column
-export const longOf = (type, side = 0) => { const l = LONG[type]; return l?.length ? l[side] : l ?? 4; };
+const of = (army) => army > 7 ? 2 : army & 1; // which of the three
+export const longOf = (type, side = 0) => { const l = LONG[type]; return l?.length ? l[of(side)] ?? l[0] : l ?? 4; };
 // Ships are long and narrow, and no circle can stand for that: half the beam and half the length as they are drawn
 const SHIP = { boat: [1.9, 8.5], lander: [3, 9], rhib: [1.6, 4.9], sweep: [2.1, 11], sub: [1.7, 10.3], frigate: [2.3, 15.1], cruiser: [3.7, 20.2] };
-// and vehicles, half as wide and half as long as the hull is drawn, without the gun: one pair for each side where they differ
-const CAR = { truck: [1.5, 3.5], jeep: [[1.4, 2.6], [1.4, 3.8]], apc: [[1.5, 2.7], [1.5, 3.1]], ifv: [[1.7, 3.5], [1.7, 3.5]], tank: [[2, 3.9], [1.8, 3.7]], td: [[1.5, 2.7], [1.2, 2.9]], heavy: [1.9, 3.6], spaa: [[1.7, 3.7], [1.6, 3.1]], arty: [[1.8, 3.1], [1.6, 3.6]], mlrs: [[1.9, 3.6], [1.5, 3.8]], scud: [[1.4, 3.3], [1.8, 5.9]], fixer: [1.3, 3.9], ambu: [[1.3, 2.8], [1.1, 2.3]], mlay: [[1.5, 3], [1.7, 3.7]], mcv: [[1.5, 3.8], [1.4, 4.3]], arv: [1.9, 4], tos: [1.8, 3.7], dana: [1.7, 4.6] };
-// side: 0 or 1, or the number of an army (armyOf in entities.js), whose lowest bit is the side
-export const hullOf = (type, side = 0) => { const h = SHIP[type] || CAR[type] || [1.7, 3.7]; return h[0].length ? h[side & 1] : h; };
+// and vehicles, half as wide and half as long as the hull is drawn, without the gun: one pair for each of the three sides where they differ
+const CAR = { truck: [[1.5, 3.5], [1.5, 3.5], [1.4, 3.7]], jeep: [[1.4, 2.6], [1.4, 3.8], [1.2, 2.3]], apc: [[1.5, 2.7], [1.5, 3.1], [1.1, 3.4]], ifv: [[1.7, 3.5], [1.7, 3.5], [1.6, 3]], tank: [[2, 3.9], [1.8, 3.7], [1.9, 3.8]], td: [[1.5, 2.7], [1.2, 2.9], [1.5, 3]], heavy: [[1.9, 3.6], [1.9, 3.6], [1.8, 3.8]], spaa: [[1.7, 3.7], [1.6, 3.1], [1.5, 3]], arty: [[1.8, 3.1], [1.6, 3.6], [1.8, 3.6]], mlrs: [[1.9, 3.6], [1.5, 3.8], [1.4, 4.5]], scud: [[1.4, 3.3], [1.8, 5.9], [1.4, 3.7]], fixer: [[1.3, 3.9], [1.3, 3.9], [1.8, 4.2]], ambu: [[1.3, 2.8], [1.1, 2.3], [1.1, 3.4]], mlay: [[1.5, 3], [1.7, 3.7], [1.5, 5]], mcv: [[1.5, 3.8], [1.4, 4.3], [1.6, 3]], ikv: [1.6, 3.6], sav57: [1.8, 3.4], nm116: [1.5, 2.8], leo1: [1.8, 3.4], arv: [1.9, 4], tos: [1.8, 3.7], dana: [1.7, 4.6] };
+// side: 0 or 1, or the number of an army (armyOf in data.js), whose lowest bit is the side; from 8 on it is a Nordic one
+export const hullOf = (type, side = 0) => { const h = SHIP[type] || CAR[type] || [1.7, 3.7]; return h[0].length ? h[of(side)] ?? h[0] : h; };
 export const BUMPER = .5; // free ground between two vehicles that stand or drive side by side
 export const FARTHEST = 21, BERTH = 1.5; // the longest of them; free water between two hulls
 // The water between two ships: [metres between the hulls, less than nothing if one is inside the other, and the way from b to a]. A hull is a line from bow to stern with a width.

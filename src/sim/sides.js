@@ -23,6 +23,14 @@ export const sides = {
   upkeep(p) { let v = 0; for (const u of this.units) if (u.p === p.id && u.d.w.length && !u.guest) v += u.d.cost; /* a man has his share of the price of his squad */ return Math.min(KEEP.most, Math.max(0, v - KEEP.free) / KEEP.per); },
   earn(p, v) { v *= p.income * (1 - (p.keep || 0)); p.credits += v; p.stats.earned += v; },
   quota(p) { const D = DOCTRINE[p.faction], n = p.count.depot || 0; return D.quota && n ? D.quota * Math.min(1, D.depots / n) : 0; },
+  // ---------- the people next door ----------
+  // The place of his own that is closest to a point: something he has built, or a strongpoint he holds. Walls and wire are no place to gather
+  homeAt(p, x, z) {
+    let b = null, bd = POWERS.guard.near; for (const q of this.blds) if (q.p === p.id && q.build >= 1 && !q.d.minor) { const d = this.distTo({ x, z }, q); if (d < bd) { bd = d; b = q; } }
+    for (const o of this.points) if (o.p === p.id) { const d = Math.sqrt((o.x - x) * (o.x - x) + (o.z - z) * (o.z - z)); if (d < bd) { bd = d; b = o; } } return b;
+  },
+  // They come out of the door of that building, or up to the flag. If it has fallen meanwhile, they stay at home
+  volunteers(p, type, x, z) { const b = p.alive && this.homeAt(p, x, z); if (!b) return; const o = b.d ? this.door(b, 2) : b, c = this.freeNear(o.x, o.z, type), l = this.addSquad(type, p.id, c.x, c.z); this.command(p.id, l.map((u) => u.id), { t: 'amove', x, z }); this.ev('unit', { e: l[0], p: p.id }); },
   echelon(p, x, z) { const P = POWERS.echelon; let t = 1.5; for (const k of P.armour) { this.later(t, 'reserve', p.id, k, x, z); t += 2.2; } for (let i = 0; i < P.men; i++) this.later(1.5 + i * 2, 'reserve', p.id, 'rifle', x, z); },
   reserve(p, type, x, z) {
     const l = this.blds.filter((b) => b.p === p.id && b.build >= 1), f = homeOf(type), b = l.find((q) => q.id === p.primary[f]) || l.find((q) => q.type === f) || l.find((q) => q.type === 'hq'); if (!b) return;
