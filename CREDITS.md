@@ -11,8 +11,7 @@ All are licensed [CC Attribution 4.0](https://creativecommons.org/licenses/by/4.
 | T-80U | [T80-UD](https://sketchfab.com/3d-models/9dc882be9eeb4422a7a26d1c3b5f3555) | MFA |
 | UH-60 | [Sikorsky UH-60 Black Hawk](https://sketchfab.com/3d-models/ee81eb66006b4d8980d0cf9ff6304b69) | helijah |
 | Mi-8 | [Russian Transport Heli](https://sketchfab.com/3d-models/ab981d28f7124a489cd1b1992b2e467b) | SpatialNeglect |
-| NATO howitzer, turret of the Soviet howitzer | [Howitzer Artillery Tank](https://sketchfab.com/3d-models/3a3fe13e103a490f989e2192b1998d06) | Mathias |
-| Soviet howitzer hull | [MTLB](https://sketchfab.com/3d-models/369d8a7eb1ed4daeaa52843ba7563beb) | Tim Samedov |
+| NATO howitzer | [Howitzer Artillery Tank](https://sketchfab.com/3d-models/3a3fe13e103a490f989e2192b1998d06) | Mathias |
 | M270 | [M270](https://sketchfab.com/3d-models/0518d40c89c3469cb9b730755db4a918) | Antice |
 | Gepard | [Flakepanzer Gepard Model](https://sketchfab.com/3d-models/e4a76617f98e49d6bf86ca4d06dbd0ee) | Boagnnnnnnnnnnnnnnnnnn |
 | AH-64 | [Ah64](https://sketchfab.com/3d-models/3bc9b90cc97a40a6bfc13237329ce51b) | manilov.ap |
