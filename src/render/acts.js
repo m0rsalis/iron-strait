@@ -97,9 +97,9 @@ const ENDS = [0, 1, 2, 1, 0, 1], VIA = [BACK, KNEES, KNEES, OVER, AWAY, AHEAD];
 export const endOf = (from, n) => n < 4 && from[K.hy] < .3 && from[K.hp] > .9 ? 1 : ENDS[n];
 // Not everybody is dead at once. end: how he lies, t: seconds since he came to lie there, left: seconds until he is still, ph: how far he has dragged himself (as in the crawl). o holds the dead man, and holds him again when left is 0
 const W0 = new Float32Array(NK), HURT = [
-  pose({ hy: .14, hz: -.30, hp: -1.42, bp: .10, np: -1.05, frx: -.18, fry: .10, frz: .34, frp: 0, flx: .20, fly: .10, flz: .46, flp: -.3, kr: .15, kl: .25, on: 0, rx: -.02, ry: .31, rz: -.52, off: 0, lx: .09, ly: .30, lz: -.60, gx: -.85, gy: .05, gz: -.35, gw: .9, gr: 1.5, er: .7, el: .7 }), // both hands on his belly, the heels digging in
+    pose({ hy: .14, hz: -.30, hp: -1.42, bp: .10, np: -1.05, frx: -.18, fry: .10, frz: .34, frp: 0, flx: .20, fly: .10, flz: .46, flp: -.3, kr: .15, kl: .25, on: 0, rx: -.02, ry: .31, rz: -.52, off: 0, lx: .09, ly: .30, lz: -.60, gx: -.85, gy: .05, gz: -.35, gw: .9, gr: 1.5, er: .7, el: .7 }), // both hands on his belly, the heels digging in
   null, // the crawl
-  pose({ hx: .22, hy: .18, hz: -.10, hp: .45, hr: -1.40, bp: .55, br: -.05, np: .5, nr: -1.2, frx: .46, fry: .26, frz: .26, flx: .56, fly: .09, flz: .06, kr: .4, kl: .2, on: 0, rx: .50, ry: .26, rz: .26, off: 0, lx: .58, ly: .12, lz: .22, gx: .30, gy: .05, gz: .95, gw: 1.2, gr: 1.5, er: .4, el: .4 }), // curled round the wound
+    pose({ hx: .22, hy: .18, hz: -.10, hp: .45, hr: -1.40, bp: .55, br: -.05, np: .5, nr: -1.2, frx: .46, fry: .26, frz: .26, flx: .56, fly: .09, flz: .06, kr: .4, kl: .2, on: 0, rx: .50, ry: .26, rz: .26, off: 0, lx: .58, ly: .12, lz: .22, gx: .30, gy: .05, gz: .95, gw: 1.2, gr: 1.5, er: .4, el: .4 }), // curled round the wound
 ];
 export function agony(o, end, t, left, ph) {
   const k = ease(t / .8) * ease(left / 1.1); if (k <= 0) return o; const w = W0, m = .30 + .70 * clamp(left / 7); // he grows weaker
