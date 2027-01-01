@@ -52,7 +52,7 @@ The same for ships, one against one that does not shoot back. In a real fight a 
 | **Missile boat** | 12 |  | 36 | 105 | 12 | 28 | 5 | 16 |
 | **Submarine** | 8 | 8 | 29 | 22 |  | 9 |  | 8 |
 | **Frigate** | 10 | 7 | 34 | 115 | 18 | 25 | 8 | 11 |
-| **Battleship** | 8 |  | 19 | 50 | 16 | 22 | 8 | 12 |
+| **Battleship** | 8 |  | 19 | 50 | 16 | 22 | 8 | 10 |
 | **Gunship** | 12 |  | 46 | 130 |  | 35 | 7 | 16 |
 | **Harrier** | 15 |  |  |  |  | 40 | 7 | 16 |
 | **Mi-2 Hoplite** | 40 |  |  |  | 74 | 80 | 10 | 34 |
@@ -213,16 +213,16 @@ Both shoot. The attacker comes from out of range, or from 20 metres when it says
 | Mortars | MG nest | from the front | 100 % | 0 % | 50 |
 | Rocket team | MG nest | from the front | 0 % | 98 % | 5 |
 | Heavy tank | ATGM post | from the front | 13 % | 0 % | 24 |
-| Frigate | Submarine | from the front | 57 % | 0 % | 13 |
+| Frigate | Submarine | from the front | 54 % | 0 % | 13 |
 | Submarine | Frigate | from the front | 0 % | 49 % | 16 |
-| Submarine | Battleship | from the front | 33 % | 0 % | 25 |
+| Submarine | Battleship | from the front | 28 % | 1 % | 25 |
 | Battleship | Frigate | from the front | 100 % | 0 % | 27 |
 | Frigate | Missile boat | from the front | 86 % | 0 % | 10 |
 | Frigate | Frigate | from the front | 3 % | 3 % | 34 |
 | Frigate | ATGM post | from the front | 41 % | 0 % | 27 |
 | Frigate | Gun fort | from the front | 0 % | 54 % | 39 |
 | Frigate | Vulcan | from the front | 0 % | 70 % | 24 |
-| Battleship | Gun fort | from the front | 100 % | 0 % | 40 |
+| Battleship | Gun fort | from the front | 100 % | 0 % | 45 |
 | Tank | Frigate | from the front | 0 % | 34 % | 40 |
 | Tank destroyer | Missile boat | from the front | 57 % | 0 % | 13 |
 | Tank | RHIB | from the front | 100 % | 0 % | 7 |
@@ -274,19 +274,19 @@ What each has left for the same money, in % of the money, minus is what the enem
 | APC | 81 | 73 | 38 | 68 | 47 | 1 | -69 | -97 | -98 |
 | **IFV** | 93 | 83 | 20 | 77 | 77 | 59 | -38 | -12 | -50 |
 
-**Battleship instead of Frigate**: when they meet each other for the same money, 50 % of the Battleship side is left
+**Battleship instead of Frigate**: when they meet each other for the same money, 46 % of the Battleship side is left
 
 | Against | Missile boat | Frigate | Gunship |
 | --- | --: | --: | --: |
-| Frigate | 56 | 0 | 24 |
-| **Battleship** | 61 | 50 | 64 |
+| Frigate | 54 | -2 | 24 |
+| **Battleship** | 64 | 46 | 64 |
 
-**Frigate instead of Missile boat**: when they meet each other for the same money, 56 % of the Frigate side is left
+**Frigate instead of Missile boat**: when they meet each other for the same money, 54 % of the Frigate side is left
 
 | Against | Missile boat | Frigate | Submarine |
 | --- | --: | --: | --: |
-| Missile boat | -1 | -55 | -43 |
-| **Frigate** | 56 | 0 | 43 |
+| Missile boat | -1 | -53 | -43 |
+| **Frigate** | 54 | -2 | 52 |
 
 **Vulcan instead of MG nest**
 
