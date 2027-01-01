@@ -69,7 +69,7 @@ export const LAMPS = {
 };
 const TAIL = [1, .06, .025], HEAD = [1, .84, .58];
 // The lamps of a vehicle at night: white in front, as bright as they look into the eye, and two dull red ones at the back. Without them the beam on the ground came from nowhere
-const REAR = { scud: [null, [1.22, 1.38, -5.47]], mlrs: [null, null, [1.02, 1.24, -4.03]] }; // tail lamps that do not sit on the last thing at the back
+const REAR = { scud: [null, [1.22, 1.38, -5.47]], mlrs: [null, [1.00, .99, -3.36], [1.02, 1.24, -4.03]] }; // tail lamps that do not sit on the last thing at the back
 const STERN = new WeakMap(), stern = (m) => { let t = STERN.get(m); if (!t) { const p = m.parts[0].geo.attributes.position; let z = 0, w = 0; for (let k = 0; k < p.count; k++) z = Math.min(z, p.getZ(k)); for (let k = 0; k < p.count; k++) if (p.getZ(k) < z + .3) w = Math.max(w, Math.abs(p.getX(k))); STERN.set(m, t = [Math.max(.5, w - .18), 1.0, z - .03]); } return t; };
 export function headlamps(tr, u, s, side, night, m) {
   const q = LAMPS[u.type]?.[side]; if (!q || !s.M || night < .03) return; const a = s.hd ?? u.hd, at = (Math.sin(a) * CAM_DIR.x + Math.cos(a) * CAM_DIR.z) / Math.hypot(CAM_DIR.x, CAM_DIR.z);

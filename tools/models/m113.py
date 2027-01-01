@@ -8,7 +8,7 @@ def hull(k):
     # upper hull over the tracks, lower hull between them
     k.prism([(.98, -2.43), (1.83, -2.38), (1.83, 1.50), (1.12, 2.40), (.98, 2.43)], -1.27, 1.27, b=.02); k.prism([(.42, -2.36), (1.0, -2.43), (1.0, 2.43), (.88, 2.43), (.42, 1.95)], -.86, .86, b=.02)
     for s in (-1, 1):  # track covers with the swept front corner
-        k.prism([(.90, -2.30), (1.02, -2.34), (1.02, 2.38), (.93, 2.36)], s * 1.20, s * 1.345, b=.01); k.box(.02, .30, 4.35, s * 1.335, .80, -.02, 'rubber', .006); [k.box(.03, .30, .05, s * 1.337, .80, -2.0 + i * .8, 'paint', .005) for i in range(6)]
+        k.prism([(.90, -2.30), (1.02, -2.34), (1.02, 2.38), (.93, 2.36)], s * 1.20, s * 1.345, b=.01); k.box(.02, .30, 4.35, s * 1.335, .80, -.02, 'rubber', .006)
         k.bolts([(s * 1.352, .93, -2.1 + i * .28) for i in range(16)], .014, .02, 'x')
         # running gear: five double wheels, toothed sprocket in front, idler behind, a loop of single links
         zs = [-1.42 + i * .665 for i in range(5)]; W = [(z, .43, .305) for z in zs]
@@ -68,28 +68,25 @@ def ruck(k, s, z, t=0):  # a soldier's pack hung on the side by its straps: flap
 def stow(k):  # what every crew hangs on the outside
     ruck(k, -1, -1.42, .1); ruck(k, -1, -.94, -.12); ruck(k, 1, -1.20, .08); ruck(k, 1, -.72, -.05)
     k.cyl(.11, 1.10, 0, 1.99, -2.0, 'x', 'canvas', 16, b=.03); [k.cyl(.115, .03, x, 1.99, -2.0, 'x', 'dark', 16, b=0) for x in (-.35, .35)]; [k.box(.30, .19, .16, -.85 + i * .34, 2.0, -.55 - (i % 2) * .05, 'paint', .015) for i in range(2)]
-ARM = (2.20, .16)  # height and place of the joint the arms of the M901 swing about; real.js has the same numbers
-def hammer(k):  # the head of the M901, from photographs (REFORGER 1985 raised; Latrun and Athens folded, up to 3.4 m high): an armoured face with cut corners in front of two long tube boxes that stand apart, on two arms beside the gunner's hatch. Three parts, so that it folds down for the road: what turns on the roof, the arms, and the head, which stays level
-    Y, Z = ARM; k.part = 'tur'; k.cyl(.56, .10, 0, 1.88, 0, n=40, b=.02); k.cyl(.50, .17, 0, 1.99, 0, n=8, b=.03, r2=.45, ry=PI / 8)
-    [k.box(.24, .09, .05, math.sin(a) * .465, 2.0, math.cos(a) * .465, b=.014, ry=a) or k.box(.19, .055, .012, math.sin(a) * .492, 2.0, math.cos(a) * .492, 'glass', .002, ry=a) for a in [i * PI / 4 for i in range(8)]]
-    k.cyl(.33, .06, 0, 2.10, 0, n=30, b=.02); k.cyl(.30, .05, 0, 2.14, 0, n=30, b=.02, r2=.20)
-    for s, w in ((1, .24), (-1, .18)): k.prism([(1.86, Z - .34), (1.86, Z + .34), (Y + .10, Z + .16), (Y + .10, Z - .16)], s * .57 - w / 2, s * .57 + w / 2, b=.025); k.cyl(.20, w + .04, s * .57, Y, Z, 'x', n=26, b=.03); k.cyl(.10, w + .08, s * .57, Y, Z, 'x', 'dark', 20, b=.006)
-    k.part = 'arms'; L = math.hypot(.64, .26); m = k.at(0, Y + .32, Z - .13, -math.atan2(.64, -.26))
-    k.box(.16, .24, L + .1, .57, 0, 0, b=.04); k.box(.11, .18, L + .1, -.57, 0, 0, b=.03); k.cyl(.09, 1.10, 0, 0, -.10, 'x', n=16); k.M = m
-    k.ram((-.36, Y - .02, Z + .16), (-.36, Y + .58, Z - .10), .055)
-    k.part = 'head'; [k.cyl(.19, .24, s * .57, 2.84, -.10, 'x', n=26, b=.03) or k.cyl(.10, .28, s * .57, 2.84, -.10, 'x', 'dark', 20, b=.006) for s in (-1, 1)]; k.cyl(.045, 1.0, 0, 2.84, -.10, 'x', n=12)
-    # two boxes for the tubes, open at the back, with a gap between them
-    for s in (-1, 1):
-        x = s * .40; k.box(.44, .43, 1.20, x, 3.09, -.11, b=.035); k.box(.36, .07, .36, x, 3.325, -.40, b=.012); k.box(.36, .07, .36, x, 3.325, .06, b=.012)
-        k.box(.34, .33, .03, x, 3.09, -.705, 'dark', .004); k.ring([(.145, -.10), (.145, .04), (.105, .04), (.105, -.10)], x, 3.09, -.73, 'paint', 24, 'z'); k.cyl(.108, .02, x, 3.09, -.74, 'z', 'dark', 20, b=0)
-    k.box(.36, .05, .90, 0, 2.90, -.14, b=.01); k.box(.22, .22, .62, 0, 3.02, .20, b=.03); k.cyl(.075, .30, 0, 3.05, -.20, 'z', 'dark', 14, b=.02); [k.box(.36, .05, .08, 0, 3.24, z, b=.012) for z in (-.50, .34)]
-    # the face: a block with cut upper corners, in it the two round mouths and between them the sight behind its slanting window
-    F = [(-.74, 2.80), (.74, 2.80), (.74, 3.04), (.45, 3.36), (-.45, 3.36), (-.74, 3.04)]; k.along(F, .50, .98, b=.022); k.along([(x * 1.02, 3.08 + (y - 3.08) * 1.04) for x, y in F], .90, .95, b=.012)
-    for s in (-1, 1): x = s * .455; k.cyl(.205, .04, x, 3.04, .995, 'z', n=28, b=.008); k.cyl(.165, .02, x, 3.04, 1.012, 'z', 'dark', 28, b=0)  # bolts and rims of a few centimetres are noise at the size of the game
-    k.along([(-.20, 2.96), (-.10, 2.86), (.12, 2.86), (.20, 3.02), (.16, 3.28), (-.04, 3.28), (-.20, 3.08)], .975, 1.000, 'dark', .002); k.along([(-.17, 2.97), (-.09, 2.89), (.10, 2.89), (.17, 3.03), (.13, 3.25), (-.03, 3.25), (-.17, 3.07)], .99, 1.008, 'glass', .002)
+RING, ARM, LONG = .08, (2.20, .66), .72  # M901: middle of the gunner's hatch; the joint the arms swing about, height and place; how long they are. real.js and entities.js have the same numbers
+def hammer(k):  # the head of the M901, measured in photographs (Latrun and Camp Atterbury folded, REFORGER 1985 raised, up to 3.36 m high): one closed box with three bays at the back, before it a thin wide face that leans back, on two upright arms that stand ahead of the gunner's hatch. Three parts, so that it folds down for the road: what turns on the roof, the arms, and the head, which stays level
+    Y, Z = ARM; C = RING; k.part = 'tur'; k.cyl(.56, .10, 0, 1.88, C, n=40, b=.02); k.cyl(.50, .17, 0, 1.99, C, n=8, b=.03, r2=.45, ry=PI / 8)
+    [k.box(.24, .09, .05, math.sin(a) * .465, 2.0, C + math.cos(a) * .465, b=.014, ry=a) or k.box(.19, .055, .012, math.sin(a) * .492, 2.0, C + math.cos(a) * .492, 'glass', .002, ry=a) for a in [i * PI / 4 for i in range(8)]]
+    k.cyl(.33, .06, 0, 2.10, C, n=30, b=.02); k.cyl(.30, .05, 0, 2.14, C, n=30, b=.02, r2=.20)
+    for s in (-1, 1): k.prism([(1.97, Z - .38), (2.02, Z - .38), (Y + .15, Z - .12), (Y + .16, Z + .10), (1.97, Z + .18)], s * .61 - .09, s * .61 + .09, b=.025); k.cyl(.19, .24, s * .62, Y, Z, 'x', n=26, b=.03); k.cyl(.10, .28, s * .62, Y, Z, 'x', 'dark', 20, b=.006)
+    k.box(1.10, .15, .20, 0, 2.06, Z - .02, b=.02)
+    k.part = 'arms'; m = k.at(0, Y, Z); [k.box(.14, LONG + .10, .32, s * .62, LONG / 2, 0, b=.05) for s in (-1, 1)]; k.box(1.10, .46, .06, 0, LONG / 2 - .02, .11, b=.015); k.box(.50, .30, .05, 0, LONG / 2 - .02, .15, b=.012); k.M = m
+    k.part = 'head'; U = Y + LONG; [k.cyl(.18, .20, s * .62, U, Z, 'x', n=26, b=.03) or k.cyl(.10, .24, s * .62, U, Z, 'x', 'dark', 20, b=.006) for s in (-1, 1)]; k.cyl(.06, 1.2, 0, U, Z, 'x', n=12)
+    k.prism([(U - .15, Z - .70), (U + .34, Z - .70), (U + .36, Z + .02), (U - .15, Z + .02)], -.525, .525, b=.025); k.prism([(U - .15, Z - .02), (U + .25, Z - .02), (U + .24, Z + .66), (U - .15, Z + .74)], -.47, .47, b=.025); k.box(.24, .16, .26, 0, U + .29, Z + .20, b=.03)  # the front half is lower and narrower
+    [k.box(.265, .32, .04, x, U + .085, Z - .70, 'dark', .004) for x in (-.335, 0, .335)]  # the three bays: tube, sight, tube
+    [k.box(.05, .30, .46, s * .555, U + .20, Z - .64, b=.012) for s in (-1, 1)]  # plates beside the blast
+    m = k.at(0, U - .16, Z + .86, -.26); F = [(-.75, 0), (.75, 0), (.75, .09), (.25, .56), (-.25, .56), (-.75, .09)]; k.along(F, -.15, 0, b=.018)
+    for s in (-1, 1): k.box(.25, .25, .035, s * .34, .225, .012, b=.01); k.cyl(.095, .03, s * .34, .225, .026, 'z', 'dark', 26, b=0)
+    k.along([(-.155, .16), (-.07, .05), (.08, .05), (.155, .18), (.155, .40), (.06, .50), (-.06, .50), (-.155, .38)], -.02, .022, 'dark', .002); k.along([(-.11, .19), (-.05, .10), (.06, .10), (.11, .20), (.11, .38), (.04, .45), (-.04, .45), (-.11, .36)], 0, .030, 'glass', .002); k.M = m
     k.part = 'hull'
+    for s in (-1, 1): k.box(.07, .40, .09, s * .72, 2.03, -1.96, b=.012); k.box(.24, .24, .90, s * 1.12, 1.95, -.96, b=.012)  # two posts the folded face rests on, and the long low boxes at the edge of the roof
 def leader(k):  # the squad leader's own hatch behind the driver, with the machine gun on its post
     k.cyl(.33, .06, .74, 1.86, .18, n=28, b=.015); k.cyl(.28, .05, .74, 1.91, .18, n=28, b=.02); [k.box(.14, .07, .07, .74 + math.sin(q) * .32, 1.90, .18 + math.cos(q) * .32, b=.012, ry=q) or k.box(.11, .04, .012, .74 + math.sin(q) * .36, 1.90, .18 + math.cos(q) * .36, 'glass', .002, ry=q) for q in (-.9, -.2, .5, 1.2)]
     k.cyl(.03, .26, 1.08, 1.96, .30, mt='dark', n=10); m = k.at(1.08, 2.12, .38, -.06, .12); k.box(.07, .10, .42, 0, 0, -.08, 'dark', .01); k.cyl(.016, .50, 0, .01, .36, 'z', 'dark', 10); k.cyl(.026, .18, 0, .01, .22, 'z', 'dark', 10); k.box(.05, .09, .24, 0, -.02, -.38, 'dark', .012); k.box(.12, .12, .16, -.10, -.03, .02, 'paint', .012); k.M = m
 mk = lambda name, top: save(name, lambda k: (hull(k), top(k)), OUT)
-mk('m113', lambda k: (cupola(k), stow(k))); mk('m901', lambda k: (hammer(k), leader(k), ruck(k, 1, -1.2), ruck(k, -1, -1.3, .1), ruck(k, -1, -.82, -.1)))
+mk('m113', lambda k: (cupola(k), stow(k))); mk('m901', lambda k: (hammer(k), leader(k)))

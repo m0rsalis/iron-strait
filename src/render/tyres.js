@@ -14,7 +14,7 @@ export const WHEELS = {
   mcv0: { r: .60, w: .30, x: [-1.28, 1.25], front: [2.70], back: [-.935, -2.355], dual: .32, xf: [-1.11, 1.13], rim: .55, rimf: -.12, n: 24, nuts: 10, flange: .56 },
   truck1: { r: .56, w: .36, x: [-1.12, 1.12], front: [2.35], back: [-1.135, -2.345], rim: .30, n: 20, nuts: 8, flange: .55 },
   mcv1: { r: .615, w: .40, x: [-1.05, 1.05], front: [2.75], back: [-.91, -2.36], rim: .32, n: 20, nuts: 10, flange: .54 },
-  mlrs1: { spare: [.03, 1.95, .27], r: .63, w: .42, x: [-1.05, 1.05], front: [2.49], back: [-1.17, -2.62], rim: .32, n: 20, nuts: 10, flange: .54 },
+  mlrs1: { spare: [.03, 1.95, .27], r: .63, w: .42, x: [-1.05, 1.05], front: [2.49], back: [-1.035, -2.435], rim: .32, n: 20, nuts: 10, flange: .54 },
   td1: { r: .535, w: .34, x: [-.85, .85], front: [1.37], back: [-1.565], rim: .36, n: 20, nuts: 6, flange: .57 },
   dana: { r: .64, w: .42, x: [-1.22, 1.22], front: [2.98, 1.36], back: [-1.66, -3.10], rim: .30, n: 20, nuts: 10, flange: .56 },
   scud1: { r: .71, w: .52, x: [-1.21, 1.21], front: [3.62, 1.52], back: [-1.86, -3.96], rim: .34, n: 18, nuts: 12, flange: .52 },
