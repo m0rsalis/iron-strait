@@ -12,7 +12,6 @@ All are licensed [CC Attribution 4.0](https://creativecommons.org/licenses/by/4.
 | UH-60 | [Sikorsky UH-60 Black Hawk](https://sketchfab.com/3d-models/ee81eb66006b4d8980d0cf9ff6304b69) | helijah |
 | Mi-8 | [Russian Transport Heli](https://sketchfab.com/3d-models/ab981d28f7124a489cd1b1992b2e467b) | SpatialNeglect |
 | NATO howitzer | [Howitzer Artillery Tank](https://sketchfab.com/3d-models/3a3fe13e103a490f989e2192b1998d06) | Mathias |
-| M270 | [M270](https://sketchfab.com/3d-models/0518d40c89c3469cb9b730755db4a918) | Antice |
 | Gepard | [Flakepanzer Gepard Model](https://sketchfab.com/3d-models/e4a76617f98e49d6bf86ca4d06dbd0ee) | Boagnnnnnnnnnnnnnnnnnn |
 | AH-64 | [Ah64](https://sketchfab.com/3d-models/3bc9b90cc97a40a6bfc13237329ce51b) | manilov.ap |
 | Mi-24 | [Mi24](https://sketchfab.com/3d-models/5d0b5d8dc985401685f217a775deadad) | manilov.ap |
