@@ -38,7 +38,7 @@ export class Trails {
         if (X && n < MAXV - 8 && (o > .003 || X[7] > .003)) { put(X[0], X[1], X[2], 1, X[6], k, c, X[7]); put(X[3], X[4], X[5], -1, X[6], k, c, X[7]); put(Y[3], Y[4], Y[5], -1, Y[6], k, c, o); put(Y[0], Y[1], Y[2], 1, Y[6], k, c, o); } X = Y; }
     }
     for (const [x, y, z, X, Y, Z, t] of this.ropes) { let o = null; for (let i = 0; i <= 8 && n < MAXV - 4; i++) { const q = i / 8, w = Math.sin(t * 5 + i * .8) * .16 * q, a = [x + (X - x) * q + w, y + (Y - y) * q, z + (Z - z) * q - w]; if (o) for (const [e, b] of [[o, 1], [o, -1], [a, -1], [a, 1]]) put(e[0] + CAM_RIGHT.x * .055 * b, e[1], e[2] + CAM_RIGHT.z * .055 * b, b, 0, 3, [.09, .085, .07], 1); o = a; } } this.ropes.length = 0;
-    for (const [x, y, z, s, c, i] of this.dots) if (n < MAXV - 4) for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) put(x + (CAM_RIGHT.x * a + CAM_UP.x * b) * s + CAM_DIR.x * -.3, y + (CAM_RIGHT.y * a + CAM_UP.y * b) * s, z + (CAM_RIGHT.z * a + CAM_UP.z * b) * s, a, b, 2, c, i); this.dots.length = 0;
+    for (const [x, y, z, s, c, i] of this.dots) if (n < MAXV - 4) for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) put(x + (CAM_RIGHT.x * a + CAM_UP.x * b) * s + CAM_DIR.x * .35, y + (CAM_RIGHT.y * a + CAM_UP.y * b) * s + CAM_DIR.y * .35, z + (CAM_RIGHT.z * a + CAM_UP.z * b) * s + CAM_DIR.z * .35 /* towards the eye, so that it lies over its lamp and not half in the hull */, a, b, 2, c, i); this.dots.length = 0;
     this.g.setDrawRange(0, n / 4 * 6); this.me.visible = n > 0 || (this.first = (this.first || 0) + 1) < 4; if (n) for (const a of this.at) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; }
   }
 }
