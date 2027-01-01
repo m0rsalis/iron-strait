@@ -53,10 +53,27 @@ export const LOAD = {
   heavy1: [['whip', 0.72, -0.95, .16, .16, 1], ['grille', 0, -2.78, 1.50, .46]],
   jeep0: [['whip', .86, -2.06, .16, .16]],
   jeep1: [['whip', .92, -1.66, .16, .16], ['roll', 0, -.28, 1.2, .30, 0, 0, 1], ['crate', .72, -.95, .62, .36, 0, 90, 2]],
+  // the North: no aerials here, those stand in nordic.js
+  tankn: [['roll', -.60, -3.03, .9, .28, 0, 0, 1], ['crate', .68, -2.87, .54, .30, 0, 0, 2]],
+  heavyn: [['roll', .03, -2.79, .9, .28, 0, 0, 1], ['crate', -1.33, -3.51, .54, .30, 0, 0, 2]],
+  nm116n: [['roll', -.05, -2.14, .9, .28, 0, 0, 1]],
+  leo1n: [['roll', -.20, -1.68, .9, .28, 1, 0, 1], ['crate', 1.00, -3.05, .54, .30, 0, 90, 2]],
+  ikvn: [['crate', -.59, -3.03, .54, .30, 0, 0, 1], ['roll', .45, -2.71, .9, .28, 0, 0, 2]],
+  sav57n: [['roll', -.54, -2.04, .9, .28, 0, 0, 1], ['crate', 1.30, -2.60, .54, .30, 0, 0, 2]],
+  ifvn: [['roll', -.35, -2.63, .9, .28, 0, 0, 1], ['crate', .77, -1.75, .54, .30, 0, 0, 2]],
+  apcn: [['crate', -.35, -2.59, .54, .30, 0, 0, 1]],
+  tdn: [['roll', .07, -2.50, .9, .28, 0, 0, 1], ['crate', -.17, .46, .54, .30, 0, 0, 2]],
+  spaan: [['roll', -.25, .78, .9, .28, 0, 0, 1]],
+  artyn: [['roll', .23, 2.15, .9, .28, 0, 0, 1], ['crate', -1.37, 2.39, .54, .30, 0, 0, 2]],
+  fixern: [['roll', .59, 2.06, .9, .28, 0, 0, 1], ['crate', -.61, -2.74, .54, .30, 0, 0, 2]],
+  mlrsn: [['crate', .87, -.98, .54, .30, 0, 0, 1], ['roll', -.81, -.42, .9, .28, 0, 0, 2]],
+  scudn: [['crate', .84, -3.30, .54, .30, 0, 0, 1], ['crate', -.84, -2.74, .54, .30, 0, 0, 2]],
   scud1: [['tools', -.95, -3.20, 1.1, .24, 0, 90], ['lid', .92, 2.95, .46, 1.10], ['lid', .95, 3.95, .46, .40]],
 };
+// what belongs to this army: its own list, or that of its side. n: the Nordic countries, whose vehicles are the same in all four
+export const loadOf = (type, army) => (army > 7 ? LOAD[type + 'n'] : LOAD[type + army] || LOAD[type + (army & 1)]) || [];
 // h and t: where there is room on hull and turret (Spots of livery.js, which know what is taken)
 export function stow(type, army, kh, h, kt, t, tur, own) {
-  const P = stowed[type + army] = {}; let seed = army * 7 + type.length * 13 + type.charCodeAt(0) * 3 + 11; const pick = (l) => l[(seed = seed * 16807 % 2147483647) % l.length], gun = tur && (type === 'tank' || type === 'heavy') && barrel(tur.geo), pv = tur?.pivot || [0, 0, 0]; if (gun) { dress(kt, gun); P.gun = +gun.len.toFixed(1); P.bore = +gun.r.toFixed(3); }
-  for (const [name, x, z, w, d, up, yaw = 0, group = 0] of LOAD[type + army] || LOAD[type + (army & 1)] || []) { const S = up ? t : h, k = up ? kt : kh, u = x - (up ? pv[0] : 0), v = z - (up ? pv[2] : 0), f = S?.r.rest(u, v, yaw ? d : w, yaw ? w : d, .04, .10); if (!f) { (P.no ||= []).push(name + ' ' + x + ' ' + z); continue; } const from = k.e.length; k.at(u, f.d, v, 0, () => yaw ? k.at(0, 0, 0, yaw * Math.PI / 180, () => PIECE[name](k, w, d, name === 'roll' ? pick(CLOTH) : pick(WOOD))) : PIECE[name](k, w, d, name === 'roll' ? pick(CLOTH) : pick(WOOD)), ...(name === 'whip' ? [0, 0] /* an aerial stands upright on a sloping plate too */ : [-Math.atan(f.dv), Math.atan(f.du)])); if (group) for (let i = from; i < k.e.length; i++) k.e[i] += GROUP * group; P[name] = (P[name] || 0) + 1; }
+  const P = stowed[type + army] = {}; let seed = army * 7 + type.length * 13 + type.charCodeAt(0) * 3 + 11; const pick = (l) => l[(seed = seed * 16807 % 2147483647) % l.length], gun = tur && army < 8 && (type === 'tank' || type === 'heavy') && barrel(tur.geo), pv = tur?.pivot || [0, 0, 0]; if (gun) { dress(kt, gun); P.gun = +gun.len.toFixed(1); P.bore = +gun.r.toFixed(3); }
+  for (const [name, x, z, w, d, up, yaw = 0, group = 0] of loadOf(type, army)) { const S = up ? t : h, k = up ? kt : kh, u = x - (up ? pv[0] : 0), v = z - (up ? pv[2] : 0), f = S?.r.rest(u, v, yaw ? d : w, yaw ? w : d, .04, .10); if (!f) { (P.no ||= []).push(name + ' ' + x + ' ' + z); continue; } const from = k.e.length; k.at(u, f.d, v, 0, () => yaw ? k.at(0, 0, 0, yaw * Math.PI / 180, () => PIECE[name](k, w, d, name === 'roll' ? pick(CLOTH) : pick(WOOD))) : PIECE[name](k, w, d, name === 'roll' ? pick(CLOTH) : pick(WOOD)), ...(name === 'whip' ? [0, 0] /* an aerial stands upright on a sloping plate too */ : [-Math.atan(f.dv), Math.atan(f.du)])); if (group) for (let i = from; i < k.e.length; i++) k.e[i] += GROUP * group; P[name] = (P[name] || 0) + 1; }
 }
