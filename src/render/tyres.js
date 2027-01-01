@@ -27,7 +27,7 @@ export const WHEELS = {
   sbaplough: { r: .60, w: .38, x: [-1.0, 1.0], front: [3.45], back: [-.55], rim: .34, n: 22, nuts: 10, flange: .55 },
   ffv: { r: .48, w: .26, x: [-.92, .92], front: [], back: [-3.9], rim: .30, n: 20, nuts: 6, flange: .56 },
   sbat: { r: .60, w: .40, x: [-1.0, 1.0], front: [2.15], back: [-1.35, -2.65], rim: .34, n: 20, nuts: 10, flange: .55 },
-  rm70: { r: .64, w: .42, x: [-1.02, 1.02], front: [3.05, 1.35], back: [-1.55, -3.0], rim: .32, n: 20, nuts: 10, flange: .54 },
+  rm70: { r: .655, w: .42, x: [-1.02, 1.02], front: [2.44, .79], back: [-1.41, -2.86], rim: .32, n: 20, nuts: 10, flange: .54 },
   tgb11: { r: .46, w: .29, x: [-.80, .80], front: [1.18], back: [-1.18], rim: .30, n: 20, nuts: 6, flange: .56 },
 };
 // [x, z, side, steers, wheel] of each
