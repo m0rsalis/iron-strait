@@ -78,5 +78,6 @@ export function bases(H, S, K, O) {
   // ---------------------------------------------------------------- watchtower
   P.tower0 = (k) => { O.tower0(k); ring(k, 0, 9.38, 0, 2.0, 0, 360, 8, .75); k.at(.98, 0, 0, 90, () => { ladder(k, 0, -.1, .4, 6.0, 0); }); wall(k, .35, 4.6, .86); spots(k, 1.3, 9.5, 1.6, 40); whip(k, -1.2, 9.4, .9, 2.6); k.box(oli, .8, .9, .5, -1.0, .35, 1.2); };
   P.tower1 = (k) => { D.tower(k, 1); ladder(k, .1, 1.25, .1, 6.2, 0); whip(k, .9, 8.9, .6, 2.4); k.box(oli, .7, .8, .5, -.5, .1, .2); k.box(oli, .6, .6, .5, .5, .1, -.2); };
+  H.P = { camo, mast, whip, gen, wall, heapT, gas, tower, spots };
   return P;
 }

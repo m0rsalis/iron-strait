@@ -8,7 +8,7 @@ import { UNITS } from '../sim/data.js'; import { HALF, HN } from '../sim/map.js'
 
 export const CLEAR = 2.2; // metres that must lie between a unit and what covers it, or every bump and the wall of a man's own trench would count
 // batches are named after the type, the army and the part, see batch() in entities.js
-const kind = (key) => /^([a-z]+?\d?)\d_/.exec(key)?.[1];
+const kind = (key) => { const q = /^([a-z]+\d*)_/.exec(key)?.[1]; return q && [1, 2].map((n) => /^\d+$/.test(q.slice(-n)) && q.slice(0, -n)).find((t) => UNITS[t]); }; // the army has one or two digits, and a type may end in digits of its own
 export const isUnit = (key) => !!UNITS[kind(key)] && !/[s#]$/.test(key);
 const FLAT = Math.hypot(CAM_DIR.x, CAM_DIR.z), AX = CAM_DIR.x / FLAT, AZ = CAM_DIR.z / FLAT, UP = CAM_DIR.y / FLAT; // towards the eye, for every metre over the ground
 const MAP = 32, K = { value: .32 };

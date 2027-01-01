@@ -109,7 +109,7 @@ export const ARMY = [
     'Here because its share of the plan was southern Germany. Careful gunners, who ask for their orders in writing.',
     'The best prepared army of the Pact, and the one that its friends watch most closely.',
     'In charge of the coast and the Danish islands, because the plan always said so. They fly low and count their fuel.'],
-  ['Neutral since 1814, and then the front line moved into the harbour. Everybody between eighteen and forty-seven has a rifle at home.',
+  ['Out of every war since 1814. This one came into the harbour. Every man from eighteen to forty-seven has a place.',
     'Has a treaty with one side and a long memory of the other. Knows what to do in a forest when somebody comes down the road.',
     'Guards the top of the map with a brigade, a great many boats and people who ski to work.',
     'Small, flat and in the way of everybody. It decided to be quick about it.'],
