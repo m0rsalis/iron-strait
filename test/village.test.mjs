@@ -1,5 +1,5 @@
 // Villages: there are enough houses, and an army can still move and fight between them.
-import test from 'node:test'; import assert from 'node:assert/strict'; import { World } from '../src/sim/world.js'; import { MAPS } from '../src/sim/map.js';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { World } from '../src/sim/world.js'; import { MAPS, generateMap } from '../src/sim/map.js';
 const COUNTRY = [0, 1, 2, 3, 5, 9, 10, 12, 13, 18, 19, 20, 21, 23, 24, 26, 27, 28, 29, 30], HOME = new Set(['house', 'house2', 'barn', 'chalet', 'inn', 'church', 'mud', 'mudh']), DRY = [11, 14, 15, 22, 25, 31];
 const mk = (m) => new World({ map: MAPS[m], seed: 1, credits: 0, players: [0, 1].map((i) => ({ faction: i, team: i, level: null, color: i, name: 'p' + i, start: i })) });
 // every cell gets the number of the piece of ground it belongs to; size: how large each piece is
@@ -37,4 +37,10 @@ test('a truck whose place at the pile is taken loads from behind the others', ()
   const w = mk(5), n = w.nodes[0]; w.checkEnd = () => {}; for (const u of [...w.units]) w.remove(u); n.amt = n.max = 1e6; const u = w.addUnit('truck', 0, n.x + 15, n.z); u.d = { ...u.d, harv: 1e6 };
   w.setOrder(u, { t: 'harvest', node: n.id }); u.order.at = n.id; u.order.bay = 0; w.requestPath = (q) => { q.path = null; q.wantPath = false; }; // no way to its place, whatever it asks
   let first = 0; for (let i = 0; i < 20 * 12; i++) { w.step(); w.events.length = 0; if (u.loading) first ||= w.time; } assert.ok(first > 3 && first < 8, `loads after ${first} s`);
+});
+test('green maps have fields around their villages, and nobody ploughs a road, a wood or a base', () => {
+  let maps = 0; for (const def of MAPS) { const M = generateMap(def); if (!M.crop?.strips?.length) continue; maps++; const { N, HALF } = M, k = M.crop.kind; let n = 0, kinds = new Set();
+    for (let i = 0; i < N * N; i++) if (M.crop.tone[i]) { n++; kinds.add(k[i]); const x = (i % N + .5) * 4 - HALF, z = ((i / N | 0) + .5) * 4 - HALF; assert.ok(k[i] && !M.block[i] && !M.roadCell[i], `${def.name}: a field where none can be`); assert.ok(M.starts.every((s) => Math.hypot(s.x - x, s.z - z) >= 56), `${def.name}: a field in a base`); for (const b of M.neutral) if (/house|barn|chalet|inn/.test(b.t)) assert.ok(Math.hypot((b.cx + 1) * 4 - HALF - x, (b.cz + 1) * 4 - HALF - z) > 4, `${def.name}: a field inside a house`); }
+    assert.ok(n > 150, `${def.name}: only ${n} cells of field`); assert.equal(kinds.size, 3, `${def.name}: one kind of crop is missing`); }
+  assert.ok(maps >= 13, `fields on ${maps} maps only`);
 });

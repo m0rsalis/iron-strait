@@ -5,7 +5,7 @@ import { joined } from './segments.js';
 import { hyp, sin, cos, atan2 } from './dm.js';
 import { CELL } from './data.js';
 import { astar } from './path.js';
-import { settle, farms, gardens, acres } from './village.js'; import { generateCity } from './city.js'; import { krasnyVal } from './krasny.js';
+import { settle, farms, gardens, acres, strips } from './village.js'; import { generateCity } from './city.js'; import { krasnyVal } from './krasny.js';
 import { desert } from './desert.js'; import { wildenjoch, brenada } from './alps.js'; import { rothenfurt, klippen } from './pairs.js'; import { kurudere, demirhan } from './turkey.js'; import { dreitannen, akkaya } from './allies.js'; import { kilometre } from './moscow.js'; import { onBridge } from './lay.js'; import { valdemar, ravnsoy, donauried, solling } from './large.js'; import { refinery, airbase, pit, station } from './industry.js';
 // Cells along one side. A map for many players may be larger (size). What reads these always gets the numbers of the map that is played: a world sets them
 // before every step (world.js), and making a map for a preview puts them back
@@ -255,22 +255,27 @@ function make(def) {
   for (const h of ham) { const hc = [c(h.x), c(h.z)]; const near = () => neutral.filter((b) => Math.abs(b.cx - hc[0]) < 16 && Math.abs(b.cz - hc[1]) < 16).length; for (let k = 0; k < 50 && !des && !own && near() < 6; k++) both(P(['house', 'barn', 'house2']), Math.floor(hc[0] - 6 + rnd() * 11), Math.floor(hc[1] - 6 + rnd() * 11)); }
   for (const n of nodes) { const x = c(n.x), z = c(n.z); for (let q = -2; q <= 2; q++) for (let p = -2; p <= 2; p++) nobuild[(z + q) * N + x + p] = 1; }
 
-  if (lots.length) { const snow = /winter|snow|slush/.test(def.theme); if (!crop && !snow) crop = { kind: new Uint8Array(N * N), rows: new Uint8Array(N * N), hedge: new Uint8Array(N * N) }; gardens({ N, HALF, CELL }, lots, { crop, trees, seed: S, bare: snow, tree: own?.arid ? 4 /* no palms in the highlands */ : 5, free: (i) => !block[i] && !roadCell[i] && !nobuild[i] && !used[i] }); }
+  if (lots.length) { const snow = /winter|snow|slush/.test(def.theme); if (!crop && !snow) crop = { kind: new Uint8Array(N * N), rows: new Uint8Array(N * N), hedge: new Uint8Array(N * N), tone: new Uint8Array(N * N) }; gardens({ N, HALF, CELL }, lots, { crop, trees, seed: S, bare: snow, tree: own?.arid ? 4 /* no palms in the highlands */ : 5, free: (i) => !block[i] && !roadCell[i] && !nobuild[i] && !used[i] });
+    if (!snow && !des && !own?.arid && !def.fields) { const flat = (i) => { const x = i % N, z = i / N | 0, X = (x + .5) * CELL - HALF, Z = (z + .5) * CELL - HALF, q = (z * 2 + 1) * HN + x * 2 + 1; return !block[i] && !roadCell[i] && ![0, 1, -1, N, -N, N + 1, N - 1, 1 - N, -N - 1].some((d) => used[i + d]) /* a yard around every house */ && !starts.some((p) => hyp(p.x - X, p.z - Z) < 56) && !nodes.some((p) => hyp(p.x - X, p.z - Z) < 15) && !own?.paved?.(X, Z) && !own?.mown?.(X, Z) && !(own?.coal?.(X, Z) > 0) && H[q] > .9 && Math.abs(H[q + 1] - H[q - 1]) + Math.abs(H[q + HN] - H[q - HN]) < 1.4; };
+      crop.strips = strips({ N, HALF, CELL }, towns, { crop, flat, seed: S, mix: MIX[def.theme] || MIX.summer, bushes: (x, z, tall) => trees.push({ x, z, v: tall ? 5 : 6, s: tall ? 1.5 + (x * 7.3 % 1 + 1) % 1 * .6 : .55 + (z * 5.1 % 1 + 1) % 1 * .5, m: (x * 3.7 % 1 + 1) % 1 < .5 ? 1 : 0, t: (z * 9.7 % 1 + 1) % 1, c: -1 }) });
+      let n = 0; for (const t of trees) if (t.c >= 0 || !crop.kind[c(t.z) * N + c(t.x)] || t.v >= 5 && !crop.tone[c(t.z) * N + c(t.x)]) trees[n++] = t; trees.length = n; n = 0; for (const t of rocks) if (!crop.tone[c(t.z) * N + c(t.x)]) rocks[n++] = t; rocks.length = n; } }
   if (lots.length && own?.arid) acres({ N, HALF, CELL }, towns, { crop, seed: S, green: own.green, flat: (i) => !nearFlat((i % N + .5) * CELL - HALF, ((i / N | 0) + .5) * CELL - HALF, 1.2) && !block[i] && !roadCell[i] && !nobuild[i] && !used[i] });
   if (lots.length && (des || own?.arid)) for (const l of [trees, rocks]) { let n = 0; for (const t of l) if (t.c >= 0 || !crop.kind[c(t.z) * N + c(t.x)]) l[n++] = t; l.length = n; } // nobody ploughs around a thorn bush
   let paved = null; if (own?.paved) { paved = new Float32Array(HN * HN); for (let j = 0; j < HN; j++) for (let i = 0; i < HN; i++) paved[j * HN + i] = own.paved(i * 2 - HALF, j * 2 - HALF); }
   return { def, crop, des, own, paved, props, arid: des || (own?.arid ? own : null), /* land that knows no meadow: gravel, dust, thorn */ bridges: own?.bridges || [], N, SIZE, HN, HALF, H, road, roadLines, roadCell, block, nobuild, forest, trees, rocks, neutral, nodes, starts, village, hamlets, flats };
 }
 
+// what grows in the fields of a landscape: shares of stubble, ploughed earth and green crop
+const MIX = { summer: [.40, .22, .38], clear: [.42, .22, .36], rain: [.26, .42, .32], night: [.26, .42, .32], dusk: [.40, .42, .18], harvest: [.52, .30, .18], alps: [.18, .12, .70], evening: [.36, .40, .24] };
 // Splits the land into plots. kind: 1 stubble, 2 ploughed, 3 green crop; rows: which way the furrows run; hedge: bushes along some borders.
 function fields(S, block, roadCell, nearFlat) {
-  const r = mulberry(S * 131 + 5), kind = new Uint8Array(N * N), rows = new Uint8Array(N * N), hedge = new Uint8Array(N * N); let last = 0;
+  const r = mulberry(S * 131 + 5), kind = new Uint8Array(N * N), rows = new Uint8Array(N * N), hedge = new Uint8Array(N * N), tone = new Uint8Array(N * N); let last = 0;
   const plot = (x0, z0, x1, z1) => {
     const w = x1 - x0, h = z1 - z0; if (w > 25 || h > 21) { const v = w / 25 > h / 21, L = v ? w : h, c = Math.round(L * (.36 + r() * .28)); if (v) { plot(x0, z0, x0 + c, z1); plot(x0 + c, z0, x1, z1); } else { plot(x0, z0, x1, z0 + c); plot(x0, z0 + c, x1, z1); } return; }
-    let k = [1, 1, 1, 2, 2, 3, 0][r() * 7 | 0]; if (k === last) k = [1, 1, 2, 3][r() * 4 | 0]; last = k; const dir = r() < .5 ? 1 : 0, hx = r() < .38, hz = r() < .38;
-    for (let z = z0; z < z1; z++) for (let x = x0; x < x1; x++) { const i = z * N + x, X = (x + .5) * CELL - HALF, Z = (z + .5) * CELL - HALF, side = x === x0 || z === z0; if (block[i] || roadCell[i] || nearFlat(X, Z, 1.04)) continue; if (side) { if ((x === x0 && hx) || (z === z0 && hz)) hedge[i] = 1; } else { kind[i] = k; rows[i] = dir; } }
+    let k = [1, 1, 1, 2, 2, 3, 0][r() * 7 | 0]; if (k === last) k = [1, 1, 2, 3][r() * 4 | 0]; last = k; const dir = r() < .5 ? 1 : 0, shade = ((x0 * 37 + z0 * 91) % 127) + 1, hx = r() < .38, hz = r() < .38;
+    for (let z = z0; z < z1; z++) for (let x = x0; x < x1; x++) { const i = z * N + x, X = (x + .5) * CELL - HALF, Z = (z + .5) * CELL - HALF, side = x === x0 || z === z0; if (block[i] || roadCell[i] || nearFlat(X, Z, 1.04)) continue; if (side) { if ((x === x0 && hx) || (z === z0 && hz)) hedge[i] = 1; } else { kind[i] = k; rows[i] = dir; tone[i] = shade; } }
   };
-  plot(0, 0, N, N); return { kind, rows, hedge };
+  plot(0, 0, N, N); return { kind, rows, hedge, tone };
 }
 
 export function heightAt(H, x, z) {
