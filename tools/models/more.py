@@ -2,6 +2,7 @@
 # a repair vehicle, an ambulance and a mine layer (svc0, svc1; they stand AWAY metres apart, so that they do not shade each other while baking).
 # special.py takes the shapes from here and writes them out.
 from mkit import *
+import hmmwv  # the front of the light truck
 AWAY = 14
 ALL = ('scud0', 'scud1', 'abm0', 'abm1', 'svc0', 'svc1')
 
@@ -195,13 +196,20 @@ def fixer1(k):  # workshop lorry: box body with small windows, bench and jib on 
     k.box(.80, 1.40, .04, 0, 2.0, -3.40, b=.015); k.box(.05, .16, .05, .30, 2.0, -3.44, 'dark', .01); glass(k, .40, .30, 0, 2.40, -3.43, 0, PI); ladder(k, 0, .66, 1.30, -3.52, .5); [k.box(.50, .10, .42, x, 3.02, z, b=.03) for x, z in ((.30, -.5), (-.30, -2.4))]; k.cyl(.06, .5, .52, 3.15, -1.4, mt='rust', n=12); k.box(.30, .05, 2.2, -.52, 3.03, -1.4, 'wood', .01); k.tarp(1.5, .13, 0, 3.10, -.05)
     k.box(.5, .12, .3, 0, .98, 3.40, b=.02); [k.rod([(s * .74, .98, 3.36), (0, 3.02, 4.16)], .045, 'paint', 10) for s in (-1, 1)]; k.rod([(0, 3.02, 4.16), (0, 1.80, 3.10)], .014, 'steel', 6); k.rod([(0, 3.0, 4.16), (0, 2.1, 4.16)], .014, 'steel', 6); k.box(.13, .24, .14, 0, 2.02, 4.16, 'orange', .02); k.rod([(0, 1.9, 4.16), (0, 1.8, 4.22), (0, 1.72, 4.16), (0, 1.8, 4.10)], .024, 'dark', 8); k.part = 'hull'
 
-def ambu0(k):  # M997: the light truck with a tall box for four stretchers
+def ambu0(k):  # M997: the same light truck (its front comes from hmmwv.py, brought to this length) with a tall box for four stretchers
     k.part = 'amb'
-    for s in (-1, 1): [k.wheel(s * .92, .45, z, .46, .30, s) for z in (1.66, -1.64)]; k.box(.12, .20, 4.6, s * .40, .66, 0, 'dark', .015); k.lamp(s * .72, 1.02, 2.28, .085); k.box(.12, .16, .14, s * .5, .62, 2.40, b=.02); k.box(.10, .16, .06, s * .98, .92, -2.60, 'red', .012)
-    [k.cyl(.08, 1.7, 0, .48, z, 'x', 'dark', 12) for z in (1.66, -1.64)]; k.loft([(.62, 2.30, 1.04), (1.02, 2.34, 1.06), (1.28, 2.02, 1.04), (1.40, .98, 1.06), (1.40, .86, 1.06), (.62, .86, 1.06)], b=.035); k.box(1.24, .26, .03, 0, .92, 2.355, 'dark', .006); [k.box(.07, .24, .05, -.52 + i * .13, .92, 2.36, b=.008) for i in range(9)]; [k.box(.70, .02, .05, 0, 1.33 + i * .012, 1.80 - i * .10, 'dark', .003) for i in range(6)]; k.box(2.0, .16, .12, 0, .62, 2.42, b=.03)
-    k.loft([(.66, .92, 1.06), (1.38, .92, 1.06), (1.86, .62, 1.0), (1.92, .46, .96), (1.92, -.24, .96), (.66, -.24, 1.06)], b=.03); [glass(k, .84, .42, x, 1.63, .80, -.55) for x in (-.48, .48)]
-    for s in (-1, 1): glass(k, .62, .38, s * 1.02, 1.63, .22, 0, s * PI / 2); k.box(.03, .60, .84, s * 1.065, 1.06, .26, b=.012); k.box(.05, .035, .13, s * 1.085, 1.24, .02, 'steel', .01); k.box(.05, .26, .17, s * 1.26, 1.60, .74, 'dark', .02); k.rod([(s * 1.04, 1.50, .74), (s * 1.24, 1.56, .74)], .014, 'dark', 6); cross(k, s * 1.158, 1.78, -1.42, 'x', .36, s); [k.box(.03, .05, 2.3, s * 1.15, y, -1.42, b=.008) for y in (1.10, 2.36)]; k.box(.34, .05, 1.0, s * .96, .98, -1.64, b=.012)
-    k.loft([(.98, -.18, 1.12), (2.40, -.16, 1.14), (2.54, -.26, 1.06), (2.54, -2.50, 1.06), (2.40, -2.60, 1.14), (.98, -2.60, 1.12)], b=.04); cross(k, 0, 2.548, -1.42, 'y', .46); k.box(.94, 1.22, .04, 0, 1.70, -2.61, b=.015); k.box(.02, 1.2, .02, 0, 1.70, -2.635, 'dark', .003); cross(k, .52, 2.0, -2.64, 'z', .20, -1); [k.box(.05, .14, .05, q * .10, 1.66, -2.65, 'dark', .01) for q in (-1, 1)]; k.box(1.1, .05, .30, 0, .74, -2.74, 'dark', .012); k.box(.50, .20, .40, -.62, 2.62, -.52, b=.03); k.cyl(.06, .10, .70, 2.60, -.40, mt='orange', n=14, b=.02); k.part = 'hull'
+    for s in (-1, 1): [k.wheel(s * .92, .45, z, .46, .30, s) for z in (1.66, -1.64)]; k.box(.12, .20, 4.3, s * .40, .66, -.1, 'dark', .015); k.box(.10, .18, .06, s * .98, .92, -2.60, 'red', .012)
+    [k.cyl(.08, 1.7, 0, .48, z, 'x', 'dark', 12) for z in (1.66, -1.64)]; m = k.M.copy(); k.M = m @ Matrix.Translation((0, 0, -.122)) @ Matrix.Scale(.926, 4); h = hmmwv; h.front(k)
+    k.loft([(h.BELT - .04, .985, h.half(h.BELT - .04)), (h.ROOF - .05, .865, h.half(h.ROOF - .05)), (h.ROOF, .80, h.half(h.ROOF)), (h.ROOF, -.10, h.half(h.ROOF)), (h.BELT - .04, -.10, h.half(h.BELT - .04))], b=.028); k.box(2.20, .76, 1.08, 0, .955, .44, b=.02)
+    for s in (-1, 1): h.door(k, s, .46, .90)
+    k.M = m
+    # the box: raised bands round it, gutter, steps under the doors, cooler over the cab, two doors behind
+    k.loft([(.98, -.18, 1.12), (2.40, -.16, 1.14), (2.54, -.26, 1.06), (2.54, -2.50, 1.06), (2.40, -2.60, 1.14), (.98, -2.60, 1.12)], b=.04)
+    for s in (-1, 1):
+        cross(k, s * 1.158, 1.78, -1.42, 'x', .36, s); [k.box(.045, .06, 2.34, s * 1.145, y, -1.39, b=.014) for y in (1.12, 2.36)]; [k.box(.045, 1.24, .06, s * 1.145, 1.74, z, b=.014) for z in (-.24, -2.54)]; k.box(.34, .05, 1.16, s * .98, .96, -1.64, b=.012); k.box(.06, .30, .46, s * 1.13, .84, -.62, 'dark', .02); [k.box(.05, .12, .05, s * 1.15, 2.20, z, 'orange', .012) for z in (-.36, -2.42)]
+    cross(k, 0, 2.548, -1.42, 'y', .46); [k.box(1.96, .035, .06, 0, 2.545, z, b=.012) for z in (-.70, -2.06)]; k.box(.90, .24, .46, 0, 2.02, .04, b=.04); k.box(.74, .14, .03, 0, 2.03, .275, 'dark', .01); [k.box(.74, .03, .03, 0, 1.99 + i * .06, .29, b=.006) for i in range(2)]
+    k.box(1.50, 1.26, .04, 0, 1.70, -2.61, b=.015); k.box(.035, 1.24, .03, 0, 1.70, -2.63, 'dark', .003); [glass(k, .40, .30, x, 2.06, -2.63, 0, PI, .04) for x in (-.37, .37)]; cross(k, .37, 1.50, -2.64, 'z', .17, -1); [k.box(.05, .18, .05, q * .10, 1.56, -2.65, 'dark', .01) for q in (-1, 1)]; k.box(1.3, .05, .34, 0, .74, -2.76, 'dark', .012); [k.box(.05, .26, .05, x, .86, -2.70, 'dark', .01) for x in (-.6, .6)]
+    k.cyl(.07, .12, .70, 2.60, -.40, mt='orange', n=14, b=.02); k.part = 'hull'
 def ambu1(k):  # UAZ-452: rounded van, after photographs of army ones. Seams, beads and frames are wider than the real ones, or nothing of them is left at the size of the game
     k.part = 'amb'
     for s in (-1, 1): [k.wheel(s * .80, .39, z, .40, .22, s) for z in (1.16, -1.14)]; k.box(.10, .16, 4.0, s * .36, .58, 0, 'dark', .015); k.ring([(.145, -.03), (.145, .05), (.10, .05), (.10, -.03)], s * .67, 1.03, 2.09, n=22, ax='z'); k.cyl(.105, .05, s * .67, 1.03, 2.10, 'z', 'steel', 20, b=.012); k.cyl(.05, .05, s * .70, .82, 2.09, 'z', 'orange', 12, b=.01); k.box(.10, .20, .05, s * .84, .92, -2.18, 'red', .012)
