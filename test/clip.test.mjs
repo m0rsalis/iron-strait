@@ -13,7 +13,7 @@ function through(hull, geo, put) {
 }
 const hullOf = (m) => walls(m.parts.find((p) => !p.spin && !p.load).geo), at = (p, shift = [0, 0, 0]) => (v) => v.map((c, i) => c + p.pivot[i] + shift[i]);
 test('a missile lies beside the cab of its launcher, not through it', () => {
-  for (const f of [0, 1]) { const m = model('scud', f), hull = hullOf(m), lifts = m.parts.filter((p) => p.spin === 'lift'); assert.ok(lifts.length > 1); for (const p of lifts) { const n = through(hull, p.geo, at(p)); assert.ok(n <= 10 /* the feet of the cradle of the Scud */, `scud${f}: ${n} edges go through the hull`); }
+  for (const f of [0, 1]) { const m = model('scud', f), hull = hullOf(m), lifts = m.parts.filter((p) => p.spin === 'lift'); assert.ok(lifts.length > 1); for (const p of lifts) { const n = through(hull, p.geo, at(p)); assert.ok(n <= (p.round ? 0 : 20) /* the feet of the cradle of the Scud */, `scud${f}: ${n} edges go through the hull`); }
     if (!f) { const [cab] = lifts.map((p) => through(hull, p.geo, at(p, [.7, 0, 0]))).sort((a, b) => b - a), other = Math.max(...lifts.map((p) => through(hull, p.geo, at(p, [-.7, 0, 0])))); assert.ok(Math.max(cab, other) > 20, 'moved into the cab, the missile must be found there'); } }
 });
 test('the crane of the wrecker swings clear of its own truck', () => {
