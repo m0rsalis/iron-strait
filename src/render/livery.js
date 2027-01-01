@@ -38,7 +38,7 @@ class Spots {
   near(u, v, w, d, reach = .8, low = 0, tol = .05, slope = .4) { let best = null, bd = 1e9; const { r } = this; for (let b = v - reach; b <= v + reach; b += .08) for (let a = u - reach; a <= u + reach; a += .08) { const q = (a - u) ** 2 + (b - v) ** 2; if (q >= bd || q > reach * reach || this.over?.(a, b, w, d)) continue; if (this.used.some(([x, z, e, f]) => Math.abs(x - a) < (e + w) / 2 && Math.abs(z - b) < (f + d) / 2)) continue; const f = this.dense ? r.rest(a, b, w, d, tol * .6, .10) : r.flat(a, b, w, d, tol); if (!f || f.d < low || Math.abs(f.du) + Math.abs(f.dv) > slope) continue; best = { u: a, v: b, f }; bd = q; } if (best) this.used.push([best.u, best.v, w, d]); return best; }
 }
 // what each type wears. hull and turret are the two parts of the model; numbers are metres in the model's own axes, z forward
-const heavy = new Set(['tank', 'heavy', 'ifv', 'spaa', 'arty', 'dana', 'tos', 'arv', 'apc', 'td', 'mlrs', 'scud', 'mlay']);
+const heavy = new Set(['tank', 'heavy', 'ifv', 'spaa', 'arty', 'dana', 'tos', 'arv', 'apc', 'td', 'mlrs', 'scud', 'mlay', 'jeep']);
 export const placed = {}; // what found its place on which vehicle, for the test
 export function livery(type, army, m) {
   const hull = m.parts.find((p) => !p.spin && !p.load), tur = m.parts.find((p) => p.spin === 'tur' && p.geo.index); if (!hull?.geo.index) return; const kh = new Kit(), kt = new Kit(), h = new Spots(hull.geo), keep = m.keep && h.used.push(...m.keep) /* places that stay free: [x, z, width, depth] */, t = tur && new Spots(tur.geo), pv = tur?.pivot || [0, 0, 0], L0 = h.r.v0, L1 = h.r.v1, len = L1 - L0, P = placed[type + army] = { badge: 0 };

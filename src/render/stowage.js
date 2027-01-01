@@ -12,7 +12,15 @@ export const PIECE = {
   roll(k, w, d, m) { const r = d * .44; k.cyl(r, r, w, 0, r * .9, 0, 'x', m, 10); for (const e of [-.3, .3]) k.cyl(r + .025, r + .025, .07, e * w, r * .9, 0, 'x', PIT, 10); },
   crate(k, w, d, m) { const h = .34; k.box(w, h, d, 0, 0, 0, m, { b: .02 }); for (const e of [-.3, .3]) k.box(.07, h + .025, d + .03, e * w, 0, 0, M.dark, { b: 0 }); },
   cans(k, w, d) { const n = Math.max(2, Math.round(w / .25)); for (let i = 0; i < n; i++) k.box(w / n - .055, .42, d * .8, -w / 2 + (i + .5) * w / n, 0, 0, CAN, { b: .02 }); },
-  links(k, w, d) { const n = Math.max(3, Math.round(w / .24)); for (let i = 0; i < n; i++) k.box(w / n - .07, .10, d, -w / 2 + (i + .5) * w / n, 0, 0, STEEL, { b: .015 }); k.box(w, .05, d * .3, 0, .02, 0, PIT, { b: 0 }); } };
+  links(k, w, d) { const n = Math.max(3, Math.round(w / .24)); for (let i = 0; i < n; i++) k.box(w / n - .07, .10, d, -w / 2 + (i + .5) * w / n, 0, 0, STEEL, { b: .015 }); k.box(w, .05, d * .3, 0, .02, 0, PIT, { b: 0 }); },
+  // a plate one can take off: a dark joint all round, ribs pressed into it crosswise, hinges
+  lid(k, w, d) { k.box(w + .12, .016, d + .12, 0, 0, 0, PIT, { b: 0 }); k.box(w, .055, d, 0, 0, 0, M.camo, { b: .015 }); const a = Math.atan2(d, w), l = Math.hypot(w, d) * .78; if (Math.min(w, d) > .38) for (const s of [-1, 1]) k.at(0, .045, 0, s * a, () => k.box(l, .028, .06, 0, 0, 0, M.camo, { b: 0 })); for (const e of [-.3, .3]) k.box(.11, .075, .07, e * w, 0, d / 2, STEEL, { b: 0 }); },
+  // a round hatch: a dark ring, a lid, its handle and its hinge
+  hatch(k, w) { const r = w / 2; k.cyl(r + .07, r + .07, .02, 0, .01, 0, 'y', PIT, 18); k.cyl(r * .94, r, .07, 0, .045, 0, 'y', M.camo, 18); k.box(w * .42, .04, .045, 0, .08, r * .2, PIT, { b: 0 }); k.box(.2, .08, .12, 0, 0, -r - .01, STEEL, { b: 0 }); },
+  // a steel cable for towing, doubled, an eye at each end
+  rope(k, w, d) { for (const s of [-1, 1]) { k.cyl(.036, .036, w - .2, 0, .05, s * d * .30, 'x', STEEL, 6); k.cyl(.075, .075, .05, s * (w / 2 - .09), .045, s * d * .30, 'y', STEEL, 10); k.cyl(.036, .036, d * .6, s * (w / 2 - .11), .05, 0, 'z', STEEL, 6); } for (const e of [-.25, .25]) k.box(.06, .07, d * .8, e * w, .01, 0, PIT, { b: 0 }); },
+  // a spade and a crowbar in their clamps
+  tools(k, w, d) { k.cyl(.030, .030, w * .68, -w * .14, .06, -d * .22, 'x', WOOD[0], 6); k.box(w * .24, .03, d * .42, w * .33, .045, -d * .22, STEEL, { b: 0 }); k.cyl(.026, .026, w * .9, 0, .06, d * .24, 'x', STEEL, 6); for (const e of [-.34, .12]) k.box(.05, .09, d * .9, e * w, 0, 0, PIT, { b: 0 }); } };
 // The gun of a turret, read off the scan: its axis x, y, its mouth, and how thick it is every 10 cm from there back; null where there is none.
 // The tube is cut across like a loaf. Its corners alone would not do: a long smooth tube has them only at its ends, and one that lies beside the middle of the turret looks thicker than it is
 export function barrel(geo) {
@@ -32,14 +40,18 @@ export const LOAD = {
   ifv1: [['roll', 0, -3.05, 1.2, .32], ['grille', .56, 1.48, .6, .6]],
   apc0: [['cans', 1.02, -1.74, .76, .2, 0, 90]],
   td0: [['cans', -.98, -1.3, .76, .2, 0, 90]],
-  apc1: [['grille', -.25, -.12, .8, .5]],
-  arty0: [['roll', .68, -2.08, 1.0, .32, 1]],
-  arty1: [['roll', .56, -2.40, 1.0, .32, 1], ['grille', 0, .62, .8, .5]],
-  spaa0: [['links', 0, 3.36, 1.2, .3]],
-  spaa1: [['roll', 0, -2.80, 1.5, .32]],
+  apc1: [['grille', -.25, -.12, .8, .5], ['rope', 0, 2.62, 1.3, .30], ['tools', .55, -2.78, .8, .26]],
+  arty0: [['roll', .68, -2.08, 1.0, .32, 1], ['lid', -.45, -.62, .66, .46, 1], ['rope', -.75, 2.20, 1.0, .28]],
+  arty1: [['roll', .56, -2.40, 1.0, .32, 1], ['grille', 0, .62, .8, .5], ['lid', -.25, -1.05, .7, .5, 1], ['tools', .1, 3.25, .9, .26]],
+  spaa0: [['links', 0, 3.36, 1.2, .3], ['rope', 1.38, -.55, 1.5, .26, 0, 90], ['tools', -1.38, -.55, 1.0, .24, 0, 90]],
+  spaa1: [['roll', 0, -2.80, 1.5, .32], ['lid', .92, .55, .80, .95, 1], ['lid', -.78, .62, .74, .60, 1], ['lid', .95, -1.45, .80, .42, 1], ['rope', .52, 2.05, .8, .26]],
+  tank1: [['grille', 0, -2.32, 1.86, .60], ['tools', 1.30, .62, .95, .24, 0, 90]],
+  heavy1: [['grille', 0, -2.78, 1.50, .46]],
+  jeep1: [['rope', .62, -.95, .7, .26], ['hatch', .46, 1.98, .46, .46], ['hatch', -.46, 1.98, .46, .46]],
+  scud1: [['tools', -.95, -3.20, 1.1, .24, 0, 90], ['rope', .95, -3.20, 1.3, .28, 0, 90], ['lid', .92, 2.95, .46, 1.10], ['lid', .95, 3.95, .46, .40]],
 };
 // h and t: where there is room on hull and turret (Spots of livery.js, which know what is taken)
 export function stow(type, army, kh, h, kt, t, tur, own) {
   const P = stowed[type + army] = {}; let seed = army * 7 + type.length * 13 + type.charCodeAt(0) * 3 + 11; const pick = (l) => l[(seed = seed * 16807 % 2147483647) % l.length], gun = tur && (type === 'tank' || type === 'heavy') && barrel(tur.geo), pv = tur?.pivot || [0, 0, 0]; if (gun) { dress(kt, gun); P.gun = +gun.len.toFixed(1); P.bore = +gun.r.toFixed(3); }
-  for (const [name, x, z, w, d, up, yaw = 0] of LOAD[type + army] || LOAD[type + (army & 1)] || []) { const S = up ? t : h, k = up ? kt : kh, u = x - (up ? pv[0] : 0), v = z - (up ? pv[2] : 0), f = S?.r.rest(u, v, yaw ? d : w, yaw ? w : d, .04, .10); if (!f) { (P.no ||= []).push(name + ' ' + x + ' ' + z); continue; } k.at(u, f.d, v, 0, () => yaw ? k.at(0, 0, 0, yaw, () => PIECE[name](k, w, d, name === 'roll' ? pick(CLOTH) : pick(WOOD))) : PIECE[name](k, w, d, name === 'roll' ? pick(CLOTH) : pick(WOOD)), -Math.atan(f.dv), Math.atan(f.du)); P[name] = (P[name] || 0) + 1; }
+  for (const [name, x, z, w, d, up, yaw = 0] of LOAD[type + army] || LOAD[type + (army & 1)] || []) { const S = up ? t : h, k = up ? kt : kh, u = x - (up ? pv[0] : 0), v = z - (up ? pv[2] : 0), f = S?.r.rest(u, v, yaw ? d : w, yaw ? w : d, .04, .10); if (!f) { (P.no ||= []).push(name + ' ' + x + ' ' + z); continue; } k.at(u, f.d, v, 0, () => yaw ? k.at(0, 0, 0, yaw * Math.PI / 180, () => PIECE[name](k, w, d, name === 'roll' ? pick(CLOTH) : pick(WOOD))) : PIECE[name](k, w, d, name === 'roll' ? pick(CLOTH) : pick(WOOD)), -Math.atan(f.dv), Math.atan(f.du)); P[name] = (P[name] || 0) + 1; }
 }
