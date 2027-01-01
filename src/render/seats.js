@@ -1,4 +1,4 @@
-import { NORDIC } from './coats.js';
+import { north, third } from '../sim/data.js';
 // Where soldiers sit on a vehicle, the way they take to get up there, and where the man at the gun on the roof stands. Everything in the frame of the hull, in the metres of the model. No three.js here.
 // A seat: [x, y, z, facing, posture, 1 if it is on the turret]. Odd places are on the left (+x), even ones on the right: riding.js lets them jump off to that side. In the order in which they fill up,
 // so that the first four already sit at the front, on the turret and at the back. y is the surface under him (test/seats.test.mjs compares it with the model).
@@ -23,7 +23,7 @@ const NSEATS = {
   apc: [[.70, 2.16, -1.1, L, 'sit'], [-.70, 2.16, -2.0, R, 'sit'], [.70, 2.16, -2.1, L, 'sit'], [-.70, 2.16, -1.1, R, 'sit']],
   rhib: [[1.0, 1.2, .97, -.75, 'sit'], [-1.0, 1.2, .97, .75, 'sit'], [1.0, 1.2, -1.30, -1.2, 'sit'], [-1.0, 1.2, -1.30, 1.3, 'sit'], [1.0, 1.2, -.16, -1.1, 'sit'], [-1.0, 1.2, -.16, 1.0, 'sit'], [1.0, 1.2, -2.35, -1.35, 'sit'], [-1.0, 1.2, -2.35, 1.2, 'sit']],
 };
-const NHULL = { tank: [1.8, 3.5], heavy: [1.75, 3.7], ifv: [1.45, 2.95], apc: [.95, 3.3], jeep: [1.05, 2.3], rhib: [1.5, 5] }, north = (f) => NORDIC && !(f & 1);
+const NHULL = { tank: [1.8, 3.5], heavy: [1.75, 3.7], ifv: [1.45, 2.95], apc: [.95, 3.3], jeep: [1.05, 2.3], rhib: [1.5, 5] };
 export const seatsOf = (type, f) => north(f) ? NSEATS[type] || NSEATS.tank : (SEATS[type] || SEATS.tank)[f & 1];
 export const seatOf = (type, f, n) => { const l = seatsOf(type, f); return l[(n - 1) % l.length]; };
 // half the width and half the length of a hull, for the way around it
@@ -36,7 +36,7 @@ export const HELM = { rhib: [0, .54, -2.05] };
 // the Nordic ones: the S-tank and the Centurion have their commander's lid on the right, the snow carrier its ring over the front cab
 // where there is no turret the man turns on the spot, with a gun of the common kind
 const spin = (x, y, z, own) => [x, y, z, 0, own, 1, 1], NORTH = { tank: spin(-.56, 2.38, -.95, 1), heavy: [-.50, 2.60, -.18, 1, 1], apc: spin(0, 2.46, 1.55, 0), jeep: spin(0, 2.50, -.10, 0), rhib: HATCH.rhib[0] };
-export const hatchOf = (type, f) => north(f) ? type === 'heavy' && /[?&]own/.test(location.search) ? null : NORTH[type] || null : HATCH[type]?.[f & 1] || null;
+export const hatchOf = (type, f) => north(f) ? NORTH[type] || null : HATCH[type]?.[f & 1] || null;
 // ---------- the way up. Legs: where to (x, y, z), how long it takes, and what he does meanwhile
 const RUN = 4.8, CROSS = 2.5, UP = .8;
 const flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]), leg = (l, to, key, v, o) => { const a = l[l.length - 1].to; l.push({ to, key, T: Math.max(.05, typeof v === 'number' && key === 'climb' ? v : (flat(a, to) + Math.abs(to[1] - a[1])) / v), ...o }); };

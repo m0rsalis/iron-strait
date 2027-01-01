@@ -6,4 +6,4 @@ export const flying = (t) => !!t.d.alt && t.alt > 3, armorOf = (t) => t.d.alt &&
 export const bite = (e, wh, t) => (WARHEAD[wh][armorOf(t)] || 0) * own(FIT[e?.type], t);
 const own = (f, t) => f ? f[t.type] ?? f[LIKE[t.type]] ?? (t.kind === 'b' ? (t.d.tab === 's' || t.type === 'hq' ? f.base : undefined) ?? f.bldg : 1) ?? 1 : 1;
 // what is not in the table stands in for something that is. base: buildings without guns, bldg: whatever else is built
-export const LIKE = { ambu: 'jeep', fixer: 'truck', mlay: 'apc', scud: 'mlrs', dana: 'arty', tos: 'tank', arv: 'tank', mcv: 'heavy', harrier: 'heli', hoplite: 'heli', sam: 'atgun', abm: 'atgun', border: 'bunker', redoubt: 'gunfort' };
+export const LIKE = { ambu: 'jeep', fixer: 'truck', mlay: 'apc', scud: 'mlrs', dana: 'arty', tos: 'tank', arv: 'tank', mcv: 'heavy', harrier: 'heli', hoplite: 'heli', ikv: 'tank', nm116: 'tank', leo1: 'tank', sav57: 'spaa', sam: 'atgun', abm: 'atgun', border: 'bunker', redoubt: 'gunfort', dome: 'gunfort' };

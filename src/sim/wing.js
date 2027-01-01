@@ -3,7 +3,7 @@
 // Methods of World, kept in a file of their own.
 // ph (phase): dock, taxi, roll, fly, land, in. base/bay: where the plane lives. rtb: on its way home, whatever the order says.
 import { sin, cos, atan2, hyp } from './dm.js';
-import { DT, UNITS, WEAPONS, BAYS, BAYZ, END, PAVE, away } from './data.js';
+import { DT, UNITS, WEAPONS, BAYS, BAYZ, END, PAVE, away, DOCTRINE } from './data.js';
 import { N, HALF } from './map.js';
 import { angDiff, turnTo, flying, reaches, cellOf, cellPos } from './world.js';
 import { FACE } from './works.js';
@@ -76,7 +76,7 @@ export const wings = {
     u.lost = 0; const o = u.order, task = o.t !== 'idle' && o.t !== 'rearm', D = u.d; u.think -= DT; const scan = u.think <= 0; if (scan) u.think = .3;
     switch (u.ph) {
       case 'dock': {
-        u.moving = false; u.spd = 0; if (o.t === 'rearm') this.setOrder(u, { t: 'idle' }); u.rtb = 0; u.fuel = D.fuel; this.refill(u); if (u.ammo < D.ammo) { u.arm = (u.arm || 0) + DT * (this.powered(this.players[u.p]) ? 1 : .5); if (u.arm > 11 / D.ammo) { u.arm = 0; u.ammo++; } } u.hp = Math.min(u.mhp, u.hp + u.mhp * .035 * DT);
+        u.moving = false; u.spd = 0; if (o.t === 'rearm') this.setOrder(u, { t: 'idle' }); u.rtb = 0; u.fuel = D.fuel; this.refill(u); if (u.ammo < D.ammo) { u.arm = (u.arm || 0) + DT * (this.powered(this.players[u.p]) ? 1 : .5); if (u.arm > 11 * (DOCTRINE[this.players[u.p].faction].arm || 1) / D.ammo) { u.arm = 0; u.ammo++; } } u.hp = Math.min(u.mhp, u.hp + u.mhp * .035 * DT);
         // fighters look after their own airport
         if (!task && scan && D.role === 'cap' && u.ammo >= D.ammo) { const t = this.quarry(u, b.x, b.z, 105); if (t) { this.setOrder(u, { t: 'attack', id: t.id, auto: 1 }); } return; }
         if (task && u.ammo >= D.ammo && u.hp > u.mhp * .5) { if (o.t === 'attack' && !this.ents.has(o.id)) return this.nextOrder(u); if (this.depart(u, b)) { u.ph = 'taxi'; u.leg = 0; } } return; }

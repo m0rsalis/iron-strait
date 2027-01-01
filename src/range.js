@@ -18,10 +18,10 @@ const bld = (t) => !!BUILDINGS[t], defOf = (t, f) => bld(t) ? BUILDINGS[t] : uni
 export const reach = (t, f, foe) => { const d = defOf(t, f), air = UNITS[foe]?.cls === 'air'; let r = 0; for (const k of bld(t) ? d.wp : d.w) { const w = WEAPONS[k]; if (air ? !w.a : w.g === 0 && !(w.n && UNITS[foe]?.cls === 'ship')) continue; r = Math.max(r, w.range * (d.rangeMul || 1)); } return r; };
 const EAST = Math.PI / 2;
 // the two players. Some units belong to one nation only
-const sides = (fa, ...l) => [fa, 1 - fa].map((f, i) => ({ faction: f, nat: defOf(l[i], f)?.nat ?? 0, color: f, team: i, level: null, name: 'p' + i, start: i }));
-// Puts both of them on the field. a attacks from the west, b is attacked. fa: the side of a (0 NATO, 1 USSR); pid 0 is always a. Both of them know where the other one is
-function field(a, b, state, fa, seed, dist) {
-  const w = new Range({ mapData: flat(afloat(a, b)), seed, credits: 0, players: sides(fa, a, b) }), X = 24, cx = cell(X), cz = N / 2; fit(N);
+const sides = (fa, fb, ...l) => [fa, fb].map((f, i) => ({ faction: f, nat: defOf(l[i], f)?.nat ?? 0, color: f, team: i, level: null, name: 'p' + i, start: i }));
+// Puts both of them on the field. a attacks from the west, b is attacked. fa, fb: their sides (0 NATO, 1 USSR, 2 Nordic); pid 0 is always a. Both of them know where the other one is
+function field(a, b, state, fa, fb, seed, dist) {
+  const w = new Range({ mapData: flat(afloat(a, b)), seed, credits: 0, players: sides(fa, fb, a, b) }), X = 24, cx = cell(X), cz = N / 2; fit(N);
   for (const p of w.players) p.reveals.push({ x: 0, z: 0, r: 200, until: 1e9 });
   const run = (n) => { for (let i = 0; i < n; i++) { w.step(); w.events.length = 0; } };
   if (state === 'wood') for (let j = -4; j <= 4; j++) for (let i = -1; i <= 5; i++) { const k = (cz + j) * N + cx + i; w.block[k] = 2; w.map.forest[k] = 1; for (let q = 0; q < 2; q++) { const r = (n) => (k * 7 + q * 13 + n * 5) % 11 / 11; w.map.trees.push({ x: (cx + i + r(1)) * 4 - HALF, z: (cz + j + r(2)) * 4 - HALF, v: [5, 6, 5, 4][(k + q) % 4], s: 1.1 + r(3) * .7, m: k & 1, t: r(4), c: k }); } }
@@ -42,7 +42,7 @@ const even = (ca, cb, lo, hi) => { let best = [1, 1, 9]; for (let n = 1; n * ca 
 // One fight. kind says how they meet, see below. step() goes one tick on, going() says whether it is still on, result() how it went. Who only wants the numbers calls run(), who
 // wants to watch steps on and shows w after every tick.
 export class Fight {
-  constructor(o) { this.o = o = { state: statesOf(o.b)[0], fa: 0, seed: 1, ...o }; this.t0 = 0; this[o.kind](o); }
+  constructor(o) { this.o = o = { state: statesOf(o.b)[0], fa: 0, fb: o.fa ? 0 : 1, seed: 1, ...o }; this.t0 = 0; this[o.kind](o); }
   step() { this.before?.(); this.w.step(); this.after?.(); }
   run() { while (this.going()) { this.step(); this.w.events.length = 0; } return this.result(); }
   // for somebody who watches: one tick on, and once the fight is over everybody stays where he is. over: how it went
@@ -51,17 +51,17 @@ export class Fight {
   get time() { return this.w.time - (this.t0 || this.start); }
   get left() { return [life(this.A), life(this.B)]; }
   // They meet: a comes from out of reach and b does what the game makes it do. Seconds from the first shot until one side is gone (or `most`), what is left of both in %, and who won
-  duel({ a, b, state, fa, seed, most = 150 }) {
-    const near = state === 'side' || state === 'rear', d0 = near ? 20 : Math.min(afloat(a, b) ? 135 : 100, Math.max(reach(a, fa, b), reach(b, 1 - fa, a), 24) + (state === 'house' ? 14 : 8)), { w, A, B, e, ready } = Object.assign(this, field(a, b, state, fa, seed, d0)), me = this; const fire = w.fire; w.fire = function (...q) { if (!me.t0) me.t0 = w.time; return fire.apply(this, q); };
+  duel({ a, b, state, fa, fb, seed, most = 150 }) {
+    const near = state === 'side' || state === 'rear', d0 = near ? 20 : Math.min(afloat(a, b) ? 135 : 100, Math.max(reach(a, fa, b), reach(b, fb, a), 24) + (state === 'house' ? 14 : 8)), { w, A, B, e, ready } = Object.assign(this, field(a, b, state, fa, fb, seed, d0)), me = this; const fire = w.fire; w.fire = function (...q) { if (!me.t0) me.t0 = w.time; return fire.apply(this, q); };
     const ids = A.map((u) => u.id); w.command(0, ids, { t: 'amove', x: e.x - 3, z: 2 }); this.start = w.time; let again = 0;
     this.going = () => up(A) && up(B) && this.time < most;
     this.after = () => { if (w.time - again > 4) { again = w.time; const idle = A.filter((u) => !u.dead && u.order.t === 'idle'), t = B.find((u) => !u.dead); if (idle.length && t) w.command(0, idle.map((u) => u.id), { t: 'attack', id: t.inside || t.id }); } };
     this.result = () => { const [la, lb] = this.left; return { t: this.time, a: Math.round(la * 100), b: Math.round(lb * 100), win: !up(B) ? 'a' : !up(A) ? 'b' : '', ready }; };
   }
   // Only a shoots, from a place where it can, at one that neither shoots back nor moves. Seconds from the first shot, and with how many hits. Nobody left alive counts, `left`: % if the time runs out
-  kill({ a, b, state, fa, seed, most = 150 }) {
+  kill({ a, b, state, fa, fb, seed, most = 150 }) {
     const w0 = WEAPONS[(bld(a) ? BUILDINGS[a].wp : unitDef(a, fa).w)[0]], R = reach(a, fa, b), min = w0?.min || 0, d = Math.max(min + 10, Math.min(R * .7, bld(a) ? 36 : 60)), me = this; let F;
-    if (bld(a)) { F = field('eng', b, state, fa, seed, 90); for (const u of F.A) F.w.remove(u); const c = BUILDINGS[a]; F.A = [F.w.addBuilding(a, 0, cell(F.e.x - d) - c.w, N / 2 - (c.h >> 1), true)]; } else F = field(a, b, state, fa, seed, d);
+    if (bld(a)) { F = field('eng', b, state, fa, fb, seed, 90); for (const u of F.A) F.w.remove(u); const c = BUILDINGS[a]; F.A = [F.w.addBuilding(a, 0, cell(F.e.x - d) - c.w, N / 2 - (c.h >> 1), true)]; } else F = field(a, b, state, fa, fb, seed, d);
     const { w, A, B, look, e, ready } = Object.assign(this, F); this.hits = 0; const fire = w.fire, dmg = w.damage, up_ = w.launch; w.launch = function (...q) { me.t0 ||= w.time; return up_.apply(this, q); } /* a big missile leaves its rail another way */; w.fire = function (s, ...q) { if (B.includes(s)) return; if (!me.t0 && A.includes(s)) me.t0 = w.time; return fire.call(this, s, ...q); }; w.damage = function (t, ...q) { const h = t.hp; dmg.call(this, t, ...q); if (B.includes(t) && t.hp < h) me.hits++; };
     for (const u of B) if (!u.hold) u.hold = 1; if (!bld(a)) w.command(0, A.map((u) => u.id), { t: 'attack', id: e.id }); this.start = w.time; let again = w.time;
     this.going = () => up(B) && this.time < most;
@@ -77,8 +77,8 @@ export class Fight {
   // One load of ammunition of something that has to fly home for more: how many % of the target are gone by then
   load(o) { this.kill(o); const [u] = this.A; let rest = -1; this.going = () => { if (rest < 0 && (!up(this.B) || this.w.time - this.start > 90 || u.ammo < 1 && !u.burst)) rest = 40; return rest-- !== 0; }; this.result = () => ({ t: this.time, a: 100, b: Math.round(life(this.B) * 100), shot: !!this.t0 }); }
   // The same money on both sides, walking at each other. What a keeps minus what b keeps, in % of the money: 100 is a win without a scratch, -100 a loss without one
-  trade({ a, b, fa, seed, money = 7000, most = 150 }) {
-    const w = this.w = new Range({ mapData: flat(afloat(a, b)), seed, credits: 0, players: sides(fa, a, b) }), me = this, fire = w.fire; w.fire = function (...q) { if (!me.t0) me.t0 = w.time; return fire.apply(this, q); }; for (const p of w.players) p.reveals.push({ x: 0, z: 0, r: 200, until: 1e9 });
+  trade({ a, b, fa, fb, seed, money = 7000, most = 150 }) {
+    const w = this.w = new Range({ mapData: flat(afloat(a, b)), seed, credits: 0, players: sides(fa, fb, a, b) }), me = this, fire = w.fire; w.fire = function (...q) { if (!me.t0) me.t0 = w.time; return fire.apply(this, q); }; for (const p of w.players) p.reveals.push({ x: 0, z: 0, r: 200, until: 1e9 });
     const C = [a, b].map((t, p) => bld(t) ? BUILDINGS[t].cost : w.cost(w.players[p], t)), n = this.n = even(...C, money, money * 2);
     const S = [a, b].map((t, p) => { const l = []; for (let i = 0; i < n[p]; i++) { const z = (i - (n[p] - 1) / 2) * 9; if (bld(t)) l.push(w.addBuilding(t, p, cell(p ? 34 : -34), cell(z), true)); else l.push(...w.addSquad(t, p, p ? 38 : -38, z)); } for (const u of l) if (u.kind === 'u') u.hd = p ? -EAST : EAST; return l; }); [this.A, this.B] = S;
     const start = this.start = w.time; let again = -9;
@@ -88,8 +88,8 @@ export class Fight {
   }
   // One flight of a plane: it comes in with everything it carries, attacks until that is used up or the target is gone, and turns for home. What is left of the target and of the plane in %, and how long it took.
   // `guns`: what else stands beside the target
-  sortie({ a, b, fa, seed, n = 1, guns = [], most = 90 }) {
-    const w = this.w = new Range({ mapData: flat(afloat(b, b)), seed, credits: 0, players: sides(fa, a, b) }), me = this, fire = w.fire; w.fire = function (...q) { if (!me.t0) me.t0 = w.time; return fire.apply(this, q); }; fit(N); const at = (v) => Math.floor((v + 256) / 4); for (const q of [0, 1]) for (const t of ['runway', 'hangar']) w.addBuilding(t, q, at(q ? 170 : -190), at(t === 'hangar' ? 150 : 100), true); const home = (u, q) => { const h = w.blds.find((x) => x.p === q && x.d.bays); w.settle(u, h); }; for (const p of w.players) p.reveals.push({ x: 0, z: 0, r: 400, until: 1e9 });
+  sortie({ a, b, fa, fb, seed, n = 1, guns = [], most = 90 }) {
+    const w = this.w = new Range({ mapData: flat(afloat(b, b)), seed, credits: 0, players: sides(fa, fb, a, b) }), me = this, fire = w.fire; w.fire = function (...q) { if (!me.t0) me.t0 = w.time; return fire.apply(this, q); }; fit(N); const at = (v) => Math.floor((v + 256) / 4); for (const q of [0, 1]) for (const t of ['runway', 'hangar']) w.addBuilding(t, q, at(q ? 170 : -190), at(t === 'hangar' ? 150 : 100), true); const home = (u, q) => { const h = w.blds.find((x) => x.p === q && x.d.bays); w.settle(u, h); }; for (const p of w.players) p.reveals.push({ x: 0, z: 0, r: 400, until: 1e9 });
     const B = this.B = bld(b) ? [w.addBuilding(b, 1, at(40), 64, true)] : w.addSquad(b, 1, 42, 2, UNITS[b].role ? { ph: 'fly' } : undefined); for (const [i, g] of guns.entries()) if (bld(g)) w.addBuilding(g, 1, at(40), 68 + i * 4, true); else w.addSquad(g, 1, 42, 18 + i * 10);
     const A = this.A = Array.from({ length: n }, (_, i) => w.addUnit(a, 0, -90, 2 + i * 12, { ph: 'fly', fuel: UNITS[a].fuel, bank: 0, pitch: 0 })); for (const u of A) { u.hd = u.phd = EAST; u.spd = u.d.speed; u.alt = u.d.alt; u.y = 4 + u.alt; } for (const u of A) if (u.d.role) home(u, 0); for (const u of B) { if (u.d.role) home(u, 1); if (u.d.role) { u.alt = u.d.alt; u.fuel = u.d.fuel; } u.hold = 1; }
     w.command(0, A.map((u) => u.id), { t: 'attack', id: B[0].id }); const start = this.start = w.time; let rest = -1; // the last bombs have to come down before anybody counts
@@ -98,8 +98,8 @@ export class Fight {
     this.result = () => ({ t: w.time - start, a: Math.round(life(A) * 100), b: Math.round(life(B) * 100), ammo: A[0].ammo });
   }
   // What flying over one air defence costs: plane b attacks something beside a and turns for home. a: what is left of the defence, b: of the plane, in %
-  guard({ a, b, fa, seed }) {
-    const sea = ship(a); this.sortie({ a: b, b: sea ? 'lander' : 'truck', fa: 1 - fa, seed, guns: [a] }); const { w } = this, P = this.A, far = reach(a, fa, b) + 12; this.A = [...w.units, ...w.blds].filter((u) => u.p === 1 && u.type === a); this.B = P; const [g] = this.A, T = this.going; let rest = 0; // the target of the plane is not part of the count
+  guard({ a, b, fa, fb, seed }) {
+    const sea = ship(a); this.sortie({ a: b, b: sea ? 'lander' : 'truck', fa: fb, fb: fa, seed, guns: [a] }); const { w } = this, P = this.A, far = reach(a, fa, b) + 12; this.A = [...w.units, ...w.blds].filter((u) => u.p === 1 && u.type === a); this.B = P; const [g] = this.A, T = this.going; let rest = 0; // the target of the plane is not part of the count
     this.going = () => { T(); return up(P) && this.w.time - this.start < 90 && !(rest = (P[0].order.t !== 'attack' || P[0].ammo <= 0) && Math.hypot(P[0].x - g.x, P[0].z - g.z) > far ? rest + 1 : 0) || rest > 0 && rest < 40 && up(P) > 0; };
     this.result = () => ({ t: w.time - this.start, a: Math.round(life(this.A) * 100), b: Math.round(life(P) * 100) });
   }

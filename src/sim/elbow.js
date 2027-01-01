@@ -4,7 +4,7 @@
 import { hyp, sq, sin, cos, atan2 } from './dm.js';
 import { boxes, hullOf } from './lines.js';
 import { cellOf } from './world.js';
-import { N } from './map.js';
+import { N } from './map.js'; import { armyOf } from './data.js';
 
 // tight: metres between two hulls below which it is too close; room: what it looks for between the middles of two hulls; far: how far it goes at most; tries: so often for one halt
 export const ELBOW = { tight: 1.5, room: 9.6, far: 19, tries: 4, wait: 1.8, others: 25, yard: 40 }; // others: so long it waits for friends who are still on their way here
@@ -19,7 +19,7 @@ export const elbows = {
   elbow(u) {
     if (u.elbT > this.time || !this.idling(u)) return; if (u.elbO !== u.order) { u.elbO = u.order; u.elbN = 0; u.elbS = this.time; u.elbT = this.time + ELBOW.wait; return; } /* first everybody arrives */ u.elbT = this.time + ELBOW.wait; if (u.elbN >= ELBOW.tries) return;
     if (this.time - u.elbS < ELBOW.others && this.units.some((o) => o !== u && o.p === u.p && o.d.cls === 'veh' && !o.d.alt && !o.inside && (o.path || o.wantPath) && (o.order.t === 'move' || o.order.t === 'amove') && hyp(o.order.x - u.x, o.order.z - u.z) < ELBOW.room * 3)) return; /* who drives about in front of a bridge holds up those behind */
-    const side = (o) => this.players[o.p]?.faction, hu = hullOf(u.type, side(u)), l = [], least = u.ranked && this.players[u.p]?.level == null ? 0 : ELBOW.tight; /* where a person has put a formation everybody keeps his place in it, unless hulls touch. A computer sends one formation after another to the same spot */ let tight = false, mx = 0, mz = 0;
+    const side = (o) => armyOf(this.players[o.p]), hu = hullOf(u.type, side(u)), l = [], least = u.ranked && this.players[u.p]?.level == null ? 0 : ELBOW.tight; /* where a person has put a formation everybody keeps his place in it, unless hulls touch. A computer sends one formation after another to the same spot */ let tight = false, mx = 0, mz = 0;
     this.near(u.x, u.z, ELBOW.far + ELBOW.room, (o) => { if (o === u || o.d.cls !== 'veh' || o.d.alt || o.inside) return; l.push(o); if (o.moving || this.enemy(u.p, o.p)) return; const d = hyp(o.x - u.x, o.z - u.z); if (d > 12) return; if (boxes(u, o, hu, hullOf(o.type, side(o)))[0] < least) { tight = true; mx += (u.x - o.x) / (d || 1); mz += (u.z - o.z) / (d || 1); } }); if (!tight) return; const bad = this.mined(u);
     // the nearest free place, rather away from those who stand too close. Taken is also where somebody else is driving to
     let best = null, bs = 1e9; const m = hyp(mx, mz) || 1; for (let r = 4; r <= ELBOW.far; r += 3) { for (let i = 0; i < WAYS; i++) { const a = i * 6.2832 / WAYS + (u.id % 7) * .06, sx = sin(a), sz = cos(a), x = u.x + sx * r, z = u.z + sz * r, s = r - (sx * mx + sz * mz) / m * 3; if (s >= bs || !this.roomFor(u, x, z, bad) || !this.clearWay(u, u.x, u.z, x, z, bad)) continue;
@@ -30,7 +30,7 @@ export const elbows = {
   aside(u, o, fs, fc, hu) {
     if (this.enemy(u.p, o.p)) return 0; const x = u.x - o.x, z = u.z - o.z, lat = x * fc - z * fs, c = (fs * sin(o.hd) + fc * cos(o.hd)) * (o.bk ? -1 : 1);
     if (o.moving && c < -.5) return 0; /* see oncoming() */ if (x * x + z * z > 100 || !o.moving && sq(u.gx - u.x) + sq(u.gz - u.z) < ASIDE.home * ASIDE.home) return 0;
-    const ho = hullOf(o.type, this.players[o.p]?.faction); if (Math.abs(lat) < (hu[0] + ho[0]) * .5 && c > .5) return 0; /* one behind the other: that is a matter for the brake */ const g = boxes(u, o, hu, ho)[0]; return g >= ASIDE.room ? 0 : ASIDE.force * Math.min(1, (ASIDE.room - g) / ASIDE.room) * (lat < 0 ? -1 : 1);
+    const ho = hullOf(o.type, armyOf(this.players[o.p])); if (Math.abs(lat) < (hu[0] + ho[0]) * .5 && c > .5) return 0; /* one behind the other: that is a matter for the brake */ const g = boxes(u, o, hu, ho)[0]; return g >= ASIDE.room ? 0 : ASIDE.force * Math.min(1, (ASIDE.room - g) / ASIDE.room) * (lat < 0 ? -1 : 1);
   },
   // the same for whoever comes towards it. Two trucks close in on each other at twenty metres a second, so a driver looks far ahead for that, but only four times a second.
   // fs, fc: the way to go, not the way the hull looks: that one turns as soon as it steers, and whoever is thirty metres ahead would seem to be far off to the side
@@ -48,7 +48,7 @@ export const elbows = {
   // nothing solid between the two: a free place behind a wall or over the river would mean a drive round half the map
   clearWay(u, ax, az, bx, bz, bad) { const n = Math.ceil(hyp(bx - ax, bz - az) / 2); for (let i = 1; i < n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n; if (!this.passAt(x, z, u) || bad?.has(cellOf(z) * N + cellOf(x))) return false; } return true; },
   // the hull as it is drawn stands there, looking that way, without a corner in a wall
-  hullFits(u, x = u.x, z = u.z, hd = u.hd) { const [w, l] = hullOf(u.type, this.players[u.p]?.faction), s = sin(hd), c = cos(hd); for (const f of [-1, 1]) for (const q of [-1, 1]) { const a = f * (l - .3), b = q * (w - .2); if (!this.passAt(x + s * a + c * b, z + c * a - s * b, u)) return false; } return true; },
+  hullFits(u, x = u.x, z = u.z, hd = u.hd) { const [w, l] = hullOf(u.type, armyOf(this.players[u.p])), s = sin(hd), c = cos(hd); for (const f of [-1, 1]) for (const q of [-1, 1]) { const a = f * (l - .3), b = q * (w - .2); if (!this.passAt(x + s * a + c * b, z + c * a - s * b, u)) return false; } return true; },
   // level ground for the whole hull, not half in a wall, not on a supply dump, and not in a minefield (bad: the squares with mines that this side knows of)
   roomFor(u, x, z, bad) { for (const [f, s] of [[0, 0], [3.8, 0], [-3.8, 0], [0, 3.8], [0, -3.8]]) if (!this.passAt(x + f, z + s, u) || bad?.has(cellOf(z + s) * N + cellOf(x + f))) return false; return !this.nodes.some((n) => n.amt > 0 && hyp(n.x - x, n.z - z) < 13); },
 };

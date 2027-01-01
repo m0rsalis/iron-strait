@@ -1,4 +1,4 @@
-// A third side, the Nordic countries (army 0 Sweden, 2 Finland, 4 Norway, 6 Denmark while ?nordic is in the address). For now they stand in for the western side, so that they can be looked at in the game as it is.
+// The vehicles, ships and aircraft of the Nordic countries (army 8 Sweden, 10 Finland, 12 Norway, 14 Denmark). Their buildings are in real.js like everybody else's.
 // The models come from tools/models: scans and drawings by others (CREDITS.md), and what is written by hand in tools/models/nordic. Here they are put together, and get what the scans lack.
 // x to its left, y up, z forward, in metres.
 import { Vector3 as V3 } from 'three';
@@ -8,11 +8,10 @@ import { feel } from './feel.js';
 import { MARKS } from './nordicmarks.js';
 import { badge, roundel } from './livery.js';
 import { both, cupola, tone, GUN, PIT, IRON, RUBBER } from './forge.js';
-export { NORDIC } from './coats.js';
 const { M, hatch, antenna } = lib, C = M.camo;
 const pt = (r, g, b) => tone(r, g, b, { r: .9 }), W = pt(.36, .35, .32), R = pt(.27, .022, .026), B = pt(.022, .058, .19), Y = pt(.42, .29, .025), K = pt(.016, .016, .017), GREYD = tone(.085, .094, .102);
 // ---- the round badge on wings, one for each air force. On the ground they wear their flag (livery.js)
-const NAT = (a) => a >> 1; // 0 Sweden, 1 Finland, 2 Norway, 3 Denmark
+const NAT = (a) => (a - 8) >> 1; // 0 Sweden, 1 Finland, 2 Norway, 3 Denmark
 // ---- small tools
 const bar = (k, a, b, r, m) => { const A = new V3(...a), D = new V3(...b).sub(A), L = D.length(); k.at((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, Math.atan2(D.x, D.z), () => k.cyl(r, r, L, 0, 0, 0, 'z', m, 7), -Math.asin(D.y / L)); };
 const mgun = (k, x, y, z, ry = 0) => k.at(x, y, z, ry, () => { k.box(.10, .14, .52, 0, 0, 0, GUN, { b: .02 }); k.cyl(.028, .022, .62, 0, .05, .56, 'z', GUN, 8); k.cyl(.040, .040, .16, 0, .05, .36, 'z', GUN, 8); k.box(.05, .10, .10, 0, -.02, -.30, GUN, { b: .02 }); k.box(.15, .18, .20, .14, -.02, .02, M.olive, { b: .02 }); k.cyl(.03, .04, .22, 0, -.17, .02, 'y', M.dark, 8); });
@@ -93,8 +92,8 @@ export function nordicTable(h) {
     N.sub = () => { const m = sub(), s = base.sub[0](0); m.parts.push({ ...s.parts.find((p) => p.spin === 'scope'), scope: [0, 0, SHIPS.sub.scope * S] }); return m; }; }
   // the group boat has the seats, the helm and the gun of the other open boats
   N.rhib = (a) => { const b = base.rhib[0](0); return { ...b, parts: [shrink(part([{ n: 'rhibn', L: 2 }], K((k) => { for (const s of [-1, 1]) for (const z of [-2.0, .6]) k.box(.26, .03, .95, s * 1.05, 1.13, z, M.team, { b: .008 }); k.at(0, 1.13, 3.55, 0, () => badge(k, a, .42)); })), 1.08), ...b.parts.slice(1)] }; };
-  // one of its own for each country; while &own is in the address they take the place of the heavy tank
-  const mine = [tracked(['ikv91', 'hull', 'ikv91', 'tur', [0, 1.42, .15]], 2.5), tracked(['zsu57', 'hull', 'zsu57', 'tur', [0, 1.40, .35]], 2.8), tracked(['nm116', 'hull', 'nm116', 'tur', [0, 1.60, .30]], 2.7), tracked(['leo1', 'hull', 'leotur', 'hull', [0, 1.76, .35]], 2.9)]; if (/[?&]own/.test(location.search)) N.heavy = (a) => mine[NAT(a)](a);
+  // one of its own for each country
+  [N.ikv, N.sav57, N.nm116, N.leo1] = [tracked(['ikv91', 'hull', 'ikv91', 'tur', [0, 1.42, .15]], 2.5), tracked(['zsu57', 'hull', 'zsu57', 'tur', [0, 1.40, .35]], 2.8), tracked(['nm116', 'hull', 'nm116', 'tur', [0, 1.60, .30]], 2.7), tracked(['leo1', 'hull', 'leotur', 'hull', [0, 1.76, .35]], 2.9)];
   const gunOf = (a) => NAT(a) === 1 ? 'ak' : 'fal'; for (const t of ['rifle', 'eng', 'at', 'mgun']) N[t] = (a) => man(t, 0, { w: { rifle: gunOf(a), eng: gunOf(a) }[t], cloth: 1 }); N.spec = (a) => man('spec', 0, { cloth: 2 });
   N.aa = () => { const m = man('crew', 0, { cloth: 1 }); return { ...m, hold: 'none', stand: 1, parts: [m.parts[0], { geo: h.held([{ n: 'rbs70' }]) }], muzzle: [0, 1.5, 1.4] }; };
   return N;

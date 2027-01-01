@@ -1,5 +1,5 @@
 // Draws units, buildings, wrecks, supply piles and projectiles with instancing.
-import { NORDIC, COATS } from './coats.js';
+import { COATS } from './coats.js'; import { armyOf, north, sideOf } from '../sim/data.js'; export { armyOf };
 import { cause, goes, lands, lies, path } from './fallen.js';
 import { BONES, Cast, SCALE, STRIDE, act, extra, falling, lastOf } from './body.js';
 import { crash, fall, shade } from './crash.js'; import { FULL, TAIL, SOLID, turn, trace, smear } from './rotor.js';
@@ -20,7 +20,7 @@ import { HELM, hatchOf, hullOf, onWay, seatOf, wayIn, wayOver, wayUp } from './s
 const eu = new THREE.Euler(), m4 = new THREE.Matrix4(), m5 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
 const NIL = [0, 0, 0], WAIST = 1.0 /* how much of the gunner is in the hatch, in his own metres */;
 const lerpA = (a, b, t) => { let d = (b - a) % 6.283185; if (d > Math.PI) d -= 6.283185; if (d < -Math.PI) d += 6.283185; return a + d * t; };
-const INF_S = SCALE, PLANE = .8,  BARREL = { tank: 1, arty: 1, heavy: 1, dana: 1 }; // guns whose barrel slides back when fired
+const INF_S = SCALE, PLANE = .8,  BARREL = { tank: 1, arty: 1, heavy: 1, dana: 1, ikv: 1, nm116: 1, leo1: 1 }; // guns whose barrel slides back when fired
 export const PASS = { dark: 0 }; // 1 while the mirror is drawn
 
 export const INDUSTRY = ['hall', 'column', 'tankf', 'flare', 'pipes', 'pipev', 'ctower', 'bighang', 'shelter', 'wind', 'washer', 'digger', 'cooler', 'turb', 'swyd', 'wing', 'phouse', 'term'];
@@ -48,7 +48,7 @@ export class Batch {
 }
 
 const QT = new THREE.Quaternion();
-export const armyOf = (p) => p.faction + 2 * (p.nat || 0), ROCKET = new Set(['mlrs', 'flame', 'asroc', 'sneb', 'tos']), SALVO = new Set(['mlrs', 'tos']), LOBBED = { mortar: [1.3, .42], how: [1.5, .21], how3: [1.5, .21], howP: [1.65, .21], fort: [1.7, .21], navy: [2.2, .19] } /* what guns throw: how large it is drawn, and how high it goes for every metre of its way */; /* SALVO: long volleys from the back of a vehicle */
+export const ROCKET = new Set(['mlrs', 'flame', 'asroc', 'sneb', 'tos']), SALVO = new Set(['mlrs', 'tos']), LOBBED = { mortar: [1.3, .42], how: [1.5, .21], how3: [1.5, .21], howP: [1.65, .21], fort: [1.7, .21], navy: [2.2, .19] } /* what guns throw: how large it is drawn, and how high it goes for every metre of its way */; /* SALVO: long volleys from the back of a vehicle */
 // the searchlight of a border tower wanders over the ground until there is something to shoot at. Only the picture
 export const sweep = (e, T) => e.type === 'border' && !e.tgt ? Math.sin(T * .33 + e.id * 1.7) * 1.25 : 0;
 const tilt = (M, g) => { const m = M.elements; for (const c of [0, 4, 8]) m[c + 1] += g.gx * m[c] + g.gz * m[c + 2]; };
@@ -71,7 +71,7 @@ export function climb(w, e, up, dt) {
 export class Entities {
   constructor(world, assets, theme, scene) { this.rotors = [];
     this.w = world; this.scene = scene; this.group = new THREE.Group(); scene.add(this.group); this.batches = new Map(); this.cast = new Cast(); this.lead = new Map(); this.st = new Map(); this.wrecks = []; this.ruins = []; this.corpses = []; this.booms = []; this.assets = assets; this.view = { x: 0, z: 0, r: 200 };
-    this.mats = []; for (const f of new Set([0, 1, ...world.players.map((p) => armyOf(p))])) this.mats[f] = ((f) => { const pal = palette(f, theme); pal.spl = NORDIC && !(f & 1) ? COATS[f >> 1][4] || .25 : 0; const o = { u: uberMaterial(assets, { pal }), i: uberMaterial(assets, { pal, infantry: 1 }), b: uberMaterial(assets, { pal, building: 1 }), s: uberMaterial(assets, { pal, building: 1, solid: 1 }) }; o.b.userData.bld = o.s.userData.bld = 1; return o; })(f); this.ghostMat = uberMaterial(assets, { pal: palette(0, theme), ghost: 1 });
+    this.mats = []; for (const f of new Set([0, 1, ...world.players.flatMap((p) => [armyOf(p), sideOf(armyOf(p))])])) this.mats[f] = ((f) => { const pal = palette(f, theme); pal.spl = north(f) ? COATS[(f - 8) >> 1][4] || .25 : 0; const o = { u: uberMaterial(assets, { pal }), i: uberMaterial(assets, { pal, infantry: 1 }), b: uberMaterial(assets, { pal, building: 1 }), s: uberMaterial(assets, { pal, building: 1, solid: 1 }) }; o.b.userData.bld = o.s.userData.bld = 1; return o; })(f); this.ghostMat = uberMaterial(assets, { pal: palette(0, theme), ghost: 1 });
     this.colors = world.players.map((p) => new THREE.Color(COLORS[p.color])); this.neutral = new THREE.Color(0x8d8a80); this.kept = new Map(); this.makeNodes(); this.makeContacts(); this.bigM = [];
   }
   // how a building stands and looks: turned by quarters, one of several models, one of several paints. Only the picture, never the game.
@@ -101,7 +101,7 @@ export class Entities {
   }
   // still: belongs to the kept landscape (plate.js) and is only handed over when a tile is drawn
   // i: number of the part, 'h' what makes a house held, 'e' + number what the third rank adds (fit.js)
-  batch(type, fac, i, solid, still) { if (i === 'h' || i === 'n') solid = 0; /* the city's quicker paint knows no colours */ const k = type + fac + '_' + i + (solid ? 's' : '') + (still ? '#' : ''); let b = this.batches.get(k); if (!b) { const m = model(type, fac); b = new Batch(i === 'h' ? held(type, fac).geo : i === 'n' ? inside(type, fac).geo : i[0] === 'e' ? elite(type, fac)[i.slice(1)].geo : m.parts[i].geo, m.inf ? this.mats[fac].i : m.isB || m.bb ? this.mats[fac & 1][solid ? 's' : 'b'] : this.mats[fac].u, m.inf, this.group, still); this.batches.set(k, b); } return b; }
+  batch(type, fac, i, solid, still) { if (i === 'h' || i === 'n') solid = 0; /* the city's quicker paint knows no colours */ const k = type + fac + '_' + i + (solid ? 's' : '') + (still ? '#' : ''); let b = this.batches.get(k); if (!b) { const m = model(type, fac); b = new Batch(i === 'h' ? held(type, fac).geo : i === 'n' ? inside(type, fac).geo : i[0] === 'e' ? elite(type, fac)[i.slice(1)].geo : m.parts[i].geo, m.inf ? this.mats[fac].i : m.isB || m.bb ? this.mats[sideOf(fac)][solid ? 's' : 'b'] : this.mats[fac].u, m.inf, this.group, still); this.batches.set(k, b); } return b; }
   makeNodes() { this.piles = this.w.nodes.map((n) => plan(n.id)); this.nodeK = this.w.nodes.map(() => 0); }
   // piles are part of the kept landscape; every crate that is carried off has its tiles drawn again
   updateNodes() {

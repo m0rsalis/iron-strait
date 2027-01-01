@@ -8,7 +8,7 @@ import { DEPTH, DGL } from './fx.js';
 import { held, isHeld } from './fit.js';
 import { model } from './models.js';
 import { heightAt, mulberry, N, HALF } from '../sim/map.js';
-import { CELL, COLORS } from '../sim/data.js';
+import { CELL, COLORS, armyOf } from '../sim/data.js';
 
 // ---- chimneys ---- where they stand comes with the model (marks, written by tools/models/bld.mjs)
 // what comes out: brightness, thickness, width at the end, climb in m/s
@@ -53,11 +53,11 @@ export const FL_L = 1.9, FL_H = 1.16, FLAGF = `vec3 fp(vec2 q, float ph, vec2 fd
 `;
 const FLAG = `if (aS > .5) transformed = iA.xyz + vec3(position.x * iB.z, (position.y * 5.2 - 5.2) * iB.z + .1, position.z * iB.z); else transformed = iA.xyz + fp(vec2(position.x, -position.y), iB.x, normalize(uWind)) * iA.w;`;
 // the cloth is linen that has hung outside for a season: the colours are dull, the weave shows, the hem is double
-// kind 0: a plain cloth in the colour of whoever holds the place; 4 and up: the flag of an army (the side plus twice the army)
+// kind 0: a plain cloth in the colour of whoever holds the place; 4 and up: the flag of an army
 const NATION = `{ float n = floor(vFl.z - 3.5); vec2 q = vec2(fu.x, 1. - fu.y); vec3 W = vec3(.235, .225, .20), R = vec3(.150, .014, .016), B = vec3(.014, .024, .092), K = vec3(.011), Y = vec3(.225, .135, .014);
   if (n < .5) { fc = fract(q.y * 6.5) < .5 ? R : W; if (q.x < .40 && q.y < .5385) { vec2 c = vec2(q.x / .40 * 6., q.y / .5385 * 5.), g = fract(c) - .5; fc = mix(B, W, smoothstep(.34, .20, length(g))); } } else if (n < 1.5) { fc = R; vec2 g = (q - vec2(.17, .26)) * vec2(1.64, 1.); float l = length(g); if (l < .125 && length(g - vec2(-.035, -.03)) > .105 && g.x + g.y > -.12 || abs(g.x - g.y) < .016 && l < .12) fc = Y; vec2 h = g - vec2(0., -.16); if (length(h) < .034) fc = Y; }
   else if (n < 2.5) { vec2 g = q - .5; float d1 = g.x - g.y, d2 = g.x + g.y, d = min(abs(d1), abs(d2)), c = min(abs(g.x) * 1.64, abs(g.y)); fc = c < .10 ? R : c < .165 ? W : d < .032 ? R : d < .10 ? W : B; } else if (n < 3.5) fc = q.x < .5 - abs(q.y - .5) ? B : q.y < .5 ? W : R; else if (n < 5.5) { fc = q.y < .333 ? K : q.y < .667 ? R : Y; if (n > 4.5) { float l = length((q - .5) * vec2(1.64, 1.)); if (l < .19) fc = l > .15 ? Y : l > .13 ? R : abs(q.x - .5) * 1.64 < .025 && q.y < .60 || abs(q.y - .40) < .025 && l < .11 ? Y : R; } }
-  else if (n < 6.5) fc = q.x < .333 ? B : q.x < .667 ? W : R; else fc = q.y < .5 ? W : R; }`;
+  else if (n < 6.5) fc = q.x < .333 ? B : q.x < .667 ? W : R; else if (n < 7.5) fc = q.y < .5 ? W : R; else { /* the crosses of the north: their arms are nearer to the pole */ float k = min(abs(q.x - .36) * 1.64, abs(q.y - .5)); fc = n < 9. ? (k < .10 ? Y : B * 1.5) : n < 11. ? (k < .14 ? B : W) : n < 13. ? (k < .055 ? B : k < .11 ? W : R) : (k < .066 ? W : R); } }`;
 const FLAGC = `vec2 fu = vFl.xy; float lu = dot(vCl, vec3(.33)); vec3 fc = mix(vec3(lu), vCl, .80) * .17; if (vFl.w > .5) fc = vec3(.12, .118, .11); else { if (vFl.z > 3.5) ${NATION}
   vec4 wn = texture2D(uNoise, fu * vec2(.9, .55) + vFl.z * .17), wf = texture2D(uNoise, fu * vec2(7., 5.)); fc = mix(fc, vec3(dot(fc, vec3(.3, .59, .11))) * vec3(1.06, 1., .88), .10 + .22 * smoothstep(.40, .66, wn.r)); fc *= .84 + .30 * wn.g + .14 * (wf.g - .5); fc *= mix(1., .62, smoothstep(.55, .75, wn.b) * .7) * (fu.x < .025 || fu.x > .985 || fu.y < .02 || fu.y > .98 ? .72 : 1.); } diffuseColor.rgb = fc;`;
 const tint = (g, c, s) => { const n = g.attributes.position.count; g.setAttribute('aCol', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => c).flat(), 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(new Float32Array(n).fill(s), 1)); return g.index ? g.toNonIndexed() : g; };
@@ -86,7 +86,7 @@ export class Life {
       if (top && w.map.city && (b.type === 'high' || b.type === 'office') && b.id % 2) put(L, nl++, [top[0] + 1.2, top[3] + 4.6, top[2] + 1.2, 2.1], [b.id % 7, 3, 1, 0], [1, 1, 1, 0]);
     }
     // the flag of a strongpoint climbs its pole while soldiers raise it
-    for (const o of w.points || []) if (en.inView(o.x, o.z, 14)) { const q = o.p >= 0 ? w.players[o.p] : null, c = new THREE.Color(q ? COLORS[q.color] : 0), at = o.p >= 0 ? .35 + .65 * o.up : 0; if (q) put(L, nl++, [o.x, o.y + 2.6 + 8.0 * at, o.z, 2.3], [o.id * 1.7, 4 + q.faction + 2 * (q.nat || 0), 0, 0], [c.r, c.g, c.b, 0]); }
+    for (const o of w.points || []) if (en.inView(o.x, o.z, 14)) { const q = o.p >= 0 ? w.players[o.p] : null, c = new THREE.Color(q ? COLORS[q.color] : 0), at = o.p >= 0 ? .35 + .65 * o.up : 0; if (q) put(L, nl++, [o.x, o.y + 2.6 + 8.0 * at, o.z, 2.3], [o.id * 1.7, 4 + armyOf(q), 0, 0], [c.r, c.g, c.b, 0]); }
     this.steam.forEach((s, i) => { if (en.inView(s.x, s.z, 14)) S.add(s.x, heightAt(w.map.H, s.x, s.z) + .1, s.z, .45, [.78, .24, 3.6, 1.7], i + 5); }); S.end(); this.show(F, Math.min(nf, F.userData.at[0].count)); this.show(C, Math.min(nc, C.userData.at[0].count)); this.show(L, Math.min(nl, L.userData.at[0].count));
   }
   update(dt) { if ((this.list -= dt) <= 0) { this.list = .3; this.chimneys(); } }

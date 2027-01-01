@@ -1,6 +1,6 @@
 // What a gun sets up around itself before it fires: spades or jacks in the ground, the barrel or launcher raised, crates and crew out, and a net on
 // poles beside it. All of it follows one number, how far the gun is set up (0 to 1, see sim/deploy.js), so packing up is the same in reverse.
-import * as THREE from 'three'; import { Kit, mat } from './kit.js'; import { CAM_DIR } from './globals.js';
+import * as THREE from 'three'; import { Kit, mat } from './kit.js'; import { CAM_DIR } from './globals.js'; import { third } from '../sim/data.js';
 const rgb = (r, g, b) => new THREE.Color(r, g, b), K = (fn) => { const k = new Kit(); fn(k); return k.geo(); }, step = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
 const EARTH = [mat(6, rgb(.120, .078, .044), 1.2), mat(6, rgb(.155, .102, .058), 1.2)], SCRAP = [[.036, .046, .022], [.105, .092, .052]].map((c) => mat(6, rgb(...c), 1.15, 0, 6)), POLE = mat(1, rgb(.10, .105, .07), .7, .3);
 // w: half the width of the hull, z: its two ends, back: what holds the tail, lift: how far the barrel or launcher rises (radians), hinge: [height, length] it turns about, seen from the pivot of the turret; box: the whole launcher tips up, not just a barrel
@@ -10,7 +10,7 @@ export const RIG = {
   tos: [null, { w: 1.78, z: [-3.65, 3.5], spade: [1.2, .95], jacks: [2.9], lift: .40, hinge: [1.75, -1.9], box: 1, ram: [1.0, .8] }],
   dana: [null, { w: 1.6, z: [-4.45, 4.5], jacks: [-3.05, .35], spade: [1.0, .8], lift: .56, hinge: [2.95] }]
 };
-export const rigOf = (t, f) => RIG[t]?.[f & 1];
+export const rigOf = (t, f) => RIG[t]?.[third(f)];
 // how high the barrel stands: only once the supports are down, and down again before they come up
 export const raised = (q, k) => q.lift ? q.lift * step(.30, .72, k) : 0;
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;

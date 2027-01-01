@@ -1,6 +1,6 @@
 import { MAPS, ORDER, generateMap, seatsOf } from '../sim/map.js';
 import { seat, drawn } from '../sim/match.js';
-import { FACTIONS, NATIONS, DOCTRINE, LEVELS, COLORS, UNITS, BUILDINGS } from '../sim/data.js';
+import { FACTIONS, NATIONS, DOCTRINE, LEVELS, COLORS, UNITS, BUILDINGS, armyOf, playerOf } from '../sim/data.js';
 import { QUALITY } from '../render/engine.js';
 import { el, esc } from './hud.js';
 import { KEYS, RES } from '../game.js';
@@ -11,11 +11,11 @@ import { saves } from '../saves.js';
 import { jukebox, tune } from './jukebox.js';
 import { SKY } from './sky.js'; import { training } from '../school.js';
 export const hex = (c) => '#' + c.toString(16).padStart(6, '0');
-// the choice of an army: the four of each side under the name of the side. value: side plus twice the army
+// the choice of an army: the four of each side under the name of the side. value: the number of the army
 export const armyName = (p) => p.rnd ? 'Random' : (NATIONS[p.faction][p.nat] || NATIONS[p.faction][0]).name, ownOf = (p) => { if (p.rnd) return 'drawn at the start'; const t = (NATIONS[p.faction][p.nat] || NATIONS[p.faction][0]).own, n = (UNITS[t] || BUILDINGS[t]).name; return Array.isArray(n) ? n[p.faction] : n; };
 // how a side makes war, for whoever is about to choose one
-export const wayOf = (p) => { if (p.rnd) return el('div', 'creed', '<b>Your army is drawn when the match begins.</b><ul><li>Any of the eight, on either side.</li><li>You see which one when you arrive.</li></ul>'); const D = DOCTRINE[p.faction], d = el('div', 'creed'), u = el('ul'); d.append(el('b', '', D.lead)); for (const s of D.plan) u.append(el('li', '', s)); d.append(u); d.title = D.plan.join('\n'); return d; };
-export const armySel = (p, f) => { const s = sel(p.rnd ? 'rnd' : p.faction + 2 * (NATIONS[p.faction][p.nat] ? p.nat : 0), [['rnd', 'Random', 'Any of the eight, drawn when the match begins'], ...NATIONS.flatMap((l, k) => [{ group: FACTIONS[k].name }, ...l.map((q, i) => [k + 2 * i, q.name, ownOf({ faction: k, nat: i })])])]); s.title = 'Army. Its own: ' + ownOf(p); s.onchange = () => f(s.value === 'rnd' ? { rnd: true } : { faction: s.value & 1, nat: s.value >> 1, rnd: false }); return s; };
+export const wayOf = (p) => { if (p.rnd) return el('div', 'creed', '<b>Your army is drawn when the match begins.</b><ul><li>Any of the twelve, on any side.</li><li>You see which one when you arrive.</li></ul>'); const D = DOCTRINE[p.faction], d = el('div', 'creed'), u = el('ul'); d.append(el('b', '', D.lead)); for (const s of D.plan) u.append(el('li', '', s)); d.append(u); d.title = D.plan.join('\n'); return d; };
+export const armySel = (p, f) => { const s = sel(p.rnd ? 'rnd' : armyOf({ faction: p.faction, nat: NATIONS[p.faction][p.nat] ? p.nat : 0 }), [['rnd', 'Random', 'Any of the twelve, drawn when the match begins'], ...NATIONS.flatMap((l, k) => [{ group: FACTIONS[k].name }, ...l.map((q, i) => [armyOf({ faction: k, nat: i }), q.name, ownOf({ faction: k, nat: i })])])]); s.title = 'Army. Its own: ' + ownOf(p); s.onchange = () => f(s.value === 'rnd' ? { rnd: true } : { ...playerOf(+s.value), rnd: false }); return s; };
 // a list of the maps with a small picture of each. on: the chosen one; f: what a click does, or nothing for those who may only look
 // All maps, those for few players first; four rows show and the rest is scrolled to. The list is made anew whenever something changes in a room, so
 // it remembers how far it was scrolled
@@ -77,7 +77,7 @@ export class Menu {
       if (i) { const l = sel(p.level, LEVELS.map((q) => [q.id, q.name, q.tip])), side = sel(p.team ? 1 : 0, [[1, 'Enemy'], [0, 'Ally']]); l.title = 'How well it plays'; side.title = 'With you or against you'; l.onchange = () => { p.level = +l.value; this.sync(); }; side.onchange = () => { p.team = +side.value ? i : 0; this.sync(); }; r.append(l, side); } else r.append(el('div', 'full', 'Only here: ' + ownOf(p)));
       r.append(startSel(p.start, true, most, (k) => this.place(p, k))); if (i && st.foes.length > 1) { const x = btn('x', '×', () => { st.foes.splice(foe, 1); st.foes.forEach((q, k) => { if (q.team) q.team = k + 1; }); this.audio.click(); this.sync(); }); x.title = 'Remove'; x.setAttribute('aria-label', 'Remove ' + name(i)); r.append(x); } return r;
     };
-    this.rows.replaceChildren(...all.map(row)); if (all.length < most) this.rows.append(btn('add', '+ Add another side', () => { const u = used(); st.foes.push({ faction: st.foes.length % 2, nat: (st.foes.length + 1) % 4, color: COLORS.findIndex((_, c) => !u.includes(c)), level: 1, team: st.foes.length + 1 }); this.audio.click(); this.sync(); }));
+    this.rows.replaceChildren(...all.map(row)); if (all.length < most) this.rows.append(btn('add', '+ Add another side', () => { const u = used(); st.foes.push({ faction: st.foes.length % FACTIONS.length, nat: (st.foes.length + 1) % 4, color: COLORS.findIndex((_, c) => !u.includes(c)), level: 1, team: st.foes.length + 1 }); this.audio.click(); this.sync(); }));
     this.way.replaceChildren(wayOf(st.me)); this.hint.textContent = [...new Set(st.foes.map((f) => f.level))].map((l) => LEVELS[l].name + ': ' + LEVELS[l].tip).join('  '); this.big.draw(st.map, st.me, all.map((p, i) => ({ n: name(i), c: p.color, s: p.start ?? null, may: true })), (i, k) => this.place(all[i], k));
   }
   config() { const st = this.st, P = [{ ...st.me, level: null, team: 0, name: 'You' }, ...st.foes.map((f, i) => ({ ...f, name: `${LEVELS[f.level].name} ${i + 1}` }))].map((p) => drawn(p, Math.random)), at = seat(generateMap(MAPS[st.map]).starts, P.map((p) => p.team), Math.random, P.map((p) => p.start)); return { map: st.map, credits: st.credits, hold: !!st.hold, sky: !!st.sky, players: P.map((p, i) => ({ ...p, start: at[i] })) }; }

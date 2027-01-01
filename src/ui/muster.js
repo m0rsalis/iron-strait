@@ -1,7 +1,7 @@
 // Between the lobby and the match: where the fight takes place, on which ground, who is in it and how far everybody has loaded. In a match against
 // other people it stays up until the last of them is ready, so that all begin at the same moment.
 import { MAPS } from '../sim/map.js';
-import { COLORS } from '../sim/data.js';
+import { COLORS, armyOf } from '../sim/data.js';
 import { el } from './hud.js';
 import { armyName } from './menu.js';
 import { pic, spot } from './bigmap.js';
@@ -24,7 +24,7 @@ export class Muster {
   // one's own side first, then everybody else. A gap sets one hostile team off from the next
   sides() {
     const P = this.cfg.players, mine = P[this.me]?.team, S = el('div', 'sides' + (P.length > 4 ? ' many' : '')), rest = [...new Set(P.map((p) => p.team))].filter((t) => t !== mine); this.rows = [];
-    const row = (p, k, gap) => { const r = el('div', 'one' + (gap ? ' next' : ''), `<i class="c"></i><i class="flag">${flag(p.faction + 2 * (p.nat || 0))}</i>`), who = el('span'); r.firstChild.style.background = css(p.color); who.append(said('b', '', p.name), said('small', '', armyName(p))); r.append(who); if (this.net && p.level == null) r.append(this.rows[k] = said('em', '', '0%')); return r; };
+    const row = (p, k, gap) => { const r = el('div', 'one' + (gap ? ' next' : ''), `<i class="c"></i><i class="flag">${flag(armyOf(p))}</i>`), who = el('span'); r.firstChild.style.background = css(p.color); who.append(said('b', '', p.name), said('small', '', armyName(p))); r.append(who); if (this.net && p.level == null) r.append(this.rows[k] = said('em', '', '0%')); return r; };
     const side = (name, teams) => { const g = el('div', 'side'), l = el('div', 'all'); if (rest.length) g.append(said('h3', '', name)); teams.forEach((t, i) => P.forEach((p, k) => { if (p.team === t) l.append(row(p, k, i && P.findIndex((q) => q.team === t) === k)); })); g.append(l); S.append(g); };
     side('Your side', [mine]); if (rest.length) side('Against you', rest); return S;
   }

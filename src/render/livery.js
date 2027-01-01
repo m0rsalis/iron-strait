@@ -2,7 +2,7 @@
 // badge its crews really painted on. Nothing here knows a model in particular: the surface is read as a picture of depth (see fit.js) and the pieces go where there is room.
 import { Vector3 as V3 } from 'three';
 import { Kit } from './kit.js';
-import { lib } from './models.js'; import { NORDIC } from './coats.js';
+import { lib } from './models.js'; import { north } from '../sim/data.js';
 import { UNITS } from '../sim/data.js';
 import { Relief } from './fit.js'; import { LOAD, stow } from './stowage.js'; import { COAT, coat, crisp, cross, plated, regions, roofs, shade } from './coat.js';
 const { M, rgb } = lib, pt = (r, g, b) => ({ ...M.white, c: rgb(r, g, b), r: .9 }), W = pt(.36, .35, .32), R = pt(.25, .024, .026), B = pt(.020, .038, .145), K = pt(.016, .016, .017), Y = pt(.38, .245, .026);
@@ -27,11 +27,11 @@ const BADGE = [
   (k, r) => { const d = r * 1.1; whole(k, [[0, d], [d, 0], [0, -d], [-d, 0]], .012, K); whole(k, [[0, d * .80], [d * .80, 0], [0, -d * .80], [-d * .80, 0]], .020, R); whole(k, [[0, d * .42], [d * .42, 0], [0, -d * .42], [-d * .42, 0]], .030, Y); }, // East Germany: the diamond
   (k, r) => { whole(k, arc(r), .012, R); whole(k, arc(r * .66), .024, W); whole(k, arc(r * .34), .036, B); }, // France
   (k, r) => { const h = r * .46; quad(k, sq(r * 1.02, r * 1.02), .010, K); for (const [x, z, m] of [[-1, 1, W], [1, 1, R], [-1, -1, R], [1, -1, W]]) quad(k, sq(h, h, x * h, z * h), .022, m); }]; // Poland: the checkers
-let AS = null; export const badge = (k, army, r) => NORDIC && (AS ?? army) % 2 === 0 ? plain(k, AS ?? army, r) : (BADGE[army] || BADGE[army & 1])(k, r);
-// a flag with a cross as flat shapes, for the prototypes of nordic.js
-const plain = (k, a, r) => { const [f, c, i] = [[B, Y], [W, B], [R, W, B], [R, W]][a >> 1], h = r * .72; quad(k, sq(h, r), .010, f); quad(k, sq(r * .16, r), .018, c); quad(k, sq(h, r * .16, 0, r * .28), .019, c); if (i) { quad(k, sq(r * .07, r), .026, i); quad(k, sq(h, r * .07, 0, r * .28), .027, i); } };
+let AS = null; export const badge = (k, army, r) => north(AS ?? army) ? plain(k, AS ?? army, r) : (BADGE[army] || BADGE[army & 1])(k, r);
+// a flag with a cross as flat shapes, for the Nordic armies
+const plain = (k, a, r) => { const [f, c, i] = [[B, Y], [W, B], [R, W, B], [R, W]][(a - 8) >> 1], h = r * .72; quad(k, sq(h, r), .010, f); quad(k, sq(r * .16, r), .018, c); quad(k, sq(h, r * .16, 0, r * .28), .019, c); if (i) { quad(k, sq(r * .07, r), .026, i); quad(k, sq(h, r * .07, 0, r * .28), .027, i); } };
 // what the Nordic air forces paint on wings and fins: three crowns in a yellow ring, and the roundels of the other three. The crowns are dots: at playing distance nobody sees more
-export const roundel = (k, a, r) => { [[[1, Y], [.86, B]], [[1, W], [.68, B], [.36, W]], [[1, R], [.70, W], [.44, B]], [[1, R], [.60, W]]][a >> 1].forEach(([s, m], i) => whole(k, arc(r * s), .010 + i * .010, m)); if (a < 2) for (const [x, z] of [[-.34, .22], [.34, .22], [0, -.36]]) whole(k, arc(r * .20, 0, 6.2832, 8).map(([u, v]) => [u + x * r, v + z * r]), .030, Y); };
+export const roundel = (k, a, r) => { [[[1, Y], [.86, B]], [[1, W], [.68, B], [.36, W]], [[1, R], [.70, W], [.44, B]], [[1, R], [.60, W]]][(a - 8) >> 1].forEach(([s, m], i) => whole(k, arc(r * s), .010 + i * .010, m)); if (a === 8) for (const [x, z] of [[-.34, .22], [.34, .22], [0, -.36]]) whole(k, arc(r * .20, 0, 6.2832, 8).map(([u, v]) => [u + x * r, v + z * r]), .030, Y); };
 // the same badge as triangles with their paint, lowest first: painted into a surface it follows every bend, and whatever stands there keeps standing
 const decal = (army, r, u, v) => { const L = []; badge({ whole: (pts, y, m) => L.push({ y, m, ax: 1, s: 1, poly: pts.map(([x, z]) => [u + x, v + z]) }) }, army, r); return L.sort((a, b) => a.y - b.y); };
 
