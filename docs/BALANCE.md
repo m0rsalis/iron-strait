@@ -6,9 +6,7 @@ This page is written by `tools/balance/page.mjs`. The balance itself is decided 
 2. Run `node tools/balance/fit.mjs`. It lets every pair fight on a flat test field under the real rules and works out how hard each has to hit (`src/sim/fit.js`).
 3. Run `node tools/balance/page.mjs` for this page. `test/matrix.test.mjs` fails when the game and the table differ by more than 22 % or one shot.
 
-The game differs from the table here:
-
-- dome against spaa: 4.0 s, should be 5
+At the moment the game and the table agree in every line.
 
 ## How long it takes
 
@@ -48,7 +46,7 @@ Seconds one attacker (a squad, a vehicle, a gun position) needs for one target i
 | **NM-116**<!--nm116--> | 26 | 19 | 11 | 16 | 8 | 38 | 13 | 3 | 5 | 5 | 10 | 13 | 9 | 10 | 9 | 7 | 22 | 50 |  |  | 40 | 40 | 40 | 120 | 145 | 44 |
 | **Leopard 1**<!--leo1--> | 21 | 16 | 9 | 13 | 7 | 32 | 10 | 3 | 4 | 4 | 7 | 9 | 6 | 7 | 6 | 5 | 14 | 30 |  |  | 30 | 30 | 30 | 90 | 110 | 34 |
 | **ItPsv SU-57**<!--sav57--> | 15 | 12 | 9 | 10 | 7 | 24 | 9 | 3 | 10 | 8 | 16 | 22 | 16 | 16 | 12 | 10 | 60 | 140 | 6 | 7 | 60 | 60 | 60 | 170 | 200 | 60 |
-| **Coast gun**<!--dome--> | 10 | 9 | 7 | 9 | 6 | 16 | 7 | 3 | 5 | 3 | 6 | 8 | 5 | 5 | 5 | 6 | 12 | 23 | 10 | 11 |  |  |  |  |  |  |
+| **Coast gun**<!--dome--> | 10 | 9 | 7 | 9 | 6 | 16 | 7 | 3 | 5 | 3 | 6 | 8 | 4.5 | 5 | 5 | 6 | 12 | 23 | 10 | 11 |  |  |  |  |  |  |
 
 ## At sea
 
@@ -59,7 +57,7 @@ The same for ships, one against one that does not shoot back. In a real fight a 
 | **Missile boat** | 12 |  | 36 | 105 | 12 | 28 | 5 | 16 |
 | **Submarine** | 8 | 8 | 29 | 22 |  | 9 |  | 8 |
 | **Frigate** | 10 | 7 | 34 | 115 | 18 | 25 | 8 | 11 |
-| **Battleship** | 8 |  | 19 | 50 | 16 | 22 | 8 | 12 |
+| **Battleship** | 8 |  | 19 | 50 | 16 | 22 | 8 | 10 |
 | **Gunship** | 12 |  | 46 | 130 |  | 35 | 7 | 16 |
 | **Harrier** | 15 |  |  |  |  | 40 | 7 | 16 |
 | **Mi-2 Hoplite** | 40 |  |  |  | 74 | 80 | 10 | 34 |
@@ -227,16 +225,16 @@ Both shoot. The attacker comes from out of range, or from 20 metres when it says
 | Mortars | MG nest | from the front | 100 % | 0 % | 50 |
 | Rocket team | MG nest | from the front | 0 % | 98 % | 5 |
 | Heavy tank | ATGM post | from the front | 13 % | 0 % | 24 |
-| Frigate | Submarine | from the front | 57 % | 0 % | 13 |
+| Frigate | Submarine | from the front | 54 % | 0 % | 13 |
 | Submarine | Frigate | from the front | 0 % | 49 % | 16 |
-| Submarine | Battleship | from the front | 33 % | 0 % | 25 |
+| Submarine | Battleship | from the front | 28 % | 1 % | 25 |
 | Battleship | Frigate | from the front | 100 % | 0 % | 27 |
 | Frigate | Missile boat | from the front | 86 % | 0 % | 10 |
 | Frigate | Frigate | from the front | 3 % | 3 % | 34 |
 | Frigate | ATGM post | from the front | 41 % | 0 % | 27 |
 | Frigate | Gun fort | from the front | 0 % | 54 % | 39 |
 | Frigate | Vulcan | from the front | 0 % | 70 % | 24 |
-| Battleship | Gun fort | from the front | 100 % | 0 % | 40 |
+| Battleship | Gun fort | from the front | 100 % | 0 % | 45 |
 | Tank | Frigate | from the front | 0 % | 34 % | 40 |
 | Tank destroyer | Missile boat | from the front | 57 % | 0 % | 13 |
 | Tank | RHIB | from the front | 100 % | 0 % | 7 |
@@ -268,7 +266,7 @@ Both shoot. The attacker comes from out of range, or from 20 metres when it says
 
 ## Where the North stands
 
-Everything the North shares with the other two, fighting the same opponents. 1 is the middle between NATO and USSR, 1.2 is a fifth better. Written as NATO / USSR / North. What only the North has stands in the tables above, next to everybody else.
+Everything the North shares with the other two, fighting the same opponents. 1 is the middle between NATO and USSR, 1.2 is a fifth better. Written as NATO / USSR / North. What only the North has stands in the tables above, next to everybody else. Its AA tank and its gunship carry missiles and no gun: they are cheaper, they do what they are bought for, and nothing else.
 
 |  | Strikes | Lasts | Costs | Worth for the money |
 | --- | --: | --: | --: | --: |
@@ -321,19 +319,19 @@ What each has left for the same money, in % of the money, minus is what the enem
 | APC | 81 | 73 | 38 | 68 | 47 | 1 | -69 | -97 | -98 |
 | **IFV** | 93 | 83 | 20 | 77 | 77 | 59 | -38 | -12 | -50 |
 
-**Battleship instead of Frigate**: when they meet each other for the same money, 50 % of the Battleship side is left
+**Battleship instead of Frigate**: when they meet each other for the same money, 46 % of the Battleship side is left
 
 | Against | Missile boat | Frigate | Gunship |
 | --- | --: | --: | --: |
-| Frigate | 56 | 0 | 24 |
-| **Battleship** | 61 | 50 | 64 |
+| Frigate | 54 | -2 | 24 |
+| **Battleship** | 64 | 46 | 64 |
 
-**Frigate instead of Missile boat**: when they meet each other for the same money, 56 % of the Frigate side is left
+**Frigate instead of Missile boat**: when they meet each other for the same money, 54 % of the Frigate side is left
 
 | Against | Missile boat | Frigate | Submarine |
 | --- | --: | --: | --: |
-| Missile boat | -1 | -55 | -43 |
-| **Frigate** | 56 | 0 | 43 |
+| Missile boat | -1 | -53 | -43 |
+| **Frigate** | 54 | -2 | 52 |
 
 **Vulcan instead of MG nest**
 

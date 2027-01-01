@@ -26,6 +26,7 @@ export function ripples() {
   const rms = (v) => Math.sqrt(v.reduce((s, q) => s + q * q, 0) / M), H = rms(h), G_ = Math.sqrt(rms(sx) ** 2 + rms(sy) ** 2), J = rms(jx), d = new Uint8Array(M * 4), b = (v) => Math.max(0, Math.min(255, Math.round(v * 255))); for (let i = 0; i < M; i++) { const up = 1 + .30 * h[i] / H; d[i * 4] = b(sx[i] / G_ * .30 * up / RIP + .5); d[i * 4 + 1] = b(sy[i] / G_ * .30 * up / RIP + .5); d[i * 4 + 2] = b(h[i] / H * .17 + .5); d[i * 4 + 3] = b(jx[i] / J * .17 + .5); }
   ripT = new THREE.DataTexture(d, RN, RN, THREE.RGBAFormat); ripT.wrapS = ripT.wrapT = THREE.RepeatWrapping; ripT.magFilter = THREE.LinearFilter; ripT.minFilter = THREE.LinearMipmapLinearFilter; ripT.anisotropy = 4; ripT.generateMipmaps = true; ripT.needsUpdate = true; return ripT;
 }
+export const calm = (hl) => Math.min(1, Math.pow(8.2 / hl, 2));
 export class Swell {
   constructor(H, k = 1) { R = N; // how far every cell is from the nearest beach decides how high the sea runs there
     const D = new Float32Array(R * R).fill(1e6), at = (x, z) => H[Math.min(HN - 1, z * 2 + 1) * HN + Math.min(HN - 1, x * 2 + 1)]; for (let z = 0; z < R; z++) for (let x = 0; x < R; x++) if (at(x, z) > -1.1) D[z * R + x] = 0;
@@ -36,10 +37,11 @@ export class Swell {
   amp(x, z) { const u = Math.min(R - 1.001, Math.max(0, (x / (HALF * 2) + .5) * R - .5)), v = Math.min(R - 1.001, Math.max(0, (z / (HALF * 2) + .5) * R - .5)), i = u | 0, j = v | 0, a = u - i, b = v - j, A = this.a, o = j * R + i; return ((A[o] * (1 - a) + A[o + 1] * a) * (1 - b) + (A[o + R] * (1 - a) + A[o + R + 1] * a) * b) / 255 * this.k; }
   // how far the water stands above its level at this place now
   h(x, z) { const A = this.amp(x, z); if (A < .002) return 0; const t = G.uTime.value; let r = 0; for (const w of this.w) { const c = Math.cos((x * w.x + z * w.z) * w.k - t * w.w + w.ph); r += w.a * (c + .22 * (2 * c * c - 1)); } return r * A; }
-  // A hull floats: the water under its length and width pushes it up and turns it, and its own weight keeps it going. s keeps the state
+  // A hull floats: the water under its length and width pushes it up and turns it, and its own weight keeps it going. s keeps the state.
+  // The waves are 8 to 36 m long. A boat goes up and down with each of them, a battleship lies across several at once and has forty times the weight: the longer the hull, the less of it all arrives (calm)
   ride(s, x, z, hd, hl, hw, dt) {
     const fx = Math.sin(hd), fz = Math.cos(hd), P = (l, w) => this.h(x + fx * hl * l + fz * hw * w, z + fz * hl * l - fx * hw * w); const b2 = P(.85, 0), b1 = P(.45, 0), m = P(0, 0), a1 = P(-.45, 0), a2 = P(-.85, 0), side = Math.max(hw, 2.2), l = this.h(x + fz * side, z - fx * side), r = this.h(x - fz * side, z + fx * side);
-    const up = (b2 + a2) * .16 + (b1 + a1) * .22 + m * .24, pi = Math.atan(((b2 - a2) * .85 + (b1 - a1) * .45) / (2 * hl * (.85 * .85 + .45 * .45))), ro = Math.atan((l - r) / (2 * side)); if (!s.rd) s.rd = [up, 0, pi, 0, ro, 0]; const q = s.rd, k = Math.sqrt(8.6 / hl), W = [3.6 * k, 3.1 * k, 2.6 * k], Z = [.30, .30, .16], T = [up, pi, ro];
+    const up = (b2 + a2) * .16 + (b1 + a1) * .22 + m * .24, pi = Math.atan(((b2 - a2) * .85 + (b1 - a1) * .45) / (2 * hl * (.85 * .85 + .45 * .45))), ro = Math.atan((l - r) / (2 * side)); if (!s.rd) s.rd = [up, 0, pi, 0, ro, 0]; const q = s.rd, k = Math.sqrt(8.6 / hl), c = calm(hl), W = [3.6 * k, 3.1 * k, 2.6 * k * Math.sqrt(c)], Z = [.30, .30, .16], T = [up * Math.sqrt(c), pi * c, ro * c];
     let left = Math.min(dt, .2); while (left > 1e-5) { const h = Math.min(left, 1 / 60); left -= h; for (let i = 0; i < 3; i++) { q[i * 2 + 1] += ((T[i] - q[i * 2]) * W[i] * W[i] - 2 * Z[i] * W[i] * q[i * 2 + 1]) * h; q[i * 2] += q[i * 2 + 1] * h; } }
     s.dip = b2 - (q[0] + Math.tan(q[2]) * hl * .85); /* water at the bow above where the bow floats: it digs in */ return q;
   }

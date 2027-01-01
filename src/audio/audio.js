@@ -1,7 +1,7 @@
 // All sound: positional effects, per-vehicle engines, ambience, radio voices and the music bus. Samples come from tools/audio.py.
 import { grab } from '../net.js';
 import { heightAt } from '../sim/map.js';
-import { WEAPONS } from '../sim/data.js';
+import { WEAPONS, seenAs } from '../sim/data.js';
 import { Music } from './music.js';
 const BASE = 'audio/';
 // Takes per sound. Numbered sounds never repeat the take they used last.
@@ -138,7 +138,7 @@ export class Audio {
   // ---- world events ----
   side(e) { return this.world?.players?.[e.p]?.faction === 1 ? 1 : 0; } // whose guns and engines it sounds like
   fire(o, vis) {
-    const e = o.e, W = WEAPONS[o.w], w = W.snd, red = this.side(e), now = this.c.currentTime, far = Math.hypot(o.x - e.x, o.z - e.z);
+    const e = o.e, W = WEAPONS[o.w], red = this.side(e), w = seenAs(o.w, red & 1) === o.w ? W.snd : 'launch', now = this.c.currentTime, far = Math.hypot(o.x - e.x, o.z - e.z);
     // a heavy shell announces itself where it is going to land, also when the gun is out of sight
     if (w === 'howitzer' || w === 'mortar') { const T = far / W.speed + .5; if (T > 1.2 && Math.random() < .75 && this.at(o.x, o.z).off <= 0) this.fx('whistle', o.x, o.z, { delay: Math.max(0, T - 1.9), off: Math.max(0, 1.9 - T), rate: 1, vary: 0 }); }
     if (!vis(e)) return; this.heat = Math.min(1, this.heat + (w === 'rifle' ? .012 : .02)); const P = (k, x) => this.fx(k, e.x, e.z, x), burst = (gap) => { if (now - (this.entT.get(e.id) || -9) < gap) return false; this.entT.set(e.id, now); return true; };
@@ -148,7 +148,7 @@ export class Audio {
     else if (w === 'howitzer') P('how', { rate: red ? .92 : 1 });
     else if (w === 'mortar') { P('how', { rate: red ? 1.55 : 1.7, vol: .34, vary: .06 }); P('launch', { rate: .62, vol: .35 }); }
     else if (w === 'rocket') P('mlrs', { rate: red ? 1.05 : .95, vary: .12 });
-    else if (w === 'launch') { if (o.w === 'sam') P('sam'); else P('launch', { rate: o.w === 'heli' ? 1.12 : o.w === 'atEmp' ? .92 : 1, vary: .08 }); this.motor(e, o, far / W.speed); }
+    else if (w === 'launch') { if (o.w === 'sam' || o.w === 'navy') P('sam'); else P('launch', { rate: o.w === 'heli' ? 1.12 : o.w === 'atEmp' ? .92 : 1, vary: .08 }); this.motor(e, o, far / W.speed); }
     else if (w === 'mg') { if (burst(.5)) { P('mg', { rate: o.w === 'bunker' ? .97 : o.w === 'hmg' || o.w === 'mgT' ? (red ? .84 : .88) : red ? .9 : .94, vary: .05 }); this.near(o, 'bullet', .8); if (this.vd < 100) P('casing', { delay: .2 }); } }
     else if (w === 'auto') { if (burst(.6)) { P('auto', { rate: red ? .92 : 1.03, vary: .05 }); this.near(o, 'shell', .8); if (this.vd < 100) P('casing', { delay: .3, rate: .7 }); } }
     else if (w === 'flak') { if (burst(.42)) { P('flak', { rate: red ? .9 : 1.06, vary: .05 }); this.near(o, 'shell', .4); } }

@@ -5,6 +5,8 @@ const TAU = Math.PI * 2, wrap = (a) => a - TAU * Math.round(a / TAU), clamp = (v
 // seat: [x, y, z, rest, middle of the arc, half the arc], in degrees from the bow. The five inch guns of a battleship lie fore and aft at rest
 export const KINDS = {
   five: { turn: 1.1, lift: .8, range: 66, air: 40, top: .9, low: -.06, len: 1.95, y: .24, fires: 'shell', every: [2.4, 4.2] },
+  // the twin gun on the stern of the Soviet cruiser. bar: metres from its middle to each barrel
+  ak130: { turn: .9, lift: .8, range: 76, air: 50, top: .9, low: -.06, len: 5.1, y: .76, bar: .6, big: 1.7, fires: 'shell', every: [1.5, 2.8] },
   phal: { turn: 3.4, lift: 3, range: 40, air: 46, top: 1.25, low: -.35, len: 1.02, y: 0, fires: 'burst', every: [1.1, 2.6], rate: .045, rounds: [14, 26] },
   gatl: { turn: 3.0, lift: 2.6, range: 40, air: 46, top: 1.2, low: -.28, len: 1.05, y: .10, fires: 'burst', every: [1.0, 2.4], rate: .05, rounds: [14, 24] },
 };

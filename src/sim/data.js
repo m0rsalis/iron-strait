@@ -87,7 +87,7 @@ export const WEAPONS = {
   gun76:  W({ p: 'shell', wh: 'naval', dmg: 112, cd: 1.9, range: 56, speed: 150, splash: 3.2, snd: 'cannon' }), // no further than the guns on the coast answer
   samN:   W({ p: 'missile', wh: 'sam', dmg: 170, cd: 3, range: 72, speed: 100, g: 0, a: 1, snd: 'launch' }),
   asroc:  W({ p: 'arc', wh: 'depth', dmg: 280, cd: 4.4, burst: 2, gap: .3, range: 50, speed: 26, splash: 6, spread: 2, g: 0, u: 1, snd: 'mortar' }),
-  navy:   W({ p: 'arc', wh: 'he', dmg: 260, cd: 7.5, burst: 3, gap: .3, range: 145, min: 20, speed: 96, splash: 7.5, spread: 4, snd: 'howitzer', prio: 'bldg' }),
+  navy:   W({ p: 'arc', wh: 'he', dmg: 260, cd: 7, burst: 3, gap: .55, range: 145, min: 20, speed: 96, splash: 7.5, spread: 4, snd: 'howitzer', prio: 'bldg' }),
   torp:   W({ p: 'torp', wh: 'torp', dmg: 450, cd: 7, burst: 2, gap: .7, range: 60, speed: 17, g: 0, n: 1, u: 1, snd: 'mortar' }),
   // ballistic: a truck's missile, and what brings one down. hit: how often an interceptor hits
   srbm:   W({ p: 'bal', wh: 'demo', dmg: 460, cd: 70, range: 300, min: 60, splash: 13, spread: 7, g: 1, snd: 'howitzer', prio: 'bldg' }),
@@ -137,8 +137,8 @@ Object.assign(UNITS, {
   rhib:   U({ cls: 'ship', loc: 'sea', armor: 'light', hp: 420, cost: 550, speed: 17, r: 2.0, turn: 2.5, w: ['mg'], turret: 5, deep: 1, shoal: 1, carry: 8, bay: 1, open: 1, sight: 60, name: ['Commando RHIB', 'Desant RHIB', 'Group Boat'], tip: 'A fast open boat for eight soldiers. Right-click it to board, then right-click the shore: it runs up on the sand, puts them off in seconds and clears out. Any machine gun hurts it, so land where nobody is looking.' }),
   sweep:  U({ cls: 'ship', loc: 'sea', armor: 'ship', hp: 700, cost: 1200, speed: 9, r: 3.2, turn: 1.4, w: ['gun30'], turret: 5, deep: 1, sight: 72, lays: 'seamines', rack: 4, finds: 50, req: ['radar'], name: ['Hunt Minesweeper', 'Natya Minesweeper', 'Landsort Minesweeper'], tip: 'Lays mines at sea that ships and submarines run into, and fills up at the shipyard. Finds enemy mines and clears them by itself.' }),
   sub:    U({ cls: 'ship', loc: 'sea', armor: 'ship', hp: 1150, cost: 2200, speed: 8, r: 3.5, turn: .95, w: ['torp'], turret: 9, deep: 2, dive: 1, sonar: 40, sight: 74, req: ['radar'], name: ['Sturgeon Sub', 'Kilo Sub', 'Näcken Sub'], tip: 'Unseen until it fires. Torpedoes sink any ship, a battleship soonest for its price. Frigates and other submarines find it, and a frigate wins that fight.' }),
-  frigate: U({ cls: 'ship', loc: 'sea', armor: 'ship', hp: 2100, cost: 2700, speed: 8.6, r: 4.0, turn: .9, w: ['gun76', 'samN', 'asroc'], turret: 1.8, deep: 2, sonar: 56, sight: 88, req: ['radar'], name: ['Perry Frigate', 'Krivak Frigate', 'Oslo Frigate'], tip: 'Escort. Gun, anti-air missiles and rockets against submarines.' }),
-  cruiser: U({ cls: 'ship', loc: 'sea', armor: 'ship', hp: 4600, cost: 5000, speed: 6.2, r: 5.1, turn: .6, w: ['navy', 'samN', 'bofors'], turret: .8, deep: 2, sight: 90, req: ['tech'], name: ['Iowa Battleship', 'Kirov Cruiser', 'Halland Destroyer'], tip: 'The strongest ship afloat, and it shells the shore from very far away. Keep submarines off it.' }),
+  frigate: U({ cls: 'ship', loc: 'sea', armor: 'ship', hp: 2100, cost: 2700, speed: 8.6, r: 4.0, turn: .9, broad: .36, w: ['gun76', 'samN', 'asroc'], turret: 1.8, deep: 2, sonar: 56, sight: 88, req: ['radar'], name: ['Perry Frigate', 'Krivak Frigate', 'Oslo Frigate'], tip: 'Escort. Gun, anti-air missiles and rockets against submarines.' }),
+  cruiser: U({ cls: 'ship', loc: 'sea', armor: 'ship', hp: 4600, cost: 5000, speed: 6.2, r: 5.1, turn: .6, broad: .30, w: ['navy', 'samN', 'bofors'], turret: .8, deep: 2, sight: 90, req: ['tech'], name: ['Iowa Battleship', 'Kirov Cruiser', 'Halland Destroyer'], tip: 'The strongest ship afloat, and it shells the shore from very far away. Keep submarines off it.' }),
 });
 // What only one army of its side can build: fac and nat name the army (NATIONS).
 // sly: metres from which an enemy sees it at all; a radar or an anti-air battery sees twice as far. mend: metres within which it repairs vehicles
@@ -235,6 +235,8 @@ const B = (o) => ({ kind: 'b', armor: 'bldg', sight: 50, req: [], w: 3, h: 3, ta
 export const FLARE = { burn: 1.8, fool: 1, dash: 1.1, refill: 2 };
 // Ballistic missiles: seconds they climb in sight and come down in sight. luck: how often one shot of ordinary air defence hits a small one;
 // shots: how many it fires at each; again: seconds until it can take on the next, where that is sooner than its guns reload
+// What a weapon looks and sounds like when it is not what the rules call it: the main battery of the Soviet cruiser is a salvo of missiles from the silos in its bow (faction as in facOf)
+export const seenAs = (w, f) => w === 'navy' && f & 1 ? 'granit' : w;
 export const BM = { up: 4, down: 3.2, luck: { sam: .30, samN: .30, manpad: .08, flak: .10, vulcan: .12 }, shots: { sam: 2, samN: 2 }, again: { sam: .7, samN: .7, abm: 1.2 } };
 export const BUILDINGS = {
   hq:      B({ w: 4, h: 4, hp: 2600, cost: 3000, pow: 0, sight: 72, name: 'Command HQ', tip: 'Runs the base. Without it you cannot build.' }),
