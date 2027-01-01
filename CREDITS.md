@@ -8,23 +8,12 @@ All are licensed [CC Attribution 4.0](https://creativecommons.org/licenses/by/4.
 
 | In the game | Model | Author |
 | --- | --- | --- |
-| Leopard 2A4 | [Leopard 2A4 High Poly.](https://sketchfab.com/3d-models/87ad15ba11b24921b104cca2f030a56f) | Aldeveron |
 | T-80U | [T80-UD](https://sketchfab.com/3d-models/9dc882be9eeb4422a7a26d1c3b5f3555) | MFA |
-| MT-LB | [Mtlb](https://sketchfab.com/3d-models/d38c5f52c10d420094e8e8b49a7e3d05) | sacher |
-| BRDM-2 Konkurs | [BRDM (LOW POLY)](https://sketchfab.com/3d-models/dc3ae496e7da458e9a9588843211f720) | LM3D |
 | UH-60 | [Sikorsky UH-60 Black Hawk](https://sketchfab.com/3d-models/ee81eb66006b4d8980d0cf9ff6304b69) | helijah |
 | Mi-8 | [Russian Transport Heli](https://sketchfab.com/3d-models/ab981d28f7124a489cd1b1992b2e467b) | SpatialNeglect |
-| M1 Abrams | [M1A2 Abrams](https://sketchfab.com/3d-models/f4b253b878e4496084701a3b844f2aad) | FoxFX |
-| T-72 | [T-72 (outdated)](https://sketchfab.com/3d-models/fe83405ad7c441ff851b2760b3370b1c) | buh |
-| Marder | [MARDER IFV](https://sketchfab.com/3d-models/d741ad4cac3c4798b1a78f7b835bbb51) | LM3D |
-| Humvee | [[XYZ School] Course work HMMWV M1151 Draft](https://sketchfab.com/3d-models/2a98ea8a759c44ce916f4ef2313b6b86) | kiro_sin |
-| BTR-80 | [Btr-80](https://sketchfab.com/3d-models/b4c54c0469904512b14e3d9b8712fe1c) | MFA |
-| M35 truck, NATO command truck | [Military Truck 1/2 Ton](https://sketchfab.com/3d-models/5d19c751b12849eeb390d637b2b686a1) | Arion Digital |
-| ZIL-131 truck | [ZIL 131](https://sketchfab.com/3d-models/5c1c4ff26bee4754aa3288b13d5a6830) | danieljorge435 |
 | NATO howitzer, turret of the Soviet howitzer | [Howitzer Artillery Tank](https://sketchfab.com/3d-models/3a3fe13e103a490f989e2192b1998d06) | Mathias |
 | Soviet howitzer hull | [MTLB](https://sketchfab.com/3d-models/369d8a7eb1ed4daeaa52843ba7563beb) | Tim Samedov |
 | M270 | [M270](https://sketchfab.com/3d-models/0518d40c89c3469cb9b730755db4a918) | Antice |
-| BM-21 Grad | [BM-21 GRAD (LOW POLY)](https://sketchfab.com/3d-models/0a358a81e71140d7b0446c2fb25291cc) | LM3D |
 | Gepard | [Flakepanzer Gepard Model](https://sketchfab.com/3d-models/e4a76617f98e49d6bf86ca4d06dbd0ee) | Boagnnnnnnnnnnnnnnnnnn |
 | AH-64 | [Ah64](https://sketchfab.com/3d-models/3bc9b90cc97a40a6bfc13237329ce51b) | manilov.ap |
 | Mi-24 | [Mi24](https://sketchfab.com/3d-models/5d0b5d8dc985401685f217a775deadad) | manilov.ap |
@@ -37,13 +26,10 @@ All are licensed [CC Attribution 4.0](https://creativecommons.org/licenses/by/4.
 | Harrier GR.3 | [Harrier](https://sketchfab.com/3d-models/9ccfd6758680413bb19d656db4f46185) | manilov.ap |
 | MiG-27 | [Mig27](https://sketchfab.com/3d-models/a9d22acdb582444a91c2adc8b123d674) | manilov.ap |
 | AC-130 | [Lockheed AC-130 "Hercules"](https://sketchfab.com/3d-models/361991c9874d4680931b3e0d23500e43) | helijah |
-| Soviet command truck | [URAL-4320 (LOW POLY)](https://sketchfab.com/3d-models/1bbcef68f4fa4ab6889cd28e9914821e) | LM3D |
-| Shelter on the NATO command truck | [Abandoned soviet military body-van KUNG](https://sketchfab.com/3d-models/ed8dd9fe963347b1bedf3a46fc3aa42c) | Mikhail Volkov |
 | NATO rifleman | [Russian Soldier](https://sketchfab.com/3d-models/66df4b2856194d40a546afe2d1d77cfe) | Bzovius |
 | NATO infantry | [Low Poly Soldiers Rigged Free](https://sketchfab.com/3d-models/8474871344b041b690d9c91d983cc214) | MadTrollStudio |
 | Soviet infantry | [China-Vietnam Border War Soldiers](https://sketchfab.com/3d-models/09b1b3c406dd444dae8e1dee3f8e747f) | fukin70all |
 | Soviet special forces | [FSB Operator](https://sketchfab.com/3d-models/43a561e941704eefb1ab0614be4f0049) | SpatialNeglect |
-| BMP-2 | [BMP-2 photogrammetry 3D scan](https://sketchfab.com/3d-models/fe516c430c3849fd995c9c8b89d587d1) | pervonharke |
 | Missile site | [Desert SCUD Missile Launcher](https://sketchfab.com/3d-models/fe6d547e73694367ab47f663413dd5d1) | JacobGroneman |
 | Oil pump | [Oil Pump Jack](https://sketchfab.com/3d-models/08f0fc1d37d74831912c7b9c59c84d5a) | _._bespalov_._ |
 | GAZ-24 | [Gaz 24](https://sketchfab.com/3d-models/8492f930a3b64b52a24b7c4dff9f7b4f) | Sergey Egelsky |
@@ -51,13 +37,8 @@ All are licensed [CC Attribution 4.0](https://creativecommons.org/licenses/by/4.
 | Moskvich | [Moskvich 412](https://sketchfab.com/3d-models/b6eb96e28f184cf5a8098f68570f2314) | Alexander Bakhtin |
 | Burnt-out car | [Burned-out Cars](https://sketchfab.com/3d-models/701066df6b914fd08318524c7ccd96a7) | Renafox |
 | Tractor | [Tractor](https://sketchfab.com/3d-models/e9e844f2f9364044a181ce8f38a83dc3) | sheldon.bean |
-| Strv 103 (S-tank) | [Strv 103-0](https://sketchfab.com/3d-models/a8997f6a5f054b6fa5e6a869a92eaa9f) | BFJFFK |
-| Leopard 1A3, hull | [Leopard 1A4 scan](https://sketchfab.com/3d-models/84183131e08248d58a927e4c4c97b4c5) | pervonharke |
-| NM-116 | [M24 Chaffee](https://sketchfab.com/3d-models/4f5e64590a514da2a6736fcac5c954e9) | buffinbag |
-| Volvo Tgb 11 | [Volvo Terrängbil 11](https://sketchfab.com/3d-models/a72acd680e8e41f8aa69eafb3857352e) | LuddePudde |
 | Viggen | [Ja37](https://sketchfab.com/3d-models/de85a256699d44d486ea3560f47ce3a1) | manilov.ap |
 | Draken | [J35](https://sketchfab.com/3d-models/3d6ddbf606dc4047a15d37f4d5ac56ca) | manilov.ap |
-| Strv 104 | [Centurions Tank](https://sketchfab.com/3d-models/e8c9856a6c384d7d9598ad29f39e5734) | Avishkar Kadam |
 | Hkp 4 | [Boeing Vertol CH-46E (CC0)](https://sketchfab.com/3d-models/fffc252ed90a45f293153fd1baada66f) | mgg8 |
 | Norrköping class | [Spica-class torpedo boat](https://sketchfab.com/3d-models/185225beeaaf4c33904dc19a9b80335e) | Swedish National Museums |
 | Näcken class | [Näcken-Class Submarine](https://sketchfab.com/3d-models/22e1c93f6de640a69a7e8c852818f547) | Albin |
@@ -74,7 +55,11 @@ The trees were grown and photographed from code with `tools/bake-trees.html`.
 
 ## Buildings
 
-The base buildings, village houses, barns, church, city shops, flats, offices and towers, bunker, tank barriers, gun pit and the Hawk launcher were made for this game with `tools/models/bld.mjs`, the Nordic bases with `tools/models/north.mjs`, the M113 and M901 with `tools/models/m113.py`.
+The base buildings, village houses, barns, church, city shops, flats, offices and towers, bunker, tank barriers, gun pit and the Hawk launcher were made for this game with `tools/models/bld.mjs` and the Nordic bases with `tools/models/north.mjs`.
+
+## Vehicles
+
+Most ground vehicles of NATO and the Soviet side were made for this game from measures and photographs, with the scripts in `tools/models` (`abrams.py`, `leopard.py`, `t72.py`, `bmp.py` and so on, `more.py` and `special.py` for the service vehicles). The same goes for the Leopard 1A3, NM-116, Strv 103, Strv 104 and Tgb 11 of the Nordic side. The other Nordic ground vehicles come from `tools/models/nordic`.
 
 ## Sound
 
