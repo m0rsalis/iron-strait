@@ -56,7 +56,7 @@ def hull(k):
     # engine deck: covers behind the turret, the wide field of louvres over the radiators, the outlet of the fan behind it
     plate(k, -.50, 1.42, -1.17, .84, .34); plate(k, .50, 1.42, -1.17, .84, .34); k.box(1.92, .09, .42, 0, 1.455, -1.60, b=.02); [k.box(1.80, .03, .05, 0, 1.505, -1.60 + q * .11, b=.01) for q in (-1, 0, 1)]
     # the radiator lies under one field of mesh in a heavy frame, with a bar along it and two across: slats would run together into a ladder
-    k.box(1.90, .12, 1.08, 0, 1.46, -2.38, b=.02); m = k.at(0, 1.525, -2.28); k.box(1.76, .02, .76, 0, .004, 0, 'dark', .002); [k.box(1.84, .06, .075, 0, .02, q * .375, b=.014) for q in (-1, 1)]; [k.box(.075, .06, .82, q * .885, .02, 0, b=.014) for q in (-1, 1)]; [k.box(.06, .05, .70, q * .30, .02, 0, b=.014) for q in (-1, 1)]; k.M = m; m = k.at(0, 1.50, -2.90, -.22); louvres(k, 1.74, .30, 1, .22, -.3); k.M = m
+    k.box(1.90, .12, 1.08, 0, 1.46, -2.38, b=.02); m = k.at(0, 1.525, -2.28); k.box(1.76, .02, .80, 0, .004, 0, 'dark', .002); [k.box(.075, .07, .84, q * .885, .02, 0, b=.014) for q in (-1, 1)]; [k.box(1.74, .035, .13, 0, .035, -.315 + i * .21, b=.012, rx=-.30) for i in range(4)]; k.M = m; m = k.at(0, 1.50, -2.90, -.22); louvres(k, 1.74, .30, 1, .22, -.3); k.M = m
     k.hose((-.80, 1.16, -3.07), (.80, 1.16, -3.07), .12, .028, 'dark', 9); k.box(.22, .18, .12, 0, .80, -3.0, 'dark', .03)
 def turret(k):
     k.part = 'tur'; n = 44

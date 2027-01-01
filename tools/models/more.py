@@ -228,9 +228,9 @@ def fixer0(k):  # M816 five-ton wrecker: the crane turns behind the cab, and on 
         k.box(.05, .42, 4.10, s * 1.12, 1.38, -1.54, b=.012); k.box(.08, .05, 4.12, s * 1.12, 1.60, -1.54, b=.012); [k.box(.05, .40, .07, s * 1.16, 1.38, .40 - i * .565, b=.010) for i in range(8)]
         k.locker(.24, .40, .44, s * 1.03, .92, -3.34, s, 1); k.box(.50, .03, 1.5, s * .98, 1.05, -1.87, 'rubber', .008); k.box(.48, .34, .03, s * .96, .84, -3.10, 'rubber', .006)
         k.box(.13, .62, .13, s * .98, .84, -3.66, b=.02); k.cyl(.06, .34, s * .98, .46, -3.66, mt='steel', n=12); k.cyl(.17, .06, s * .98, .28, -3.66, n=18, b=.02)  # jacks
-        k.rod([(s * .46, 1.18, -3.44), (s * .24, 2.10, -3.20)], .055, 'paint', 10); k.rod([(s * .46, 1.18, -2.60), (s * .24, 2.10, -3.14)], .045, 'paint', 10); k.box(.04, .10, .90, s * .34, .80, -3.95, 'steel', .012)  # stand and tow bars
+        k.rod([(s * .46, 1.18, -3.44), (s * .24, 2.10, -3.20)], .055, 'paint', 10); k.rod([(s * .46, 1.18, -2.60), (s * .24, 2.10, -3.14)], .045, 'paint', 10); k.box(.04, .10, .90, s * .34, .80, -3.95, b=.012)  # stand and tow bars
         k.box(.09, .20, .12, s * .50, .98, -3.68, b=.02)
-    k.box(.66, .09, .22, 0, 2.06, -3.17, b=.02); k.box(.50, .05, .20, 0, 2.12, -3.17, 'rubber', .012); k.cyl(.05, .80, 0, .82, -4.36, 'x', 'steel', 12)
+    k.box(.66, .09, .22, 0, 2.06, -3.17, b=.02); k.box(.50, .05, .20, 0, 2.12, -3.17, 'rubber', .012); k.cyl(.05, .80, 0, .82, -4.36, 'x', n=12)
     k.box(2.1, .30, .10, 0, 1.0, -3.62, b=.02); [k.box(.36, .16, .012, q, 1.02, -3.675, 'orange' if i % 2 else 'white', .003) for i, q in enumerate((-.72, -.36, 0, .36, .72))]
     # behind the cab: spare wheel, gas bottles in their rack, exhaust stack
     m = k.at(-.62, 1.74, .36, 0, PI / 2); k.wheel(0, 0, 0, .50, .28, 1); k.M = m; [k.cyl(.11, 1.10, .34 + i * .27, 1.76, .40, 'y', c, 16, b=.05) for i, c in enumerate(('bottle', 'orange', 'bottle'))]; [k.box(.90, .05, .28, .61, y, .40, b=.010) for y in (1.48, 1.96)]
@@ -238,7 +238,8 @@ def fixer0(k):  # M816 five-ton wrecker: the crane turns behind the cab, and on 
     z = -.92; k.cyl(.52, .16, 0, 1.26, z, n=34, b=.03); k.part = 'crane'; k.cyl(.40, .16, 0, 1.40, z, n=30, b=.02); k.bolts([(math.cos(i * PI / 8) * .46, 1.35, z + math.sin(i * PI / 8) * .46) for i in range(16)], .022, .02, 'y', 'steel'); k.box(1.0, .10, 1.10, 0, 1.52, z, b=.02)
     for s in (-1, 1): k.prism([(1.56, z + .48), (2.46, z + .34), (2.52, z + .16), (2.42, z - .06), (1.56, z - .46)], s * .20, s * .27, b=.014); k.cyl(.11, .06, s * .29, 2.34, z + .16, 'x', 'steel', 18, b=.014)
     k.prism([(1.57, z + .50), (2.04, z + .56), (2.40, z + .44), (2.40, z - .02), (2.10, z - .40), (1.57, z - .44)], .32, .92, b=.025); k.box(.50, .03, .44, .62, 2.42, z + .20, b=.012); k.box(.42, .30, .02, .62, 2.16, z - .245, 'glass', .01, rx=-.90); k.box(.02, .34, .44, .93, 2.14, z + .16, 'glass', .01); [k.box(.03, .03, .40, .62 + q, 1.80, z - .50, 'dark', .006) for q in (-.10, 0, .10)]
-    k.cyl(.20, .52, -.60, 1.86, z + .06, 'x', 'dark', 24, b=.02); [k.cyl(.27, .04, -.60 + q, 1.86, z + .06, 'x', n=26, b=.01) for q in (-.27, .27)]; k.box(.62, .22, .60, -.60, 1.62, z, b=.025); k.cyl(.10, .24, -.60, 1.74, z - .38, 'z', 'steel', 16, b=.01)
+    k.box(.66, .92, .92, -.66, 2.03, z + .10, b=.035); k.box(.02, .74, .70, -.995, 2.03, z + .10, b=.008)  # the oil tank: from this side the largest body on the crane
+    k.cyl(.17, .40, -.52, 2.06, z - .62, 'x', 'dark', 22, b=.02); [k.cyl(.23, .04, -.52 + q, 2.06, z - .62, 'x', n=24, b=.01) for q in (-.20, .20)]; k.box(.40, .20, .30, -.52, 1.80, z - .55, b=.02)
     # boom: two box sections one in the other, winch on top, sheave and hook. It slopes up to the rear and rests on the stand
     g = k.at(0, 2.34, z + .16, 0, PI); k.M = k.M @ Matrix.Rotation(-.055, 4, 'X')
     k.box(.38, .52, 2.35, 0, .06, 1.02, b=.020); k.box(.29, .38, 1.30, 0, .04, 2.72, b=.016); [k.box(.41, .55, .07, 0, .06, q, b=.014) for q in (.0, 1.1, 2.17)]; [k.box(.02, .08, .60, s * .198, 0, q, 'dark', .006) for s in (-1, 1) for q in (.38, 1.12, 1.84)]
