@@ -96,9 +96,8 @@ const T = {
 // arv, tos and dana come from tools/models/special.py; the first two sit on the hull of a tank
 T.arv = [() => ({ parts: [part([{ n: 'heavy0' }, { n: 'arv' }], K((k) => { })), part([{ n: 'arv', p: 'tur' }], null, 'tur', [1.02, 0, .22])], muzzle: [0, 2.95, 1.75], h: 3.2, wreck: 1 }), null];
 T.tos = [null, () => ({ parts: [part([{ n: 'tank1' }, { n: 'tos' }]), part([{ n: 'tos', p: 'tur' }], K((k) => { }), 'tur', [0, 0, -.3])], muzzle: [0, 3.18, 2.0], h: 3.6, wreck: 1 })];
-// what lies in the slot between the two halves of its turret is the gun: a piece of its own, so it stays straight when it rises. The limits count from the hull, a cut from the pivot of its part
-const danaGun = (px, py, pz) => (x, y, z) => Math.abs(x + px) < .245 && y + py > 2.25 && z + pz > -1.12, danaAxle = [0, 2.90, -.25];
-T.dana = [null, () => ({ parts: [part([{ n: 'dana' }]), part([{ n: 'dana', p: 'tur', cut: danaGun(0, 0, -.1) }], K((k) => { }), 'tur', [0, 0, -.1]), { ...part([{ n: 'dana', p: 'tur', cut: (x, y, z) => !danaGun(...danaAxle)(x, y, z) }], null, 'guns', danaAxle), pivot: [0, 2.90, -.15], rest: 0, high: 1, on: 1 }], muzzle: [0, 3.2, 6.4], h: 3.3, wreck: 1 })];
+// the gun hangs in the slot between the two halves of its turret: a part of its own, so it stays straight when it rises
+T.dana = [null, () => ({ parts: [part([{ n: 'dana' }]), part([{ n: 'dana', p: 'tur' }], K((k) => { }), 'tur', [0, 0, -.1]), { ...part([{ n: 'dana', p: 'gun' }], null, 'guns', [0, 2.46, .95]), pivot: [0, 2.46, 1.05], rest: 0, high: 1, on: 1 }], muzzle: [0, 2.75, 6.7], h: 3.1, wreck: 1, crest: ['hull', 0, 2.62] })];
 // the missile lies on a cradle that tips up about the bar at the back; base: where its tail is, seen from that bar
 const tel = (n, pv, base, foot, crest, more = () => []) => () => ({ parts: [part([{ n }]), part([{ n, p: 'tur' }], null, 'lift', pv), { ...part([{ n, p: 'srbm' }], null, 'lift', pv), round: 1, base }, ...more(pv)], h: 3.4, wreck: 1, foot, crest });
 // what moves with the missile: a ram of three tubes, one in the other, from its foot on the bed to the head [y, z] on the cradle, seen from the bar; and the two jacks at the stern, which come down by `drop`

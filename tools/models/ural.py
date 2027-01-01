@@ -36,7 +36,7 @@ def grad(k):
     A, R = 2.49, .63; chassis(k, A, R, 1.05, -3.55, (3.525, 4.925)); front(k, A)
     # behind the cab, after a photograph from above in Ethiopia and one from the side in Padikovo: a long locker with a ribbed front on each side, between them pipes on a low rack; the tank hangs under the left one
     k.box(1.9, .06, 1.15, 0, 1.22, .10, b=.01)
-    for s in (-1, 1): k.box(.56, .38, 1.0, s * .98, 1.43, .14, b=.025); k.box(.60, .05, 1.04, s * .98, 1.62, .14, b=.012); [k.box(.03, .22, .07, s * 1.27, 1.42, .14 + q, b=.01) for q in (-.36, -.12, .12, .36)]
+    for s in (-1, 1): k.box(.56, .38, 1.0, s * .98, 1.43, .14, b=.025); k.box(.60, .05, 1.04, s * .98, 1.62, .14, b=.012); [k.box(.03, .055, .86, s * 1.27, y, .14, b=.01) for y in (1.34, 1.49)]
     k.box(1.10, .10, .56, 0, 1.30, -.18, 'dark', .01); [k.cyl(.065, 1.12, 0, 1.42, -.38 + i * .17, 'x', n=14, b=.01) for i in range(3)]; [k.box(.07, .22, .60, x, 1.40, -.18, b=.012) for x in (-.40, .40)]
     k.box(.50, .50, 1.08, 1.02, .93, .24, b=.11); [k.box(.53, .53, .06, 1.02, .93, .24 + q, 'dark', .10) for q in (-.30, .30)]; k.locker(.44, .44, .72, -1.02, .94, .24, -1, 2)
     m = k.at(0, 0, BACK)
@@ -54,9 +54,9 @@ HY, HZ, REST = 1.70, P - .98, .17  # the hinge of the cradle, and how far its fr
 def launcher(k):  # after photographs from the side on a rail wagon and firing, from in front in Lesany, from behind in Szczecin: no legs under the lorry, a turntable with a broad ridged gear house and two round-topped boxes before it, a cradle as broad as the tubes and hollow underneath, an arm with the aiming gear out to the left rear
     m0 = k.at(0, 0, BACK); k.part = 'foot'; k.cyl(.80, .05, 0, 1.28, P, n=36, mt='dark', b=.008); k.cyl(.76, .12, 0, 1.35, P, n=36, b=.02)
     k.along([(-.65, 1.40), (.65, 1.40), (.65, 1.64), (.36, 1.86), (-.36, 1.86), (-.65, 1.64)], P - .78, P + .34, b=.02); k.box(.60, .04, .05, 0, 1.87, P - .1, b=.01)
-    [k.box(.50, .42, .32, x, 1.60, P + .54, b=.11) for x in (-.36, .36)]; k.box(1.20, .07, .56, 0, 1.39, P + .58, b=.012); k.box(.15, .44, .13, 0, 1.60, P + .80, b=.02)
+    [k.box(.54, .42, .34, x, 1.60, P + .46, b=.11) for x in (-.33, .33)]; k.box(1.30, .22, .52, 0, 1.46, P + .54, b=.015); k.box(.15, .44, .13, 0, 1.60, P + .80, b=.02)
     for s in (-1, 1): k.prism([(1.38, P - 1.14), (1.82, P - 1.12), (1.82, P - .86), (1.58, P - .58), (1.38, P - .58)], s * .66 - .05, s * .66 + .05, b=.02)
-    k.cyl(.12, 1.05, 0, 1.50, P - 1.12, 'x', n=20, b=.03); k.rod([(-.30, 1.50, P - 1.16), (-.34, 1.44, P - 1.42), (-.62, 1.52, P - 1.34)], .05, 'pack', 10)
+    k.cyl(.12, 1.05, 0, 1.50, P - 1.12, 'x', n=20, b=.03)
     k.rod([(.72, 1.64, P - .90), (.94, 1.64, P - 1.06), (.94, 1.62, P - 1.66)], .065, 'paint', 12); k.cyl(.15, .05, .94, 1.62, P - 1.72, 'z', 'dark', 20, b=.01); k.box(.13, .30, .16, .94, 1.46, P - 1.36, b=.02); k.box(.14, .12, .22, .94, 1.76, P - 1.30, 'dark', .02)
     k.part = 'tur'; w, h = N * S_, M_ * S_; LO, B0, F0 = .28, -.36, 2.72; m = k.at(0, HY, HZ, -REST)  # from here on seen from the hinge
     for s in (-1, 1): k.prism([(-.13, -.16), (LO, -.34), (LO, 1.90), (.05, 1.90), (.05, 1.45), (-.13, .24)], s * .755 - .035, s * .755 + .035, b=.012); k.cyl(.13, .12, s * .80, 0, 0, 'x', n=20, b=.02); k.cyl(.07, .16, s * .80, 0, 0, 'x', 'dark', 16, b=.005)
@@ -67,14 +67,14 @@ def launcher(k):  # after photographs from the side on a rail wagon and firing, 
             if i in (0, N - 1) or j in (0, M_ - 1): k.cyl(TR, F0 - B0, x, y, (F0 + B0) / 2, 'z', n=14, b=0)
             else: k.cyl(TR, .30, x, y, F0 - .15, 'z', n=14, b=0)
             [k.cyl(.058, .012, x, y, z, 'z', 'dark', 14, b=0) for z in (F0 + .004, B0 - .004)]
-    k.box(w - .14, h - .14, F0 - B0 - .24, 0, LO + h / 2, (F0 + B0) / 2, 'dark', .002)
+    k.box(w - .07, h - .07, F0 - B0 - .24, 0, LO + h / 2, (F0 + B0) / 2, 'paint', .002)  # paint, and close under the crowns: dark gaps two pixels apart break into bricks
     for z, d, o in ((F0 - .92, .08, .03), (B0 + .17, .38, .05)): [k.box(w + 2 * o, .045, d, 0, y, z, b=.012) for y in (LO + h + o - .02, LO - o + .02)]; [k.box(.045, h + 2 * o, d, s * (w / 2 + o - .02), LO + h / 2, z, b=.012) for s in (-1, 1)]  # the clamp, and the frame at the breech
     k.M = m0; k.part = 'hull'
 def staff(k):
-    A, R = 2.75, .615; chassis(k, A, R, 1.05, -4.0); front(k, A)
+    A, R = 2.75, .615; chassis(k, A, R, 1.05, -4.0, (3.525, 4.925)); front(k, A)
     z0, z1, y0, y1, y2, w = -4.10, .46, 1.34, 2.86, 3.20, 1.22; zm = (z0 + z1) / 2; L = z1 - z0; k.box(1.9, .18, L - .1, 0, 1.24, zm, 'dark', .01)
     # the box: upright walls, roof edges that slope, rounded; cut away over the wheels
-    for s in (-1, 1): k.box(.42, .36, 1.30, s * 1.0, 1.50, z1 - .65, b=.03); k.box(.42, .36, .46, s * 1.0, 1.50, z0 + .23, b=.03); k.box(.30, .32, L - 1.7, s * .84, 1.48, zm - .4, 'dark', .01)
+    for s in (-1, 1): k.box(.42, .36, .58, s * 1.0, 1.50, z1 - .29, b=.03); k.box(.42, .36, 1.16, s * 1.0, 1.50, z0 + .58, b=.03); k.box(.30, .32, L - 1.7, s * .84, 1.48, zm - .4, 'dark', .01)
     k.box(w * 2, y1 - 1.66, L, 0, (y1 + 1.66) / 2, zm, b=.03); q = .30; k.prism([(y1 - .04, z0), (y1 - .04, z1), (y1, z1), (y2, z1 - .10), (y2, z0 + .10), (y1, z0)], -w + q, w - q, b=.02)
     for s in (-1, 1):
         sl = math.atan2(y2 - y1, q); m = k.at(s * (w - q / 2), (y1 + y2) / 2, zm, 0, 0, -s * sl); k.box(math.hypot(q, y2 - y1) + .02, .05, L - .04, 0, -.02, 0, b=.014)
@@ -82,7 +82,7 @@ def staff(k):
         k.M = m; x = s * w
         [k.box(.03, .05, L, x, y, zm, b=.012) for y in (y1 - .02, 2.02, 1.68)]; [k.box(.026, 1.16, .05, x, 2.26, z, b=.01) for z in (z0 + .03, -2.62, -1.02, z1 - .03)]
         for z in (-3.38, -1.82, -.32): pane(k, .56, .38, x + s * .014, 2.44, z, 0, s * PI / 2); k.box(.09, .035, .62, x + s * .05, 2.71, z, b=.008, rz=-s * .5)
-        k.locker(.34, .40, .74, s * 1.00, 1.02, .02, s, 2); k.box(.46, .32, .03, s * 1.02, .84, -3.14, 'dark', .006); k.box(.17, .11, .06, s * .96, 1.26, z0 - .01, 'red', .012)
+        k.locker(.34, .40, .60, s * 1.00, 1.02, .24, s, 2); k.box(.46, .32, .03, s * 1.02, .84, -2.94, 'dark', .006); k.box(.17, .11, .06, s * .96, 1.26, z0 - .01, 'red', .012)
     # roof: joints, walkway, three vents, folded mast on its rests
     [k.box((w - q) * 2, .016, .03, 0, y2 + .004, z, 'dark', .002) for z in (-2.62, -1.02)]
     for z in (-3.55, -2.0, -.30): k.cyl(.23, .02, .04, y2 + .01, z, mt='dark', n=26, b=0); k.cyl(.15, .12, .04, y2 + .06, z, mt='dark', n=18, b=0); k.cyl(.22, .06, .04, y2 + .14, z, n=26, b=.022)

@@ -77,7 +77,7 @@ def hammer(k):  # the head of the M901, measured in photographs (Latrun and Camp
     k.box(1.10, .15, .20, 0, 2.06, Z - .02, b=.02)
     k.part = 'arms'; m = k.at(0, Y, Z); [k.box(.14, LONG + .10, .32, s * .62, LONG / 2, 0, b=.05) for s in (-1, 1)]; k.box(1.10, .46, .06, 0, LONG / 2 - .02, .11, b=.015); k.box(.50, .30, .05, 0, LONG / 2 - .02, .15, b=.012); k.M = m
     k.part = 'head'; U = Y + LONG; [k.cyl(.18, .20, s * .62, U, Z, 'x', n=26, b=.03) or k.cyl(.10, .24, s * .62, U, Z, 'x', 'dark', 20, b=.006) for s in (-1, 1)]; k.cyl(.06, 1.2, 0, U, Z, 'x', n=12)
-    k.prism([(U - .15, Z - .70), (U + .34, Z - .70), (U + .36, Z + .02), (U - .15, Z + .02)], -.525, .525, b=.025); k.prism([(U - .15, Z - .02), (U + .25, Z - .02), (U + .24, Z + .66), (U - .15, Z + .74)], -.47, .47, b=.025); k.box(.24, .16, .26, 0, U + .29, Z + .20, b=.03)  # the front half is lower and narrower
+    k.prism([(U - .15, Z - .70), (U + .34, Z - .70), (U + .36, Z + .30), (U - .15, Z + .30)], -.525, .525, b=.025); k.prism([(U - .15, Z + .26), (U + .27, Z + .26), (U + .29, Z + .66), (U - .15, Z + .74)], -.47, .47, b=.025); k.box(.24, .16, .26, 0, U + .37, Z + .08, b=.03)  # the front half is lower and narrower
     [k.box(.265, .32, .04, x, U + .085, Z - .70, 'dark', .004) for x in (-.335, 0, .335)]  # the three bays: tube, sight, tube
     [k.box(.05, .30, .46, s * .555, U + .20, Z - .64, b=.012) for s in (-1, 1)]  # plates beside the blast
     m = k.at(0, U - .16, Z + .86, -.26); F = [(-.75, 0), (.75, 0), (.75, .09), (.25, .56), (-.25, .56), (-.75, .09)]; k.along(F, -.15, 0, b=.018)
