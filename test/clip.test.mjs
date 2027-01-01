@@ -12,6 +12,14 @@ function through(hull, geo, put) {
     if (hull.some((h) => { if (lo.some((v, i) => v > h.hi[i]) || hi.some((v, i) => v < h.lo[i])) return false; const s = dot(sub(a, h.a), h.n), z = dot(sub(b, h.a), h.n); if (s * z >= 0 || Math.min(Math.abs(s), Math.abs(z)) < DEEP) return false; const d = sub(mix((u, v) => u + (v - u) * s / (s - z), a, b), h.a), uu = dot(h.u, h.u), uw = dot(h.u, h.w), ww = dot(h.w, h.w), du = dot(d, h.u), dw = dot(d, h.w), m = uu * ww - uw * uw, x = (ww * du - uw * dw) / m, y = (uu * dw - uw * du) / m; return x >= 0 && y >= 0 && x + y <= 1; })) n++; } return n;
 }
 const hullOf = (m) => walls(m.parts.find((p) => !p.spin && !p.load).geo), at = (p, shift = [0, 0, 0]) => (v) => v.map((c, i) => c + p.pivot[i] + shift[i]);
+// The ramp and the doors of the carriers once hung half their height too high and stood above the roof like a board, because a box of the kit stands on its y and is not centred on it.
+test('a closed ramp or door at the back of a carrier ends at the roof', () => {
+  for (const [t, f] of [['apc', 0], ['apc', 1], ['ifv', 0], ['ifv', 1]]) {
+    const m = model(t, f), area = new Map(); for (const { u, w, n, hi } of hullOf(m)) if (Math.abs(n[1]) > .98) { const k = Math.round(hi[1] * 20) / 20, c = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; if (k > 1.2) area.set(k, (area.get(k) || 0) + Math.hypot(...c) / 2); }
+    const roof = Math.max(...[...area].filter(([, a]) => a > 1).map(([y]) => y)) /* the highest level with more than a square metre */, gates = m.parts.filter((p) => p.spin === 'gate'); assert.ok(gates.length, t + f);
+    for (const p of gates) { const y = p.geo.attributes.position; let top = -9, low = 9; for (let i = 0; i < y.count; i++) { top = Math.max(top, y.getY(i) + p.pivot[1]); low = Math.min(low, y.getY(i) + p.pivot[1]); } assert.ok(top < roof + .10 && top > roof - .55 && low < p.pivot[1] + .03, `${t}${f}: from ${low.toFixed(2)} to ${top.toFixed(2)}, the roof is at ${roof}`); }
+  }
+});
 test('a missile lies beside the cab of its launcher, not through it', () => {
   for (const f of [0, 1]) { const m = model('scud', f), hull = hullOf(m), lifts = m.parts.filter((p) => p.spin === 'lift'); assert.ok(lifts.length > 1); for (const p of lifts) { const n = through(hull, p.geo, at(p)); assert.ok(n <= (p.round ? 0 : 20) /* the feet of the cradle of the Scud */, `scud${f}: ${n} edges go through the hull`); }
     if (!f) { const [cab] = lifts.map((p) => through(hull, p.geo, at(p, [.7, 0, 0]))).sort((a, b) => b - a), other = Math.max(...lifts.map((p) => through(hull, p.geo, at(p, [-.7, 0, 0])))); assert.ok(Math.max(cab, other) > 20, 'moved into the cab, the missile must be found there'); } }
