@@ -54,11 +54,11 @@ def body(k):
     for s in (-1, 1): k.box(.44, .20, .03, s * .92, 1.08, F + .172, 'dark', .02); [k.cyl(.082, .04, s * (.92 + q * .10), 1.08, F + .185, 'z', 'steel', 18, b=0) for q in (-1, 1)]; k.cyl(.07, .04, s * .34, 1.10, F + .17, 'z', 'dark', 16, b=0)
     k.box(.30, .17, .14, -.20, 1.00, F + .19, 'rust', .04)
     # roof: hatch with the gun rest before it, two loops to hold on to
-    k.hatch(-.36, TOP, 3.06, .29, 0); k.cyl(.13, .20, .06, TOP + .20, 3.44, 'z', n=22, b=.03); k.cyl(.105, .03, .06, TOP + .20, 3.55, 'z', 'steel', 20, b=0); k.cyl(.04, .14, .06, TOP + .05, 3.42, mt='dark', n=10); k.rod([(-.16, TOP, 3.50), (-.16, TOP + .34, 3.50), (-.10, TOP + .40, 3.50), (.22, TOP + .40, 3.50), (.28, TOP + .34, 3.50), (.28, TOP, 3.50)], .030, 'paint', 8); [k.rod([(x, TOP, 3.42), (x, TOP + .22, 3.32), (x, TOP + .22, 3.10), (x, TOP, 2.98)], .024, 'paint', 7) for x in (-.80,)]
+    k.hatch(-.36, TOP, 3.06, .29, 0); k.cyl(.13, .20, -.04, TOP + .18, 3.46, 'z', n=22, b=.03); k.cyl(.105, .03, -.04, TOP + .18, 3.57, 'z', 'steel', 20, b=0); k.cyl(.04, .12, -.04, TOP + .04, 3.44, mt='dark', n=10); k.rod([(-.22, TOP, 3.52), (-.22, TOP + .30, 3.52), (-.16, TOP + .35, 3.52), (.08, TOP + .35, 3.52), (.14, TOP + .30, 3.52), (.14, TOP, 3.52)], .030, 'paint', 8); [k.rod([(x, TOP, 3.42), (x, TOP + .22, 3.32), (x, TOP + .22, 3.10), (x, TOP, 2.98)], .024, 'paint', 7) for x in (-.80,)]
     # behind the cab: the silencer upright on the left, on the right the air filter
     k.cyl(.165, .92, 1.02, 1.96, 1.88, n=26, mt='dark', b=.05); k.cyl(.065, .34, 1.02, 2.56, 1.88, mt='dark', n=16, b=.01); [k.cyl(.175, .045, 1.02, y, 1.88, mt='steel', n=26, b=.004) for y in (1.66, 2.24)]
     k.cyl(.19, .74, -1.00, 1.92, 1.88, n=26, b=.03); k.cyl(.23, .12, -1.00, 2.34, 1.88, n=26, b=.03); k.cyl(.20, .05, -1.00, 2.26, 1.88, mt='dark', n=24, b=0)
-    k.box(1.44, .30, .40, 0, 2.50, 1.86, b=.02); k.add([(x, y, z) for x in (-.76, .76) for y, z in ((2.65, 2.08), (2.65, 1.62), (2.70, 1.72), (2.74, 2.08))], [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], 'paint', .01); k.box(.06, .24, .42, 0, 2.48, 1.85, 'dark', .005)  # two filter boxes under one hood on the rear wall
+    k.box(1.44, .30, .58, 0, 2.50, 1.95, b=.02); k.add([(x, y, z) for x in (-.76, .76) for y, z in ((2.65, 2.30), (2.65, 1.62), (2.69, 1.72), (2.71, 2.30))], [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], 'paint', .01); k.box(.06, .24, .42, 0, 2.48, 1.85, 'dark', .005)  # two filter boxes under one hood on the rear wall
     # bed, and on it the rack: four rows of ten rockets, their noses to the rear
     k.box(2.30, .06, 5.50, 0, 1.46, -1.10, b=.01); k.box(1.90, .10, 1.70, 0, 1.54, .78, 'dark', .01)
     for i in range(10):
