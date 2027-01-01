@@ -102,9 +102,9 @@ const tel = (n, pv, base, foot, crest, more = () => []) => () => ({ parts: [part
 // what moves with the missile: a ram of three tubes, one in the other, from its foot on the bed to the head [y, z] on the cradle, seen from the bar; and the two jacks at the stern, which come down by `drop`
 const CHROME = { ...M.white, c: rgb(.36, .36, .34), r: .45 }; // polished rods: bright even in the shade, where true metal would only mirror the dark ground
 const ram = (foot, head, len, r) => (bar) => r.map((q, i) => ({ ...part([], K((k) => k.at(...foot, 0, () => k.cyl(q, q, len, 0, 0, len / 2, 'z', i ? CHROME : M.camo, 14))), 'ram', foot), bar, head, len, stage: i / (r.length - 1) }));
-const jacks = (x, z, drop) => ({ ...part([], K((k) => { for (const s of [-1, 1]) { k.cyl(.08, .08, .86, s * x, drop + .47, z, 'y', CHROME, 14); k.cyl(.27, .23, .09, s * x, drop + .065, z, 'y', M.camo, 20); } }), 'foot', [0, drop + .02, z]), drop });
+const jacks = (x, z, drop) => ({ ...part([], K((k) => { for (const s of [-1, 1]) { k.cyl(.08, .08, .86, s * x, drop + .47, z, 'y', CHROME, 14); k.cyl(.30, .20, .20, s * x, drop + .12, z, 'y', M.camo, 20); } }), 'foot', [0, drop + .02, z]), drop });
 
-T.scud = [tel('scud0', [0, 1.52, -2.70], [0, .38, -.34], [1.35, 3.2]), tel('scud1', [0, 1.85, -5.75], [0, .65, -.59], [1.5, 5.5], ['hull', -1.13, 4.40], (bar) => [...ram([0, 1.25, -4.60], [-.07, 2.05], 1.0, [.15, .115, .085])(bar), jacks(1.22, -5.26, .50)])];
+T.scud = [tel('scud0', [0, 1.52, -2.70], [0, .38, -.34], [1.35, 3.2]), tel('scud1', [0, 1.85, -5.75], [0, .65, -.59], [1.5, 5.5], ['hull', -1.14, -3.84], (bar) => [...ram([0, 1.25, -4.60], [-.07, 2.05], 1.0, [.15, .115, .085])(bar), jacks(1.22, -5.26, .50)])];
 // mine layers share a sheet with the repair vehicle and the ambulance of their side
 // Pieces that move while their vehicle is at work, see `labour` in entities.js. The Skorpion tips its launchers further out over the ground it mines, the GMZ carries its plough high and lowers it to lay,
 // and the crane of the wrecker, which rests over the tail, turns to the vehicle under repair. turn: how far, in radians; axis: about which line through its pivot

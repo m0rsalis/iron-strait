@@ -87,7 +87,7 @@ def frus(k, a, b, mt='paint', bev=.02):  # a block between two level rectangles 
 def scud1(k):
     Z = (3.62, 1.52, -1.86, -3.96); R = .74; F = 5.90; N = F + .28  # N: the bumper and the grille stand out before the cabs
     for s in (-1, 1): [k.wheel(s * 1.20, R - .01, z, R, .54, s) for z in Z]
-    [k.cyl(.11, 2.0, 0, .76, z, 'x', 'dark', 12) for z in Z]; [k.cyl(.28, .36, 0, .78, z, 'z', 'dark', 18, b=.03) for z in Z]; k.cyl(.13, 9.6, 0, .84, -.3, 'z', 'dark', 14); [k.box(.16, .36, 10.8, s * .46, 1.22, -.10, 'dark', .02) for s in (-1, 1)]; k.box(1.50, .05, 9.3, 0, 1.43, -.50, 'pack', .005)
+    [k.cyl(.11, 2.0, 0, .76, z, 'x', 'dark', 12) for z in Z]; [k.cyl(.28, .36, 0, .78, z, 'z', 'dark', 18, b=.03) for z in Z]; k.cyl(.13, 9.6, 0, .84, -.3, 'z', 'dark', 14); [k.box(.16, .36, 10.8, s * .46, 1.22, -.10, 'dark', .02) for s in (-1, 1)]; k.box(1.50, .05, 9.3, 0, 1.43, -.50, 'dark', .005)
     for s in (-1, 1):
         # cab: a box whose rear corner is cut away over the front wheel, and on it the glass house that leans in on all sides
         k.loft([(1.12, F - .10, 1.47), (1.24, F, 1.50), (1.84, F, 1.50), (1.84, 3.70, 1.50), (1.62, 3.70, 1.50), (1.30, 4.30, 1.50), (1.12, 4.44, 1.47)], (.72, s), b=.025)
@@ -129,7 +129,7 @@ def scud1(k):
     k.cyl(.11, .05, -1.10, 2.58, 4.90, n=18, b=.02); k.cyl(.045, .50, -1.10, 2.82, 4.90, mt='dark', n=10); k.cyl(.19, .20, 1.06, 2.80, 5.06, 'z', n=20, b=.04); k.cyl(.155, .03, 1.06, 2.80, 5.17, 'z', 'steel', 18, b=0); k.cyl(.05, .12, 1.06, 2.60, 5.06, n=10)
     # the beam across the stern with the two brackets that carry the bar; between the cabinets only a bare bed with its cross members: no photograph shows more
     k.box(2.30, .34, .26, 0, 1.36, -5.42, b=.03); [k.prism([(1.20, -5.30), (1.62, -5.30), (2.00, -5.66), (2.00, -5.84), (1.72, -5.84), (1.20, -5.50)], s * .84, s * .96, b=.02) for s in (-1, 1)]; [k.cyl(.11, .44, s * .80, 1.85, -5.75, 'x', 'dark', 18) for s in (-1, 1)]
-    [k.box(1.40, .12, .16, 0, 1.50, 4.2 - i * 1.16, b=.02) for i in range(9)]; [k.box(.12, .10, 8.9, s * .62, 1.50, -.40, b=.02) for s in (-1, 1)]
+    [k.box(1.40, .12, .16, 0, 1.50, 4.2 - i * 1.16, 'pack', .02) for i in range(9)]; [k.box(.12, .10, 8.9, s * .62, 1.50, -.40, 'pack', .02) for s in (-1, 1)]
     # ---- what turns on the bar at (0, 1.85, -5.75): two deep beams beside the missile, the yoke under it where the ram pushes, two rings behind the warhead with the levers that hold them, the guard round the nose, the table it stands on
     k.part = 'tur'; y = 2.50; B = .77
     for s in (-1, 1):
@@ -138,7 +138,7 @@ def scud1(k):
         k.prism([(1.84, -3.96), (1.84, -3.22), (2.30, -3.00), (2.30, -4.18)], s * (B - .07), s * (B + .035), b=.015)
         [k.box(.14, .66, .20, s * .77, 2.58, z, b=.03) for z in (1.26, 2.20)]; k.box(.30, .16, 1.24, s * .30, 3.02, 1.74, b=.03); k.box(.16, .14, .50, s * .58, 2.90, 1.74, b=.03); k.cyl(.07, .34, s * .30, 3.13, 1.50, 'x', n=12, b=.02)
         k.rod([(s * .78, 2.50, 2.26), (s * .74, 2.50, 2.80), (s * .74, 2.50, 3.20), (s * .55, 2.50, 3.60), (s * .55, 2.50, 4.36), (s * .34, 2.50, 4.92), (0, 2.50, 5.06)], .040, 'paint', 8)
-    [k.ring([(.53, -.09), (.53, .09), (.45, .09), (.45, -.09)], 0, y, z, 'paint', 30, 'z') for z in (1.26, 2.20)]; [k.box(1.50, .10, .22, 0, 1.99, z, b=.02) for z in (-1.9, -.2, 1.2)]
+    [k.ring([(.53, -.09), (.53, .09), (.45, .09), (.45, -.09)], 0, y, z, 'paint', 30, 'z') for z in (1.26, 2.20)]
     k.along([(-.80, 1.98), (-.80, 1.90), (-.56, 1.80), (.56, 1.80), (.80, 1.90), (.80, 1.98)], -3.96, -3.20, b=.025); [k.box(.10, .16, .26, s * .13, 1.78, -3.70, b=.02) for s in (-1, 1)]
     # the table, folded up behind the tail: a thick ring on four short legs over a cone that spreads the flame, in a bow of thick tube with plates in its corners
     k.ring([(.60, -.09), (.60, .09), (.33, .09), (.33, -.09)], 0, y, -6.50, 'paint', 30, 'z'); [k.box(.15, .15, .46, math.cos(a) * .50, y + math.sin(a) * .50, -6.72, b=.03) for a in [PI / 4 + i * PI / 2 for i in range(4)]]; k.cyl(.44, .36, 0, y, -6.78, 'z', 'dark', 22, r2=.14); k.cyl(.47, .07, 0, y, -6.94, 'z', n=26, b=.02)
@@ -147,7 +147,6 @@ def scud1(k):
     # the missile: a warhead that tapers in two steps, a coloured tip behind a white ring, four fins
     k.part = 'srbm'; r = .44; T = -6.34; k.ring([(r * .94, 0), (r, .06), (r, 8.06), (r * .96, 8.5), (r * .86, 9.1), (r * .70, 9.75), (r * .50, 10.35), (r * .34, 10.72)] + [(.0, 10.72), (.0, 0)], 0, y, T, 'round', 30, 'z'); k.ring([(r * .345, 10.70), (r * .33, 10.78), (0, 10.78), (0, 10.70)], 0, y, T, 'white', 24, 'z'); k.ring([(r * .33, 10.77), (r * .20, 11.0), (.02, 11.2), (0, 11.2), (0, 10.77)], 0, y, T, 'rust', 24, 'z')
     [k.ring([(r + .006, q - .035), (r + .006, q + .035), (r - .02, q + .035), (r - .02, q - .035)], 0, y, T, 'pack', 30, 'z') for q in (8.06, 5.2, 2.5, 1.0)]; k.ring([(r * .80 + .008, 9.34), (r * .775 + .008, 9.44), (.1, 9.44), (.1, 9.34)], 0, y, T, 'white', 30, 'z'); k.cyl(r * .55, .16, 0, y, T - .04, 'z', 'dark', 18, r2=r * .36)
-    for a in (.85, -.85): m = k.at(0, y, T, 0, 0, a); k.box(.17, .05, 6.9, 0, r + .004, 4.55, 'round', .015); k.M = m  # channels for the cables
     for a, z, w, h, mt in ((.38, 6.7, .24, .30, 'dark'), (-.42, 3.9, .24, .30, 'dark'), (.35, 1.8, .22, .26, 'dark'), (-.30, 7.2, .05, .42, 'white'), (.34, 5.9, .05, .36, 'white')): m = k.at(0, y, T, 0, 0, a); k.box(w, .012, h, 0, r + .002, z, mt, .002); mt == 'dark' and k.box(w - .09, .016, h - .09, 0, r + .004, z, 'round', .002); k.M = m
     for i in range(4):
         m = k.at(0, y, T, 0, 0, PI / 4 + i * PI / 2); k.add([(q, r * .9, z) for q in (-.03, .03) for z in (.04, 1.05)] + [(q, r + .44, z) for q in (-.014, .014) for z in (.04, .46)], [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)], 'round', .004); k.M = m
