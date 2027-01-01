@@ -37,7 +37,7 @@ export const stowed = {}; // what found its place on which vehicle, for the test
 // Places picked by hand on drawings from above (tools/models/plan.mjs), where crews of the real thing keep it: name, x, z, width, depth, on the turret, turned. What does not lie flat there is left off, and a test says so
 export const LOAD = {
   tank0: [['whip', -1.25, -2.42, .16, .16, 1], ['whip', 1.25, -2.42, .16, .16, 1], ['roll', -.62, -2.50, .95, .30, 1], ['crate', .52, -2.50, .5, .34, 1], ['grille', -.95, -3.12, .95, .62], ['grille', .95, -3.12, .95, .62]] /* the basket behind the turret; the roof belongs to the men who ride along */,
-  heavy0: [['whip', -.72, -1.98, .16, .16, 1], ['whip', 0.80, -1.92, .16, .16, 1], ['crate', -.24, -.70, .5, .34, 1], ['fan', -1.02, -2.88, .92, .92], ['fan', 1.02, -2.88, .92, .92]],
+  heavy0: [['whip', -.95, -.95, .16, .16, 1], ['whip', 0.80, -1.92, .16, .16, 1], ['crate', -.24, -.70, .5, .34, 1], ['fan', -1.02, -2.88, .92, .92], ['fan', 1.02, -2.88, .92, .92]],
   ifv0: [['whip', 1.05, -2.55, .16, .16], ['roll', .0, -2.86, 1.0, .34]],
   ifv1: [['whip', -0.95, -1.6, .16, .16], ['roll', 0, -3.05, 1.2, .32], ['grille', .56, 1.48, .6, .6]],
   apc0: [['whip', -1.0, -1.95, .16, .16], ['cans', 1.02, -1.74, .76, .2, 0, 90]],
