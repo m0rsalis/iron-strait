@@ -1,5 +1,5 @@
 // Published sizes of the real vehicles in metres: length of the hull without the gun, width, and one page they come from.
-// Collected from search extracts on 1 Jan 2027: check a figure at its source before changing a model because of it. Not in the table: vehicles whose sources contradict each other (M752 Lance, RM-70, DANA).
+// Collected from search extracts on 1 Jan 2027: check a figure at its source before changing a model because of it. Not in the table: vehicles whose sources contradict each other (M752 Lance, DANA).
 export const SIZES = {
   tank0: [7.92, 3.66, 'M1 Abrams', 'https://afvdatabase.com/usa/m1abrams.html'],
   tank1: [6.95, 3.59, 'T-72A / T-72M1', 'https://ru.wikipedia.org/wiki/%D0%A2-72'],
@@ -29,6 +29,7 @@ export const SIZES = {
   nm116: [5.45, 2.84, 'NM-116', 'https://tanks-encyclopedia.com/coldwar-norway-nm-116-panserjager/'],
   strv103: [7.04, 3.6, 'Stridsvagn 103', 'https://sv.wikipedia.org/wiki/Stridsvagn_103'],
   strv104: [7.823, 3.39, 'Stridsvagn 104', 'https://sv.wikipedia.org/wiki/Stridsvagn_104'],
+  rm70: [8.75, 2.5, 'RM-70', 'https://armatec.bg/products/rm-70', 1],
   tgb11: [4.35, 1.9, 'Volvo C303 Tgb 11', 'https://sv.wikipedia.org/wiki/Terr%C3%A4ngbil_11'],
 };
 // Where a model may be further off than the rest, and why. [length, width]: the share it may differ by
