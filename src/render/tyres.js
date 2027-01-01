@@ -10,8 +10,8 @@ const { M } = lib, LUG = tone(.031, .029, .026, { r: 1 }), GAP = tone(.0105, .00
 export const WHEELS = {
   jeep0: { r: .47, w: .32, x: [-.96, .95], front: [1.925], back: [-1.64], rim: .10, n: 22, nuts: 8, flange: .64 },
   jeep1: { r: .59, w: .34, x: [-1.17, 1.17], front: [2.075, .63], back: [-1.145, -2.47], rim: .42, n: 18, nuts: 6, flange: .56 },
-  truck0: { r: .555, w: .28, x: [-1.18, 1.16], front: [2.5], back: [-.845, -2.155], dual: .30, xf: [-1.03, 1.04], rim: .55, rimf: -.12, n: 24, nuts: 10, flange: .56 },
-  mcv0: { r: .60, w: .30, x: [-1.28, 1.25], front: [2.70], back: [-.935, -2.355], dual: .32, xf: [-1.11, 1.13], rim: .55, rimf: -.12, n: 24, nuts: 10, flange: .56 },
+  truck0: { r: .555, w: .28, x: [-1.18, 1.16], front: [2.645], back: [-1.22, -2.59], dual: .30, xf: [-1.03, 1.04], rim: .55, rimf: -.12, n: 24, nuts: 10, flange: .56 },
+  mcv0: { r: .555, w: .28, x: [-1.18, 1.16], front: [3.065], back: [-1.71, -3.08], dual: .30, xf: [-1.03, 1.04], rim: .55, rimf: -.12, n: 24, nuts: 10, flange: .56 },
   truck1: { r: .56, w: .36, x: [-1.12, 1.12], front: [2.35], back: [-1.135, -2.345], rim: .30, n: 20, nuts: 8, flange: .55 },
   mcv1: { r: .615, w: .40, x: [-1.05, 1.05], front: [2.75], back: [-.775, -2.175], rim: .32, n: 20, nuts: 10, flange: .54 },
   mlrs1: { spare: [.03, 1.95, .27], r: .63, w: .42, x: [-1.05, 1.05], front: [2.49], back: [-1.035, -2.435], rim: .32, n: 20, nuts: 10, flange: .54 },

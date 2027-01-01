@@ -38,7 +38,7 @@ export const stowed = {}; // what found its place on which vehicle, for the test
 // Places picked by hand on drawings from above (tools/models/plan.mjs), where crews of the real thing keep it: name, x, z, width, depth, on the turret, turned, group. What does not lie flat there is left off, and a test says so.
 // A piece with a group (1, 2, 3) is on about half of these vehicles, by the number of each (gone in kit.js): no two crews pack alike
 export const LOAD = {
-  tank0: [['whip', -1.10, -2.05, .16, .16, 1], ['whip', 1.10, -2.05, .16, .16, 1], ['roll', .06, -2.46, .95, .30, 1, 0, 1], ['crate', -1.02, -2.44, .58, .30, 1, 0, 2], ['links', .80, 2.95, .8, .28, 0, 0, 3]] /* the basket behind the turret; the roof belongs to the men who ride along */,
+  tank0: [['whip', -.98, -1.86, .16, .16, 1], ['whip', .98, -1.86, .16, .16, 1], ['links', .80, 2.95, .8, .28, 0, 0, 3]] /* nothing behind the turret: the engine deck is free there; the roof belongs to the men who ride along */,
   heavy0: [['whip', -.72, -2.02, .16, .16, 1], ['whip', .72, -2.02, .16, .16, 1], ['roll', .03, -3.63, .9, .26, 0, 0, 1]],
   ifv0: [['whip', 1.05, -3.10, .16, .16], ['roll', .0, -3.12, 1.3, .30, 0, 0, 1], ['cans', -.92, -2.84, .52, .24, 0, 0, 2]],
   ifv1: [['whip', 1.03, -1.17, .16, .16], ['roll', .72, -1.80, .9, .28, 0, 0, 1], ['crate', -.72, -1.81, .54, .27, 0, 0, 2]],
