@@ -2,7 +2,7 @@
 import bpy, math
 from mathutils import Matrix, Vector
 PI = math.pi
-COL = dict(paint=(.16,.18,.10), track=(.07,.065,.06), rubber=(.02,.02,.022), glass=(.02,.03,.035), dark=(.035,.035,.035), canvas=(.20,.18,.11), pack=(.075,.085,.045), roll=(.12,.115,.07), wood=(.24,.15,.07), log=(.085,.058,.036), white=(.55,.55,.5), red=(.35,.03,.02), brass=(.35,.24,.07), steel=(.30,.29,.27), engine=(.21,.24,.22), orange=(.62,.20,.02), bottle=(.10,.15,.24), rust=(.22,.10,.05), round=(.17,.19,.10), nose=(.40,.36,.26), blade=(.21,.22,.12))
+COL = dict(paint=(.16,.18,.10), track=(.07,.065,.06), rubber=(.02,.02,.022), glass=(.02,.03,.035), dark=(.035,.035,.035), canvas=(.20,.18,.11), pack=(.075,.085,.045), roll=(.12,.115,.07), wood=(.24,.15,.07), log=(.085,.058,.036), white=(.55,.55,.5), red=(.35,.03,.02), brass=(.35,.24,.07), steel=(.30,.29,.27), engine=(.21,.24,.22), orange=(.62,.20,.02), bottle=(.10,.15,.24), rust=(.22,.10,.05), round=(.17,.19,.10), nose=(.40,.36,.26), cover=(.25,.27,.20), blade=(.21,.22,.12))
 class Kit:  # game axes: x left, y up, z forward; Blender gets (x, -z, y)
     def __init__(s): s.o = []; s.M = Matrix(); s.part = 'hull'; s.mats = {}
     def mat(s, n):
