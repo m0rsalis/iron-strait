@@ -93,10 +93,24 @@ const AWAY = pose({ hy: .70, hz: -.10, hp: -.95, bp: .42, np: .45, frx: -.24, fr
 const AHEAD = pose({ hy: .74, hz: .06, hp: 1.12, bp: -.32, np: -.30, frx: -.24, fry: .92, frz: -.56, frp: 1.5, flx: .22, fly: .62, flz: -.72, flp: 1.4, kr: .4, kl: .3, on: 0, rx: -.62, ry: .92, rz: .52, off: 0, lx: .58, ly: .72, lz: .70, gx: -.62, gy: .72, gz: .72, gw: .7, gr: .9, er: .8, el: .8 });
 export const WAYS = { BACK: 0, FACE: 1, SIDE: 2, TRIP: 3, FLUNG: 4, HURLED: 5 }, DEATHS = 6;
 const ENDS = [0, 1, 2, 1, 0, 1], VIA = [BACK, KNEES, KNEES, OVER, AWAY, AHEAD];
+// how he comes to lie: 0 on the back, 1 on the face, 2 on his side. One who lay on his belly stays there
+export const endOf = (from, n) => n < 4 && from[K.hy] < .3 && from[K.hp] > .9 ? 1 : ENDS[n];
+// Not everybody is dead at once. end: how he lies, t: seconds since he came to lie there, left: seconds until he is still, ph: how far he has dragged himself (as in the crawl). o holds the dead man, and holds him again when left is 0
+const W0 = new Float32Array(NK), HURT = [
+  pose({ hy: .14, hz: -.30, hp: -1.42, bp: .10, np: -1.05, frx: -.18, fry: .10, frz: .34, frp: 0, flx: .20, fly: .10, flz: .46, flp: -.3, kr: .15, kl: .25, on: 0, rx: -.02, ry: .31, rz: -.52, off: 0, lx: .09, ly: .30, lz: -.60, gx: -.85, gy: .05, gz: -.35, gw: .9, gr: 1.5, er: .7, el: .7 }), // both hands on his belly, the heels digging in
+  null, // the crawl
+  pose({ hx: .22, hy: .18, hz: -.10, hp: .45, hr: -1.40, bp: .55, br: -.05, np: .5, nr: -1.2, frx: .46, fry: .26, frz: .26, flx: .56, fly: .09, flz: .06, kr: .4, kl: .2, on: 0, rx: .50, ry: .26, rz: .26, off: 0, lx: .58, ly: .12, lz: .22, gx: .30, gy: .05, gz: .95, gw: 1.2, gr: 1.5, er: .4, el: .4 }), // curled round the wound
+];
+export function agony(o, end, t, left, ph) {
+  const k = ease(t / .8) * ease(left / 1.1); if (k <= 0) return o; const w = W0, m = .30 + .70 * clamp(left / 7); // he grows weaker
+  if (end === 1) { ACTS.crawl(w, ph); w[K.flx] = .30; w[K.fly] = .07; w[K.flz] = -1.26; w[K.flp] = 1.5; w[K.np] -= .15 * m; for (const q of ['hz', 'frz', 'flz', 'rz', 'lz', 'gz']) w[K[q]] += .62; } // one leg only follows
+  else { w.set(HURT[end]); const a = sin(t * 2.3), b = sin(t * 3.7 + 1), c = max(0, sin(t * 1.3)) ** 3; if (end === 0) add(w, { frz: .16 * a * m, fry: .05 * max(0, b) * m, flz: .22 * c * m, hr: .10 * b * m, br: .12 * a * m, bp: .16 * c * m, np: .25 * c * m, nw: .45 * sin(t * 1.9) * m, rx: .03 * b, lx: .03 * a, ry: .02 * a }); else add(w, { bp: .18 * a * m, hp: .08 * a * m, np: .14 * b * m, hr: .10 * c * m, frz: .20 * b * m, flz: .14 * a * m, rz: .05 * a * m, lz: .05 * a * m }); }
+  for (let i = 0; i < NK; i++) o[i] += (w[i] - o[i]) * k; return o;
+}
 // air: how long he flies, for the last two
 export function fall(o, from, n, t, air = 0) {
-  const a = DEAD[ENDS[n]], via = VIA[n];
+  const a = DEAD[endOf(from, n)], via = VIA[n];
   if (n > 3) { const T = .14, end = max(T + .06, air - .12); if (t < end) { mix(o, from, via, ease(t / T)); const q = sin(t * 13 + n) * .16; o[K.ry] += q; o[K.ly] -= q; o[K.fry] += q * .7; o[K.fly] -= q * .7; return o; } return mix(o, via, a, ease((t - end) / .26)); }
-  if (from[K.hy] < .3) return mix(o, from, DEAD[from[K.hp] > .9 ? 1 : ENDS[n]], ease(t / .5)); const T = n === 0 ? .30 : n === 3 ? .22 : .38;
+  if (from[K.hy] < .3) return mix(o, from, a, ease(t / .5)); const T = n === 0 ? .30 : n === 3 ? .22 : .38;
   if (t < T) return mix(o, from, via, 1 - (1 - t / T) * (1 - t / T)); const k = clamp((t - T) / (n === 3 ? .30 : .42)), e = k * k; mix(o, via, a, e); if (k > .85) o[K.bp] += .05 * sin((k - .85) / .15 * PI); return o;
 }
