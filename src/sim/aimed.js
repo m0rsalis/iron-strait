@@ -5,7 +5,7 @@ import { hyp, sq } from './dm.js';
 import { cellOf } from './world.js';
 export const aimed = {
   // the ground weapon that reaches furthest, or null
-  ground(u) { let r = null; for (const k of u.d.w) { const w = WEAPONS[k]; if (w.g && w.p !== 'bal' && w.p !== 'torp' && (!r || w.range > r.range)) r = w; } return r; },
+  ground(u) { let r = null; for (const k of u.d.w) { const w = WEAPONS[k]; if (w.g && !w.soft && w.p !== 'bal' && w.p !== 'torp' && (!r || w.range > r.range)) r = w; } return r; },
   // a place on the ground as something to shoot at
   mark(o) { return { x: o.x, z: o.z, y: this.h(o.x, o.z), id: 0, kind: 'g', d: {} }; },
   within(u, o) { const w = this.ground(u), d = hyp(o.x - u.x, o.z - u.z); return !!w && d <= this.range(u, w) && d >= w.min; },

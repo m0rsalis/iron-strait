@@ -10,7 +10,7 @@ const last = (from, type, { d = 20, dig = false, face = -1 } = {}) => {
   if (!post) w.command(0, A.map((u) => u.id), { t: 'amove', x: o.x + d - 2, z: o.z }); const t0 = w.time; while (T.some((u) => !u.dead) && w.time - t0 < 150) { if (T[0].d.cls === 'veh') T[0].hd = face * Math.PI / 2; w.step(); w.events.length = 0; } return w.time - t0;
 };
 for (const [from, type, lo, hi, o] of [
-  ['tank', 'tank', 17, 32], ['tank', 'tank', 8, 16, { face: 1 }], ['tank', 'ifv', 6, 14], ['heavy', 'tank', 10, 24], ['#atgun', 'tank', 11, 26, { d: 36 }], ['#atgun', 'ifv', 5, 15, { d: 36 }],
+  ['tank', 'tank', 11, 22], ['tank', 'tank', 4, 11, { face: 1 }], ['tank', 'ifv', 6, 14], ['heavy', 'tank', 7, 16], ['#atgun', 'tank', 11, 26, { d: 36 }], ['#atgun', 'ifv', 5, 15, { d: 36 }],
   ['at', 'tank', 11, 26], ['#bunker', 'rifle', 7, 20, { d: 32 }], ['#vulcan', 'rifle', 5, 18, { d: 32 }], ['#vulcan', 'ifv', 2.5, 10, { d: 32 }], ['rifle', 'rifle', 9, 22], ['mgun', 'rifle', 6, 15], ['rifle', 'rifle', 22, 75, { dig: true }], ['tank', 'rifle', 8, 24],
 ]) test(`${from} against ${type}${o?.dig ? ' in holes' : o?.face === 1 ? ' from behind' : ''}: ${lo} to ${hi} seconds`, () => { const t = last(from, type, o); assert.ok(t >= lo && t <= hi, `${t.toFixed(1)} seconds`); });
 test('tanks that are left to themselves do not all pick the same victim, and still do what they are told', () => {

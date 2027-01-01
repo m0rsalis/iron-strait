@@ -5,7 +5,7 @@ const make = () => { const w = new World({ map: MAPS[5], seed: 5, credits: 90000
 const run = (w, s, f) => { for (let i = 0; i < s * 20; i++) { w.step(); for (const e of w.events) f?.(e); w.events.length = 0; } };
 // open ground with room all around, on dry land or in deep water
 const place = (w, t, x, z) => { const c = w.freeNear(x, z, t, 30, false); return c; };
-const LAND = Object.keys(UNITS).filter((t) => { const d = UNITS[t]; return d.cls !== 'ship' && !d.role && !d.setup && d.w.some((k) => WEAPONS[k].g); });
+const LAND = Object.keys(UNITS).filter((t) => { const d = UNITS[t]; return d.cls !== 'ship' && !d.role && !d.setup && d.w.some((k) => WEAPONS[k].g && !WEAPONS[k].soft); });
 test('soldiers, vehicles and helicopters all fire at a place, and hurt who is hidden there', () => {
   assert.ok(LAND.length >= 18, LAND.join()); const bad = [];
   for (const t of LAND) { const w = make(), a = place(w, t, -60, 0), u = w.addUnit(t, 0, a.x, a.z), g = w.ground(u), c = place(w, 'heavy', a.x + g.range * 1.3, a.z), v = w.addUnit('truck', 1, c.x, c.z); let n = 0, off = 0; w.players[0].vis.fill(0); const ok = exec(w, 0, ['order', [u.id], { t: 'fire', x: v.x, z: v.z }]); v.hp = v.mhp = 1e6; const h = v.hp; v.order = { t: 'guard', x: v.x, z: v.z }; const X = v.x, Z = v.z;
