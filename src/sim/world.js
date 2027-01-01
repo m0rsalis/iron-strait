@@ -30,7 +30,7 @@ export const TABS = ['s', 'd', 'inf', 'veh', 'air', 'jet', 'ship'];
 // a helicopter or plane on the ground is no longer an aircraft to those who shoot at it
 export { flying, armorOf, bite };
 // can this weapon reach that target at all: in the air, on the ground, on the water or below it
-export const reaches = (w, t) => w.hard && t.d.cls === 'inf' || w.soft && !(t.d.cls === 'inf' || t.inside?.length) ? false : flying(t) ? !!w.a : t.d.cls === 'ship' ? t.dive ? !!w.u : !!(w.g || w.n || w.u && t.d.dive) : !!(w.g || w.n && t.d.sea);
+export const reaches = (w, t) => w.hard && t.d.cls === 'inf' || w.soft && !(t.d.cls === 'inf' || w.soft > 1 && t.inside?.length) ? false : flying(t) ? !!w.a : t.d.cls === 'ship' ? t.dive ? !!w.u : !!(w.g || w.n || w.u && t.d.dive) : !!(w.g || w.n && t.d.sea);
 export const defOf = (type) => UNITS[type] || BUILDINGS[type];
 export const tabOf = (type) => BUILDINGS[type]?.tab || UNITS[type]?.cls;
 // the queue it waits in: one for each tab, and planes have their own beside the helicopters, because an airfield and a heliport work side by side

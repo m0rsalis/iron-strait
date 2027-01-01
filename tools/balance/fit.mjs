@@ -7,9 +7,9 @@ const file = fileURLToPath(new URL('../../src/sim/fit.js', import.meta.url)), ro
 const write = (f) => writeFileSync(file, '// Written by tools/balance/fit.mjs from the table in tools/balance/targets.mjs. Do not change it by hand.\n// FIT[attacker][target]: how much harder or softer than its weapon says it hits that one. Nothing stands for 1\nexport const FIT = {\n' + Object.entries(f).map(([a, l]) => `  ${a}: { ${Object.entries(l).filter(([, v]) => v !== 1).sort((p, q) => COLS.indexOf(p[0]) - COLS.indexOf(q[0])).map(([b, v]) => `${b}: ${v}`).join(', ')} },`).join('\n') + '\n};\n');
 // what a building without guns is called in fit.js: `base` for whatever comes on the ground or by sea, `bldg` for planes, who hit every kind of building alike
 const key = (b, kind) => (b !== 'factory' ? b : kind === 'sortie' ? 'bldg' : 'base');
-// Flights, salvos and what planes lose: so much of a target. node tools/balance/fit.mjs [rounds] share
+// Flights, salvos and what planes lose: so much of a target. node tools/balance/fit.mjs [rounds] share [a,a]: only these
 if (process.argv[1]?.endsWith('fit.mjs') && (!process.argv[3] || process.argv[3] === 'share')) {
-  const best = {}; for (let n = 0; n <= rounds; n++) { const by = {}; for (const q of await all(shares(SHARE), 4)) (by[[q.a, q.b, q.kind]] ??= []).push(q.gone);
+  const best = {}; for (let n = 0; n <= rounds; n++) { const by = {}; for (const q of await all(shares(SHARE).filter((j) => !process.argv[4] || process.argv[4].split(',').includes(j.a)), 4)) (by[[q.a, q.b, q.kind]] ??= []).push(q.gone);
     for (const k in by) { const [a, b, kind] = k.split(','), y = key(b, kind), goal = SHARE[kind][a][b], got = by[k].reduce((s, v) => s + v, 0) / by[k].length, f = F[a]?.[y] ?? 1, off = Math.abs(got - goal); if (!best[k] || off < best[k][0]) best[k] = [off, f, got]; (F[a] ??= {})[y] = off < 4 || !goal ? f : +Math.min(9, Math.max(.05, f * Math.min(1.6, Math.max(.6, got > 99 ? .75 : goal / Math.max(got, 5))))).toPrecision(3); } write(F); }
   for (const k in best) { const [a, b, kind] = k.split(','); F[a][key(b, kind)] = best[k][1]; } write(F); console.log('in %, still off: ' + Object.entries(best).filter(([, v]) => v[0] > AIR_LOOSE).map(([k, v]) => `${k} ${Math.round(v[2])}`).join('  '));
 }
