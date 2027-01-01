@@ -136,6 +136,22 @@ export function depthPatch(o = {}) {
   m.customProgramCacheKey = () => 'd' + o.key; return m;
 }
 
+// The noise picture without its repeat. Laid out as it is it comes back every 16 or 90 metres, and from above every meadow, every thaw and every stony plain showed the same spots in rows.
+// Here the ground is cut into three-cornered pieces whose corners each take another part of the picture; in between they flow into one another, and what the mixing takes from the contrast is given back.
+// Needs uNoise. uv: as for a plain look-up; dx, dy: how uv changes from pixel to pixel (0 in a vertex shader)
+export const FREE_GLSL = /* glsl */`
+      vec2 deal_(vec2 c) { return fract(sin(vec2(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)))) * 43758.5453); }
+      vec4 freeNoise(vec2 uv, vec2 dx, vec2 dy) { vec2 q = mat2(1., 0., -.57735027, 1.15470054) * uv * 1.9, c = floor(q); vec3 b = vec3(fract(q), 0.); b.z = 1. - b.x - b.y; float s = step(0., -b.z), t = 2. * s - 1.; vec3 w = vec3(-b.z * t, s - b.y * t, s - b.x * t); w = pow(w, vec3(5.)); w /= w.x + w.y + w.z;
+        vec4 m = textureLod(uNoise, vec2(.5), 8.), o = (textureGrad(uNoise, uv + deal_(c + s), dx, dy) - m) * w.x + (textureGrad(uNoise, uv + deal_(c + vec2(s, 1. - s)), dx, dy) - m) * w.y + (textureGrad(uNoise, uv + deal_(c + vec2(1. - s, s)), dx, dy) - m) * w.z; return clamp(m + o / sqrt(dot(w, w)), 0., 1.); }
+`;
+// Where a thin cover of snow still lies, above 0 it does. It goes first from open ground in the sun, and lasts in hollows and on the strip a wood keeps in shade; some meadows are nearly white and others nearly bare.
+// The ground asks with its slope, the grass asks the same way, or tufts would stand in rows on white ground. Needs FREE_GLSL, uMask, uHeight and uHalf
+export const SNOW_GLSL = /* glsl */`
+      float lies(vec2 p, vec4 a, vec4 b, vec4 c, float lean) { const vec2 S = vec2(-.87, .49); /* towards the sun, which stands there on every map with snow */
+        vec2 m = (p + (b.rg - .5) * 7. + uHalf) / (uHalf * 2.), t = 1. / vec2(uHalf * 2.); float wood = max(textureLod(uMask, m + S * 5. * t, 0.).g, textureLod(uMask, m + S * 11. * t, 0.).g * .8);
+        vec2 h = ((p + uHalf) * .5 + .5) / (uHalf + 1.), q = vec2(7. / (uHalf + 1.), 0.); float hollow = (textureLod(uHeight, h + q, 0.).r + textureLod(uHeight, h - q, 0.).r + textureLod(uHeight, h + q.yx, 0.).r + textureLod(uHeight, h - q.yx, 0.).r) * .25 - textureLod(uHeight, h, 0.).r;
+        float far = textureLod(uNoise, p * .0031 + .13, 0.).g; return a.r * .34 + b.a * .30 + c.g * .22 + a.b * .14 + (far - .5) * .20 + wood * .10 - .005 + clamp(hollow * .10, -.07, .10) - lean * .55 - (.5 + (.5 - uSnow * 1.25) * .34); }
+`;
 export function makeNoiseTexture(size = 256) {
   // tileable multi-octave value noise in RGBA with different seeds
   const d = new Uint8Array(size * size * 4); const oct = (seed) => { const out = new Float32Array(size * size); let amp = 1, tot = 0; for (let p = 4; p <= 128; p *= 2) { const g = new Float32Array(p * p); let s = seed * 131 + p * 17 | 1; for (let i = 0; i < p * p; i++) { s = Math.imul(s ^ s >>> 15, 2246822519) + 0x9e3779b9 | 0; g[i] = ((s ^ s >>> 13) >>> 0) / 4294967296; } for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const fx = x / size * p, fy = y / size * p, i = fx | 0, j = fy | 0; let u = fx - i, v = fy - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const a = g[j * p + i], b = g[j * p + (i + 1) % p], c = g[(j + 1) % p * p + i], e = g[(j + 1) % p * p + (i + 1) % p]; out[y * size + x] += amp * ((a + (b - a) * u) * (1 - v) + (c + (e - c) * u) * v); } tot += amp; amp *= .55; } return out.map((q) => q / tot); };
