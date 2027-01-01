@@ -150,7 +150,7 @@ export const SNOW_GLSL = /* glsl */`
       float lies(vec2 p, vec4 a, vec4 b, vec4 c, float lean) { const vec2 S = vec2(-.87, .49); /* towards the sun, which stands there on every map with snow */
         vec2 m = (p + (b.rg - .5) * 7. + uHalf) / (uHalf * 2.), t = 1. / vec2(uHalf * 2.); float wood = max(textureLod(uMask, m + S * 5. * t, 0.).g, textureLod(uMask, m + S * 11. * t, 0.).g * .8);
         vec2 h = ((p + uHalf) * .5 + .5) / (uHalf + 1.), q = vec2(7. / (uHalf + 1.), 0.); float hollow = (textureLod(uHeight, h + q, 0.).r + textureLod(uHeight, h - q, 0.).r + textureLod(uHeight, h + q.yx, 0.).r + textureLod(uHeight, h - q.yx, 0.).r) * .25 - textureLod(uHeight, h, 0.).r;
-        float far = textureLod(uNoise, p * .0031 + .13, 0.).g; return a.r * .34 + b.a * .30 + c.g * .22 + a.b * .14 + (far - .5) * .20 + wood * .10 - .005 + clamp(hollow * .10, -.07, .10) - lean * .55 - (.5 + (.5 - uSnow * 1.25) * .34); }
+        float far = textureLod(uNoise, p * .0031 + .13, 0.).g; return a.r * .34 + b.a * .30 + c.g * .22 + a.b * .14 + (far - .5) * mix(.20, .34, smoothstep(.45, .55, uSnow)) + smoothstep(.45, .55, uSnow) * .02 + wood * .10 - .005 + clamp(hollow * .10, -.07, .10) - lean * .55 - (.5 + (.5 - uSnow * 1.25) * .34); }
 `;
 export function makeNoiseTexture(size = 256) {
   // tileable multi-octave value noise in RGBA with different seeds
