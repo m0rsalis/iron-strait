@@ -343,7 +343,7 @@ export const laid = (type, face) => face & 1 && TURNED[type] || BUILDINGS[type];
 export const POWERS = {
   recon:   { fac: 0, req: 'radar', cd: 110, r: 60, name: 'Recon Flight', tip: 'Reveals an area for 20 seconds.' },
   echelon: { fac: 1, say: 'i_s7', req: 'tech', cd: 240, r: 8, men: 2, armour: ['tank', 'ifv'], name: 'Second Echelon', tip: 'Reserves for free: two squads, a tank and an infantry vehicle leave your base for the place you choose.' },
-  guard:   { fac: 2, say: 'i_s7', req: 'radar', cd: 230, r: 8, near: 16, men: ['rifle', 'rifle', 'at'], name: 'Home Guard', tip: 'Volunteers from the next village: two squads and an anti-tank team turn up beside any building or strongpoint that you hold.' },
+  guard:   { fac: 2, say: 'i_s7', req: 'radar', cd: 230, r: 8, near: 16, men: ['rifle', 'rifle', 'at'], name: 'Home Guard', tip: 'Volunteers from the next village: two squads and an anti-tank team turn up beside any building of yours, or any strongpoint that you or an ally hold.' },
   para:    { req: 'tech', cd: 260, r: 10, name: 'Paratroopers', tip: 'Drops nineteen soldiers anywhere you have scouted.' },
   missile: { req: 'silo', cd: 330, r: 26, name: 'Ballistic Missile', tip: 'Flattens a wide area.' },
 };

@@ -6,3 +6,4 @@
 - Vehicles that drive side by side hold their course instead of shuddering to and fro. Sent to one point one after another, they share out the places so that the first ones go to the far side and nobody has to squeeze past.
 - A group sent to where others already stand lines up clear of them. Whoever cannot get onto its exact place takes what is near enough, and sooner the longer it tries.
 - IFVs, tank destroyers and anti-air tanks dig in on B as tanks do, and take less from the front there. An IFV has to be empty first: with soldiers aboard, B unloads them. The Strv 103 now gets its share of the bank of earth as well.
+- The Home Guard also turns up at strongpoints that an ally holds.
