@@ -426,7 +426,11 @@ ${this.flowing ? `        if (rv > .5) { /* foam in threads: along the banks, ov
   // where a building stands nothing sways, whatever grew there before or grows beside it. The picture is bent by place and height alone (plate.js), so a tower next to a tree used to swing along with it
   steady(b) { const { data: d, width: n } = this.canopy.image; if (n > 2) blank(d, n, b, SIZE); this.canopy.needsUpdate = true; }
   // everything here belongs to the kept landscape, except water and falling trees
-  still() { const L = new Set([this.water, ...(this.live || [])]); this.group.traverse((o) => { if (o.isMesh && !L.has(o)) o.layers.set(1); }); }
+  still() {
+    const L = new Set([this.water, ...(this.live || [])]); this.group.traverse((o) => { if (o.isMesh && !L.has(o)) o.layers.set(1); });
+    // Fifteen hundred trees, rocks and pieces of ground that only the kept landscape shows. They hang in a group of their own, which engine.js hides while everything else is drawn, so that nobody walks through them four times a picture
+    const land = this.land = new THREE.Group(), all = land.updateMatrixWorld; for (const o of [...this.group.children]) { let live = false; o.traverse((q) => { if (L.has(q)) live = true; }); if (!live) land.add(o); } this.group.add(land); land.updateMatrixWorld = function (force) { if (this.visible || force) all.call(this, force); };
+  }
   update() {
     this.dig.ahead(); if (this.open.work(Math.max(2500, this.open.list.length >> 3))) this.skyT.needsUpdate = true;
     if (!this.fall?.length) { if (this.falling) this.falling.visible = false; return; } const A = this.falling.geometry.attributes, T = this.trees.geometry.attributes; let n = 0; for (const f of this.fall) if (f.on) f.t0 ??= G.uTime.value; /* not when the picture is ready: the clock is stopped while the landscape is drawn */ for (const f of this.fall) if (f.on) for (const i of f.l) { if (n >= this.fallMax) break; A.aT.array.set(f.at.get(i), n * 4); A.aE.array.set(T.aE.array.subarray(i * 4, i * 4 + 4), n * 4); A.aV.array.set(T.aV.array.subarray(i * 4, i * 4 + 4), n * 4); A.aV.array[n * 4 + 3] = f.t0 + (i % 5) * .08; n++; }
