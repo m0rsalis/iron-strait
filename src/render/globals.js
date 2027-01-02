@@ -7,7 +7,7 @@ export const CAM_RIGHT = new THREE.Vector3(Math.cos(YAW), 0, -Math.sin(YAW));
 export const CAM_UP = new THREE.Vector3().crossVectors(CAM_DIR, CAM_RIGHT).normalize();
 
 export const G = {
-  tMen: { value: null } /* bones of all soldiers, body.js */, uTime: { value: 0 }, uHalf: { get value() { return HALF; } }, uBias: { value: 0 }, uFow: { value: null }, uNoise: { value: null }, uCamo: { value: null }, uCloudT: { value: null }, uCloudR: { value: new THREE.Vector4(0, 0, 1, 0) } /* the shade of the clouds over the screen, see sky() in engine.js: from where, one over how wide, is it there */, uFowOn: { value: 1 },
+  tMen: { value: null } /* bones of all soldiers, body.js */, uTime: { value: 0 }, uHalf: { get value() { return HALF; } }, uBias: { value: 0 }, uFow: { value: null }, uNoise: { value: null }, uCamo: { value: null }, uFowOn: { value: 1 },
   uHaze: { value: new THREE.Color(0x9fb2c4) }, uHazeAmt: { value: 0.0016 }, uFocus: { value: new THREE.Vector3() },
   uCloud: { value: 0.55 }, uWet: { value: 0 }, uGlow: { value: 1 }, uMist: { value: 0 }, tRefl: { value: null }, uReflM: { value: new THREE.Matrix4() }, uReflOn: { value: 0 }, uReflH: { value: 0 }, uSnow: { value: 0 }, uStorm: { value: 0 } /* how hard it blows: sand or snow, 0 to 1 */, uTurf: { value: new THREE.Vector3(.105, .125, .040) } /* what grows on heaped earth */, uWind: { value: new THREE.Vector2(1, .35) },
   uSky: { value: null }, uFogK: { value: 1 } /* the eye opens in the dark: unknown ground must not start to shine */, uHeight: { value: null }, uGround: { value: null }, uMask: { value: null }, uSunDir: { value: new THREE.Vector3(.5, .6, -.4).normalize() }, uSunCol: { value: new THREE.Color(1, 1, 1) },
@@ -36,9 +36,7 @@ float smoothSh(sampler2D m, vec3 c, float bias) { if (c.x < .002 || c.y < .002 |
 // uHalf: half the width of the map in metres. Maps come in more than one size, and a compiled shader outlives a match
 export const HALF_GLSL = '\n#ifndef HALF_\n#define HALF_\nuniform float uHalf; vec2 mapUv(vec2 p){ return (p + uHalf) / (uHalf * 2.); }\n#endif\n';
 export const CLOUD_GLSL = HALF_GLSL + /* glsl */`
-uniform sampler2D uCloudT; uniform vec4 uCloudR;
-float cloudFresh(vec2 p){ vec2 q = p * .0021 + uWind * uTime * .0028; float n = texture2D(uNoise, q).r * .50 + texture2D(uNoise, q * 2.3 + .37).g * .30 + texture2D(uNoise, q * 5.1 + .71).b * .20; /* pools of sun a few dozen metres wide between darker ground */ return mix(1., smoothstep(.60, .44, n), uCloud); }
-float cloudShadow(vec2 p){ return uCloudR.w > .5 ? texture2D(uCloudT, (p - uCloudR.xy) * uCloudR.z).r : cloudFresh(p); }
+float cloudShadow(vec2 p){ vec2 q = p * .0021 + uWind * uTime * .0028; float n = texture2D(uNoise, q).r * .50 + texture2D(uNoise, q * 2.3 + .37).g * .30 + texture2D(uNoise, q * 5.1 + .71).b * .20; /* pools of sun a few dozen metres wide between darker ground */ return mix(1., smoothstep(.60, .44, n), uCloud); }
 `;
 export const COMMON = ENC + SMOOTH_SH + /* glsl */`
 uniform float uPlate;
