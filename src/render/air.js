@@ -13,12 +13,14 @@ export class Air {
     if (full && shafts > 0) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
       this.U = { ...G, ...DEPTH, uInv: lamps.inv, tSh: { value: null }, uShM: { value: null }, uK: { value: shafts } };
-      const m = new THREE.ShaderMaterial({ ...ADD, uniforms: this.U, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }',
+      const m = new THREE.ShaderMaterial({ depthWrite: false, depthTest: false, uniforms: this.U, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }',
         fragmentShader: 'precision highp sampler2D;\n' + COMMON + AT + /* glsl */`uniform sampler2D tSh; uniform mat4 uShM; uniform vec3 uSunCol; uniform float uK;
-          void main(){ vec3 p = at(ivec2(gl_FragCoord.xy)); vec3 v = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]); float T = clamp((${TOP.toFixed(1)} + max(uFocus.y, 0.) - p.y) / v.y, 0., 34.); if (T < .5) discard; float j = ign(), a = 0.;
-            for (int i = 0; i < 5; i++) { vec3 q = p + v * T * (float(i) + j) / 5.; vec4 s = uShM * vec4(q, 1.); float vis = step(s.z / s.w - .0008, texture2D(tSh, s.xy / s.w).r); float h = max(q.y - uFocus.y, 0.) / ${TOP.toFixed(1)}; a += vis * (1. - h) * (.55 + .9 * texture2D(uNoise, q.xz * .017 + q.y * .02 + uWind * uTime * .004).r); }
-            a = a / 5. * T / 24. * cloudShadow(p.xz) * seen(p.xz); gl_FragColor = vec4(uSunCol * a * uK, a * uK * .45); }` });
-      this.me = new THREE.Mesh(g, m); this.me.frustumCulled = false; this.me.renderOrder = 2; this.me.visible = false; group.add(this.me);
+          void main(){ vec3 p = at(ivec2(gl_FragCoord.xy) * 2 + 1); vec3 v = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]); float T = clamp((${TOP.toFixed(1)} + max(uFocus.y, 0.) - p.y) / v.y, 0., 34.); if (T < .5) { gl_FragColor = vec4(0.); return; } float j = ign(), a = 0.;
+            for (int i = 0; i < 8; i++) { vec3 q = p + v * T * (float(i) + j) / 8.; vec4 s = uShM * vec4(q, 1.); float vis = step(s.z / s.w - .0008, texture2D(tSh, s.xy / s.w).r); float h = max(q.y - uFocus.y, 0.) / ${TOP.toFixed(1)}; a += vis * (1. - h) * (.55 + .9 * texture2D(uNoise, q.xz * .017 + q.y * .02 + uWind * uTime * .004).r); }
+            a = a / 8. * T / 24. * cloudShadow(p.xz) * seen(p.xz); gl_FragColor = vec4(uSunCol * a * uK, a * uK * .45); }` });
+      // Shafts are faint and have no edges. So they are drawn at a quarter of the width and height, with more steps along each line of sight, and laid under the smoke from there
+      this.small = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); const far = new THREE.Mesh(g, m); far.frustumCulled = false; this.far = new THREE.Scene(); this.far.add(far);
+      const u = this.V = { tB: { value: this.small.texture }, uB: { value: new THREE.Vector2(1, 1) } }; this.me = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...ADD, uniforms: u, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'uniform sampler2D tB; uniform vec2 uB; void main(){ gl_FragColor = texture2D(tB, gl_FragCoord.xy / uB); }' })); this.me.frustumCulled = false; this.me.renderOrder = 2; this.me.visible = false; group.add(this.me);
     }
     if (glow > 0) {
       const m = new THREE.ShaderMaterial({ ...ADD, uniforms: { ...G, ...DEPTH, uInv: lamps.inv, uCR: { value: CAM_RIGHT }, uCU: { value: CAM_UP }, uK: { value: glow } },
@@ -31,5 +33,8 @@ export class Air {
       this.glow = new THREE.Mesh(lamps.g, m); this.glow.frustumCulled = false; this.glow.renderOrder = 3; group.add(this.glow); this.lamps = lamps;
     }
   }
+  // before the smoke; b: the picture it goes into, half as wide and high as the screen's
+  draw(r, b, cam) { if (!this.me?.visible) return; const w = Math.max(2, b.width >> 1), h = Math.max(2, b.height >> 1); if (this.small.width !== w || this.small.height !== h) this.small.setSize(w, h); this.V.uB.value.set(b.width, b.height); r.setRenderTarget(this.small); r.clear(); r.render(this.far, cam); }
+  dispose() { this.small?.dispose(); this.far?.children[0].material.dispose(); }
   update(shadow) { if (this.me) { const t = shadow.map?.depthTexture; this.U.tSh.value = t || null; this.U.uShM.value = shadow.matrix; this.me.visible = !!t; } if (this.glow) this.glow.visible = this.lamps.me.visible; }
 }
