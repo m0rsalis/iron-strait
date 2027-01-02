@@ -425,7 +425,7 @@ export class World {
   // how: steep (from above), flat, fire. An earth wall stops what comes in flat, less of what falls from above, and no flames.
   damage(t, amt, src, w, how = 'flat', wh = w?.wh || (how === 'fire' ? 'fire' : '')) {
     if (t.dead || away(t)) return; const wood = t.kind === 'u' && t.d.cls === 'inf' && this.block[cellOf(t.z) * N + cellOf(t.x)] === 2; if (wood && this.burnt?.[cellOf(t.z) * N + cellOf(t.x)] > 1) amt *= 1.35; // black trunks hide less
-    if (how === 'flat') { const f = this.flank(t, src); amt *= f; /* thin armour behind, see facing.js */ if (f === 1 && t.berm && !(src?.alt > 3) && this.banked(t, src)) amt *= BERM.front; }
+    if (how === 'flat') { const f = this.flank(t, src); amt *= f; /* thin armour behind, see facing.js */ if (f <= 1 /* in front: one tank is thicker there than others */ && t.berm && !(src?.alt > 3) && this.banked(t, src)) amt *= BERM.front; }
     if (t.kind === 'u' && how !== 'fire') { if (t.pit) amt *= how === 'flat' ? .5 : .8; else if (this.dug(t)) amt *= this.behind(t, t.hole ? COVER.hole : COVER.trench, how, wh); else { const c = this.cover(t) || (wood ? 1 : 0); if (t.d.cls === 'inf') { amt *= c ? this.behind(t, c > 1 ? COVER.solid : COVER.light, how, wh) : this.shelter(t, how === 'flat', src?.alt > 3); if (!c) this.duck(t, src); this.down(t); } } }
     if (t.dep > 0 && how === 'flat' && t.d.cls === 'veh' && !t.pit) amt *= DEP.hurt; amt *= HIDE[t.rank]; if (t.kind === 'b') { if (t.build < 1) amt *= 1.4; else if (t.inside.length) amt = this.indoors(t, amt, wh, src, how); if (t.dead) return; }
     t.hp -= amt; t.lastHit = this.time; if (src && src.p >= 0 && src.p !== t.p) t.lastBy = src.id || 0;

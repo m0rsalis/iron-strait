@@ -1,4 +1,4 @@
-// Tanks dig in a little: on the same key as the soldiers a tank pushes itself a shallow scrape, with a bank of earth in front of it. It costs nothing but the time.
+// Tanks dig in a little, and so do carriers with a cannon, tank destroyers and anti-air tanks (d.berm): on the same key as the soldiers one pushes itself a shallow scrape, with a bank of earth in front of it. It costs nothing but the time.
 // It is much less than a tank position that is paid for: only what comes from the front loses some of its force, and there is no longer reach. Whoever comes round the side
 // finds the side. To an enemy there it turns on the spot and has no bank in front of it until it has turned back, but it stays in its pit: it used to give the pit up for that and then drove off after him.
 // Only an order that leads elsewhere takes it out. Methods of World.

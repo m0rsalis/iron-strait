@@ -231,7 +231,7 @@ export class AI {
   }
   foxholes(pool, hq) {
     const w = this.w, T = w.time, most = [0, 12, 24, 32][this.lv]; if (T < (this.foxT || 150) || !most) return; this.foxT = T + 14;
-    if (w.berms.size < 40) { const t = pool.find((u) => u.d.berm && !u.berm && u.order.t === 'idle' && !u.hold && !u.path && !u.tgt && hyp(u.x - hq.x, u.z - hq.z) > 26); if (t) this.cmd([t], { t: 'dig' }); } const men = pool.filter((u) => u.d.cls === 'inf' && !u.d.eng && !u.d.dep && u.order.t === 'idle' && !u.hold && !u.path && !u.tgt && hyp(u.x - hq.x, u.z - hq.z) > 26); if (!men.length || (this.mine || pool).reduce((n, u) => n + (u.hole ? 1 : 0), 0) >= most) return;
+    if (w.berms.size < 40) { const t = pool.find((u) => u.d.berm && !u.berm && !u.cargo?.length /* it is about to drive them somewhere */ && u.order.t === 'idle' && !u.hold && !u.path && !u.tgt && hyp(u.x - hq.x, u.z - hq.z) > 26); if (t) this.cmd([t], { t: 'dig' }); } const men = pool.filter((u) => u.d.cls === 'inf' && !u.d.eng && !u.d.dep && u.order.t === 'idle' && !u.hold && !u.path && !u.tgt && hyp(u.x - hq.x, u.z - hq.z) > 26); if (!men.length || (this.mine || pool).reduce((n, u) => n + (u.hole ? 1 : 0), 0) >= most) return;
     const u = men[Math.floor(w.rnd() * men.length)], sq = u.sq ? men.filter((q) => q.sq === u.sq) : [u]; if (sq.length > 1) this.cmd(sq, { t: 'dig' });
   }
   // who holds the earthworks: soldiers for every line, one tank for every position. They stay there; the attack goes on without them.
