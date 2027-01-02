@@ -6,7 +6,7 @@ import { hyp, sin, cos, atan2 } from './dm.js';
 import { CELL } from './data.js';
 import { astar } from './path.js';
 import { settle, farms, gardens, acres, strips } from './village.js'; import { generateCity } from './city.js'; import { krasnyVal } from './krasny.js';
-import { desert } from './desert.js'; import { wildenjoch, brenada } from './alps.js'; import { rothenfurt, klippen } from './pairs.js'; import { kurudere, demirhan } from './turkey.js'; import { dreitannen, akkaya } from './allies.js'; import { kilometre } from './moscow.js'; import { karelia } from './bog.js'; import { onBridge } from './lay.js'; import { valdemar, ravnsoy, donauried, solling } from './large.js'; import { refinery, airbase, pit, station } from './industry.js';
+import { desert } from './desert.js'; import { wildenjoch, brenada } from './alps.js'; import { rothenfurt, klippen } from './pairs.js'; import { kurudere, demirhan } from './turkey.js'; import { dreitannen, akkaya } from './allies.js'; import { kilometre } from './moscow.js'; import { karelia } from './bog.js'; import { kaldahraun } from './lava.js'; import { onBridge } from './lay.js'; import { valdemar, ravnsoy, donauried, solling } from './large.js'; import { refinery, airbase, pit, station } from './industry.js';
 // Cells along one side. A map for many players may be larger (size). What reads these always gets the numbers of the map that is played: a world sets them
 // before every step (world.js), and making a map for a preview puts them back
 export let N = 144, SIZE = N * CELL, HN = N * 2 + 1, HALF = SIZE / 2, HNc = SIZE / 8; // HNc: boxes of 8 m along one side, in which a world looks for units
@@ -46,9 +46,10 @@ export const MAPS = [
   { id: 'dreitannen', arrive: 'road', name: 'Dreitannen', sub: 'Spessart · clear autumn day', seed: 3405, water: 0, hills: 0, ridge: 0, forest: 1, theme: 'clear', lay: 'dreitannen' },
   { id: 'akkaya', arrive: 'air', name: 'Akkaya', sub: 'Eastern Turkey · dust and low sun', seed: 3506, water: .05, hills: 0, ridge: 0, forest: 1, theme: 'dust', lay: 'akkaya' },
   { id: 'chornaya-lamba', arrive: 'road', name: 'Chornaya Lamba', sub: 'Karelian bog · clear autumn day', seed: 3607, water: .05, hills: 0, ridge: 0, forest: 1, theme: 'steppe', lay: 'karelia' },
+  { id: 'kaldahraun', arrive: 'air', name: 'Kaldahraun', sub: 'Iceland, lava field · cold drizzle', seed: 3708, water: .05, hills: 0, ridge: 0, forest: 1, theme: 'summer', lay: 'kaldahraun', seats: 6, size: 192 },
 ];
 // landscapes laid out by hand, see lay.js
-export const OWN = { wildenjoch, brenada, kurudere, demirhan, kilometre, rothenfurt, klippen, refinery, airbase, pit, station, dreitannen, akkaya, karelia };
+export const OWN = { wildenjoch, brenada, kurudere, demirhan, kilometre, rothenfurt, klippen, refinery, airbase, pit, station, dreitannen, akkaya, karelia, kaldahraun };
 // how many sides a map has room for
 export const seatsOf = (m) => m.seats || 4;
 // in what order they are offered: the fewest players first
