@@ -194,7 +194,7 @@ Both shoot. The attacker comes from out of range, or from 20 metres when it says
 | Riflemen | Riflemen | behind sandbags | 0 % | 73 % | 16 |
 | Tank | Tank | from the front | 3 % | 9 % | 15 |
 | Tank | Tank | dug in | 0 % | 36 % | 15 |
-| Tank | Tank | in a tank position | 0 % | 56 % | 15 |
+| Tank | Tank | in a tank position | 0 % | 54 % | 15 |
 | Tank | Tank | from behind | 56 % | 0 % | 7 |
 | Heavy tank | Heavy tank | from the front | 7 % | 7 % | 20 |
 | Heavy tank | Heavy tank | dug in | 0 % | 37 % | 20 |
@@ -214,11 +214,15 @@ Both shoot. The attacker comes from out of range, or from 20 metres when it says
 | Rocket team | IFV | from the front | 0 % | 67 % | 9 |
 | Tank | IFV | from the front | 40 % | 0 % | 11 |
 | IFV | Tank | dug in | 0 % | 68 % | 10 |
-| IFV | Riflemen | in the open | 99 % | 0 % | 13 |
+| IFV | Riflemen | in the open | 99 % | 0 % | 12 |
 | Tank destroyer | Tank | from the front | 8 % | 15 % | 11 |
 | Tank | Tank destroyer | from the front | 29 % | 0 % | 10 |
 | IFV | APC | from the front | 86 % | 0 % | 13 |
 | Scout car | IFV | from the front | 0 % | 91 % | 8 |
+| IFV | IFV | dug in | 0 % | 30 % | 17 |
+| Tank | IFV | dug in | 21 % | 0 % | 18 |
+| Tank destroyer | Tank destroyer | dug in | 0 % | 45 % | 6 |
+| Tank | Tank destroyer | dug in | 0 % | 16 % | 12 |
 | Riflemen | MG nest | from the front | 0 % | 100 % | 9 |
 | Tank | MG nest | from the front | 92 % | 0 % | 35 |
 | Tank | ATGM post | from the front | 0 % | 72 % | 13 |
@@ -243,7 +247,7 @@ Both shoot. The attacker comes from out of range, or from 20 metres when it says
 | Riflemen | Border tower | from the front | 0 % | 100 % | 7 |
 | Riflemen | Fortress battery | from the front | 0 % | 100 % | 29 |
 | Tank | Fortress battery | from the front | 0 % | 41 % | 85 |
-| Heavy tank | Fortress battery | from the front | 18 % | 0 % | 108 |
+| Heavy tank | Fortress battery | from the front | 15 % | 0 % | 108 |
 | Bergepanzer | Riflemen | in the open | 99 % | 0 % | 21 |
 | Ikv 91 | Tank | from the front | 0 % | 51 % | 9 |
 | NM-116 | Tank | from the front | 0 % | 50 % | 11 |
@@ -295,29 +299,29 @@ What each has left for the same money, in % of the money, minus is what the enem
 
 | Against | Riflemen | MG team | Rocket team | Flame team | Scout car | APC | IFV | Tank destroyer | Tank | Gunship |
 | --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |
-| Tank | 93 | 79 | -53 | 67 | 99 | 98 | 11 | -45 | -1 | -74 |
-| **Heavy tank** | 94 | 90 | -52 | 81 | 99 | 98 | 50 | -47 | 27 | -79 |
+| Tank | 93 | 78 | -55 | 69 | 99 | 98 | 20 | -39 | 0 | -74 |
+| **Heavy tank** | 95 | 91 | -49 | 81 | 99 | 98 | 49 | -48 | 27 | -81 |
 
 **Rangers instead of Riflemen**: when they meet each other for the same money, 71 % of the Rangers side is left
 
 | Against | Riflemen | MG team | Rocket team | Flame team | Scout car | APC | IFV | Tank destroyer | Tank | Heavy tank |
 | --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |
-| Riflemen | 1 | -79 | 86 | -11 | -62 | -80 | -93 | 95 | -92 | -93 |
-| **Rangers** | 71 | 18 | 97 | 90 | -73 | -86 | -91 | 90 | -79 | -89 |
+| Riflemen | 1 | -79 | 86 | -11 | -61 | -80 | -93 | 95 | -93 | -93 |
+| **Rangers** | 71 | 18 | 97 | 90 | -73 | -86 | -91 | 91 | -78 | -88 |
 
-**APC instead of Scout car**: when they meet each other for the same money, 47 % of the APC side is left
+**APC instead of Scout car**: when they meet each other for the same money, 46 % of the APC side is left
 
 | Against | Riflemen | MG team | Rocket team | Flame team | APC | IFV | Tank destroyer | Tank | Heavy tank | Gunship |
 | --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |
-| Scout car | 62 | 41 | 36 | 53 | -47 | -78 | -65 | -98 | -98 | 52 |
-| **APC** | 81 | 73 | 38 | 68 | 1 | -60 | -69 | -97 | -98 | 63 |
+| Scout car | 62 | 41 | 35 | 52 | -47 | -78 | -66 | -98 | -98 | 48 |
+| **APC** | 81 | 73 | 36 | 67 | 1 | -59 | -71 | -98 | -98 | 62 |
 
 **IFV instead of APC**: when they meet each other for the same money, 59 % of the IFV side is left
 
 | Against | Riflemen | MG team | Rocket team | Flame team | Scout car | APC | Tank destroyer | Tank | Heavy tank |
 | --- | --: | --: | --: | --: | --: | --: | --: | --: | --: |
-| APC | 81 | 73 | 38 | 68 | 47 | 1 | -69 | -97 | -98 |
-| **IFV** | 93 | 83 | 20 | 77 | 77 | 59 | -38 | -12 | -50 |
+| APC | 81 | 73 | 36 | 67 | 46 | 1 | -71 | -98 | -98 |
+| **IFV** | 94 | 82 | 20 | 77 | 78 | 59 | -39 | -11 | -46 |
 
 **Battleship instead of Frigate**: when they meet each other for the same money, 46 % of the Battleship side is left
 
@@ -338,28 +342,28 @@ What each has left for the same money, in % of the money, minus is what the enem
 | Against | Riflemen | MG team | Rocket team | Flame team | Rangers | APC | IFV | Tank | Heavy tank |
 | --- | --: | --: | --: | --: | --: | --: | --: | --: | --: |
 | MG nest | 100 | 100 | 99 | 100 | 99 | 93 | 65 | -77 | -91 |
-| **Vulcan** | 97 | 96 | 79 | 87 | 96 | 90 | 66 | 55 | 45 |
+| **Vulcan** | 97 | 96 | 79 | 87 | 96 | 90 | 66 | 55 | 47 |
 
 **Gun fort instead of MG nest**
 
 | Against | Riflemen | MG team | Rocket team | Flame team | Rangers | APC | IFV | Tank | Heavy tank |
 | --- | --: | --: | --: | --: | --: | --: | --: | --: | --: |
 | MG nest | 100 | 100 | 99 | 100 | 99 | 93 | 65 | -77 | -91 |
-| **Gun fort** | 97 | 96 | 72 | 79 | 97 | 92 | 73 | 62 | 53 |
+| **Gun fort** | 97 | 96 | 72 | 79 | 97 | 92 | 76 | 62 | 53 |
 
 **Vulcan instead of ATGM post**
 
 | Against | Riflemen | MG team | Rocket team | IFV | Tank | Heavy tank |
 | --- | --: | --: | --: | --: | --: | --: |
-| ATGM post | -16 | -57 | -86 | 77 | 80 | 69 |
-| **Vulcan** | 97 | 96 | 79 | 66 | 55 | 45 |
+| ATGM post | -16 | -57 | -86 | 78 | 79 | 69 |
+| **Vulcan** | 97 | 96 | 79 | 66 | 55 | 47 |
 
 **Gun fort instead of ATGM post**
 
 | Against | Riflemen | MG team | Rocket team | IFV | Tank | Heavy tank |
 | --- | --: | --: | --: | --: | --: | --: |
-| ATGM post | -16 | -57 | -86 | 77 | 80 | 69 |
-| **Gun fort** | 97 | 96 | 72 | 73 | 62 | 53 |
+| ATGM post | -16 | -57 | -86 | 78 | 79 | 69 |
+| **Gun fort** | 97 | 96 | 72 | 76 | 62 | 53 |
 
 ## The same money
 
@@ -367,15 +371,15 @@ The same money on each side, between 7000 and 14000 credits in whole units, walk
 
 |  | Riflemen | MG team | Rocket team | Flame team | Rangers | Scout car | APC | IFV | Tank destroyer | Tank | Heavy tank | Gunship |
 | --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |
-| **Riflemen** |  | -79 | 86 | -11 | -66 | -62 | -80 | -93 | 95 | -92 | -93 | 9 |
-| **MG team** | 79 |  | 96 | 82 | -15 | -40 | -72 | -81 | 96 | -78 | -90 | 69 |
-| **Rocket team** | -86 | -95 |  | -80 | -97 | -34 | -36 | -19 | 92 | 52 | 48 | -93 |
-| **Flame team** | 11 | -80 | 81 |  | -88 | -50 | -69 | -78 | 86 | -68 | -81 | -99 |
-| **Rangers** | 71 | 18 | 97 | 90 |  | -73 | -86 | -91 | 90 | -79 | -89 | -96 |
-| **Scout car** | 62 | 41 | 36 | 53 | 73 |  | -47 | -78 | -65 | -98 | -98 | 52 |
-| **APC** | 81 | 73 | 38 | 68 | 86 | 47 |  | -60 | -69 | -97 | -98 | 63 |
-| **IFV** | 93 | 83 | 20 | 77 | 91 | 77 | 59 |  | -38 | -12 | -50 | 31 |
-| **Tank destroyer** | -93 | -95 | -90 | -85 | -90 | 66 | 71 | 35 |  | 41 | 49 | -100 |
-| **Tank** | 93 | 79 | -53 | 67 | 81 | 99 | 98 | 11 | -45 |  | -24 | -74 |
-| **Heavy tank** | 94 | 90 | -52 | 81 | 89 | 99 | 98 | 50 | -47 | 27 |  | -79 |
-| **Gunship** | -10 | -68 | 98 | 100 | 92 | -50 | -63 | -24 | 100 | 76 | 82 |  |
+| **Riflemen** |  | -79 | 86 | -11 | -66 | -61 | -80 | -93 | 95 | -93 | -93 | 9 |
+| **MG team** | 79 |  | 96 | 82 | -15 | -40 | -72 | -81 | 96 | -77 | -89 | 69 |
+| **Rocket team** | -86 | -95 |  | -80 | -97 | -35 | -34 | -16 | 92 | 53 | 46 | -93 |
+| **Flame team** | 11 | -80 | 81 |  | -88 | -51 | -68 | -77 | 86 | -68 | -81 | -99 |
+| **Rangers** | 71 | 18 | 97 | 90 |  | -73 | -86 | -91 | 91 | -78 | -88 | -96 |
+| **Scout car** | 62 | 41 | 35 | 52 | 74 |  | -47 | -78 | -66 | -98 | -98 | 48 |
+| **APC** | 81 | 73 | 36 | 67 | 86 | 46 |  | -59 | -71 | -98 | -98 | 62 |
+| **IFV** | 94 | 82 | 20 | 77 | 92 | 78 | 59 |  | -39 | -11 | -46 | 27 |
+| **Tank destroyer** | -94 | -95 | -91 | -84 | -89 | 67 | 69 | 34 |  | 40 | 46 | -100 |
+| **Tank** | 93 | 78 | -55 | 69 | 80 | 99 | 98 | 20 | -39 |  | -21 | -74 |
+| **Heavy tank** | 95 | 91 | -49 | 81 | 89 | 99 | 98 | 49 | -48 | 27 |  | -81 |
+| **Gunship** | -10 | -68 | 98 | 100 | 93 | -48 | -62 | -26 | 100 | 75 | 83 |  |

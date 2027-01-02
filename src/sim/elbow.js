@@ -45,6 +45,13 @@ export const elbows = {
     const free = (a, b) => l.every((q) => hyp(q[0] - a, q[1] - b) >= ELBOW.room - .5); if (free(x, z)) return { x, z }; const from = atan2(u.x - x, u.z - z), bad = this.mined(u);
     for (let r = ELBOW.room - .4; r <= far; r += 3) for (let i = 0; i < WAYS; i++) { const a = from + (i & 1 ? 1 : -1) * (i + 1 >> 1) * 6.2832 / WAYS, px = x + sin(a) * r, pz = z + cos(a) * r; if (free(px, pz) && this.roomFor(u, px, pz, bad) && this.clearWay(u, x, z, px, pz, bad)) return { x: px, z: pz }; } /* the side it comes from first */ return { x, z };
   },
+  // Several sent to the same point one after another: each has a place by now, in the order of the clicks. Two of them change places where that makes their ways shorter, so that
+  // whoever is ahead goes to the far side and nobody has to squeeze through those who stand already. So do two of the same kind in a formation (g) on the last stretch
+  trade(u, o) {
+    if (u.d.cls !== 'veh' || u.d.alt || u.d.still || u.tgt || !u.path || o.qx !== undefined && o.fix || u.tradeT > this.time || hyp(o.x - u.x, o.z - u.z) < ASIDE.end) return; u.tradeT = this.time + 1; let b = null, bs = 60;
+    for (const e of this.units) { const q = e.order; if (e === u || e.p !== u.p || q.t !== o.t || (o.g ? q.g !== o.g || q.f || e.type !== u.type : q.qx !== o.qx || q.qz !== o.qz || q.fix) || e.d.cls !== 'veh' || e.d.alt || e.d.still || e.tgt || !e.path || e.inside) continue; const s = sq(u.x - o.x) + sq(u.z - o.z) + sq(e.x - q.x) + sq(e.z - q.z) - sq(u.x - q.x) - sq(u.z - q.z) - sq(e.x - o.x) - sq(e.z - o.z); if (s > bs) { bs = s; b = e; } }
+    if (!b) return; const q = b.order, { x, z, a } = o; o.x = q.x; o.z = q.z; q.x = x; q.z = z; if (o.g) { o.a = q.a; q.a = a; } for (const e of [u, b]) { e.hx = e.order.x; e.hz = e.order.z; e.order.tries = 1; this.requestPath(e, e.hx, e.hz); } b.tradeT = this.time + 1;
+  },
   // nothing solid between the two: a free place behind a wall or over the river would mean a drive round half the map
   clearWay(u, ax, az, bx, bz, bad) { const n = Math.ceil(hyp(bx - ax, bz - az) / 2); for (let i = 1; i < n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n; if (!this.passAt(x, z, u) || bad?.has(cellOf(z) * N + cellOf(x))) return false; } return true; },
   // the hull as it is drawn stands there, looking that way, without a corner in a wall

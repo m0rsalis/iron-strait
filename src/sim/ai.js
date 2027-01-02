@@ -231,7 +231,7 @@ export class AI {
   }
   foxholes(pool, hq) {
     const w = this.w, T = w.time, most = [0, 12, 24, 32][this.lv]; if (T < (this.foxT || 150) || !most) return; this.foxT = T + 14;
-    if (w.berms.size < 40) { const t = pool.find((u) => u.d.berm && !u.berm && u.order.t === 'idle' && !u.hold && !u.path && !u.tgt && hyp(u.x - hq.x, u.z - hq.z) > 26); if (t) this.cmd([t], { t: 'dig' }); } const men = pool.filter((u) => u.d.cls === 'inf' && !u.d.eng && !u.d.dep && u.order.t === 'idle' && !u.hold && !u.path && !u.tgt && hyp(u.x - hq.x, u.z - hq.z) > 26); if (!men.length || (this.mine || pool).reduce((n, u) => n + (u.hole ? 1 : 0), 0) >= most) return;
+    if (w.berms.size < 40) { const t = pool.find((u) => u.d.berm && !u.berm && !u.cargo?.length /* it is about to drive them somewhere */ && u.order.t === 'idle' && !u.hold && !u.path && !u.tgt && hyp(u.x - hq.x, u.z - hq.z) > 26); if (t) this.cmd([t], { t: 'dig' }); } const men = pool.filter((u) => u.d.cls === 'inf' && !u.d.eng && !u.d.dep && u.order.t === 'idle' && !u.hold && !u.path && !u.tgt && hyp(u.x - hq.x, u.z - hq.z) > 26); if (!men.length || (this.mine || pool).reduce((n, u) => n + (u.hole ? 1 : 0), 0) >= most) return;
     const u = men[Math.floor(w.rnd() * men.length)], sq = u.sq ? men.filter((q) => q.sq === u.sq) : [u]; if (sq.length > 1) this.cmd(sq, { t: 'dig' });
   }
   // who holds the earthworks: soldiers for every line, one tank for every position. They stay there; the attack goes on without them.
@@ -429,7 +429,7 @@ export class AI {
     if (rdy('para')) this.drop(); if (rdy('recon') && this.lv >= 1) { const t = main?.t || this.enemies()[0]?.start; if (t) w.usePower(p.id, 'recon', t.x, t.z); }
     if (rdy('echelon') && !this.landFull(this.mine)) { const t = this.post || p.start; w.usePower(p.id, 'echelon', t.x, t.z); }
     // the Home Guard goes to whatever is attacked, and if nothing is, to the strongpoint that lies furthest forward
-    if (rdy('guard')) { const o = this.threat && w.time - this.threat.t < 12 ? this.threat : null, foe = this.enemies()[0]?.start, l = o ? this.blds.filter((b) => b.build >= 1 && !b.d.minor) : [], to = o || foe, b = to && [...l, ...w.points.filter((q) => q.p === p.id)].sort((x, y) => hyp(x.x - to.x, x.z - to.z) - hyp(y.x - to.x, y.z - to.z))[0]; if (b) { const e = b.d ? w.door(b, 5) : b; w.usePower(p.id, 'guard', e.x, e.z); } }
+    if (rdy('guard')) { const o = this.threat && w.time - this.threat.t < 12 ? this.threat : null, foe = this.enemies()[0]?.start, l = o ? this.blds.filter((b) => b.build >= 1 && !b.d.minor) : [], to = o || foe, b = to && [...l, ...w.points.filter((q) => w.players[q.p]?.team === p.team)].sort((x, y) => hyp(x.x - to.x, x.z - to.z) - hyp(y.x - to.x, y.z - to.z))[0]; if (b) { const e = b.d ? w.door(b, 5) : b; w.usePower(p.id, 'guard', e.x, e.z); } }
     if (!k.length) return; const best = (r) => { let b = null, bs = 0; for (const a of k) { let s = 0; for (const c of k) if (hyp(a.x - c.x, a.z - c.z) < r) s += BUILDINGS[c.type].cost; if (s > bs) { bs = s; b = a; } } return b; };
     if (rdy('missile')) { const t = best(26); if (t) w.usePower(p.id, 'missile', t.x, t.z); }
   }

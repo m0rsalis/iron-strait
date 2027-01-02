@@ -126,4 +126,4 @@ export function* fitAll(w, variants) {
   const has = new Set(w.blds.filter((b) => b.d.neutral && b.d.slots).map((b) => b.type)), fac = new Set(w.players.map(armyOf)); for (const t of has) for (let f = 0; f < (variants[t] || 2); f++) { held(t, f); yield; model('spill', walls(t, f).stuff); yield; if (BUILDINGS[t].tall > 8 && variants[t] === 5) { inside(t, f); yield; } }
   for (const f of fac) for (const t in UNITS) { if (!mayHave(UNITS[t], playerOf(f))) continue; elite(t, f); yield; }
 }
-export const isHeld = (b) => b.p >= 0 && b.d.neutral && !!b.d.slots;
+export const isHeld = (b, p) => p >= 0 && b.d.neutral && !!b.d.slots;

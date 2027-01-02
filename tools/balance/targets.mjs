@@ -173,6 +173,8 @@ export const MEET = [
   ['tank', 'at', 'open', 'a', 20, 75], ['tank', 'at', 'hole', '', 0, 55], ['tank', 'at', 'trench', '', 0, 55], ['tank', 'at', 'house', 'b', 30, 100], ['at', 'tank', 'rear', '', 0, 35], ['at', 'tank', 'berm', 'b', 40, 95], ['rifle', 'at', 'open', 'a', 70, 100], ['at', 'ifv', 'front', 'b', 5, 85],
   // carriers support soldiers, they do not duel with tanks
   ['tank', 'ifv', 'front', 'a', 30, 85], ['ifv', 'tank', 'berm', 'b', 50, 100], ['ifv', 'rifle', 'open', 'a', 75, 100], ['td', 'tank', 'front', '', 0, 55], ['tank', 'td', 'front', 'a', 5, 85], ['ifv', 'apc', 'front', 'a', 60, 100], ['jeep', 'ifv', 'front', 'b', 75, 100],
+  // dug in they hold against their like, and a tank still beats a carrier. A tank destroyer in its pit just about stops one
+  ['ifv', 'ifv', 'berm', 'b', 10, 60], ['tank', 'ifv', 'berm', 'a', 5, 50], ['td', 'td', 'berm', 'b', 20, 75], ['tank', 'td', 'berm', 'b', 0, 45],
   // positions hold against one attacker of the wrong kind and fall to the right one
   ['rifle', 'bunker', 'front', 'b', 85, 100], ['tank', 'bunker', 'front', 'a', 75, 100], ['tank', 'atgun', 'front', 'b', 35, 90], ['mortar', 'bunker', 'front', 'a', 60, 100], ['at', 'bunker', 'front', 'b', 60, 100], ['heavy', 'atgun', 'front', '', 0, 50],
   // at sea
