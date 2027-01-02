@@ -68,7 +68,8 @@ const flagGeo = () => { const p = new THREE.PlaneGeometry(FL_L, FL_H, 26, 8).tra
 export class Life {
   constructor(world, ents, fx, scene) {
     this.w = world; this.en = ents; this.fx = fx; this.r = mulberry(world.map.def.seed * 31 + 7); this.list = 0; const m = world.map, city = !!m.city; this.smoke = new Smoke(fx);
-    this.steam = city ? this.spots(26, (i, x, z) => m.road?.[i] > 0 || m.roadCell?.[i] > 0 ? 1 : 0, 18) : [];
+    /* hot springs in a lava field: two or three holes side by side, and the same on the other half */ const jets = (m.own?.vents || []).flatMap(([x, z], k) => [1, -1].flatMap((s) => [0, 1, 2].slice(0, 2 + k % 2).map((i) => ({ x: x * s + Math.cos(i * 2.3 + k) * 2.6 * i, z: z * s + Math.sin(i * 2.3 + k) * 2.6 * i, w: 1.0 - i * .25, of: [.80, .30 - i * .05, 6.4 - i, 2.9 - i * .5] }))));
+    this.steam = jets.length ? jets : city ? this.spots(26, (i, x, z) => m.road?.[i] > 0 || m.roadCell?.[i] > 0 ? 1 : 0, 18) : [];
     scene.add(this.fans = many(fanGeo(), 420, SPIN, 'attribute float aS; attribute vec3 aCol; uniform float uTime;\n', 'vCl = aCol;', { key: 'fan', norm: SPINN }), this.caps = many(capGeo(), 260, SPIN, 'attribute float aS; attribute vec3 aCol; uniform float uTime;\n', 'vCl = aCol;', { key: 'fan', norm: SPINN }), this.flags = many(flagGeo(), 90, FLAG, 'attribute float aS; uniform float uTime; uniform vec2 uWind; varying vec4 vFl;\n' + FLAGF, 'vCl = iC.rgb; vFl = vec4(uv, iB.y, aS);', { key: 'flag', fpars: 'varying vec4 vFl;\n', color: FLAGC, norm: 'if (aS < .5) { vec2 fd = normalize(uWind), fq = vec2(position.x, -position.y); vec3 f0 = fp(fq, iB.x, fd); objectNormal = normalize(cross(fp(fq + vec2(0., .02), iB.x, fd) - f0, fp(fq + vec2(.02, 0.), iB.x, fd) - f0)); }' }));
   }
   cell(x, z) { const i = Math.floor((x + HALF) / CELL), j = Math.floor((z + HALF) / CELL); return i < 1 || j < 1 || i >= N - 1 || j >= N - 1 ? 0 : j * N + i; }
@@ -87,7 +88,7 @@ export class Life {
     }
     // the flag of a strongpoint climbs its pole while soldiers raise it
     for (const o of w.points || []) if (en.inView(o.x, o.z, 14)) { const q = o.p >= 0 ? w.players[o.p] : null, c = new THREE.Color(q ? COLORS[q.color] : 0), at = o.p >= 0 ? .35 + .65 * o.up : 0; if (q) put(L, nl++, [o.x, o.y + 2.6 + 8.0 * at, o.z, 2.3], [o.id * 1.7, 4 + armyOf(q), 0, 0], [c.r, c.g, c.b, 0]); }
-    this.steam.forEach((s, i) => { if (en.inView(s.x, s.z, 14)) S.add(s.x, heightAt(w.map.H, s.x, s.z) + .1, s.z, .45, [.78, .24, 3.6, 1.7], i + 5); }); S.end(); this.show(F, Math.min(nf, F.userData.at[0].count)); this.show(C, Math.min(nc, C.userData.at[0].count)); this.show(L, Math.min(nl, L.userData.at[0].count));
+    this.steam.forEach((s, i) => { if (en.inView(s.x, s.z, 14)) S.add(s.x, heightAt(w.map.H, s.x, s.z) + .1, s.z, s.w || .45, s.of || [.78, .24, 3.6, 1.7], i + 5); }); S.end(); this.show(F, Math.min(nf, F.userData.at[0].count)); this.show(C, Math.min(nc, C.userData.at[0].count)); this.show(L, Math.min(nl, L.userData.at[0].count));
   }
   update(dt) { if ((this.list -= dt) <= 0) { this.list = .3; this.chimneys(); } }
   show(me, n) { me.geometry.instanceCount = n; me.visible = n > 0; if (n) for (const a of me.userData.at) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; } }
