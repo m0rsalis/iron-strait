@@ -21,7 +21,7 @@ test('aircraft on the ground roll on the ground: no part of the rules overwrites
 });
 // what the drawing of the units does with a man's state before it asks for his posture, entities.js: s.off = 0 for everybody in the picture, in every frame, and 1 while he is outside it
 test('a man who changes what he does stays in the picture: every number of his posture is one, in every frame', async () => {
-  const { act } = await import('../src/render/body.js'); const src = readFileSync(new URL('../src/render/entities.js', import.meta.url), 'utf8'); assert.match(src, /s\.off = 1;[^\n]{0,160}? continue; } s\.off = 0;/, 'the picture still marks who is outside it in this way');
+  const { act } = await import('../src/render/body.js'); const src = readFileSync(new URL('../src/render/entities.js', import.meta.url), 'utf8'); assert.match(src, /s\.off = 1;[^\n]{0,160}? return; } s\.off = 0;/, 'the picture still marks who is outside it in this way');
   const foe = { id: 9, x: 30, y: 0, z: 5, d: { cls: 'veh' } }, w = { time: 0, ents: new Map([[9, foe]]) }, dt = 1 / 60; let changes = 0, rows = 0;
   const does = [{}, { moving: 1, v: 1.2 }, { moving: 1, v: 5 }, { pst: 1, tgt: 9 }, { pst: 2, tgt: 9 }, { moving: 1, v: 1, pst: 2 }, { cv: 1, tgt: 9 }, { cv: 2 }, { order: { t: 'dig' } }, { dug: 1 }, { drop: 2 }, { roped: 1 }, { ride: 3 }, { ride: 8 }, { tgt: 9, pst: 0 }];
   for (const hold of ['rifle', 'lmg', 'tube', 'none']) for (let i = 0; i < does.length; i++) for (let k = 0; k < does.length; k++) { // from everything to everything, turned round again before the first change is over

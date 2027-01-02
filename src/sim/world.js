@@ -64,6 +64,9 @@ const LATE = {
 };
 const HALFL = 1.85, HALFW = 1; // half the length and half the width of a vehicle as it is drawn, in its radii
 // how far to each side a circle reaches, row by row from its middle
+// The three inner loops of updateVision(). They stand here because Safari does not make fast code of a loop inside a function that shares its variables with others (see render/push.js)
+const rows = (D, W, R, c, d, N) => { const M = N + 1; for (let j = Math.max(-R, -d), e = Math.min(R, N - 1 - d); j <= e; j++) { const w = W[j < 0 ? -j : j], o = (d + j) * M; D[o + Math.max(0, c - w)]++; D[o + Math.min(N - 1, c + w) + 1]--; } };
+const count = (D, v, N) => { const M = N + 1; for (let z = 0; z < N; z++) for (let x = 0, n = 0, o = z * M, k = z * N; x < N; x++) { n += D[o + x]; v[k + x] = n > 0 ? 1 : 0; } }, join = (s, v) => { for (let k = 0; k < v.length; k++) s[k] |= v[k]; };
 const DISC = new Map(), disc = (r) => { let l = DISC.get(r); if (!l) { const R = Math.ceil(r / CELL), r2 = sq(r / CELL); l = Array.from({ length: R + 1 }, (_, j) => Math.floor(Math.sqrt(Math.max(0, r2 - j * j)))); if (DISC.size > 4000) DISC.clear(); DISC.set(r, l); } return l; };
 export class World {
   // cfg: { map, seed, players: [{faction, color, level|null(human), team, name}], credits }
@@ -768,12 +771,12 @@ export class World {
     const M = N + 1, L = this.players.map((p) => this.players.find((q) => q.team === p.team).id), D = {}; for (const t of L) D[t] ||= { d: new Int16Array(N * M), had: new Map() };
     const stamp = (pid, x, z, r) => {
       const c = cellOf(x), d = cellOf(z), T = D[L[pid]], k = d * N + c, had = T.had.get(k); if (had >= r) return; /* a squad stands on one or two squares */ T.had.set(k, r); const W = disc(r), R = W.length - 1;
-      for (let j = Math.max(-R, -d), e = Math.min(R, N - 1 - d); j <= e; j++) { const w = W[j < 0 ? -j : j], o = (d + j) * M; T.d[o + Math.max(0, c - w)]++; T.d[o + Math.min(N - 1, c + w) + 1]--; }
+      rows(T.d, W, R, c, d, N);
     };
     for (const u of this.units) if (!u.inside) stamp(u.p, u.x, u.z, this.sightOf(u)); for (const b of this.blds) if (b.p >= 0) stamp(b.p, b.x, b.z, b.build < 1 ? 28 : this.sightOf(b)); this.flashes((e, u) => stamp(e.p, u.x, u.z, 5));
     for (const p of this.players) { p.reveals = p.reveals.filter((r) => r.until > this.time); for (const r of p.reveals) stamp(p.id, r.x, r.z, r.r); } /* what a recon flight, a radar trace or a rocket's last seconds show is for the whole team */
-    for (const t in D) { const v = this.players[t].vis, d = D[t].d; for (let z = 0; z < N; z++) for (let x = 0, n = 0, o = z * M, k = z * N; x < N; x++) { n += d[o + x]; v[k + x] = n > 0 ? 1 : 0; } }
-    for (const p of this.players) { if (L[p.id] !== p.id) p.vis.set(this.players[L[p.id]].vis); /* four squares at a time */ const v = new Uint32Array(p.vis.buffer), s = new Uint32Array(p.seen.buffer); for (let k = 0; k < v.length; k++) s[k] |= v[k]; }
+    for (const t in D) count(D[t].d, this.players[t].vis, N);
+    for (const p of this.players) { if (L[p.id] !== p.id) p.vis.set(this.players[L[p.id]].vis); /* four squares at a time */ const v = new Uint32Array(p.vis.buffer), s = new Uint32Array(p.seen.buffer); join(s, v); }
     // remember enemy buildings as last seen
     for (const p of this.players) { for (const b of this.blds) if (this.visible(p.id, b)) { const k = p.known.get(b.id); if (!k || k.p !== b.p || k.type !== b.type || k.x !== b.x || k.z !== b.z) p.known.set(b.id, { id: b.id, type: b.type, p: b.p, x: b.x, z: b.z }); } p.known.forEach((k, id) => { if (!this.ents.has(id) && p.vis[cellOf(k.z) * N + cellOf(k.x)]) p.known.delete(id); }); }
   }
