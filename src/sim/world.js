@@ -3,7 +3,7 @@ import { sin, cos, atan2, hyp, sq } from './dm.js';
 import { flying, armorOf, bite } from './bite.js';
 import { CELL, DT, UNITS, BUILDINGS, WEAPONS, WARHEAD, POWERS, LEVELS, unitDef, homeOf, FACTION_MOD, NATIONS, mayHave, HOUSE, AIM, FORCE, HIDE, TWIN, LOAD, laid, mayTurn, PAVE, UNEVEN, DOCTRINE, powersOf, away, COVER, LIE, BERM, armyOf } from './data.js';
 import { N, HN, HALF, heightAt, mulberry, generateMap, fit, HNc } from './map.js';
-import { astar } from './path.js';
+import { astar, trail, costs, shore, load } from './path.js';
 import { wings } from './wing.js';
 import { arriving } from './arrive.js';
 import { fleet } from './fleet.js';
@@ -43,7 +43,7 @@ const ROPE = 7.2, SLIDE = 6; // how high a helicopter hangs while soldiers slide
 const RISE = 1.3; // seconds a building takes to stand once it is placed
 const AID = 45; // how far from its post a unit goes to help a friend under fire
 const at = (o) => [o.x, o.z];
-const AROUND = 60; // what a square with mines costs a path: as good as closed, unless there is no other way
+const WAYS = 14000, KINDS = [WIRE, BAGS, DITCH, PAVE]; const AROUND = 60; // what a square with mines costs a path: as good as closed, unless there is no other way
 const REACH = 3.7; // from the cell diagonal to a building's corner it is 2.83 m, and units stop up to .4 m short of a path's end
 // what the ranks are worth: recruit, veteran, elite. An elite crew also fires every single shot twice, sees to its own repairs and shoots further
 // All of it together multiplies: an elite tank is worth about two and a half fresh ones. It once was eight, and the side with the first veterans won
@@ -509,9 +509,12 @@ export class World {
   solvePath(u) {
     u.wantPath = false; if (u.dead || u.inside) return; if (u.d.alt) return this.fly(u); if (u.d.loc === 'sea') return this.sail(u); const foot = u.d.loc === 'foot', wheel = u.d.loc === 'wheel', bl = this.block, rc = this.map.roadCell;
     let tx = cellOf(u.gx), tz = cellOf(u.gz); if (!this.passable(tz * N + tx, foot)) { const c = this.freeNear(u.gx, u.gz, u.type, 12, false); tx = cellOf(c.x); tz = cellOf(c.z); if (!u.keepGoal) { u.gx = c.x; u.gz = c.z; } }
-    const bad = this.mined(u); this.dodge = bad; const cost = foot ? (i) => bad?.has(i) ? AROUND : bl[i] === 0 || bl[i] === 5 || bl[i] === BAGS || bl[i] === DITCH ? 1 : bl[i] === 2 || bl[i] === PAVE ? 1.5 : bl[i] === WIRE ? 5 : 0 : (i) => bad?.has(i) ? AROUND : bl[i] === DITCH ? 3 : bl[i] === WIRE || bl[i] === BAGS ? 4 : bl[i] === PAVE ? 1.6 : bl[i] ? 0 : rc[i] ? (wheel ? .72 : .88) : 1, wide = u.wide ? this.roomier(cost, foot, u.wide) : cost; // wide: a group looks for a way with room on both sides
+    const bad = this.mined(u); this.dodge = bad; const S = costs(N, bl, rc, KINDS), lab = foot ? S.men : S.cars; let C = foot ? S.foot : wheel ? S.wheel : S.track; if (bad || u.wide) { S.own.set(C); C = S.own; if (bad) for (const k of bad) if (C[k] !== undefined) C[k] = AROUND; if (u.wide) this.roomier(C, foot, u.wide); } // wide: a group looks for a way with room on both sides
+    const sx = cellOf(u.x), sz = cellOf(u.z), from = sz * N + sx; let part = false;
+    // Across the water or behind a wall: nobody gets there, and to find that out a search would look at the whole map, thirty thousandths of a second each time. So it goes straight to the nearest place that can be reached
+    if (!bad && lab[from] && lab[tz * N + tx] !== lab[from]) { const k = shore(N, lab, lab[from], sx, sz, tx, tz); part = true; tx = k % N; tz = k / N | 0; }
     // a search in vain looks at everything there is, so its answer holds for five seconds: whoever asks again from the same place gets it for nothing
-    const sx = cellOf(u.x), sz = cellOf(u.z), ask = ((sz * N + sx) * N * N + tz * N + tx) * 2 + foot, p = this.vain.get(ask) > this.time ? null : astar(N, sx, sz, tx, tz, wide, bad ? N * N : N * N * .68, .9);
+    const ask = (from * N * N + tz * N + tx) * 2 + foot, p = this.vain.get(ask) > this.time ? null : trail(N, sx, sz, tx, tz, C, bad ? N * N : N * N * .68, .9); if (p && part) { if (p.length < 2) { this.dodge = null; u.path = null; u.nopath = (u.nopath || 0) + 1; return; } p.partial = true; }
     if (!p) { if (!(this.vain.get(ask) > this.time)) { if (this.vain.size > 200) this.vain.clear(); this.vain.set(ask, this.time + 5); } this.dodge = null; u.path = null; u.nopath = (u.nopath || 0) + 1; return; } u.nopath = 0;
     u.walled = !foot && !!p.partial;
     // string-pull
@@ -765,7 +768,7 @@ export class World {
     if (this.over && this.time > this.over.t + 4) return; this.time += DT; this.tick++; if (this.tick % 20 === 1) this.tickAir(); if (this.camp) this.tickArrival();
     for (const u of this.units) { u.px = u.x; u.pz = u.z; u.py = u.y; u.phd = u.hd; u.ptur = u.tur; if (u.d.top) u.ptop = u.top; } for (const b of this.blds) b.ptur = b.tur;
     for (let i = this.delayed.length - 1; i >= 0; i--) if (this.delayed[i].t <= this.time) { const [o] = this.delayed.splice(i, 1); LATE[o.k].call(this, ...o.a); }
-    for (let n = 0, k = 0; k < 5 && n < this.pathQ.length; n++) { if (!this.along(this.pathQ[n])) { this.solvePath(this.pathQ[n]); k++; } if (k === 5 || n === this.pathQ.length - 1) this.pathQ.splice(0, n + 1); }
+    load.n = 0; for (let n = 0, k = 0; k < 5 && n < this.pathQ.length; n++) { if (!this.along(this.pathQ[n])) { this.solvePath(this.pathQ[n]); k = load.n > WAYS ? 5 : k + 1; /* five ways a step, or fewer long ones: the others find theirs a twentieth of a second later */ } if (k === 5 || n === this.pathQ.length - 1) this.pathQ.splice(0, n + 1); }
     this.tickForms(); for (const p of this.players) if (p.alive) { if (this.tick % 20 === 7) p.keep = this.upkeep(p); this.tickProd(p); for (const k in p.powers) { const o = p.powers[k]; if (o.ok && o.t > 0 && this.powered(p)) { o.t -= DT; if (o.t <= 0) { o.t = 0; this.ev('powerReady', { p: p.id, k }); } } } }
     for (const b of this.blds.slice()) if (!b.dead) this.tickBuilding(b); for (const u of this.units.slice()) if (!u.dead) this.tickUnit(u); this.tickProjs(); this.tickBms(); this.tickFires(); this.tickBerms(); this.tickBlaze(); if (this.tick % 10 === 3) { this.spotMines(); this.spotSly(); this.listen(); }
     if (this.tick % 5 === 2) { for (const n of this.nodes) n.busy = 0; for (const u of this.units) if (u.loading && u.order.t === 'harvest' && !u.order.home && u.order.node != null) this.nodes[u.order.node].busy++; }
