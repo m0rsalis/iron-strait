@@ -9,9 +9,13 @@ const safe = (l) => l.forEach((u) => { u.hp = u.mhp = 1e6; });
 
 test('every map gets its strongpoints: opposite each other, apart, away from the bases, with firm ground around', () => {
   for (const m of MAPS) {
-    const w = new World({ map: m, seed: 3, credits: 0, hold: true, players: [0, 1].map((i) => ({ faction: i, color: i, level: null, team: i, name: 'p' + i })) }), P = w.points, most = pointsOf(w.map.N); if (w.map.id === 'skerries' || m.id === 'skerries') { assert.equal(P.length, 0, 'islands have none'); continue; }
-    assert.ok(P.length >= 3 && P.length <= most, `${m.id}: ${P.length} of ${most}`); for (const o of P) { assert.ok(P.some((q) => Math.hypot(q.x + o.x, q.z + o.z) < 9) || o.id === 0, m.id + ': one side has a shorter way'); for (const s of w.map.starts) assert.ok(Math.hypot(s.x - o.x, s.z - o.z) > POINT.base, m.id + ': in a base'); for (const q of P) assert.ok(q === o || Math.hypot(q.x - o.x, q.z - o.z) > 80, m.id + ': too close together'); }
+    const w = new World({ map: m, seed: 3, credits: 0, hold: true, players: [0, 1].map((i) => ({ faction: i, color: i, level: null, team: i, name: 'p' + i })) }), P = w.points, most = pointsOf(w.map.N, w.map.starts.length); if (w.map.id === 'skerries' || m.id === 'skerries') { assert.equal(P.length, 0, 'islands have none'); continue; }
+    assert.ok(w.map.starts.length > 4 ? P.length >= 3 && P.length <= most : P.length === 3, `${m.id}: ${P.length} of ${most}`); for (const o of P) { assert.ok(P.some((q) => Math.hypot(q.x + o.x, q.z + o.z) < 9) || o.id === 0, m.id + ': one side has a shorter way'); for (const s of w.map.starts) assert.ok(Math.hypot(s.x - o.x, s.z - o.z) > POINT.base, m.id + ': in a base'); for (const q of P) assert.ok(q === o || Math.hypot(q.x - o.x, q.z - o.z) > 80, m.id + ': too close together'); }
   }
+});
+test('where only an island lies in the middle, the third one is there, and a computer does not try to walk to it', () => {
+  const w = build(cfg([3, 3], {}, 'nordsund')), I = w.points.filter((o) => o.isle); assert.equal(I.length, 1); assert.ok(Math.hypot(I[0].x, I[0].z) < 45); let went = 0; run(w, 420, () => { for (const p of w.players) for (const s of p.ai.party || []) if (s.at === I[0].id) went++; }); assert.equal(went, 0); assert.ok(w.points.filter((o) => !o.isle).some((o) => o.p >= 0), 'the others are taken');
+  const m = mk({}, 'nordsund'), o = m.points.find((q) => q.isle); safe(squad(m, 0, o)); run(m, 20); assert.equal(o.p, 0, 'whoever lands there gets it');
 });
 test('a squad takes a strongpoint in some ten seconds, one that is held in twice the time, and vehicles take none', () => {
   const w = mk(), o = w.points[1]; const c = w.freeNear(o.x + 4, o.z + 4, 'tank'); const tank = w.addUnit('tank', 0, c.x, c.z); run(w, 20); assert.equal(o.p, -1, 'a tank took it'); w.remove(tank);

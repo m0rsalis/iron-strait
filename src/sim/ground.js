@@ -5,8 +5,8 @@ import { N, HALF } from './map.js';
 import { DT } from './data.js';
 // r: how near counts; take: seconds one squad needs to raise its flag, and as long again to pull down somebody else's; pay: supplies a second for each; base: no nearer to a base than that, and `wide` for the next point; pile: nor to a supply dump
 export const POINT = { r: 13, take: 9, fast: 2, pay: 9, base: 92, wide: 66, pile: 24, edge: 26 };
-// how many a map gets, by its size in squares
-export const pointsOf = (n) => (n <= 128 ? 3 : n <= 160 ? 5 : 7);
+// how many a map gets: three for up to four players, so that one place more or less decides and nobody has to be everywhere; with more players it goes by the size in squares
+export const pointsOf = (n, seats = 4) => (seats <= 4 || n <= 128 ? 3 : n <= 160 ? 5 : 7);
 export const HOLD = 900; // a side that holds everything needs so many seconds to win by it; with half of it twice as long
 // The places: the middle of the map first, then pairs that lie opposite each other, so that nobody has a shorter way. Every pair goes where there is most room to all that is there already
 export function sites(w) {
@@ -16,8 +16,10 @@ export function sites(w) {
   // room to stand and to fight: firm, even ground without woods, houses or water all around
   const open = (x, z) => { const cx = cell(x), cz = cell(z); if (Math.max(Math.abs(x), Math.abs(z)) > HALF - POINT.edge) return 0; let n = 0; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const k = (cz + j) * N + cx + i; if (land[k] && !w.owner[k]) n++; else if (Math.abs(i) < 2 && Math.abs(j) < 2) return 0; } const h = w.h(x, z); for (const [i, j] of [[-6, 0], [6, 0], [0, -6], [0, 6]]) if (Math.abs(w.h(x + i, z + j) - h) > 1.4) return 0; return n / 25; };
   const far = (x, z) => S.every((s) => hyp(s.x - x, s.z - z) > POINT.base) && m.nodes.every((n) => hyp(n.x - x, n.z - z) > POINT.pile), room = (x, z) => Math.min(...S.map((s) => hyp(s.x - x, s.z - z) * .8), ...out.map((p) => hyp(p.x - x, p.z - z)), hyp(x, z) * 2 || 1e3);
-  let b = null, bs = 1e9; for (let z = -44; z <= 44; z += 4) for (let x = -44; x <= 44; x += 4) { const X = at(cell(x)), Z = at(cell(z)), o = open(X, Z), d = hyp(X, Z) - o * 12; if (o > .7 && far(X, Z) && d < bs) { bs = d; b = { x: X, z: Z }; } } if (b) out.push(b);
-  const most = pointsOf(N); while (out.length + 2 <= most) {
+  let b = null, bs = 1e9; const seek = (isle) => { for (let z = -44; z <= 44; z += 4) for (let x = -44; x <= 44; x += 4) { const X = at(cell(x)), Z = at(cell(z)), o = open(X, Z), d = hyp(X, Z) - o * 12; if (o > .7 && far(X, Z) && d < bs) { bs = d; b = { x: X, z: Z, ...(isle && { isle: 1 }) }; } } }; seek();
+  const most = pointsOf(N, S.length); // no room in the middle that anybody can walk to, and there are to be three: then an island there, if there is one. It is as far for everybody, and whoever wants it needs boats or helicopters
+  if (!b && most === 3) { const was = land.slice(); for (let k = 0; k < N * N; k++) land[k] = w.passable(k, false) ? 1 : 0; seek(1); land.set(was); } if (b) out.push(b);
+  while (out.length + 2 <= most) {
     b = null; bs = 0; for (let j = 6; j < N - 6; j += 2) for (let i = 6; i < N - 6; i += 2) { const x = at(i), z = at(j); if (x + z * .001 < 0 || !far(x, z)) continue; const d = Math.min(room(x, z), room(-x, -z)); if (d < POINT.wide || hyp(x, z) * 2 < POINT.wide) continue; const o = Math.min(open(x, z), open(-x, -z)); if (o < .7) continue; const road = m.roadCell?.[j * N + i] ? 6 : 0, s = Math.min(d, 150) + o * 14 + road; if (s > bs) { bs = s; b = { x, z }; } }
     if (!b) break; out.push(b, { x: -b.x, z: -b.z });
   }
@@ -26,7 +28,7 @@ export function sites(w) {
 export const ground = {
   // p: the player who holds it, -1 nobody; up: how far the flag of side `by` is up, 0 to 1; hot: two sides are there at once
   layPoints() {
-    this.points = !this.cfg.hold /* annihilation: only the enemy counts */ || this.map.starts.length < 2 || this.alone ? [] : sites(this).map((s, i) => ({ id: i, x: s.x, z: s.z, y: this.h(s.x, s.z), p: -1, by: -1, up: 0, hot: false })); this.score = {}; for (const p of this.players) this.score[p.team] = 0;
+    this.points = !this.cfg.hold /* annihilation: only the enemy counts */ || this.map.starts.length < 2 || this.alone ? [] : sites(this).map((s, i) => ({ id: i, ...(s.isle && { isle: 1 }), x: s.x, z: s.z, y: this.h(s.x, s.z), p: -1, by: -1, up: 0, hot: false })); this.score = {}; for (const p of this.players) this.score[p.team] = 0;
     for (const o of this.points) { const cx = Math.floor((o.x + HALF) / 4), cz = Math.floor((o.z + HALF) / 4); for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) this.nobuild[(cz + j) * N + cx + i] = 1; }
   },
   tickPoints() {

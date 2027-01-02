@@ -59,7 +59,7 @@ const LATE = {
   chute(pid, type, x, z, hd, drop, to, sq) { const p = this.players[pid], u = this.comes(p, this.camp[pid], type, x, z, hd, to, { drop }); if (sq) this.join(u, sq[0] ||= u.id); this.ev('para', { e: u }); },
   gone(id) { const u = this.ents.get(id); if (u) this.remove(u); },
   yield(pid) { if (this.players[pid].alive && !this.over) this.surrender(pid); },
-  reserve(pid, type, x, z) { this.reserve(this.players[pid], type, x, z); },
+  reserve(pid, type, x, z, men) { this.reserve(this.players[pid], type, x, z, men); },
   charge(pid, b, u) { if (!b.dead) { this.ev('blast', { x: b.x, z: b.z, y: b.y, r: 9, w: 'c4' }); this.damage(b, u.d.demo, u, null, 'flat', 'demo'); } },
 };
 const HALFL = 1.85, HALFW = 1; // half the length and half the width of a vehicle as it is drawn, in its radii

@@ -1,7 +1,7 @@
 // Lists and palettes to choose from, drawn like the rest of the game in place of the browser's own.
 import { COLORS } from '../sim/data.js';
 import { el } from './hud.js';
-export const HUES = ['Blue', 'Red', 'Yellow', 'Green', 'Purple', 'Turquoise', 'White', 'Orange']; // the names of COLORS
+export const HUES = ['Blue', 'Red', 'Yellow', 'Green', 'Purple', 'Turquoise', 'White', 'Orange', 'Pink', 'Indigo', 'Sky blue']; // the names of COLORS
 const css = (c) => '#' + c.toString(16).padStart(6, '0');
 let open = null, serial = 0;
 export function shut(back) { if (!open) return; const o = open; open = null; o.box.remove(); o.at.setAttribute('aria-expanded', 'false'); for (const [t, f] of o.on) removeEventListener(t, f, true); if (back && o.at.isConnected) o.at.focus(); }
