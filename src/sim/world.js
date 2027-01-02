@@ -11,7 +11,7 @@ import { sapping } from './mines.js';
 import { helping } from './aid.js'; import { elbows, ASIDE } from './elbow.js';
 import { paving } from './pave.js'; import { spade } from './spade.js'; import { berm } from './berm.js'; import { posture } from './posture.js'; import { refill } from './refill.js'; import { storm } from './storm.js'; import { riding, RIDE } from './riding.js'; import { topgun } from './topgun.js'; import { facing, BACK, helm, pace } from './facing.js'; import { parking } from './park.js'; import { padding } from './pad.js'; import { weather } from './weather.js'; import { works, DITCH, WIRE, BAGS, FACE } from './works.js'; export { DITCH, WIRE, FACE, lineCells, runOf } from './works.js';
 import { sky } from './ballistic.js';
-import { sides } from './sides.js'; import { ground } from './ground.js'; import { kinds } from './kinds.js';
+import { sides } from './sides.js'; import { ground } from './ground.js'; import { kinds } from './kinds.js'; import { unit, building, put } from './body.js';
 import { aimed } from './aimed.js'; import { emplacing, DEP } from './deploy.js';
 import { forming, marches } from './form.js'; import { BERTH, BUMPER, FARTHEST, NOSE, between, boxes, hullOf, longOf, ranks } from './lines.js';
 
@@ -103,7 +103,7 @@ export class World {
   // ---------- entities ----------
   addUnit(type, pid, x, z, extra) {
     const fac = this.players[pid]?.faction ?? 0, d = unitDef(type, fac);
-    const u = { id: this.nextId++, kind: 'u', type, d, r: d.r, p: pid, x, z, y: this.h(x, z), px: x, pz: z, py: 0, hd: 0, phd: 0, tur: 0, ptur: 0, hp: d.hp, mhp: d.hp, vx: 0, vz: 0, spd: 0, order: { t: 'idle' }, queue: [], path: null, pi: 0, cd: d.w.map(() => this.rnd() * .5), burst: null, tgt: 0, xp: 0, rank: 0, ammo: d.ammo || 0, load: 0, think: this.rnd() * .4, stuck: 0, hx: x, hz: z, inside: 0, tilt: 0, lastHit: -99, ...extra }; if (d.carry || d.ride) u.cargo = []; if (d.top) { u.top = u.ptop = u.tur; u.tt = u.tb = u.tbt = u.tcd = 0; u.tth = this.rnd() * .4; } if (d.flares) u.flares = d.flares; if (d.rack) u.rack = d.rack; if (d.dep) { u.dep = u.depW = u.depT = 0; u.ping = null; }
+    const u = put(unit(), { id: this.nextId++, kind: 'u', type, d, r: d.r, p: pid, x, z, y: this.h(x, z), px: x, pz: z, py: 0, hd: 0, phd: 0, tur: 0, ptur: 0, hp: d.hp, mhp: d.hp, vx: 0, vz: 0, spd: 0, order: { t: 'idle' }, queue: [], path: null, pi: 0, cd: d.w.map(() => this.rnd() * .5), burst: null, tgt: 0, xp: 0, rank: 0, ammo: d.ammo || 0, load: 0, think: this.rnd() * .4, stuck: 0, hx: x, hz: z, inside: 0, tilt: 0, lastHit: -99, ...extra }); if (d.carry || d.ride) u.cargo = []; if (d.top) { u.top = u.ptop = u.tur; u.tt = u.tb = u.tbt = u.tcd = 0; u.tth = this.rnd() * .4; } if (d.flares) u.flares = d.flares; if (d.rack) u.rack = d.rack; if (d.dep) { u.dep = u.depW = u.depT = 0; u.ping = null; }
     if (u.drop) u.y += u.drop; if (d.alt) { u.alt = extra?.alt ?? 0; u.y += u.alt; } if (d.cls === 'ship') { u.y = SEA; if (d.dive) u.dive = 1; }
     u.py = u.y; this.ents.set(u.id, u); this.units.push(u); this.hashAdd(u); return u;
   }
@@ -117,7 +117,7 @@ export class World {
   // face: quarter turns, 0 looks down the map (+z). A building that is longer than wide takes up other squares when it is turned
   addBuilding(type, pid, cx, cz, instant, face = 0) {
     const d = laid(type, face); const x = (cx + d.w / 2) * CELL - HALF, z = (cz + d.h / 2) * CELL - HALF;
-    const b = { id: this.nextId++, kind: 'b', type, d, p: pid, cx, cz, x, z, y: d.sea || d.afloat ? SEA : d.bed ? this.grade(cx, cz, d).y : this.h(x, z), hp: d.hp, mhp: d.hp, build: instant ? 1 : 0, tur: 0.8, ptur: .8, cd: d.wp.map(() => 0), burst: null, tgt: 0, think: this.rnd() * .4, inside: [], repair: false, rally: null, rot: 0, born: this.time, xp: 0, rank: 0, lastHit: -99, r: Math.max(d.w, d.h) * CELL / 2 }; if (face) b.face = face;
+    const b = put(building(), { id: this.nextId++, kind: 'b', type, d, p: pid, cx, cz, x, z, y: d.sea || d.afloat ? SEA : d.bed ? this.grade(cx, cz, d).y : this.h(x, z), hp: d.hp, mhp: d.hp, build: instant ? 1 : 0, tur: 0.8, ptur: .8, cd: d.wp.map(() => 0), burst: null, tgt: 0, think: this.rnd() * .4, inside: [], repair: false, rally: null, rot: 0, born: this.time, xp: 0, rank: 0, lastHit: -99, r: Math.max(d.w, d.h) * CELL / 2 }); if (face) b.face = face;
     b.px = x; b.pz = z; b.py = b.y; if (this.holes.size && !d.afloat) this.fillIn(cx * CELL - HALF, cz * CELL - HALF, (cx + d.w) * CELL - HALF, (cz + d.h) * CELL - HALF);
     for (let j = 0; j < d.h; j++) for (let i = 0; i < d.w; i++) { const k = (cz + j) * N + cx + i; if (d.afloat) continue; /* ships sail over it */ if (d.fell) this.nobuild[k] = 0; this.block[k] = d.block ?? 4; this.owner[k] = b.id; this.cov[k] = 0; if (this.tops && d.neutral) this.tops[k] = d.tall || 0; }
     this.ents.set(b.id, b); this.blds.push(b); this.dirtyPlayers = true; if (d.sea) this.soundings(); this.ev('placed', { e: b, instant }); return b;
