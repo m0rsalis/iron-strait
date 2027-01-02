@@ -25,6 +25,7 @@ async function boot() {
   const calls = new Asked(audio, () => game.running || game.starting, (v) => { together(); net.go(v.room); }); setInterval(() => calls.draw(), 1000);
   setInterval(() => game.pump(), 200); const kept = await mend.take(), { net: on, ...was } = kept || {};
   if (on && net.token) { T.className = ''; game.start({ saved: { ...was, cfg: { ...was.cfg, pid: on.pid, net } } }); net.resume(on); } else if (kept && !on) { T.className = ''; game.start({ saved: was }); } else await show();
+  addEventListener('pagehide', () => game.away());
   document.addEventListener('visibilitychange', () => { if (document.hidden && game.running && game.net) audio.quiet(); else if (document.hidden && game.running && !game.paused && !game.ended) game.pauseMenu(); });
 }
 boot().catch((e) => { window.BOOT = e.stack; console.error(e); const p = document.createElement('p'); p.style.cssText = 'color:#eee;padding:30px;font:18px sans-serif'; p.textContent = 'Iron Strait could not start: ' + e.message; document.getElementById('ui').append(p); });

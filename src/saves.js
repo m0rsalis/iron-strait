@@ -14,6 +14,6 @@ export const saves = {
   // { cfg, rec, world }. A match from another version is tried out first: one that no longer fits says so here and not in the middle of a battle
   async get(slot) {
     const s = JSON.parse(new TextDecoder().decode(await zip(await (await ask('saved?slot=' + slot)).arrayBuffer(), DecompressionStream))), old = s.sim !== __SIM__;
-    try { if (old) { const w = thaw(s.world, true); for (let i = 0; i < 100; i++) w.step(); if (!w.units.every((u) => Number.isFinite(u.x + u.z + u.y + u.hp))) throw new Error('numbers'); } return { cfg: s.cfg, rec: old ? null : s.rec, world: thaw(s.world, old), old }; } catch (e) { console.warn('saved match', e); throw new Error('This match was saved with an earlier version of the game and does not fit the new rules any more.'); }
+    try { if (old) { const w = thaw(s.world, true); for (let i = 0; i < 100; i++) w.step(); if (!w.units.every((u) => Number.isFinite(u.x + u.z + u.y + u.hp))) throw new Error('numbers'); } return { cfg: s.cfg, rec: old && s.rec ? { ...s.rec, stale: true } : s.rec, world: thaw(s.world, old), old }; } catch (e) { console.warn('saved match', e); throw new Error('This match was saved with an earlier version of the game and does not fit the new rules any more.'); }
   },
 };

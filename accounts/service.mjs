@@ -42,6 +42,10 @@ export class Accounts {
       case 'POST /account/guest': { if (!int(m.secs, 60, 36000)) throw new No(400, 'not a match'); if (this.solos.ok(by)) { await this.s.count('solo'); await this.s.count('secs', m.secs); } return this.json(r, {}); }
       case 'POST /account/uninvite': { if (!PUB.test(m.id)) throw new No(400, 'not a player'); const a = await this.s.pals(token); if (!a) throw new No(401, 'You are not signed in.'); this.invites.drop(a.user, m.id); return this.json(r, this.circle(a)); }
       case 'POST /account/name': { const a = await this.s.rename(token, m.name); if (a.out) throw new No(401, 'You are not signed in.'); if (a.bad) throw new No(409, a.bad); return this.json(r, a); }
+      case 'POST /account/rough': {
+        if (!ID.test(m.id || '') || !int(m.map, 0, 999) || !int(m.secs, 60, 216000) || !Array.isArray(m.players) || !int(m.players.length, 2, 8) || !m.players.every((p) => p && text(p.name, 24) && int(p.faction, 0, 9) && int(p.nat, 0, 9) && int(p.team, 0, 7))) throw new No(400, 'not a match');
+        const a = await this.s.rough(token, m.id, { map: m.map, secs: m.secs, players: m.players.map(({ name, faction, nat, team }) => ({ name, faction, nat, team })) }); if (a.out) throw new No(401, 'You are not signed in.'); if (a.bad) throw new No(409, a.bad); return this.json(r, {});
+      }
       case 'POST /account/solo': { const a = await this.s.begin(token); if (a.out) throw new No(401, 'You are not signed in.'); if (a.bad) throw new No(429, a.bad); return this.json(r, a); }
       case 'GET /account/player': { const id = u.searchParams.get('id') || '', a = PUB.test(id) && await this.s.player(id); if (!a) throw new No(404, 'This player does not exist any more.'); return this.json(r, a); }
       case 'GET /account/players': { const l = (u.searchParams.get('ids') || '').split(',').filter((x) => PUB.test(x)).slice(0, 20); return this.json(r, { l: await this.s.players([...new Set(l)]) }); }

@@ -27,7 +27,8 @@ const STEPS = [`
   CREATE INDEX friends_b ON friends (b);`, `
   ALTER TABLE users ADD COLUMN owner INTEGER NOT NULL DEFAULT 0;
   CREATE TABLE saves (user INTEGER NOT NULL REFERENCES users ON DELETE CASCADE, slot INTEGER NOT NULL, at INTEGER NOT NULL, map INTEGER NOT NULL, secs INTEGER NOT NULL, sim TEXT NOT NULL, armies TEXT NOT NULL, solo TEXT, data BLOB NOT NULL, PRIMARY KEY (user, slot));
-  CREATE TABLE tally (day INTEGER NOT NULL, what TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, what));`];
+  CREATE TABLE tally (day INTEGER NOT NULL, what TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, what));`, `
+  ALTER TABLE matches ADD COLUMN rough INTEGER NOT NULL DEFAULT 0;`];
 export const SLOTS = 5;
 const KEPT = 'id NOT IN (SELECT solo FROM saves WHERE solo IS NOT NULL)'; // a match that has been saved may be finished much later
 // friends.a has asked b. A "no" is not told to a, who goes on seeing the request as open; it stays on record, so that asking again leads nowhere, even after a has taken the request back
@@ -70,8 +71,8 @@ export class Store {
   note(m) { return this.d.tx(() => this.put(m)); }
   // for use inside a tx
   async put(m) {
-    const { d } = this; const ids = new Set(); for (const p of m.players) if (p.user && await d.get('SELECT 1 FROM users WHERE id = ?', p.user)) ids.add(p.user); if (!ids.size) return false; if (!(await d.run('INSERT OR IGNORE INTO matches (id, map, at, secs, solo) VALUES (?, ?, ?, ?, ?)', m.id, m.map, m.at, m.secs, m.solo ? 1 : 0)).n) return false;
-      for (const [i, p] of m.players.entries()) { const has = ids.has(p.user), xp = has ? allowed(gain(m, i), (await d.get('SELECT coalesce(sum(p.xp), 0) AS n FROM players p JOIN matches m ON m.id = p.match WHERE p.user = ? AND m.at + m.secs * 1000 > ?', p.user, m.at + m.secs * 1000 - DAY)).n) : 0;
+    const { d } = this; const ids = new Set(); for (const p of m.players) if (p.user && await d.get('SELECT 1 FROM users WHERE id = ?', p.user)) ids.add(p.user); if (!ids.size) return false; if (!(await d.run('INSERT OR IGNORE INTO matches (id, map, at, secs, solo, rough) VALUES (?, ?, ?, ?, ?, ?)', m.id, m.map, m.at, m.secs, m.solo ? 1 : 0, m.rough ? 1 : 0)).n) return false;
+      for (const [i, p] of m.players.entries()) { const has = ids.has(p.user), xp = has && !m.rough ? allowed(gain(m, i), (await d.get('SELECT coalesce(sum(p.xp), 0) AS n FROM players p JOIN matches m ON m.id = p.match WHERE p.user = ? AND m.at + m.secs * 1000 > ?', p.user, m.at + m.secs * 1000 - DAY)).n) : 0;
         await d.run('INSERT INTO players (match, pos, user, name, kind, faction, nat, team, result, vs, xp, play) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', m.id, i, has ? p.user : null, has ? '' : p.user ? 'Deleted player' : p.name, p.kind, p.faction, p.nat ?? null, p.team, p.result, p.vs ? 1 : 0, xp, has && p.play ? JSON.stringify(p.play) : null); if (xp) await d.run('UPDATE users SET xp = xp + ? WHERE id = ?', xp, p.user); }
     return true;
   }
@@ -82,6 +83,14 @@ export class Store {
   }
   // may this player send this match in now? Asked before anything of it is read
   due(token, id) { const { d } = this; return d.tx(async () => { const u = await this.whose(token); if (!u) return { out: true }; if (!await d.get(`SELECT 1 FROM solo WHERE id = ? AND user = ? AND state = 'open' AND (at > ? OR NOT ${KEPT})`, id, u.id, this.now() - OPEN)) return { bad: 'This match is not known, or has been sent before.' }; if ((await d.get("SELECT count(*) AS n FROM solo WHERE state IN ('sent', 'taken')")).n >= QUEUE) return { busy: true }; return {}; }); }
+  // A single-player match is over, or the page is being closed: where it was, how long, and who was in it, as the browser says. It counts as a match and as time played, without
+  // experience, and neither as won nor as lost. Once the referee has played it again, what it saw takes this place; where it cannot, this stays
+  rough(token, id, m) {
+    const { d } = this, t = this.now(); return d.tx(async () => { const u = await this.whose(token); if (!u) return { out: true }; const s = await d.get('SELECT at FROM solo WHERE id = ? AND user = ?', id, u.id); if (!s) return { bad: 'This match is not known.' }; await this.smooth(id);
+      await this.put({ id, map: m.map, at: s.at, secs: Math.min(m.secs, Math.floor((t - s.at) / 1000 * FAST)) /* nobody can have played for longer than there was time */, solo: true, rough: true, players: m.players.map((p, i) => ({ ...p, user: i ? null : u.id, kind: i ? 'ai' : 'human', result: 'none', vs: false })) }); return {}; });
+  }
+  // for use inside a tx
+  smooth(id) { return this.d.run('DELETE FROM matches WHERE id = ? AND rough = 1', id); }
   // a match that has been played, packed as the browser sent it; only the referee looks into it
   sent(token, id, sim, data) { const { d } = this; return d.tx(async () => { const u = await this.whose(token); return !!u && !!(await d.run("UPDATE solo SET state = 'sent', sent = ?, sim = ?, data = ? WHERE id = ? AND user = ? AND state = 'open'", this.now(), sim, data, id, u.id)).n; }); }
   // The next match for the referee. There is one referee and it takes one match at a time, so a match that is out when it asks got lost, in a restart for example. It is handed out again, but not for ever
@@ -90,12 +99,12 @@ export class Store {
       await d.run("UPDATE solo SET state = 'taken', taken = ?, tries = tries + 1 WHERE id = ?", t, s.id); return { id: s.id, sim: s.sim, seed: s.seed, most: Math.ceil((s.sent - s.at) / 1000 * FAST) + 5, data: Buffer.from(s.data).toString('base64') }; });
   }
   // what came out: { no: why it does not count } or the match
-  verdict(id, v) { const { d } = this; return d.tx(async () => { const s = await d.get("SELECT user, at FROM solo WHERE id = ? AND state = 'taken'", id); if (!s) return false; await d.run('UPDATE solo SET state = ?, data = NULL WHERE id = ?', v.no || 'done', id); return v.no ? true : this.put({ ...v, id, at: s.at, solo: true, players: v.players.map((p, i) => ({ ...p, user: i ? null : s.user })) }); }); }
+  verdict(id, v) { const { d } = this; return d.tx(async () => { const s = await d.get("SELECT user, at FROM solo WHERE id = ? AND state = 'taken'", id); if (!s) return false; await d.run('UPDATE solo SET state = ?, data = NULL WHERE id = ?', v.no || 'done', id); if (!v.no || ['shape', 'short', 'time'].includes(v.no) /* it cannot have been like that */) await this.smooth(id); return v.no ? true : this.put({ ...v, id, at: s.at, solo: true, players: v.players.map((p, i) => ({ ...p, user: i ? null : s.user })) }); }); }
   // the player's own record, and the last fifty matches
   matches(token) {
-    const { d } = this; return d.tx(async () => { const u = await this.whose(token); if (!u) return null; const l = await d.all('SELECT m.id, m.map, m.at, m.secs, m.solo, p.result, p.xp FROM players p JOIN matches m ON m.id = p.match WHERE p.user = ? ORDER BY m.at DESC LIMIT 50', u.id);
+    const { d } = this; return d.tx(async () => { const u = await this.whose(token); if (!u) return null; const l = await d.all('SELECT m.id, m.map, m.at, m.secs, m.solo, m.rough, p.result, p.xp FROM players p JOIN matches m ON m.id = p.match WHERE p.user = ? ORDER BY m.at DESC LIMIT 50', u.id);
       for (const m of l) { m.players = (await d.all('SELECT coalesce(u.name, p.name) AS name, u.pub AS id, p.user = ? AS me, p.kind, p.faction, p.team, p.result FROM players p LEFT JOIN users u ON u.id = p.user WHERE p.match = ? ORDER BY p.pos', u.id, m.id)).map((p) => ({ ...p, me: !!p.me })); delete m.id; }
-      return { ...await this.about(u), list: l.map((m) => ({ ...m, solo: !!m.solo })) }; });
+      return { ...await this.about(u), list: l.map((m) => ({ ...m, solo: !!m.solo, rough: !!m.rough })) }; });
   }
   // What anybody may see of a player: name, picture, rank and how they play, but not whom they have played with
   player(pub) { const { d } = this; return d.tx(async () => { const u = await d.get('SELECT id, name, since, xp FROM users WHERE pub = ?', pub); if (!u) return null; const [b] = await this.some([pub]); return { ...b, ...await this.about(u) }; }); }
