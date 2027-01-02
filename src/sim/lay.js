@@ -13,3 +13,5 @@ export const along = (p, q, x, z) => { const dx = q[0] - p[0], dz = q[1] - p[1],
 // how far a point lies along a bridge, and how far to the side of its middle
 export const onBridge = (b, x, z) => { const dx = x - b.x, dz = z - b.z; return [dx * b.ux + dz * b.uz, dx * b.uz - dz * b.ux]; };
 export const chain = (...P) => P.slice(1).map((q, i) => [P[i], q]);
+// A function of a point that keeps its last answer: one and the same point is asked about its height, its cover and its roads in a row, and the noise behind the answer costs time
+export const keep = (f) => { let X = NaN, Z = NaN, v = 0; return (x, z) => { if (x !== X || z !== Z) { v = f(x, z); X = x; Z = z; } return v; }; };

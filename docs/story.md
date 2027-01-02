@@ -77,6 +77,8 @@ What the setup screen tells about each place. The formations are invented and ca
 | 24 October | Block Nine | NATO's 84th Air Landing Group; the Pact's 13th Guards Tank Regiment |
 | 23 October | Akkaya | NATO's 25th Battle Group; the Pact's 48th Motor Rifle Brigade |
 | 24 October | Dreitannen | NATO's 23rd Battle Group; the Pact's 39th Motor Rifle Division |
+| 24 October | Chornaya Lamba | NATO's 86th Air Landing Group; the Pact's 71st Motor Rifle Brigade |
+| 23 October | Kaldahraun | NATO's 52nd Battle Group; the Pact's 15th Air Assault Brigade, landed by ship |
 | 24 October | Krasny Val | NATO troops on the points; the Pact's 4th Guards Tank Group |
 
 ## The front today
@@ -91,7 +93,7 @@ Coordinates are north and east in degrees, for drawing.
 - **The Alps.** Kufstein (47.6, 12.2), Wildenjoch (47.2, 12.2), Lienz (46.8, 12.8), Val Brenada (46.5, 13.0), Tarvisio (46.5, 13.6). The Pact is to the north and east. Yugoslavia is neutral.
 - **Turkey.** Arhavi on the Black Sea (41.35, 41.3), Kurudere (40.7, 41.7), Horasan and Demirhan (40.0, 42.3), Patnos (39.2, 42.9), Erciş on Lake Van (39.0, 43.4), the Iranian border (38.9, 44.2). The Pact is to the east.
 - **Egypt.** Sidi Barrani (31.6, 25.9), Ain Zaghra (30.2, 25.75), Siwa (29.2, 25.5), Qaret Salma (28.85, 25.55), Bir Tamar (28.3, 25.6), then sand. The Pact is to the west.
-- **Behind the lines.** Hudson Point (40.58, -74.03), The Skerries (60.9, -3.6), Severny Mys (69.2, 34.9), Moscow (55.7, 37.7).
+- **Behind the lines.** Hudson Point (40.58, -74.03), The Skerries (60.9, -3.6), Severny Mys (69.2, 34.9), Chornaya Lamba (64.2, 33.9), Kaldahraun in Iceland (64.1, -18.5), Moscow (55.7, 37.7).
 
 West Berlin is closed and left alone. The garrisons on both sides of the wall report a quiet night every morning.
 
@@ -201,3 +203,7 @@ Every map has its twin half, so each thing named once below exists on both sides
 **Dreitannen** (Spessart, West Germany; 49.98 N, 9.4 E). Four players, made for two against two. `Spessart · clear autumn day`. Picnic / Zabor, fence. The last hills before Frankfurt. *Ground:* two rows of sandstone cliffs from north to south, each with three gates. Behind each row a valley with two bases next to each other. Between the rows a village with a church and an inn on open ground, wooded rises in front of the gates and two hamlets.
 
 **Akkaya** (upper Murat, Turkey; 39.6 N, 42.7 E). Four players, made for two against two. `Eastern Turkey · dust and low sun`. High Table / Stol, table. On the road from Demirhan to Patnos. *Ground:* two tables of white rock, thirteen metres high, with a basin of dust between them. Three ramps lead up to each table, and two bases stand next to each other on top. In the basin a caravan inn among mud houses, a stream that can be waded anywhere, and single table rocks.
+
+**Chornaya Lamba** (Karelia, Soviet Union; 64.2 N, 33.9 E). Four players, made for two against two. `Karelian bog · clear autumn day`. Dry Socks / Torfyanik, peat digger. The railway to Murmansk runs a few kilometres to the east. NATO flew in from the cape at Severny Mys. *Ground:* two long ridges of sand and pine with two bases each, and between them a bog 250 metres wide. Men cross it anywhere, except over the black pools. Vehicles have causeways with room for two columns: one to the peat works in the middle, one each to two farms on islands of firm ground, and from every farm one to the works.
+
+**Kaldahraun** (south Iceland; 64.1 N, 18.5 W). Six players, 768 metres across, made for three against three. `Iceland, lava field · cold drizzle`. Hot Tap / Banya, bath house. The Pact came in three merchant ships with the wrong papers, NATO from Keflavik. *Ground:* black sand, and in the middle of it a field of old lava under moss, 450 metres by 300. Men climb over it anywhere. Vehicles have three roads through it and one across, which meet at a steam power station and at two farms. Beside the lava lie open sands with a shallow river in many arms, a long way round for whoever is quick.

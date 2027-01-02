@@ -4,7 +4,7 @@
 // across, and the direction of the water along x and z, which is 0 on dry land. The first two are a net laid into the river that bends with it, so waves drawn on that net follow every turn.
 // The maps with a river. Heights alone do not tell one from a long lake or an arm of the sea.
 // The number is how lively it is: 1 a stream from the mountains with white water, near 0 a broad river of the plain that hardly shows it moves.
-export const RIVERS = new Map([['altmark', .12], ['wildenjoch', .8], ['val-brenada', 1], ['kurudere', .7], ['demirhan', .6], ['krasny-val', .10], ['donauried', .18], ['rothenfurt', .45]]);
+export const RIVERS = new Map([['altmark', .12], ['wildenjoch', .8], ['val-brenada', 1], ['kurudere', .7], ['demirhan', .6], ['krasny-val', .10], ['donauried', .18], ['rothenfurt', .45], ['kaldahraun', .5]]);
 const GAP = 9 /* points: what lies in the way may be twice as wide */, WIDE = 60 /* points: a longer stretch of the edge is a coast */, LONG = 3 /* what is hardly longer than it is wide is a pond */, STEP = 2 /* metres between points */;
 export function flow(H, n, sea = .3) {
   const N = n * n, near = (k, f) => { const x = k % n, y = k / n | 0; if (x) f(k - 1); if (x < n - 1) f(k + 1); if (y) f(k - n); if (y < n - 1) f(k + n); };
