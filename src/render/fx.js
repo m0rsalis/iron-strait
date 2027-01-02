@@ -115,7 +115,7 @@ export class Fx {
       gl_FragColor = vec4(srgb(grade(hc * a)), 1.);
       #endif
     }` });
-    keepAlpha(m, true); this.tm = new THREE.Mesh(g, m); this.tm.frustumCulled = false; this.tm.renderOrder = 11; this.scene.add(this.tm); this.over.add(this.crisp(this.tm)); this.makeRotors();
+    keepAlpha(m, true); this.tm = new THREE.Mesh(g, m); this.tm.frustumCulled = false; this.tm.renderOrder = 11; /* only over the finished picture: among the units it would read the very depth it is drawn into, which the graphics card refuses */ this.over.add(this.crisp(this.tm)); this.makeRotors();
   }
   tracer(a, b, life, c, w = .06) { const i = this.th; this.th = (i + 1) % MAXT; const j = i * 4, [A, B, C] = this.ta.map((q) => q.array); A[j] = a.x; A[j + 1] = a.y; A[j + 2] = a.z; A[j + 3] = G.uTime.value; B[j] = b.x; B[j + 1] = b.y; B[j + 2] = b.z; B[j + 3] = life; C[j] = c[0]; C[j + 1] = c[1]; C[j + 2] = c[2]; C[j + 3] = w; this.tDirty = true; }
   // the traces of the rotors, see rotor.js: how long, of the time one picture takes, a blade covers each spot
