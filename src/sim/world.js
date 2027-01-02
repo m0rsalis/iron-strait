@@ -239,7 +239,7 @@ export class World {
   sellValue(b) { return b.fox ? 0 : Math.round(b.d.cost * .5 * (.4 + .6 * b.hp / b.mhp)); }
 
   // ---------- commands (shared by the UI and the AI) ----------
-  setOrder(u, o) { /* told which way to look: it stands like that until it is sent somewhere else */ const stays = o.t === 'idle' || o.t === 'set'; if (!stays) u.front = null; else if (u.order?.fix) u.front = u.order.a; if (o.t !== 'idle') u.ranked = 0; else if (u.order?.rank) u.ranked = 1; u.order = o; if (u.d.dep) u.depT = 0; if (!stays) u.fox = 0; if (!stays) u.hold = o.t === 'man' ? o.key : o.t === 'fire' && this.within(u, o) ? u.hold : 0; u.path = null; u.wantPath = false; u.burstHold = 0; if (o.t !== 'idle') { u.stuck = 0; u.fails = 0; /* counted for this order: added up over a whole match, the next jam ended the march */ } if (o.t === 'move' || o.t === 'amove') { u.hx = o.x; u.hz = o.z; } if (u.d.w.length && o.t !== 'attack') u.tgt = 0; }
+  setOrder(u, o) { /* told which way to look: it stands like that until it is sent somewhere else */ const stays = o.t === 'idle' || o.t === 'set'; if (!stays) u.front = null; else if (u.order?.fix) u.front = u.order.a; if (o.t !== 'idle') u.ranked = 0; else if (u.order?.rank) u.ranked = 1; u.order = o; if (u.d.dep) u.depT = 0; if (!stays) u.fox = 0; if (stays && u.berm) { u.hold = -u.id; u.fox = 1; } /* whatever it was told to shoot at, its post is still the pit */ if (!stays) u.hold = o.t === 'man' ? o.key : o.t === 'fire' && this.within(u, o) ? u.hold : 0; u.path = null; u.wantPath = false; u.burstHold = 0; if (o.t !== 'idle') { u.stuck = 0; u.fails = 0; /* counted for this order: added up over a whole match, the next jam ended the march */ } if (o.t === 'move' || o.t === 'amove') { u.hx = o.x; u.hz = o.z; } if (u.d.w.length && o.t !== 'attack') u.tgt = 0; }
   // the nearest place to this one where a ship of the fleet lies clear of those that have a place already. All of them come to lie the way they sailed
   berth(u, x, z, a, fleet) {
     for (let i = 0; i < 60; i++) { const q = 3.4 * Math.sqrt(i), w = i * 2.4, me = { type: u.type, id: u.id, hd: a, x: x + cos(w) * q * 1.5, z: z + sin(w) * q * 1.5 }; if (this.passAt(me.x, me.z, u) && fleet.every((f) => between(me, f)[0] > BERTH + 1.5)) { fleet.push(me); return [me.x, me.z]; } } return [x, z];
@@ -275,7 +275,7 @@ export class World {
       else if (o.t === 'enter') { if (u !== e) give(u, { t: 'enter', id: o.id }); if (e?.d.bay) this.pickUp(e, u); }
       else if (o.t === 'harvest') { if (u.d.harv) give(u, { t: 'harvest', node: o.node }); }
       else if (u.d.role && (o.t === 'stop' || o.t === 'guard' && !o.id)) give(u, { t: 'rearm' }); else if (o.t === 'stop') { u.queue.length = 0; if (!this.dug(u) && !u.berm) u.hold = 0; this.setOrder(u, { t: 'idle' }); u.hx = u.x; u.hz = u.z; u.burst = null; }
-      else if (o.t === 'guard') give(u, { t: 'guard', id: o.id, x: o.x ?? u.x, z: o.z ?? u.z });
+      else if (o.t === 'guard' && u.berm && !o.id && o.x === undefined) give(u, { t: 'idle' }); /* it guards this place from its pit, as one in a tank position does */ else if (o.t === 'guard') give(u, { t: 'guard', id: o.id, x: o.x ?? u.x, z: o.z ?? u.z });
       else if (o.t === 'scatter') { const a = this.rnd() * 6.28, c = this.freeNear(u.x + cos(a) * 9, u.z + sin(a) * 9, u.type); give(u, { t: 'move', x: c.x, z: c.z }); }
       else if (o.t === 'deploy' && u.d.deploy) this.deploy(u);
       else if (o.t === 'deploy' && u.d.dep) { if (set) give(u, { t: 'set' }); else { u.queue.length = 0; this.setOrder(u, { t: 'idle' }); u.hx = u.x; u.hz = u.z; u.depT = -1; } }
@@ -424,7 +424,7 @@ export class World {
   // how: steep (from above), flat, fire. An earth wall stops what comes in flat, less of what falls from above, and no flames.
   damage(t, amt, src, w, how = 'flat', wh = w?.wh || (how === 'fire' ? 'fire' : '')) {
     if (t.dead || away(t)) return; const wood = t.kind === 'u' && t.d.cls === 'inf' && this.block[cellOf(t.z) * N + cellOf(t.x)] === 2; if (wood && this.burnt?.[cellOf(t.z) * N + cellOf(t.x)] > 1) amt *= 1.35; // black trunks hide less
-    if (how === 'flat') { const f = this.flank(t, src); amt *= f; /* thin armour behind, see facing.js */ if (f === 1 && t.berm && !(src?.alt > 3)) amt *= BERM.front; }
+    if (how === 'flat') { const f = this.flank(t, src); amt *= f; /* thin armour behind, see facing.js */ if (f === 1 && t.berm && !(src?.alt > 3) && this.banked(t, src)) amt *= BERM.front; }
     if (t.kind === 'u' && how !== 'fire') { if (t.pit) amt *= how === 'flat' ? .5 : .8; else if (this.dug(t)) amt *= this.behind(t, t.hole ? COVER.hole : COVER.trench, how, wh); else { const c = this.cover(t) || (wood ? 1 : 0); if (t.d.cls === 'inf') { amt *= c ? this.behind(t, c > 1 ? COVER.solid : COVER.light, how, wh) : this.shelter(t, how === 'flat', src?.alt > 3); if (!c) this.duck(t, src); this.down(t); } } }
     if (t.dep > 0 && how === 'flat' && t.d.cls === 'veh' && !t.pit) amt *= DEP.hurt; amt *= HIDE[t.rank]; if (t.kind === 'b') { if (t.build < 1) amt *= 1.4; else if (t.inside.length) amt = this.indoors(t, amt, wh, src, how); if (t.dead) return; }
     t.hp -= amt; t.lastHit = this.time; if (src && src.p >= 0 && src.p !== t.p) t.lastBy = src.id || 0;
@@ -583,7 +583,7 @@ export class World {
     if (car && want > 0 && !u.fails) for (const n of this.nodes) { const x = u.x - n.x, z = u.z - n.z, q = x * x + z * z; if (q > HEAP * HEAP || n.amt < n.max * .05) continue; const l = Math.sqrt(q) || .01, k = Math.min(1, (HEAP - l) / 1.6), s = x * gz - z * gx > 0 ? 1 : -1; sx += x / l * k + gz * s * k; sz += z / l * k - gx * s * k; }
     if (u.crushL) { for (const o of u.crushL) if (!o.dead) { this.ev('crush', { e: o }); this.kill(o, u); } u.crushL = null; }
     if (pile) { /* pushed, it moves round the pile, neither away from it nor into the crates, and rolls back to where one loads */ const R = ringOf(u.order.bay), px = u.x - pile.x, pz = u.z - pile.z, l = hyp(px, pz) || 1, c = (sx * px + sz * pz) / l, k = Math.max(-.12, Math.min(.12, (R - l) * .12)) - c; if (l < R + 2.3) { sx += px / l * k; sz += pz / l * k; } }
-    if (d.cls === 'ship' && (sx || sz) && want > 0) { const x = gx + sx * 1.3, z = gz + sz * 1.3, l = hyp(x, z) || 1; if (u.stuck > .3 || !this.passAt(u.x + x / l * 12, u.z + z / l * 12, u) || !this.passAt(u.x + x / l * 6, u.z + z / l * 6, u)) sx = sz = 0; } /* land that way: it holds its course and leaves it to the other one */ const push = hyp(sx, sz); if (push > 1) { sx /= push; sz /= push; }
+    if (u.berm && !(want > 0)) sx = sz = 0; /* nobody shoves it out of its pit, they drive round */ if (d.cls === 'ship' && (sx || sz) && want > 0) { const x = gx + sx * 1.3, z = gz + sz * 1.3, l = hyp(x, z) || 1; if (u.stuck > .3 || !this.passAt(u.x + x / l * 12, u.z + z / l * 12, u) || !this.passAt(u.x + x / l * 6, u.z + z / l * 6, u)) sx = sz = 0; } /* land that way: it holds its course and leaves it to the other one */ const push = hyp(sx, sz); if (push > 1) { sx /= push; sz /= push; }
     if (lx || lz) { /* not into a wall, a wood or the ditch */ const l = hyp(lx, lz), m = Math.min(1, ASIDE.most / l); if (this.passAt(u.x + lx / l * (hu[0] + 2), u.z + lz / l * (hu[0] + 2), u) && this.passAt(u.x + lx / l * (hu[0] + 2) + fs * 5, u.z + lz / l * (hu[0] + 2) + fc * 5, u)) { lx *= m; lz *= m; } else lx = lz = 0; }
     if (u.rev > 0 && this.backOut(u, gx, gz, want, sx, sz)) return;
     want = Math.min(want, keep); let mx = gx * want, mz = gz * want;
@@ -671,6 +671,7 @@ export class World {
         break; }
       case 'attack': {
         t = this.ents.get(o.id); if (!t || away(t) || (!this.enemy(u.p, t.p)) || t.raid && !this.enemy(u.p, t.raid.p)) { this.nextOrder(u); break; }
+        if (u.berm && this.fromPit(u, t, o)) break;
         if (u.d.demo && t.kind === 'b' && !this.weaponsOf(t).length) { if (this.distTo(u, t) < REACH) { this.tryEnter(u, t); break; } if (!u.path && !u.wantPath) this.approach(u, t); break; }
         u.tgt = t.id; const w = this.weaponVs(u, t); if (!w) { this.nextOrder(u); break; } const d = this.distTo(u, t), far = d > maxR || !this.visible(u.p, t), inR = !far && this.tickWeapons(u, t, u.d.cls !== 'inf');
         if (far) { if (scan) u.opp = this.acquire(u, maxR); const q = this.ents.get(u.opp); this.tickWeapons(u, q && this.visible(u.p, q) ? q : null, !u.d.still && !!u.d.turret); } // on the way there a turret deals with whoever stands beside the road

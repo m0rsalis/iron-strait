@@ -221,7 +221,7 @@ export const COVER = { light: { shot: 1.9, shell: 1.7, arc: 1.3 }, solid: { shot
 // Whoever waits in a place he has prepared, or in cover, knows the ground in front of him and shoots so many metres further. Without it he lies in his hole and is shot at by somebody who stops just out of his reach
 export const LIE = 5;
 // tanks that dig in, berm.js
-export const BERM = { time: 9, front: .7, gap: 6.5, turn: .3, off: 1.2 }; // seconds, what is left of a hit from the front, metres between two of them, and by how much a tank has to have turned or moved to be out of it
+export const BERM = { time: 9, front: .7, gap: 6.5, turn: .3, off: 1.2 }; // seconds, what is left of a hit from the front, metres between two of them, how far a tank may turn while it digs, and how far it may move before it is out of it
 // what each further shooter at the same target takes off its worth for the next one, and how many count (see acquire)
 export const AIM = { each: 9, most: 4 };
 export const HOUSE = { range: 11, dmg: 1.3, roof: 1.7, firm: 2.2 };
