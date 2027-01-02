@@ -19,7 +19,17 @@ export const pace = (d, q) => { const s = STEER[d.loc]; return Math.min(d.turn *
 // what goes through armour. A building keeps its weapons in wp: its w is how wide it is
 const bites = (d) => (d.wp || d.w).reduce((m, k) => Math.max(m, WARHEAD[WEAPONS[k].wh].heavy || 0), 0) >= .6;
 const reach = (d) => (d.wp || d.w).reduce((m, k) => Math.max(m, (WARHEAD[WEAPONS[k].wh].heavy || 0) >= .6 ? WEAPONS[k].range : 0), 0);
+// How a driver steers. ease: what share of a new push from a neighbour it turns aside for at once, 20 times a second: taken as it came, two hulls side by side pushed each other off and were drawn back in turn, five degrees to and fro ten times a second.
+// firm: how fast a hull comes round for every radian it is off, grow: and how fast it takes up that speed and loses it, in shares of its best a second. It used to wait until it was two degrees off and then jump
+export const DRIVE = { ease: .2, firm: 4, grow: 3.4 };
 export const facing = {
+  // the push of the neighbours, smoothed. What it steers to pass somebody who comes towards it is not: that has to count at once
+  calm(u, sx, sz) { const e = u.ease ||= [0, 0], k = DRIVE.ease; e[0] += (sx - e[0]) * k; e[1] += (sz - e[1]) * k; },
+  // turns the hull towards a. u.yaw: how fast it is turning, to the left if less than nothing
+  swing(u, a) {
+    const w = angDiff(u.hd, a), most = helm(u.d, u.spd), to = Math.max(-most, Math.min(most, w * DRIVE.firm)), g = most * DRIVE.grow * DT, y = u.yaw || 0; u.yaw = y + Math.max(-g, Math.min(g, to - y)); if (Math.abs(u.yaw) > most) u.yaw = u.yaw < 0 ? -most : most;
+    const s = u.yaw * DT; u.hd = s * w > 0 ? turnTo(u.hd, a, Math.abs(s)) : u.hd + s; if (Math.abs(w) < .002) u.yaw = 0;
+  },
   // a shot from src, level: what it does to this hull. Shells that fall from above find the roof, whichever way it stands
   flank(t, src) {
     if (t.kind !== 'u' || t.d.cls !== 'veh' || t.pit || !src || src.x === undefined) return 1; const a = Math.abs(angDiff(t.hd, atan2(src.x - t.x, src.z - t.z))); if (a < FLANK.sideAt) return t.d.front || 1; if (a < FLANK.rearAt) return FLANK.side; t.behind = this.time; return FLANK.rear;
@@ -45,7 +55,7 @@ export const facing = {
   // cannot turn at all, and what the player has told it goes before the danger: it is about to dig in that way
   front(u) { if (u.d.broad) return this.broadside(u); if (u.climbT > this.time) return; /* not while somebody climbs up */
     if (u.d.cls !== 'veh' || !(u.d.turret || u.d.hull && !u.tgt) || u.d.still && !u.d.dep || u.dep > 0 || u.moving || u.path || u.wantPath || u.pit || u.order.t === 'berm') return; if ((this.tick + u.id) % 10 === 0) u.dng = this.danger(u)?.id || 0;
-    const e = u.dng && !(u.d.dep && u.front != null) && this.ents.get(u.dng); let a = e ? atan2(e.x - u.x, e.z - u.z) : u.front; if (a === undefined || a === null) return; if (e && u.front != null && Math.abs(angDiff(u.front, a)) < FLANK.keep) a = u.front; // it was told to look that way, and that still covers it
-    if (u.berm && Math.abs(angDiff(u.hd, a)) < FLANK.sideAt) return; /* the bank of earth covers that way as well */ if (Math.abs(angDiff(u.hd, a)) > .05) u.hd = turnTo(u.hd, a, Math.min(u.d.turn * FLANK.turn, helm(u.d, 0)) * DT);
+    const e = u.dng && !(u.d.dep && u.front != null) && this.ents.get(u.dng); let a = e ? atan2(e.x - u.x, e.z - u.z) : u.front; if (u.berm) { /* the front stays behind the bank of earth as long as that covers the way the danger comes from, and goes back there afterwards */ const h = this.berms.get(u.id); if (h && (!e || Math.abs(angDiff(h.a, a)) < FLANK.sideAt)) a = h.a; } if (a === undefined || a === null) return; if (e && u.front != null && Math.abs(angDiff(u.front, a)) < FLANK.keep) a = u.front; // it was told to look that way, and that still covers it
+    if (Math.abs(angDiff(u.hd, a)) > .05) u.hd = turnTo(u.hd, a, Math.min(u.d.turn * FLANK.turn, helm(u.d, 0)) * DT);
   },
 };

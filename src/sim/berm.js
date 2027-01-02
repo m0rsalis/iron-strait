@@ -1,6 +1,7 @@
-// Tanks dig in a little: on the same key as the soldiers a tank pushes itself a shallow scrape, with a bank of earth in front of it. It costs nothing but the time.
+// Tanks dig in a little, and so do carriers with a cannon, tank destroyers and anti-air tanks (d.berm): on the same key as the soldiers one pushes itself a shallow scrape, with a bank of earth in front of it. It costs nothing but the time.
 // It is much less than a tank position that is paid for: only what comes from the front loses some of its force, and there is no longer reach. Whoever comes round the side
-// finds the side. A tank that drives off, or has to turn towards somebody else, has left it for good. Methods of World.
+// finds the side. To an enemy there it turns on the spot and has no bank in front of it until it has turned back, but it stays in its pit: it used to give the pit up for that and then drove off after him.
+// Only an order that leads elsewhere takes it out. Methods of World.
 //   this.berms: id of the tank -> { id, x, z, a: which way it looks, k: how far it is pushed up (0.5, 1) }.   u.berm: 1 as soon as it is any use
 import { atan2 } from './dm.js';
 import { DT, BERM } from './data.js';
@@ -26,6 +27,10 @@ export const berm = {
     if (o.n >= BERM.time * .5 && !h) this.berms.set(u.id, { id: u.id, x: u.x, z: u.z, a: o.a, k: .5 });
     if (o.n >= BERM.time && h) { h.k = 1; this.setOrder(u, { t: 'idle' }); u.berm = 1; u.hold = -u.id; u.fox = 1; u.hx = u.x; u.hz = u.z; }
   },
-  // looked at every tick: whoever has left it or turned away has it no longer
-  tickBerms() { for (const h of [...this.berms.values()]) { const u = this.ents.get(h.id); if (u && !u.dead && !u.inside && (u.berm || u.order.t === 'berm') && hyp(u.x - h.x, u.z - h.z) < BERM.off && Math.abs(angDiff(u.hd, h.a)) < BERM.turn) continue; this.berms.delete(h.id); if (u?.berm) { u.berm = 0; if (u.hold === -u.id) u.hold = u.fox = 0; } } },
+  // is the bank of earth between this tank and whoever shoots at it
+  banked(t, src) { const h = this.berms.get(t.id); return !h || !src || src.x === undefined || Math.abs(angDiff(h.a, atan2(src.x - h.x, src.z - h.z))) < FLANK.sideAt; },
+  // Told to attack somebody within reach it does so from its pit, and the order ends when he gets away: an order to shoot is not one to follow him. Somebody out of reach is worth leaving it for. True while it stays
+  fromPit(u, t, o) { const d = this.distTo(u, t), w = this.weaponVs(u, t), in_ = !!w && d <= this.against(u, t) && d >= w.min && this.visible(u.p, t); if (!(o.stay ??= in_ ? 1 : 0)) return false; if (!in_) { this.nextOrder(u); return true; } u.tgt = t.id; u.path = null; this.tickWeapons(u, t, true); return true; },
+  // looked at every tick: whoever has left it has it no longer. One that is still digging has to keep looking the same way
+  tickBerms() { for (const h of [...this.berms.values()]) { const u = this.ents.get(h.id); if (u && !u.dead && !u.inside && (u.berm || u.order.t === 'berm') && hyp(u.x - h.x, u.z - h.z) < BERM.off && (u.berm || Math.abs(angDiff(u.hd, h.a)) < BERM.turn)) continue; this.berms.delete(h.id); if (u?.berm) { u.berm = 0; if (u.hold === -u.id) u.hold = u.fox = 0; } } },
 };

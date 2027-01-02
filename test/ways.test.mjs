@@ -1,15 +1,18 @@
-// Roads as they are drawn (src/render/ways.js): straight edges, ends that peter out, and never a road the rules do not know, or the other way round.
-import test from 'node:test'; import assert from 'node:assert/strict'; import { ways, middle, loose, FADE, WIDE } from '../src/render/ways.js'; import { MAPS, generateMap } from '../src/sim/map.js';
-const line = (...p) => p.map(([x, z]) => ({ x, z })), n = 101, half = 100, at = (w, x, z) => w[(z + half) / 2 * n + (x + half) / 2];
-test('a straight road has a straight edge', () => { const l = line(...Array.from({ length: 41 }, (_, i) => [-80 + i * 4, .6])), w = ways([l], n, half); for (const z of [-4, -2, 0, 2, 4]) { const v = []; for (let x = -50; x <= 50; x += 2) v.push(at(w, x, z)); assert.ok(Math.max(...v) - Math.min(...v) < .01, 'scalloped at ' + z); } assert.ok(at(w, 0, 0) > .99); assert.equal(at(w, 0, 8), 0); });
-test('a loose end peters out, a joined one does not', () => {
-  const a = line([-60, 0], [60, 0]), b = line([0, 0], [0, 60]), w = ways([a, b], n, half); assert.ok(loose([a, b], b, false)); assert.ok(!loose([a, b], b, true)); assert.equal(at(w, 0, 60), 0); assert.ok(at(w, 0, 52) < at(w, 0, 44)); assert.ok(at(w, 0, 60 - FADE - 4) > .99); for (let z = 0; z <= 30; z += 2) assert.ok(at(w, 0, z) > .99, 'gap at the junction, ' + z);
+// The quick search with its lists must find the very ways the plain one finds, and a place nobody can reach must not cost a look at the whole map
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { astar, trail, costs, shore, load } from '../src/sim/path.js'; import { build } from '../src/sim/match.js';
+const K = [7, 9, 6, 8], [WIRE, BAGS, DITCH, PAVE] = K; // as in works.js and data.js
+const world = (map, n = 2) => build({ map, seed: 3, credits: 5000, arrive: false, hold: false, players: Array.from({ length: n }, (_, i) => ({ faction: i & 1, nat: 0, color: i, level: null, team: i, name: 'p' + i, start: i })) });
+const plain = { foot: (b) => b === 0 || b === 5 || b === BAGS || b === DITCH ? 1 : b === 2 || b === PAVE ? 1.5 : b === WIRE ? 5 : 0, track: (b, r) => b === DITCH ? 3 : b === WIRE || b === BAGS ? 4 : b === PAVE ? 1.6 : b ? 0 : r ? .88 : 1, wheel: (b, r) => b === DITCH ? 3 : b === WIRE || b === BAGS ? 4 : b === PAVE ? 1.6 : b ? 0 : r ? .72 : 1 };
+let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+test('the quick search finds the same ways as the plain one', () => {
+  for (const map of [5, 6, 18]) { const w = world(map), N = w.block.length ** .5, rc = w.map.roadCell, bl = w.block; for (let i = 0; i < 300; i++) bl[rnd() * bl.length | 0] = [0, 1, 2, 5, 6, 7, 8, 9][rnd() * 8 | 0]; let ways = 0;
+    for (const kind of ['foot', 'track', 'wheel']) { const S = costs(N, bl, rc, K); for (let i = 0; i < 40; i++) { const a = [0, 0, 0, 0].map(() => 2 + (rnd() * (N - 4) | 0)), p = astar(N, ...a, (k) => plain[kind](bl[k], rc[k]), N * N * .68, .9), q = trail(N, ...a, S[kind], N * N * .68, .9); assert.deepEqual(q && [...q], p && [...p]); assert.equal(q?.partial, p?.partial); if (p && !p.partial && p.length > 20) ways++; } } assert.ok(ways > 20, 'long ways were among them: ' + ways); }
 });
-test('on every map the drawn roads are those of the rules, but for loose ends', () => {
-  let seen = 0; for (const def of MAPS) { const m = generateMap(def); if (m.city) continue; const HN = m.N * 2 + 1, HALF = m.HALF, w = ways(m.roadLines, HN, HALF), ends = m.roadLines.flatMap((l) => [loose(m.roadLines, l, true) && l[0], loose(m.roadLines, l, false) && l.at(-1)]).filter(Boolean); assert.ok(m.roadLines.length); let bad = 0, all = 0;
-    for (let k = 0; k < w.length; k++) { const x = k % HN * 2 - HALF, z = (k / HN | 0) * 2 - HALF; if (w[k] > .5) assert.ok(m.road[k] > .05, `${def.name}: drawn, but none at ${x},${z}`); if (m.road[k] < .95 || ends.some((e) => Math.hypot(e.x - x, e.z - z) < FADE + 6)) continue; all++; if (w[k] < .7) bad++; } assert.ok(all > 100, def.name + ' ' + all); assert.equal(bad, 0, `${def.name}: ${bad} of ${all} missing`); seen++; } assert.ok(seen > 8);
+test('the lists are made anew when something is built', () => {
+  const w = world(5), N = w.block.length ** .5; let k = 0; while (w.block[k] || w.map.roadCell[k]) k++; assert.equal(costs(N, w.block, w.map.roadCell, K).foot[k], 1); w.block[k] = 3; assert.equal(costs(N, w.block, w.map.roadCell, K).foot[k], 0); assert.equal(costs(N, w.block, w.map.roadCell, K).men[k], 0);
 });
-test('the ruts know how far it is to the middle of the road', () => {
-  const N = n * 2, a = line([-60, 0], [60, 0]), b = line([0, 0], [0, 60]), w = middle([a, b], n, half), m = (x, z) => w[(z + half) * N + x + half] / 255 * WIDE; assert.equal(w.length, N * N);
-  for (const x of [-20, -8, 9, 20]) { assert.equal(m(x, 0), 0); for (const z of [1, 2, 4]) assert.ok(Math.abs(m(x, -z) - z) < .03, `${x},${-z}: ${m(x, -z)}`); assert.equal(w[(half - 7) * N + x + half], 255); } assert.equal(m(0, 0), 0); assert.ok(Math.abs(m(3, 30) - 3) < .03, 'the second road'); assert.ok(m(0, 58) > 2.5 && m(0, 30) === 0, 'a loose end runs out');
+test('a place nobody can reach: the nearest one that can be reached, without a look at the whole map', () => {
+  const w = world(5), N = w.block.length ** .5, c = N >> 1, u = w.addUnit('tank', 0, 0, 0); for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) w.block[(c + 20 + j) * N + c + i] = Math.max(Math.abs(i), Math.abs(j)) === 4 ? 1 : 0; /* a yard with a wall around it */
+  const at = (i) => (i + .5) * 4 - N * 2; u.gx = at(c); u.gz = at(c + 20); load.n = 0; w.solvePath(u); assert.ok(u.path.length); assert.equal(u.walled, true); const e = u.path[u.path.length - 1], d = Math.hypot(e.x - at(c), e.z - at(c + 20)); assert.ok(d > 16 && d < 30, 'ends at the wall: ' + d); assert.ok(load.n < N * N / 12, 'squares looked at: ' + load.n);
 });

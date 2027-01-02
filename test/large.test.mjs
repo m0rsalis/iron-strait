@@ -1,4 +1,5 @@
 // Maps of more than one size: the big ones for six and eight sides, and whether matches on maps of different sizes leave each other alone.
+import { load as spent } from '../src/sim/path.js';
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { MAPS, N, HALF, generateMap, seatsOf } from '../src/sim/map.js'; import { World } from '../src/sim/world.js'; import { astar } from '../src/sim/path.js'; import { check, exec } from '../src/sim/cmd.js'; import { AI } from '../src/sim/ai.js'; import { freeze as save, thaw as load } from '../src/sim/save.js';
 const BIG = MAPS.filter((m) => m.size), G = BIG.map((m) => [m, generateMap(m)]), of = (id) => MAPS.find((m) => m.id === id);
@@ -31,8 +32,8 @@ test('soldiers can walk up to every pump and house of a map without islands', ()
     for (const b of w.blds) { if (b.p >= 0) continue; let ok = 0; for (let z = -6; z <= 6; z++) for (let x = -6; x <= 6; x++) { const X = c(b.x) + x, Z = c(b.z) + z; if (seen[Z * n + X] && w.distTo({ x: X * 4 + 2 - H, z: Z * 4 + 2 - H }, b) < 3.7) ok++; } assert.ok(ok > 1, `${m.id}: ${b.type} at ${b.x},${b.z}`); } }
 });
 test('whoever asks for a way that does not exist costs one search, not one for every try; after a while it is looked for again', () => {
-  const w = mk('grauwald', 2, null), s = w.players[0].start, u = w.addUnit('rifle', 0, s.x + 20, s.z), n = w.map.N, c = (v) => Math.floor((v + w.map.HALF) / 4), k = c(u.z) * n + c(u.x), box = [1, -1, n, -n, n + 1, n - 1, -n + 1, -n - 1]; for (const d of box) w.block[k + d] = 4; const x = u.x + 60, z = u.z; let looked = 0; const get = w.passable.bind(w), was = w.block; w.block = new Proxy(was, { get: (t, i) => { if (typeof i === 'string' && +i === k + 1) looked++; const v = t[i]; return typeof v === 'function' ? v.bind(t) : v; } });
-  const ask = () => { w.requestPath(u, x, z); w.solvePath(u); return looked; }; const one = ask(); assert.ok(one > 0); assert.equal(u.path, null); assert.equal(ask(), one, 'the second time nobody looks'); assert.equal(u.nopath, 2); w.time += 6; for (const d of box) was[k + d] = 0; ask(); assert.ok(u.path?.length, 'the way is open again');
+  const w = mk('grauwald', 2, null), s = w.players[0].start, u = w.addUnit('rifle', 0, s.x + 20, s.z), n = w.map.N, c = (v) => Math.floor((v + w.map.HALF) / 4), k = c(u.z) * n + c(u.x), box = [1, -1, n, -n, n + 1, n - 1, -n + 1, -n - 1]; for (const d of box) w.block[k + d] = 4; const x = u.x + 60, z = u.z; const was = w.block; spent.n = spent.shores = 0;
+  const ask = () => { w.requestPath(u, x, z); w.solvePath(u); return spent.n + spent.shores; }; const one = ask(); assert.ok(one > 0); assert.equal(u.path, null); assert.equal(ask(), one, 'the second time nobody looks'); assert.equal(u.nopath, 2); w.time += 6; for (const d of box) was[k + d] = 0; ask(); assert.ok(u.path?.length, 'the way is open again');
 });
 test('a truck whose way is closed goes to another dump, and nobody tries that one again for a minute', () => {
   const w = mk('altmark', 2, null), p = w.players[0]; p.seen.fill(1); const u = w.addUnit('truck', 0, p.start.x + 22, p.start.z), n = w.bestNode(u), N2 = w.map.N, c = (v) => Math.floor((v + w.map.HALF) / 4); for (let z = -6; z <= 6; z++) for (let x = -6; x <= 6; x++) if (Math.max(Math.abs(x), Math.abs(z)) === 6) w.block[(c(n.z) + z) * N2 + c(n.x) + x] = 4;
