@@ -70,8 +70,20 @@ const WHEELS = [1.1, 3.6]; // an aeroplane stands on three legs: only its belly 
 const isPost = (e) => e.d.tab === 'd' && !e.d.minor || !!e.d.pit;
 const RUBBLE = .6; // in place of a building's height: tells the paint that this is a ruin (see kit.js)
 // how far a parachute has opened: a streamer at first, then it fills with a snap
-// what the picture remembers about a unit or a building. All of it is there from the start, so that every one is laid out alike: see body.js
-const EXTRA = Object.fromEntries('berth brn burn car crane cut dip dip0 dir dk dug dugV dust dustAt dv eM el fast fell foes foesAt fold gM gb gk gl gp gq gr gt gulp gun gunM gunUp guns hM hd hide hideT ht jt jump kept known kq labour last lean leap lhd lie live lk lk2 load lone low lx lz mzi off own ox oy oz path pit pose py ra rd rest rock rol rounds rt run rv sand scan seen shot sideT slam small so spill sr stand still sw tk tri triT turn360 two up way whd wt wx wz x y z'.split(' ').map((k) => [k, undefined]));
+// what the picture remembers about a unit or a building. All of it is there from the start and written out, so that every one is laid out alike: see body.js and sheets.js
+const note = (e) => ({ ph: Math.random() * 6, tr: 0, kick: 0, aim: 0, mv: 0, n: new THREE.Vector3(0, 1, 0), M: new THREE.Matrix4(), tM: new THREE.Matrix4(), px: e.x, pz: e.z, dish: Math.random() * 6,
+  berth: undefined, brn: undefined, burn: undefined, car: undefined, crane: undefined, cut: undefined, dip: undefined, dip0: undefined, dir: undefined, dk: undefined,
+  dug: undefined, dugV: undefined, dust: undefined, dustAt: undefined, dv: undefined, eM: undefined, el: undefined, fast: undefined, fell: undefined, foes: undefined,
+  foesAt: undefined, fold: undefined, gM: undefined, gb: undefined, gk: undefined, gl: undefined, gp: undefined, gq: undefined, gr: undefined, gt: undefined,
+  gulp: undefined, gun: undefined, gunM: undefined, gunUp: undefined, guns: undefined, hM: undefined, hd: undefined, hide: undefined, hideT: undefined, ht: undefined,
+  jt: undefined, jump: undefined, kept: undefined, known: undefined, kq: undefined, labour: undefined, last: undefined, lean: undefined, leap: undefined, lhd: undefined,
+  lie: undefined, live: undefined, lk: undefined, lk2: undefined, load: undefined, lone: undefined, low: undefined, lx: undefined, lz: undefined, mzi: undefined,
+  off: undefined, own: undefined, ox: undefined, oy: undefined, oz: undefined, path: undefined, pit: undefined, pose: undefined, py: undefined, ra: undefined,
+  rd: undefined, rest: undefined, rock: undefined, rol: undefined, rounds: undefined, rt: undefined, run: undefined, rv: undefined, sand: undefined, scan: undefined,
+  seen: undefined, shot: undefined, sideT: undefined, slam: undefined, small: undefined, so: undefined, spill: undefined, sr: undefined, stand: undefined,
+  still: undefined, sw: undefined, tk: undefined, tri: undefined, triT: undefined, turn360: undefined, two: undefined, up: undefined, way: undefined, whd: undefined,
+  wt: undefined, wx: undefined, wz: undefined, x: undefined, y: undefined, z: undefined,
+});
 const opened = (s) => { const k = Math.min(1, Math.max(.06, ((s.jt || 0) - .3) / .7)); return k < 1 ? Math.max(.12, k * k * (3 - 2 * k)) : 1; };
 // A landing ship is a flat box and rides over the crests: how much higher it has to lie so that no wave comes up through the floor of its hold
 const FLOOR = .42; function dry(sw, x, z, hd, [hw, hl], y, pi, ro) { const S = Math.sin(hd), C = Math.cos(hd); let up = 0; for (let i = -1; i <= 4; i++) for (const e of [-.8, 0, .8]) { const l = i * .24 * hl, q = e * hw, px = x + S * l + C * q, pz = z + C * l - S * q; up = Math.max(up, sw.h(px, pz) + .10 - (y + FLOOR + Math.sin(pi) * l + Math.sin(ro) * q)); } return up; }
@@ -125,7 +137,7 @@ export class Entities {
   nodesIn(test) {
     this.w.nodes.forEach((n, i) => { if (!test(sx(n.x, n.z), sy(n.x, heightAt(this.w.H, n.x, n.z), n.z), 12)) return; lay(this.piles[i], this.nodeK[i], (k, x, z, y, a) => { x += n.x; z += n.z; m4.compose(v1.set(x, heightAt(this.w.H, x, z) + y, z), q4.setFromAxisAngle(Y, a), v2.set(1, 1, 1)); this.batch('dump', 0, k, 0, 1).add(m4, .15, 1, 4, 0, this.neutral); }); });
   }
-  state(e) { let s = this.st.get(e.id); if (!s) { s = { ...EXTRA, ph: Math.random() * 6, tr: 0, kick: 0, aim: 0, mv: 0, n: new THREE.Vector3(0, 1, 0), M: new THREE.Matrix4(), tM: new THREE.Matrix4(), px: e.x, pz: e.z, dish: Math.random() * 6 }; this.st.set(e.id, s); } return s; }
+  state(e) { let s = this.st.get(e.id); if (!s) { s = note(e); this.st.set(e.id, s); } return s; }
   facOf(e) { const p = this.owner(e); return p < 0 ? 0 : armyOf(this.w.players[p]); } // the side plus twice the army, see kin in models.js
   inView(x, z, m = 0) { return Math.abs(x - this.view.x) + Math.abs(z - this.view.z) < this.view.r + m; }
   // world matrix of a unit, tilted to the ground

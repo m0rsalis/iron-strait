@@ -1,4 +1,5 @@
 // Static game data. Distances in metres, times in seconds. No rendering code in src/sim.
+import { unitSheet, bldSheet, whole } from './sheets.js';
 export const CELL = 4;
 export const DT = 0.05;
 
@@ -187,7 +188,7 @@ export function unitDef(type, fac) {
   const d = UNITS[type], m = FACTION_MOD[type]?.[fac];
   if (!m) return d;
   const made = MADE[type] ||= [];
-  if (!made[fac]) { const rig = d.dep && DOCTRINE[fac].rig; const { cost, hp, speed, range, dmg, spread, ...own } = m, n = own.squad || d.squad || 1; made[fac] = { ...d, ...own, cost: Math.round(d.cost * (d.squad || 1) * (cost || 1) / 10) * 10 / n, hp: Math.round(d.hp * (hp || 1)), speed: d.speed * (speed || 1), rangeMul: range || 1, dmgMul: dmg || 1, spreadMul: spread || 1, ...(rig && { dep: d.dep.map((v) => v * rig) }) }; }
+  if (!made[fac]) { const rig = d.dep && DOCTRINE[fac].rig; const { cost, hp, speed, range, dmg, spread, ...own } = m, n = own.squad || d.squad || 1; made[fac] = whole(unitSheet, { ...d, ...own, cost: Math.round(d.cost * (d.squad || 1) * (cost || 1) / 10) * 10 / n, hp: Math.round(d.hp * (hp || 1)), speed: d.speed * (speed || 1), rangeMul: range || 1, dmgMul: dmg || 1, spreadMul: spread || 1, ...(rig && { dep: d.dep.map((v) => v * rig) }) }); }
   return made[fac];
 }
 
@@ -332,14 +333,14 @@ export const BUILDINGS = {
 };
 for (const [k, v] of Object.entries(UNITS)) v.id = k;
 for (const [k, v] of Object.entries(BUILDINGS)) { v.id = k; if (v.slots) v.hp = Math.round(v.hp * HOUSE.firm); }
-// every sheet gets the same lines in the same order, filled in or not: the rules look at them some hundred thousand times a second, and that is fast only if they are all laid out alike (see body.js)
-const even = (all, more) => { const K = [...new Set([...Object.values(all).flatMap(Object.keys), ...more])]; for (const k in all) { const o = {}; for (const f of K) o[f] = all[k][f]; all[k] = o; } };
-even(UNITS, ['rangeMul', 'dmgMul', 'spreadMul', ...Object.values(FACTION_MOD).flat().filter(Boolean).flatMap(Object.keys)]); even(BUILDINGS, ['rangeMul', 'dmgMul', 'spreadMul']); even(WEAPONS, []);
+// every sheet gets the same lines in the same order, filled in or not: the rules look at them some hundred thousand times a second, and that is fast only if they are all laid out alike (see sheets.js)
+for (const k in UNITS) UNITS[k] = whole(unitSheet, UNITS[k]); for (const k in BUILDINGS) BUILDINGS[k] = whole(bldSheet, BUILDINGS[k]);
+{ const K = [...new Set(Object.values(WEAPONS).flatMap(Object.keys))]; for (const k in WEAPONS) { const o = {}; for (const f of K) o[f] = WEAPONS[k][f]; WEAPONS[k] = o; } } // few enough for a loop
 // Which buildings may be turned while they are put down (quarter turns, see b.face). A shipyard follows the shore, and mines and
 // tank traps look the same from everywhere; a tank position has always had its own way of being turned (see dig in world.js)
 export const mayTurn = (type) => { const d = BUILDINGS[type]; return !!d && !d.neutral && !d.sea && !d.set && !d.hidden && type !== 'hq'; };
 // buildings that are not square, lying across; every other property is shared
-export const TURNED = {}; for (const k in BUILDINGS) if (mayTurn(k) && BUILDINGS[k].w !== BUILDINGS[k].h) TURNED[k] = { ...BUILDINGS[k], w: BUILDINGS[k].h, h: BUILDINGS[k].w };
+export const TURNED = {}; for (const k in BUILDINGS) if (mayTurn(k) && BUILDINGS[k].w !== BUILDINGS[k].h) TURNED[k] = bldSheet({ ...BUILDINGS[k], w: BUILDINGS[k].h, h: BUILDINGS[k].w });
 export const laid = (type, face) => face & 1 && TURNED[type] || BUILDINGS[type];
 
 // fac: only this side has it. say: who reports that it is ready, where that is not the announcer.
