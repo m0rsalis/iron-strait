@@ -7,3 +7,4 @@
 - A group sent to where others already stand lines up clear of them. Whoever cannot get onto its exact place takes what is near enough, and sooner the longer it tries.
 - IFVs, tank destroyers and anti-air tanks dig in on B as tanks do, and take less from the front there. An IFV has to be empty first: with soldiers aboard, B unloads them. The Strv 103 now gets its share of the bank of earth as well.
 - The Home Guard also turns up at strongpoints that an ally holds.
+- What the enemy has taken in the dark stays dark: an oil pump or a house shows the owner you last saw there, on the map and on the radar, until somebody of your side looks again. The cursor and the health bar no longer give him away either.

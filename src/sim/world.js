@@ -306,6 +306,9 @@ export class World {
   }
 
   // ---------- combat ----------
+  // Whose a building is as far as a player knows: as it is while somebody of his side sees it, else as it was when they last did. Oil pumps and houses are on everybody's map from the start, so
+  // one he has never been to counts as nobody's. What has been taken from his own side he knows about. For the picture and the hand of the player only: what happens goes by e.p
+  ownerSeen(pid, e) { const p = this.players[pid]; if (!p || e.kind !== 'b' || e.p === pid || this.visible(pid, e)) return e.p; const k = p.known.get(e.id); if (!k) return e.d.neutral ? -1 : e.p; return this.players[k.p]?.team === p.team ? e.p : k.p; }
   visible(pid, e) { if (e.p === pid) return true; const pl = this.players[pid]; if (!pl) return true; if (e.d?.hidden && this.enemy(pid, e.p) && !(e.spotted & 1 << pid)) return false; if ((e.dive || e.d?.sly && e.alt > 3) && this.enemy(pid, e.p) && !(e.spotted & 1 << pid)) return false; if (e.kind === 'b') { for (let j = 0; j < e.d.h; j++) for (let i = 0; i < e.d.w; i++) if (pl.vis[(e.cz + j) * N + e.cx + i]) return true; return false; } return pl.vis[cellOf(e.z) * N + cellOf(e.x)] === 1; }
   weaponsOf(e) { return e.kind === 'b' ? e.d.wp : e.d.w; }
   weaponVs(e, t) { const l = this.weaponsOf(e); if (l.length > 1 && (e.kind === 'b' || e.d.cls === 'ship')) return this.bestVs(e, t); for (let i = 0; i < l.length; i++) { const w = WEAPONS[l[i]]; if (reaches(w, t)) return w; } return null; }
