@@ -182,12 +182,13 @@ export const FACTION_MOD = {
   frigate: [{ range: 1.05 }, { hp: 1.06, cost: .94 }, { range: 1.03, hp: .97, cost: .93 }],
   cruiser: [{ range: 1.05 }, { hp: 1.06, cost: .94 }, { range: 1.02, hp: .92, cost: .88, speed: 1.12, tip: 'A destroyer, not a battleship: faster and cheaper than the giants of the others, and it still shells the shore from very far away. Keep submarines off it.' }],
 };
+const MADE = {};
 export function unitDef(type, fac) {
   const d = UNITS[type], m = FACTION_MOD[type]?.[fac];
   if (!m) return d;
-  const key = '_' + fac;
-  if (!d[key]) { const rig = d.dep && DOCTRINE[fac].rig; const { cost, hp, speed, range, dmg, spread, ...own } = m, n = own.squad || d.squad || 1; Object.defineProperty(d, key, { value: { ...d, ...own, cost: Math.round(d.cost * (d.squad || 1) * (cost || 1) / 10) * 10 / n, hp: Math.round(d.hp * (hp || 1)), speed: d.speed * (speed || 1), rangeMul: range || 1, dmgMul: dmg || 1, spreadMul: spread || 1, ...(rig && { dep: d.dep.map((v) => v * rig) }) } }); }
-  return d[key];
+  const made = MADE[type] ||= [];
+  if (!made[fac]) { const rig = d.dep && DOCTRINE[fac].rig; const { cost, hp, speed, range, dmg, spread, ...own } = m, n = own.squad || d.squad || 1; made[fac] = { ...d, ...own, cost: Math.round(d.cost * (d.squad || 1) * (cost || 1) / 10) * 10 / n, hp: Math.round(d.hp * (hp || 1)), speed: d.speed * (speed || 1), rangeMul: range || 1, dmgMul: dmg || 1, spreadMul: spread || 1, ...(rig && { dep: d.dep.map((v) => v * rig) }) }; }
+  return made[fac];
 }
 
 // How each side makes war, apart from its units. The computer's plan for it is in ai.js.
@@ -331,6 +332,9 @@ export const BUILDINGS = {
 };
 for (const [k, v] of Object.entries(UNITS)) v.id = k;
 for (const [k, v] of Object.entries(BUILDINGS)) { v.id = k; if (v.slots) v.hp = Math.round(v.hp * HOUSE.firm); }
+// every sheet gets the same lines in the same order, filled in or not: the rules look at them some hundred thousand times a second, and that is fast only if they are all laid out alike (see body.js)
+const even = (all, more) => { const K = [...new Set([...Object.values(all).flatMap(Object.keys), ...more])]; for (const k in all) { const o = {}; for (const f of K) o[f] = all[k][f]; all[k] = o; } };
+even(UNITS, ['rangeMul', 'dmgMul', 'spreadMul', ...Object.values(FACTION_MOD).flat().filter(Boolean).flatMap(Object.keys)]); even(BUILDINGS, ['rangeMul', 'dmgMul', 'spreadMul']); even(WEAPONS, []);
 // Which buildings may be turned while they are put down (quarter turns, see b.face). A shipyard follows the shore, and mines and
 // tank traps look the same from everywhere; a tank position has always had its own way of being turned (see dig in world.js)
 export const mayTurn = (type) => { const d = BUILDINGS[type]; return !!d && !d.neutral && !d.sea && !d.set && !d.hidden && type !== 'hq'; };

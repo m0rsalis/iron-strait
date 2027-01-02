@@ -20,6 +20,7 @@ export const building = () => ({
   alarmAt: undefined, shotT: undefined, crew: undefined, slots: undefined, busy: undefined, busyBy: undefined, ex: undefined, wait: undefined, spotted: undefined, padT: undefined, padL: undefined, dead: undefined, gone: undefined, fix: undefined, on: undefined, ping: undefined, quiet: undefined, raid: undefined,
   top: undefined, creep: undefined, tradeT: undefined, los: undefined, losAt: undefined, losT: undefined, shown: undefined, fell: undefined, traced: undefined, bmT: undefined, aidT: undefined, aidBy: undefined, vx: undefined, vz: undefined, hd: undefined, spd: undefined, sq: undefined, inf: undefined,
   hole: undefined,
+  pit: undefined,
 });
 // the same for a unit's orders, its type and whatever else: what is in `o` goes into the places of `to`
 export const put = (to, o) => { for (const k in o) to[k] = o[k]; return to; };
