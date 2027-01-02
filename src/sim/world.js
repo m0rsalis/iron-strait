@@ -11,7 +11,7 @@ import { sapping } from './mines.js';
 import { helping } from './aid.js'; import { elbows, ASIDE } from './elbow.js';
 import { paving } from './pave.js'; import { spade } from './spade.js'; import { berm } from './berm.js'; import { posture } from './posture.js'; import { refill } from './refill.js'; import { storm } from './storm.js'; import { riding, RIDE } from './riding.js'; import { topgun } from './topgun.js'; import { facing, BACK, helm, pace } from './facing.js'; import { parking } from './park.js'; import { padding } from './pad.js'; import { weather } from './weather.js'; import { works, DITCH, WIRE, BAGS, FACE } from './works.js'; export { DITCH, WIRE, FACE, lineCells, runOf } from './works.js';
 import { sky } from './ballistic.js';
-import { sides } from './sides.js'; import { ground } from './ground.js'; import { kinds } from './kinds.js';
+import { sides } from './sides.js'; import { ground } from './ground.js'; import { kinds } from './kinds.js'; import { unit, building, put } from './body.js';
 import { aimed } from './aimed.js'; import { emplacing, DEP } from './deploy.js';
 import { forming, marches } from './form.js'; import { BERTH, BUMPER, FARTHEST, NOSE, between, boxes, hullOf, longOf, ranks } from './lines.js';
 
@@ -63,6 +63,8 @@ const LATE = {
   charge(pid, b, u) { if (!b.dead) { this.ev('blast', { x: b.x, z: b.z, y: b.y, r: 9, w: 'c4' }); this.damage(b, u.d.demo, u, null, 'flat', 'demo'); } },
 };
 const HALFL = 1.85, HALFW = 1; // half the length and half the width of a vehicle as it is drawn, in its radii
+// how far to each side a circle reaches, row by row from its middle
+const DISC = new Map(), disc = (r) => { let l = DISC.get(r); if (!l) { const R = Math.ceil(r / CELL), r2 = sq(r / CELL); l = Array.from({ length: R + 1 }, (_, j) => Math.floor(Math.sqrt(Math.max(0, r2 - j * j)))); if (DISC.size > 4000) DISC.clear(); DISC.set(r, l); } return l; };
 export class World {
   // cfg: { map, seed, players: [{faction, color, level|null(human), team, name}], credits }
   constructor(cfg) {
@@ -103,7 +105,7 @@ export class World {
   // ---------- entities ----------
   addUnit(type, pid, x, z, extra) {
     const fac = this.players[pid]?.faction ?? 0, d = unitDef(type, fac);
-    const u = { id: this.nextId++, kind: 'u', type, d, r: d.r, p: pid, x, z, y: this.h(x, z), px: x, pz: z, py: 0, hd: 0, phd: 0, tur: 0, ptur: 0, hp: d.hp, mhp: d.hp, vx: 0, vz: 0, spd: 0, order: { t: 'idle' }, queue: [], path: null, pi: 0, cd: d.w.map(() => this.rnd() * .5), burst: null, tgt: 0, xp: 0, rank: 0, ammo: d.ammo || 0, load: 0, think: this.rnd() * .4, stuck: 0, hx: x, hz: z, inside: 0, tilt: 0, lastHit: -99, ...extra }; if (d.carry || d.ride) u.cargo = []; if (d.top) { u.top = u.ptop = u.tur; u.tt = u.tb = u.tbt = u.tcd = 0; u.tth = this.rnd() * .4; } if (d.flares) u.flares = d.flares; if (d.rack) u.rack = d.rack; if (d.dep) { u.dep = u.depW = u.depT = 0; u.ping = null; }
+    const u = put(unit(), { id: this.nextId++, kind: 'u', type, d, r: d.r, p: pid, x, z, y: this.h(x, z), px: x, pz: z, py: 0, hd: 0, phd: 0, tur: 0, ptur: 0, hp: d.hp, mhp: d.hp, vx: 0, vz: 0, spd: 0, order: { t: 'idle' }, queue: [], path: null, pi: 0, cd: d.w.map(() => this.rnd() * .5), burst: null, tgt: 0, xp: 0, rank: 0, ammo: d.ammo || 0, load: 0, think: this.rnd() * .4, stuck: 0, hx: x, hz: z, inside: 0, tilt: 0, lastHit: -99, ...extra }); if (d.carry || d.ride) u.cargo = []; if (d.top) { u.top = u.ptop = u.tur; u.tt = u.tb = u.tbt = u.tcd = 0; u.tth = this.rnd() * .4; } if (d.flares) u.flares = d.flares; if (d.rack) u.rack = d.rack; if (d.dep) { u.dep = u.depW = u.depT = 0; u.ping = null; }
     if (u.drop) u.y += u.drop; if (d.alt) { u.alt = extra?.alt ?? 0; u.y += u.alt; } if (d.cls === 'ship') { u.y = SEA; if (d.dive) u.dive = 1; }
     u.py = u.y; this.ents.set(u.id, u); this.units.push(u); this.hashAdd(u); return u;
   }
@@ -117,7 +119,7 @@ export class World {
   // face: quarter turns, 0 looks down the map (+z). A building that is longer than wide takes up other squares when it is turned
   addBuilding(type, pid, cx, cz, instant, face = 0) {
     const d = laid(type, face); const x = (cx + d.w / 2) * CELL - HALF, z = (cz + d.h / 2) * CELL - HALF;
-    const b = { id: this.nextId++, kind: 'b', type, d, p: pid, cx, cz, x, z, y: d.sea || d.afloat ? SEA : d.bed ? this.grade(cx, cz, d).y : this.h(x, z), hp: d.hp, mhp: d.hp, build: instant ? 1 : 0, tur: 0.8, ptur: .8, cd: d.wp.map(() => 0), burst: null, tgt: 0, think: this.rnd() * .4, inside: [], repair: false, rally: null, rot: 0, born: this.time, xp: 0, rank: 0, lastHit: -99, r: Math.max(d.w, d.h) * CELL / 2 }; if (face) b.face = face;
+    const b = put(building(), { id: this.nextId++, kind: 'b', type, d, p: pid, cx, cz, x, z, y: d.sea || d.afloat ? SEA : d.bed ? this.grade(cx, cz, d).y : this.h(x, z), hp: d.hp, mhp: d.hp, build: instant ? 1 : 0, tur: 0.8, ptur: .8, cd: d.wp.map(() => 0), burst: null, tgt: 0, think: this.rnd() * .4, inside: [], repair: false, rally: null, rot: 0, born: this.time, xp: 0, rank: 0, lastHit: -99, r: Math.max(d.w, d.h) * CELL / 2 }); if (face) b.face = face;
     b.px = x; b.pz = z; b.py = b.y; if (this.holes.size && !d.afloat) this.fillIn(cx * CELL - HALF, cz * CELL - HALF, (cx + d.w) * CELL - HALF, (cz + d.h) * CELL - HALF);
     for (let j = 0; j < d.h; j++) for (let i = 0; i < d.w; i++) { const k = (cz + j) * N + cx + i; if (d.afloat) continue; /* ships sail over it */ if (d.fell) this.nobuild[k] = 0; this.block[k] = d.block ?? 4; this.owner[k] = b.id; this.cov[k] = 0; if (this.tops && d.neutral) this.tops[k] = d.tall || 0; }
     this.ents.set(b.id, b); this.blds.push(b); this.dirtyPlayers = true; if (d.sea) this.soundings(); this.ev('placed', { e: b, instant }); return b;
@@ -762,16 +764,25 @@ export class World {
     for (const q of l.slice(0, 3)) { const h = q.mhp * .035 * DT * 4, c = h / q.mhp * q.d.cost * .25 * DOCTRINE[p.faction].mend; if (p.credits < c) break; p.credits -= c; q.hp = Math.min(q.mhp, q.hp + h); q.fix = this.time; u.busy = q.id; }
   }
   updateVision() { this.tickLamps();
-    for (const p of this.players) p.vis.fill(0);
-    const stamp = (team, x, z, r) => { const c = cellOf(x), d = cellOf(z), R = Math.ceil(r / CELL), r2 = sq(r / CELL); for (let j = -R; j <= R; j++) { const zz = d + j; if (zz < 0 || zz >= N) continue; const w = Math.floor(Math.sqrt(Math.max(0, r2 - j * j))); const a = Math.max(0, c - w), b = Math.min(N - 1, c + w); for (const p of team) { p.vis.fill(1, zz * N + a, zz * N + b + 1); p.seen.fill(1, zz * N + a, zz * N + b + 1); } } };
-    const teams = this.players.map((p) => this.players.filter((q) => q.team === p.team));
-    for (const u of this.units) if (!u.inside) stamp(teams[u.p], u.x, u.z, this.sightOf(u)); for (const b of this.blds) if (b.p >= 0) stamp(teams[b.p], b.x, b.z, b.build < 1 ? 28 : this.sightOf(b)); this.flashes((e, u) => stamp(teams[e.p], u.x, u.z, 5));
-    for (const p of this.players) { p.reveals = p.reveals.filter((r) => r.until > this.time); for (const r of p.reveals) stamp(teams[p.id], r.x, r.z, r.r); } /* what a recon flight, a radar trace or a rocket's last seconds show is for the whole team */
+    // Every row of every circle is noted only where it begins and where it ends; what lies between is counted together once at the end, and once for the whole team, which sees the same.
+    const M = N + 1, L = this.players.map((p) => this.players.find((q) => q.team === p.team).id), D = {}; for (const t of L) D[t] ||= { d: new Int16Array(N * M), had: new Map() };
+    const stamp = (pid, x, z, r) => {
+      const c = cellOf(x), d = cellOf(z), T = D[L[pid]], k = d * N + c, had = T.had.get(k); if (had >= r) return; /* a squad stands on one or two squares */ T.had.set(k, r); const W = disc(r), R = W.length - 1;
+      for (let j = Math.max(-R, -d), e = Math.min(R, N - 1 - d); j <= e; j++) { const w = W[j < 0 ? -j : j], o = (d + j) * M; T.d[o + Math.max(0, c - w)]++; T.d[o + Math.min(N - 1, c + w) + 1]--; }
+    };
+    for (const u of this.units) if (!u.inside) stamp(u.p, u.x, u.z, this.sightOf(u)); for (const b of this.blds) if (b.p >= 0) stamp(b.p, b.x, b.z, b.build < 1 ? 28 : this.sightOf(b)); this.flashes((e, u) => stamp(e.p, u.x, u.z, 5));
+    for (const p of this.players) { p.reveals = p.reveals.filter((r) => r.until > this.time); for (const r of p.reveals) stamp(p.id, r.x, r.z, r.r); } /* what a recon flight, a radar trace or a rocket's last seconds show is for the whole team */
+    for (const t in D) { const v = this.players[t].vis, d = D[t].d; for (let z = 0; z < N; z++) for (let x = 0, n = 0, o = z * M, k = z * N; x < N; x++) { n += d[o + x]; v[k + x] = n > 0 ? 1 : 0; } }
+    for (const p of this.players) { if (L[p.id] !== p.id) p.vis.set(this.players[L[p.id]].vis); /* four squares at a time */ const v = new Uint32Array(p.vis.buffer), s = new Uint32Array(p.seen.buffer); for (let k = 0; k < v.length; k++) s[k] |= v[k]; }
     // remember enemy buildings as last seen
-    for (const p of this.players) { for (const b of this.blds) if (this.visible(p.id, b)) p.known.set(b.id, { id: b.id, type: b.type, p: b.p, x: b.x, z: b.z }); for (const [id, k] of p.known) if (!this.ents.has(id) && p.vis[cellOf(k.z) * N + cellOf(k.x)]) p.known.delete(id); }
+    for (const p of this.players) { for (const b of this.blds) if (this.visible(p.id, b)) { const k = p.known.get(b.id); if (!k || k.p !== b.p || k.type !== b.type || k.x !== b.x || k.z !== b.z) p.known.set(b.id, { id: b.id, type: b.type, p: b.p, x: b.x, z: b.z }); } p.known.forEach((k, id) => { if (!this.ents.has(id) && p.vis[cellOf(k.z) * N + cellOf(k.x)]) p.known.delete(id); }); }
   }
-  step() { fit(this.map.N);
-    if (this.over && this.time > this.over.t + 4) return; this.time += DT; this.tick++; if (this.tick % 20 === 1) this.tickAir(); if (this.camp) this.tickArrival();
+  // A step of the rules. It comes in two parts: first everything moves and fires, then everybody looks around and the computers think. Who draws the match does the second part in the frames
+  // in between (`more`), where there is time for it: in a large match it takes as long as the first. Nobody else notices, for whoever gives an order, asks for the sum or wants the next step has it finished first
+  step() { this.begin(); this.finish(); }
+  finish() { while (this.due > 0) this.more(); }
+  begin() { this.finish(); fit(this.map.N);
+    if (this.over && this.time > this.over.t + 4) return; this.due = 2; this.time += DT; this.tick++; if (this.tick % 20 === 1) this.tickAir(); if (this.camp) this.tickArrival();
     for (const u of this.units) { u.px = u.x; u.pz = u.z; u.py = u.y; u.phd = u.hd; u.ptur = u.tur; if (u.d.top) u.ptop = u.top; } for (const b of this.blds) b.ptur = b.tur;
     for (let i = this.delayed.length - 1; i >= 0; i--) if (this.delayed[i].t <= this.time) { const [o] = this.delayed.splice(i, 1); LATE[o.k].call(this, ...o.a); }
     load.n = 0; for (let n = 0, k = 0; k < 5 && n < this.pathQ.length; n++) { if (!this.along(this.pathQ[n])) { this.solvePath(this.pathQ[n]); k = load.n > WAYS ? 5 : k + 1; /* five ways a step, or fewer long ones: the others find theirs a twentieth of a second later */ } if (k === 5 || n === this.pathQ.length - 1) this.pathQ.splice(0, n + 1); }
@@ -779,7 +790,9 @@ export class World {
     for (const b of this.blds.slice()) if (!b.dead) this.tickBuilding(b); for (const u of this.units.slice()) if (!u.dead) this.tickUnit(u); this.tickProjs(); this.tickBms(); this.tickFires(); this.tickBerms(); this.tickBlaze(); if (this.tick % 10 === 3) { this.spotMines(); this.spotSly(); this.listen(); }
     if (this.tick % 5 === 2) { for (const n of this.nodes) n.busy = 0; for (const u of this.units) if (u.loading && u.order.t === 'harvest' && !u.order.home && u.order.node != null) this.nodes[u.order.node].busy++; }
     for (const n of this.nodes) if (n.amt < n.max) n.amt = Math.min(n.max, n.amt + (this.points.length ? 3.5 : 7) * DT); // convoys slowly restock every site
-    if (this.dirtyPlayers) this.refreshPlayers(); if (this.tick % 5 === 0) this.updateVision();
+  }
+  more() { if (!(this.due > 0)) return; fit(this.map.N);
+    if (this.due-- === 2) { if (this.dirtyPlayers) this.refreshPlayers(); if (this.tick % 5 === 0) this.updateVision(); return; }
     for (const p of this.players) if (p.ai && p.alive && !this.over && !this.camp) p.ai.step();
     if (this.tick % 5 === 3 && !this.camp && !this.over) this.tickPoints(); if (this.tick % 20 === 0) this.checkEnd();
   }
@@ -789,7 +802,7 @@ export class World {
     const teams = new Set(this.players.filter((p) => p.alive).map((p) => p.team)); if (teams.size <= 1) { this.over = { team: [...teams][0] ?? -1, t: this.time }; this.ev('over', { team: this.over.team }); }
   }
   // one number for the whole state: two computers that play the same match must get the same one
-  sum() { let h = this.tick | 0; const add = (v) => { F[0] = v; h = Math.imul(h ^ I[0], 0x9e3779b1); h = Math.imul(h ^ I[1] ^ h >>> 15, 0x85ebca6b); }; for (const u of this.units) { add(u.id); add(u.x); add(u.z); add(u.hp); add(u.hd); } for (const b of this.blds) { add(b.id); add(b.hp); add(b.p); add(b.build); } for (const p of this.players) add(p.credits); for (const n of this.nodes) add(n.amt); add(this.projs.length); add(this.bms.length); return h >>> 0; }
-  surrender(pid) { if (this.camp && this.players[pid].alive) { this.players[pid].alive = false; this.ev('defeat', { p: pid }); } for (const b of this.blds.slice()) if (b.p === pid) { if (b.d.neutral) { this.eject(b); b.p = -1; } else this.kill(b, null); } for (const u of this.units.slice()) if (u.p === pid) this.kill(u, null); if (this.alone && !this.over) { this.players[pid].alive = false; this.over = { team: -1, t: this.time }; this.ev('over', { team: -1 }); } this.checkEnd(); }
+  sum() { this.finish(); let h = this.tick | 0; const add = (v) => { F[0] = v; h = Math.imul(h ^ I[0], 0x9e3779b1); h = Math.imul(h ^ I[1] ^ h >>> 15, 0x85ebca6b); }; for (const u of this.units) { add(u.id); add(u.x); add(u.z); add(u.hp); add(u.hd); } for (const b of this.blds) { add(b.id); add(b.hp); add(b.p); add(b.build); } for (const p of this.players) add(p.credits); for (const n of this.nodes) add(n.amt); add(this.projs.length); add(this.bms.length); return h >>> 0; }
+  surrender(pid) { this.finish(); if (this.camp && this.players[pid].alive) { this.players[pid].alive = false; this.ev('defeat', { p: pid }); } for (const b of this.blds.slice()) if (b.p === pid) { if (b.d.neutral) { this.eject(b); b.p = -1; } else this.kill(b, null); } for (const u of this.units.slice()) if (u.p === pid) this.kill(u, null); if (this.alone && !this.over) { this.players[pid].alive = false; this.over = { team: -1, t: this.time }; this.ev('over', { team: -1 }); } this.checkEnd(); }
 }
 for (const part of [arriving, sides, ground, kinds, wings, fleet, sky, sapping, helping, works, aimed, paving, spade, berm, posture, refill, storm, forming, riding, topgun, facing, parking, padding, elbows, weather, emplacing]) for (const k in part) { if (Object.hasOwn(World.prototype, k)) throw new Error(`two parts of the rules both have ${k}()`); World.prototype[k] = part[k]; } // one of them would quietly win

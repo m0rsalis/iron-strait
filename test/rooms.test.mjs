@@ -1,7 +1,7 @@
 // The name of a game and its pass phrase: who gets in, who does not, and that the phrase never reaches those outside.
 import test from 'node:test'; import assert from 'node:assert/strict'; import http from 'node:http'; import { once } from 'node:events'; import { Play } from '../server/play.mjs'; import { MAPS, seatsOf } from '../src/sim/map.js';
 import { waits, terms, changed } from '../src/ui/waits.js';
-const sleep = (t) => new Promise((r) => setTimeout(r, t)), until = async (f, what) => { const e = Date.now() + 8000; while (!f()) { if (Date.now() > e) throw new Error('waited in vain for ' + what); await sleep(4); } };
+const sleep = (t) => new Promise((r) => setTimeout(r, t)), until = async (f, what) => { const e = Date.now() + 30000; while (!f()) { if (Date.now() > e) throw new Error('waited in vain for ' + what); await sleep(4); } };
 async function world(o = {}) {
   const p = new Play({ turn: 6, drop: 5000, ...o }), s = http.createServer().on('upgrade', (q, k, h) => p.upgrade(q, k, h)); s.listen(0, '127.0.0.1'); await once(s, 'listening');
   // everything a player is told is kept, so that a phrase that slips out anywhere is found

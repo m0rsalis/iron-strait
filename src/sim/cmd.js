@@ -17,6 +17,7 @@ const C = {
 // a cleaned copy of a command, or null if it is not one. w: the match it is meant for; a server runs several at once, on maps of different sizes
 export function check(c, w) { if (w) fit(w.map.N); if (!Array.isArray(c) || !own(C, c[0]) || c.length > 5) return null; const a = C[c[0]](...c.slice(1)); return a && [c[0], ...a]; }
 export function exec(w, pid, c) {
+  w.finish?.(); // an order falls between two steps, not into one
   c = check(c, w); const p = w.players[pid]; if (!c || !p || !p.alive || w.camp && c[0] !== 'quit') return false; /* nobody gives orders before the troops have arrived */ const [k, a, b, d, f] = c, mine = () => { const e = w.ents.get(a); return e && !e.dead && e.kind === 'b' && e.p === pid ? e : null; }; let e;
   switch (k) {
     case 'order': w.command(pid, a, b); return true;
