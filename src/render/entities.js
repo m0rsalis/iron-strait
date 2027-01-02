@@ -8,7 +8,7 @@ import { rigOf, raised, berth, crew, stand } from './battery.js'; import { KINDS
 import * as THREE from 'three';
 import { model, palette, walls } from './models.js';
 import { elite, held, inside, isHeld } from './fit.js';
-import { SOIL, uberMaterial } from './kit.js';
+import { SOIL, uberMaterial, SETS, MEN, setOf } from './kit.js';
 import { HALF_GLSL, G, patch } from './globals.js';
 import { rectOf, sx, sy } from './plate.js';
 import { SPRING, PIVOT, newSway, sway } from './sway.js';
@@ -38,6 +38,7 @@ export const shown = (s, cut, war) => {
   if (s.jump && from) return s.hide ? 'cut' : 'shut';
   if (s.hide) return cut === 1 && (from || s.cut > OPEN) ? 'cut' : ''; return cut ? '' : 'shut'; };
 const BALL = new THREE.Sphere(); // nobody asks where a batch is: it is everywhere
+const NOWHERE = new THREE.Matrix4().makeScale(0, 0, 0).setPosition(0, -50, 0);
 export class Batch {
   constructor(geo, mat, inf, scene, still) { this.still = still; this.geo = geo; this.mat = mat; this.inf = inf; this.scene = scene; this.n = 0; this.alloc(48); }
   alloc(cap) {
@@ -98,9 +99,14 @@ const ARM = [.72, 0], DOWN = 1.3, posed = (s, p) => (p.spin === 'guns' ? s.gunUp
 export class Entities {
   constructor(world, assets, theme, scene) { this.rotors = [];
     this.w = world; this.scene = scene; this.group = new THREE.Group(); scene.add(this.group); this.batches = new Map(); this.cast = new Cast(); this.lead = new Map(); this.st = new Map(); this.wrecks = []; this.ruins = []; this.corpses = []; this.booms = []; this.assets = assets; this.view = { x: 0, z: 0, r: 200 };
-    this.mats = []; for (const f of new Set([0, 1, ...world.players.flatMap((p) => [armyOf(p), sideOf(armyOf(p))])])) this.mats[f] = ((f) => { const pal = palette(f, theme); pal.spl = north(f) ? COATS[(f - 8) >> 1][4] || .25 : 0; const soil = SOIL[theme], o = { u: uberMaterial(assets, { pal, soil }), i: uberMaterial(assets, { pal, infantry: 1 }), b: uberMaterial(assets, { pal, building: 1 }), s: uberMaterial(assets, { pal, building: 1, solid: 1 }) }; o.b.userData.bld = o.s.userData.bld = 1; return o; })(f); this.ghostMat = uberMaterial(assets, { pal: palette(0, theme), ghost: 1 });
-    this.colors = world.players.map((p) => new THREE.Color(COLORS[p.color])); this.neutral = new THREE.Color(0x8d8a80); this.kept = new Map(); this.makeNodes(); this.makeContacts(); this.blood = new Blood(this.scene); this.bigM = [];
+    this.mats = []; for (const f of new Set([0, 1, ...world.players.flatMap((p) => [armyOf(p), sideOf(armyOf(p))])])) this.mats[f] = ((f) => { const pal = palette(f, theme); pal.spl = north(f) ? COATS[(f - 8) >> 1][4] || .25 : 0; const soil = SOIL[theme], cut = {}, o = { /* for vehicles: the same paint, cut down to the kinds of surface a shape has, see fold in kit.js */ of: (g) => cut[setOf(g)] ||= uberMaterial(assets, { pal, soil, has: SETS[setOf(g)] }), i: uberMaterial(assets, { pal, infantry: 1, has: MEN }), b: uberMaterial(assets, { pal, building: 1 }), s: uberMaterial(assets, { pal, building: 1, solid: 1 }) }; o.b.userData.bld = o.s.userData.bld = 1; return o; })(f); this.ghostMat = uberMaterial(assets, { pal: palette(0, theme), ghost: 1 });
+    this.colors = world.players.map((p) => new THREE.Color(COLORS[p.color])); this.neutral = new THREE.Color(0x8d8a80); this.kept = new Map(); this.makeNodes(); this.makeContacts(); this.blood = new Blood(this.scene); this.bigM = []; this.ready();
   }
+  // Every paint for vehicles is drawn once while the loading screen is up, on a triangle without size: the first use of one takes the graphics chip up to half a second
+  ready() {
+    this.trial = SETS.map((has, set) => { const g = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['aCol', 3], ['aMat', 4], ['aEdge', 1], ['aUv', 3]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * 3).fill(k === 'aMat' ? has.at(-1) : 0), n)); g.setIndex([0, 1, 2]); g.userData.set = set; return new Batch(g, this.mats[0].of(g), 0, this.group); }); this.tries = 4;
+  }
+  tried() { const go = --this.tries > 0; for (const b of this.trial) { if (go) b.add(NOWHERE, 0, 0, 0, 0, this.neutral); b.flush(); if (!go) { this.group.remove(b.mesh, b.pre); b.mesh.dispose(); b.pre.dispose(); b.geo.dispose(); } } if (!go) this.trial = null; }
   // how a building stands and looks: turned by quarters, one of several models, one of several paints. Only the picture, never the game.
   look(b) {
     let s = b.id * 7 + (b.cx * 31 + b.cz * 17); const h = (n) => { s = Math.imul(s ^ s >>> 13, 0x5bd1e995) + 0x9e3779b9 | 0; return ((s ^ s >>> 15) >>> 0) % n; }; h(9); const neu = b.d.neutral && b.type !== 'oil', n = VARIANTS[b.type] || 2, city = CITY.has(b.type) && this.street(b), home = HOMES.has(b.type) && this.street(b), sq = b.d.w === b.d.h, r = b.face ?? (neu ? sq ? h(4) : h(2) * 2 : 0), f = b.seg ?? (city ? city.f : home ? home.f : neu ? h(n) : 0);
@@ -128,7 +134,7 @@ export class Entities {
   }
   // still: belongs to the kept landscape (plate.js) and is only handed over when a tile is drawn
   // i: number of the part, 'h' what makes a house held, 'e' + number what the third rank adds (fit.js)
-  batch(type, fac, i, solid, still) { if (i === 'h' || i === 'n') solid = 0; /* the city's quicker paint knows no colours */ const k = type + fac + '_' + i + (solid ? 's' : '') + (still ? '#' : ''); let b = this.batches.get(k); if (!b) { const m = model(type, fac); b = new Batch(i === 'h' ? held(type, fac).geo : i === 'n' ? inside(type, fac).geo : i[0] === 'e' ? elite(type, fac)[i.slice(1)].geo : m.parts[i].geo, m.inf ? this.mats[fac].i : m.isB || m.bb ? this.mats[sideOf(fac)][solid ? 's' : 'b'] : this.mats[fac].u, m.inf, this.group, still); this.batches.set(k, b); } return b; }
+  batch(type, fac, i, solid, still) { if (i === 'h' || i === 'n') solid = 0; /* the city's quicker paint knows no colours */ const k = type + fac + '_' + i + (solid ? 's' : '') + (still ? '#' : ''); let b = this.batches.get(k); if (!b) { const m = model(type, fac); const g = i === 'h' ? held(type, fac).geo : i === 'n' ? inside(type, fac).geo : i[0] === 'e' ? elite(type, fac)[i.slice(1)].geo : m.parts[i].geo; b = new Batch(g, m.inf ? this.mats[fac].i : m.isB || m.bb ? this.mats[sideOf(fac)][solid ? 's' : 'b'] : this.mats[fac].of(g), m.inf, this.group, still); this.batches.set(k, b); } return b; }
   makeNodes() { this.piles = this.w.nodes.map((n) => plan(n.id)); this.nodeK = this.w.nodes.map(() => 0); }
   // piles are part of the kept landscape; every crate that is carried off has its tiles drawn again
   updateNodes() {
@@ -291,7 +297,7 @@ export class Entities {
     for (const [id, o] of this.kept) if (!o.off && !w.ents.has(id)) { o.off = 1; this.plate.change([o.X - o.r, o.Y - o.r, o.X + o.r, o.Y + o.r + o.t], () => this.kept.delete(id)); }
     this.updateWrecks(dt); this.updateProjs(dt, a, pid);
     if ((this.first = (this.first || 0) + 1) < 4) { m4.makeScale(0, 0, 0); for (const [t, solid] of [['rifle'], ['truck'], ['barracks'], ['barracks', 1]]) this.batch(t, 0, 0, solid).add(m4, 0, 0, 0, 0, COL0, t === 'rifle' && [0, 0, 0, 0]); } /* one of each kind of paint, too small to see: see first.js */
-    this.contacts(dt); this.dig.holes(w.holes, (h) => spec || w.visible(pid, { x: h.x, z: h.z, p: -5, kind: 'u' })); this.dig.scrapes(w.berms, (h) => spec || w.visible(pid, { x: h.x, z: h.z, p: -5, kind: 'u' })); /* what the enemy has dug shows when somebody has been there to see it */ this.cast.end(); this.tris = 0; for (const b of this.batches.values()) if (!b.still) { this.tris += b.n * (b.geo.userData.draw ? b.geo.userData.draw[0][1] : b.geo.index?.count || 0) / 3; b.flush(); } if (this.st.size > 900) for (const id of this.st.keys()) if (!w.ents.has(id)) this.st.delete(id);
+    this.contacts(dt); this.dig.holes(w.holes, (h) => spec || w.visible(pid, { x: h.x, z: h.z, p: -5, kind: 'u' })); this.dig.scrapes(w.berms, (h) => spec || w.visible(pid, { x: h.x, z: h.z, p: -5, kind: 'u' })); /* what the enemy has dug shows when somebody has been there to see it */ this.cast.end(); if (this.trial) this.tried(); this.tris = 0; for (const b of this.batches.values()) if (!b.still) { this.tris += b.n * (b.geo.userData.draw ? b.geo.userData.draw[0][1] : b.geo.index?.count || 0) / 3; b.flush(); } if (this.st.size > 900) for (const id of this.st.keys()) if (!w.ents.has(id)) this.st.delete(id);
   }
   // damage in steps, so that a burning house is not drawn anew with every shot
   dmg(e) { return Math.round(Math.max(0, .72 - e.hp / e.mhp) * .9 * 14) / 14; }
