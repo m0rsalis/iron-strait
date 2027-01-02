@@ -11,6 +11,7 @@ const SET = {
   varnholm: 'mast fuel', 'varnholm-sun': 'fuel camp', kaldvik: 'shop mast', severny: 'camp mast', grauwald: 'camp fuel', hohenfeld: 'fuel shop', hudson: 'shop camp', 'hudson-dusk': 'mast shop', nordsund: 'mast shop', altmark: 'fuel mast',
   'bir-tamar': 'fuel mast shop camp', wildenjoch: 'mast shop', 'val-brenada': 'shop camp fuel', kurudere: 'camp fuel', demirhan: 'fuel shop camp mast', 'kilometre-41': 'shop fuel mast camp', 'krasny-val': 'mast camp shop fuel', valdemar: '- fuel shop mast', ravnsoy: 'mast fuel shop camp',
   donauried: 'fuel camp shop mast', solling: 'camp fuel mast shop', 'qaret-salma': 'shop fuel', rothenfurt: 'fuel mast', hexenklippen: 'mast camp', 'ain-zaghra': 'fuel shop', kranichau: 'fuel camp', falkenried: 'shop mast fuel camp', schwarzgrube: 'camp shop', 'block-nine': 'mast shop', dreitannen: 'camp mast', akkaya: 'mast fuel',
+  'chornaya-lamba': 'shop fuel', kaldahraun: 'mast shop fuel camp',
 };
 // n: how many points the map has got; an even number means that none lies in the middle
 export function kindsOf(id, n) { const l = (SET[id] || '').split(' '), mid = n % 2; return Array.from({ length: n }, (_, i) => { const k = mid && !i ? l[0] : l[1 + ((i - mid) >> 1)]; return KINDS[k] ? k : ''; }); }
