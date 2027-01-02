@@ -23,6 +23,6 @@ test('the kept landscape and the trees drawn live both look it up', () => {
 });
 test('a blast that nobody can see bends no grass', () => {
   const P = new Push(), far = { x: 0, z: 0, r: 100 }; P.hit(400, 0, 4); P.update(1 / 60, [], far); assert.equal(G.uPushOn.value, 0); P.hit(20, 0, 4); for (let i = 0; i < 18; i++) P.update(1 / 60, [], far); assert.equal(G.uPushOn.value, 1); assert.ok(at(P, 28, 0)[0] > .5);
-  const Q = new Push(); Q.hit(400, 0, 4); Q.update(1 / 60, []); Q.hit(20, 0, 4); for (let i = 0; i < 18; i++) Q.update(1 / 60, []); for (let x = -90; x < 90; x += 7) assert.deepEqual(at(P, x, 5), at(Q, x, 5), 'on view nothing changes');
+  const Q = new Push(); Q.hit(160, 160, 4); Q.update(1 / 60, []); Q.hit(20, 0, 4); for (let i = 0; i < 18; i++) Q.update(1 / 60, []); for (let x = -90; x < 90; x += 7) assert.deepEqual(at(P, x, 5), at(Q, x, 5), 'on view nothing changes'); /* one 400 m away would fall on the same knots, which was wrong before */
 });
 test('the tables say what the formula says', () => { for (let r = 0; r < 60; r += .7) for (let t = 0; t < 3.6; t += .05) assert.ok(Math.abs(quick(6, r, t, .3) - front(6, r, t, .3)) < .01, r + ' ' + t); });

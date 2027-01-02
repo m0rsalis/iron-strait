@@ -27,6 +27,11 @@ export function quick(s, r, t, w = 0) { const a = t - r / FRONT; if (a <= 0 || a
 // The air under a rotor: nothing right below the hub, most at the edge of the disc, gone at three times that. up: metres above the ground
 export function wash(r, disc, up) { const q = r / disc; return q > 3 ? 0 : 4.2 * q * Math.exp(.5 - q * q * .5) * Math.max(0, Math.min(1, 1.55 - up / 16)); }
 
+// Three loops over the whole map, each in a function of its own: inside update(), next to functions that share its variables, Safari never made fast code of them and they took ten times as long
+const fade = (W, k) => { for (let i = 0; i < W.length; i++) W[i] *= k; };
+const flutter = (W, A, t) => { for (let j = 0, i = 0; j < KNOTS; j++) for (let q = 0; q < KNOTS; q++, i++) { const x = W[i * 2], z = W[i * 2 + 1], m = Math.abs(x) + Math.abs(z); if (m < .004) continue; const f = .78 + .20 * Math.sin(t * 9.5 + q * .62 + j * .35) + .13 * Math.sin(t * 14.3 - q * .30 + j * .71); /* the blades beat it: it never presses evenly */ A[i * 4] = x * f; A[i * 4 + 1] = z * f; A[i * 4 + 2] = Math.min(1, m); } };
+const limit = (A) => { for (let i = 0; i < A.length; i += 4) { const x = A[i], z = A[i + 1], q = x * x + z * z; if (q > MOST * MOST) { const m = MOST / Math.sqrt(q); A[i] = x * m; A[i + 1] = z * m; } } };
+
 export class Push {
   constructor() {
     const n = KNOTS * KNOTS; this.a = new Float32Array(n * 4); this.w = new Float32Array(n * 2); this.hits = []; this.busy = 0; this.t = 0;
@@ -42,11 +47,11 @@ export class Push {
     this.t += dt; const t = this.t, A = this.a, W = this.w; this.hits = this.hits.filter((h) => t - h.t < LIFE + h.s * 10.3 / FRONT); const hits = this.hits.filter((h) => !view || Math.abs(h.x - view.x) + Math.abs(h.z - view.z) < view.r + h.s * 10.3); if (rotors.length) this.busy = 2.5; else this.busy = Math.max(0, this.busy - dt);
     const on = hits.length || this.busy > 0; G.uPushOn.value = on ? 1 : 0; if (!on) { if (this.dirty) { W.fill(0); this.dirty = 0; } return; } this.dirty = 1;
     // what a rotor has bent down comes up again within a second after it has gone
-    const k = Math.exp(-dt * 2.3), g = 1 - Math.exp(-dt * 11.3); A.fill(0); if (this.busy) for (let i = 0; i < W.length; i++) W[i] *= k;
+    const k = Math.exp(-dt * 2.3), g = 1 - Math.exp(-dt * 11.3); A.fill(0); if (this.busy) fade(W, k);
     for (const [x, z, disc, up] of rotors) this.each(x, z, disc * 3, (i, l, X, Z) => { const p = wash(l, disc, up) * 1.2; W[i * 2] += (X * p - W[i * 2]) * g * Math.min(1, p * 3); W[i * 2 + 1] += (Z * p - W[i * 2 + 1]) * g * Math.min(1, p * 3); });
-    if (this.busy) for (let j = 0, i = 0; j < KNOTS; j++) for (let q = 0; q < KNOTS; q++, i++) { const x = W[i * 2], z = W[i * 2 + 1], m = Math.abs(x) + Math.abs(z); if (m < .004) continue; const f = .78 + .20 * Math.sin(t * 9.5 + q * .62 + j * .35) + .13 * Math.sin(t * 14.3 - q * .30 + j * .71); /* the blades beat it: it never presses evenly */ A[i * 4] = x * f; A[i * 4 + 1] = z * f; A[i * 4 + 2] = Math.min(1, m); }
+    if (this.busy) flutter(W, A, t);
     for (const h of hits) this.each(h.x, h.z, h.s * 10.3, (i, l, X, Z, wx, wz) => { const p = quick(h.s, l, t - h.t, .55 * Math.sin(wx * .21 + wz * .17)); A[i * 4] += X * p; A[i * 4 + 1] += Z * p; }, view);
-    for (let i = 0; i < A.length; i += 4) { const x = A[i], z = A[i + 1], q = x * x + z * z; if (q > MOST * MOST) { const m = MOST / Math.sqrt(q); A[i] = x * m; A[i + 1] = z * m; } } this.tex.needsUpdate = true;
+    limit(A); this.tex.needsUpdate = true;
   }
   dispose() { this.tex.dispose(); G.uPush.value = null; G.uPushOn.value = 0; }
 }
