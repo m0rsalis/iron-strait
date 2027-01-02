@@ -99,6 +99,8 @@ const VPOS = `\n{ vec4 wp_ = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\n wp_
 THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n#ifdef WORLD_FX\n directLight.color *= cloudSh; if (uSh2On > .5 && dot(geometryNormal, directLight.direction) > 0.) { vec4 s2 = uSh2M * vec4(vWPos + uSunDirW * .12, 1.); directLight.color *= smoothSh(uSh2, s2.xyz, .0004); }\n#endif\n');
 
 let uid = 0;
+// What is the same all over a map and never changes in a match is written into the shader as a plain number. As a uniform it kept every pixel carrying the streets, runways and dunes of other maps along
+const fixed = (q, set) => { for (const [k, v] of Object.entries(set)) { const n = (x) => (+x).toFixed(4), is = new RegExp(`\\b${k}\\b`); if (!is.test(q)) continue; let t = 'float'; q = q.replace(/uniform (float|vec2) ([^;]*);/g, (a, ty, l) => { const w = l.split(',').map((x) => x.trim()); if (!w.includes(k)) return a; t = ty; const o = w.filter((x) => x !== k); return (o.length ? `uniform ${ty} ${o.join(', ')}; ` : '') + `const ${ty} ${k} = ${ty === 'float' ? n(v) : `vec2(${v.map(n).join(', ')})`};`; }); if (!q.includes(`const ${t} ${k} = `)) throw new Error('not a uniform: ' + k); } return q; };
 export function patch(mat, o = {}) {
   mat.defines = { ...(mat.defines || {}), WORLD_FX: '' }; const key = 'w' + (o.key || uid++);
   mat.onBeforeCompile = (s) => {
@@ -125,7 +127,7 @@ export function patch(mat, o = {}) {
  if (uPlate > .5) gl_FragColor.a = clamp(dot(reflectedLight.directDiffuse + reflectedLight.directSpecular, vec3(.3, .59, .11)) / max(dot(outgoingLight, vec3(.3, .59, .11)), 1e-5), 0., .985);
 #endif
 `) + ' if (uPlate > -.5) gl_FragColor.rgb = enc(gl_FragColor.rgb);\n');
-    s.fragmentShader = f; if (o.hook) o.hook(s);
+    s.fragmentShader = f; if (o.hook) o.hook(s); if (o.set) { s.fragmentShader = fixed(s.fragmentShader, o.set); s.vertexShader = fixed(s.vertexShader, o.set); }
   };
   mat.customProgramCacheKey = () => key; return mat;
 }
