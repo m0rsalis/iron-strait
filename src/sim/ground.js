@@ -3,6 +3,7 @@
 import { hyp } from './dm.js';
 import { N, HALF } from './map.js';
 import { DT } from './data.js';
+import { KINDS, kindsOf } from './kinds.js';
 // r: how near counts; take: seconds one squad needs to raise its flag, and as long again to pull down somebody else's; pay: supplies a second for each; base: no nearer to a base than that, and `wide` for the next point; pile: nor to a supply dump
 export const POINT = { r: 13, take: 9, fast: 2, pay: 9, base: 92, wide: 66, pile: 24, edge: 26 };
 // how many a map gets: three for up to four players, so that one place more or less decides and nobody has to be everywhere; with more players it goes by the size in squares
@@ -28,7 +29,7 @@ export function sites(w) {
 export const ground = {
   // p: the player who holds it, -1 nobody; up: how far the flag of side `by` is up, 0 to 1; hot: two sides are there at once
   layPoints() {
-    this.points = !this.cfg.hold /* annihilation: only the enemy counts */ || this.map.starts.length < 2 || this.alone ? [] : sites(this).map((s, i) => ({ id: i, ...(s.isle && { isle: 1 }), x: s.x, z: s.z, y: this.h(s.x, s.z), p: -1, by: -1, up: 0, hot: false })); this.score = {}; for (const p of this.players) this.score[p.team] = 0;
+    this.points = !this.cfg.hold /* annihilation: only the enemy counts */ || this.map.starts.length < 2 || this.alone ? [] : sites(this).map((s, i, l) => ({ id: i, kind: kindsOf(this.cfg.map?.id, l.length)[i], ...(s.isle && { isle: 1 }), x: s.x, z: s.z, y: this.h(s.x, s.z), p: -1, by: -1, up: 0, hot: false })); this.score = {}; for (const p of this.players) this.score[p.team] = 0;
     for (const o of this.points) { const cx = Math.floor((o.x + HALF) / 4), cz = Math.floor((o.z + HALF) / 4); for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) this.nobuild[(cz + j) * N + cx + i] = 1; }
   },
   tickPoints() {
@@ -40,7 +41,8 @@ export const ground = {
       if (o.by >= 0 && o.by !== t) { o.up -= v; if (o.up <= 0) { o.up = 0; o.by = t; if (o.p >= 0) { this.ev('point', { i: o.id, p: -1, was: o.p, x: o.x, z: o.z }); o.p = -1; } } continue; }
       o.by = t; o.up += v; if (o.up >= 1) { o.up = 1; let b = -1, n = 0; for (const [p, k] of who) if (this.players[p].team === t && k > n) { n = k; b = p; } o.p = b; this.ev('point', { i: o.id, p: b, was: -1, x: o.x, z: o.z }); }
     }
-    if (this.points.length) for (const o of this.points) if (o.p >= 0) { const p = this.players[o.p]; this.earn(p, POINT.pay * T); this.score[p.team] += T / this.points.length; }
+    for (const o of this.points) this.tickKind(o, T);
+    if (this.points.length) for (const o of this.points) if (o.p >= 0) { const p = this.players[o.p]; this.earn(p, (KINDS[o.kind]?.pay ?? POINT.pay) * T); this.score[p.team] += T / this.points.length; }
     if (this.points.length && !this.over) for (const t in this.score) if (this.score[t] >= HOLD) { this.over = { team: +t, t: this.time, held: 1 }; this.ev('over', { team: +t, held: 1 }); break; }
   },
 };

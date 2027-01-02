@@ -1,6 +1,6 @@
 // In-match interface: sidebar, selection panel, messages, tooltips and the health-bar overlay.
 import { UNITS, BUILDINGS, POWERS, DOCTRINE, WEAPONS, COLORS, CELL, homeOf, mayHave, unitDef, powersOf, BERM, armyOf } from '../sim/data.js';
-import { defOf, lineOf, tabOf, cellOf } from '../sim/world.js'; import { Bar, drawPoints, letter } from './ground.js'; import { HOLD } from '../sim/ground.js';
+import { defOf, lineOf, tabOf, cellOf } from '../sim/world.js'; import { Bar, drawPoints, letter } from './ground.js'; import { KINDS } from '../sim/kinds.js'; import { HOLD } from '../sim/ground.js';
 const nameFor = (d, f) => (Array.isArray(d.name) ? d.name[f] : d.name), tipOf = (d, f) => (Array.isArray(d.tip) ? d.tip[f] : d.tip);
 import { N, HALF } from '../sim/map.js';
 import { Minimap } from './minimap.js';
@@ -68,7 +68,8 @@ export class Hud {
       case 'capture': if (o.p === id) { A.say('capture'); this.msg(this.nameOf(o.e) + ' captured', 'good'); } else if (o.was === id) { A.say('blost'); this.msg(this.nameOf(o.e) + ' was captured by the enemy', 'bad'); hit(o.e.x, o.e.z); } break;
       case 'storm': if (o.e.p === id) { this.msg('Enemy soldiers are in your ' + this.nameOf(o.e), 'bad'); hit(o.e.x, o.e.z); } break;
       case 'stormed': if (o.p === id) this.msg(this.nameOf(o.e) + ' taken', 'good'); else if (o.was === id) { this.msg(this.nameOf(o.e) + ' lost to the enemy', 'bad'); hit(o.e.x, o.e.z); } break; case 'held': if (o.e.p === id) this.msg(this.nameOf(o.e) + ' held', 'good'); else if (o.p === id) this.msg('Our men did not come out again', 'bad'); break;
-      case 'point': { const q = o.p >= 0 ? this.w.players[o.p] : null, was = o.was >= 0 ? this.w.players[o.was] : null, n = 'Strongpoint ' + letter(o.i); if (q && q.team === me.team) { if (o.p === id) A.say('capture'); this.msg(n + ' is ours', 'good'); if (!this.taught && o.p === id) { this.taught = 1; this.msg('It brings supplies for as long as you hold it.'); } } else if (was && was.team === me.team) { this.msg(n + ' lost to the enemy', 'bad'); hit(o.x, o.z); } break; }
+      case 'point': { const q = o.p >= 0 ? this.w.players[o.p] : null, was = o.was >= 0 ? this.w.players[o.was] : null, k = KINDS[this.w.points[o.i]?.kind], n = (k ? k.name : 'Strongpoint') + ' ' + letter(o.i); if (q && q.team === me.team) { if (o.p === id) A.say('capture'); this.msg(n + ' is ours', 'good'); if (o.p === id && !(this.taught ||= {})[k?.name || '']) { this.taught[k?.name || ''] = 1; this.msg(k ? k.tip : 'It brings supplies for as long as you hold it.'); } } else if (was && was.team === me.team) { this.msg(n + ' lost to the enemy', 'bad'); hit(o.x, o.z); } break; }
+      case 'fresh': if (o.p === id) this.msg('A squad has come to ' + KINDS.camp.name.toLowerCase() + ' ' + letter(o.i), 'good'); break;
       case 'cleared': if (o.p === id) this.msg('Minefield cleared', 'good'); else if (o.e.p === id) this.msg('A minefield was cleared', 'bad'); break;
       case 'power': { const q = this.w.players[o.p]; if (o.k === 'recon' && q && q !== me && q.team === me.team) { this.msg(`${q.name} sends a recon flight`); hit(o.x, o.z); } } break; // what it shows, the whole team sees
       case 'weather': { const s = SAID[o.k][o.on ? 0 : 1]; if (s) this.msg(s, o.on ? 'bad' : ''); } break;
