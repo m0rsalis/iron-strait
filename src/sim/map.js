@@ -45,7 +45,7 @@ export const MAPS = [
   { id: 'block-nine', arrive: 'road', name: 'Block Nine', sub: 'Power station · wet snow', seed: 3304, water: 0, hills: 0, ridge: 0, forest: 1, theme: 'slush', lay: 'station', seats: 2, size: 112 },
   { id: 'dreitannen', arrive: 'road', name: 'Dreitannen', sub: 'Spessart · clear autumn day', seed: 3405, water: 0, hills: 0, ridge: 0, forest: 1, theme: 'clear', lay: 'dreitannen' },
   { id: 'akkaya', arrive: 'air', name: 'Akkaya', sub: 'Eastern Turkey · dust and low sun', seed: 3506, water: .05, hills: 0, ridge: 0, forest: 1, theme: 'dust', lay: 'akkaya' },
-  { id: 'chornaya-lamba', arrive: 'road', name: 'Chornaya Lamba', sub: 'Karelian bog · clear autumn day', seed: 3607, water: .05, hills: 0, ridge: 0, forest: 1, theme: 'steppe', lay: 'karelia' },
+  { id: 'chornaya-lamba', arrive: 'road', name: 'Chornaya Lamba', sub: 'Karelian bog · clear autumn day', seed: 3607, water: .05, hills: 0, ridge: 0, forest: 1, theme: 'clear', lay: 'karelia' },
   { id: 'kaldahraun', arrive: 'air', name: 'Kaldahraun', sub: 'Iceland, lava field · cold drizzle', seed: 3708, water: .05, hills: 0, ridge: 0, forest: 1, theme: 'summer', lay: 'kaldahraun', seats: 6, size: 192 },
 ];
 // landscapes laid out by hand, see lay.js
