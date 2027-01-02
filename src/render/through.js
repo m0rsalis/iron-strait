@@ -44,8 +44,8 @@ export class Through {
           #endif
         }` });
   }
-  // one set for every paint: that of its batch
-  set(b) { const k = b.mesh.material; if (!this.mats.has(k)) { const t = new THREE.Vector3(...k.userData.tone || [.2, .19, .14]); this.mats.set(k, [0, 1, 2, 3].map((i) => this.make(b.inf, t, i))); } return this.mats.get(k); }
+  // one set for every tone of paint, for men and for vehicles
+  set(b) { const q = b.mesh.material.userData.tone || [.2, .19, .14], k = (b.inf ? 'i' : '') + q; if (!this.mats.has(k)) { const t = new THREE.Vector3(...q); this.mats.set(k, [0, 1, 2, 3].map((i) => this.make(b.inf, t, i))); } return this.mats.get(k); }
   // How high everything reaches that could hide a unit, every two metres: once for the trees, while houses and hills are looked up where they are kept (terrain.js).
   // A felled tree stays in it, which costs a little time and shows nothing wrong: the depth of the landscape decides for every pixel.
   roof() {
