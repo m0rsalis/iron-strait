@@ -61,8 +61,8 @@ export class Through {
   // Takes over from the live picture whatever is covered at the moment: usually few, and the graphics chip never hears of the others
   sync(batches) {
     this.n = 0; for (const [k, b] of batches) {
-      let g = this.on.get(b); if (g === undefined) this.on.set(b, g = isUnit(k) ? { cap: 0, w: b.inf ? .9 : 3.2, sea: UNITS[kind(k)].cls === 'ship', air: !!UNITS[kind(k)].role } : null); if (!g) continue; const n = b.mesh.visible ? b.mesh.count : 0, M = b.mesh.instanceMatrix.array; let c = 0;
-      for (let i = 0; i < n; i++) { const o = i * 16; if (g.air && this.home.some((u) => Math.abs(u.x - M[o + 12]) + Math.abs(u.z - M[o + 14]) < 3)) continue; if (!g.sea && !this.covered(M[o + 12], M[o + 13], M[o + 14], g.w)) continue; if (c >= g.cap) this.grow(g, b); for (const [q, a, d] of g.of) { const A = q(b); for (let j = 0; j < d; j++) a.array[c * d + j] = A[i * d + j]; } if (b.inf) g.of[1][1].array[c * 4 + 1] = this.level(M[o + 12], M[o + 14]); c++; }
+      let g = this.on.get(b); if (g === undefined) this.on.set(b, g = isUnit(k) ? { cap: 0, w: b.inf ? .9 : 3.2, sea: UNITS[kind(k)].cls === 'ship', air: !!UNITS[kind(k)].role } : null); if (!g) continue; const n = b.mesh.visible ? b.mesh.count : 0, M = b.D, S = b.S; let c = 0;
+      for (let i = 0; i < n; i++) { const o = i * S; if (g.air && this.home.some((u) => Math.abs(u.x - M[o + 12]) + Math.abs(u.z - M[o + 14]) < 3)) continue; if (!g.sea && !this.covered(M[o + 12], M[o + 13], M[o + 14], g.w)) continue; if (c >= g.cap) this.grow(g, b); for (const [q, a, d] of g.of) for (let j = 0; j < d; j++) a.array[c * d + j] = M[o + q + j]; if (b.inf) g.of[1][1].array[c * 4 + 1] = this.level(M[o + 12], M[o + 14]); c++; }
       if (g.all) { for (const m of g.all) { m.count = c; m.visible = c > 0; } if (c) for (const [, a] of g.of) a.needsUpdate = true; } this.n += c;
     }
   }
@@ -71,7 +71,7 @@ export class Through {
   grow(g, b) {
     const old = g.of, all0 = g.all, cap = g.cap = g.cap * 2 || 16, G = new THREE.BufferGeometry(), src = b.mesh.geometry, L = b.geo.userData.draw; for (const k of ['position', 'normal', 'aBone', 'aMat']) if (src.attributes[k]) G.setAttribute(k, src.attributes[k]); if (src.index) G.setIndex(src.index); if (L) G.setDrawRange(...L[1]);
     const M = new THREE.InstancedBufferAttribute(new Float32Array(cap * 16), 16); g.all = this.set(b).map((m, i) => { const me = new THREE.InstancedMesh(G, m, 0); me.instanceMatrix = M; me.frustumCulled = false; me.renderOrder = -999 + i * .1; return me; });
-    g.of = [[(b) => b.mesh.instanceMatrix.array, M, 16]]; for (const [k, name, d] of [['aD', 'aData', 4], ['aT', 'aTeam', 3], ...b.inf ? [['aA', 'aAnim', 4]] : [['aW', 'aSw', 4]]]) { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * d), d); G.setAttribute(name, a); g.of.push([(b) => b[k].array, a, d]); }
+    g.of = [[0, M, 16]] /* where it lies in the batch, see alloc() in entities.js */; for (const [k, name, d] of [[16, 'aData', 4], [20, 'aTeam', 3], ...b.inf ? [[28, 'aAnim', 4]] : [[24, 'aSw', 4]]]) { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * d), d); G.setAttribute(name, a); g.of.push([k, a, d]); }
     if (old) old.forEach(([, a], i) => g.of[i][1].array.set(a.array)); if (all0) { this.root.remove(...all0); for (const m of all0) m.dispose(); } this.root.add(...g.all);
   }
   // units: a plane parked in its hangar is not marked, everybody knows that it is there

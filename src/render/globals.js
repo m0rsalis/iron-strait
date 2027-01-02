@@ -7,7 +7,7 @@ export const CAM_RIGHT = new THREE.Vector3(Math.cos(YAW), 0, -Math.sin(YAW));
 export const CAM_UP = new THREE.Vector3().crossVectors(CAM_DIR, CAM_RIGHT).normalize();
 
 export const G = {
-  tMen: { value: null } /* bones of all soldiers, body.js */, uTime: { value: 0 }, uHalf: { get value() { return HALF; } }, uBias: { value: 0 }, uFow: { value: null }, uNoise: { value: null }, uFowOn: { value: 1 },
+  tMen: { value: null } /* bones of all soldiers, body.js */, uTime: { value: 0 }, uHalf: { get value() { return HALF; } }, uBias: { value: 0 }, uFow: { value: null }, uNoise: { value: null }, uCamo: { value: null }, uCloudT: { value: null }, uCloudR: { value: new THREE.Vector4(0, 0, 1, 0) } /* the shade of the clouds over the screen, see sky() in engine.js: from where, one over how wide, is it there */, uFowOn: { value: 1 },
   uHaze: { value: new THREE.Color(0x9fb2c4) }, uHazeAmt: { value: 0.0016 }, uFocus: { value: new THREE.Vector3() },
   uCloud: { value: 0.55 }, uWet: { value: 0 }, uGlow: { value: 1 }, uMist: { value: 0 }, tRefl: { value: null }, uReflM: { value: new THREE.Matrix4() }, uReflOn: { value: 0 }, uReflH: { value: 0 }, uSnow: { value: 0 }, uStorm: { value: 0 } /* how hard it blows: sand or snow, 0 to 1 */, uTurf: { value: new THREE.Vector3(.105, .125, .040) } /* what grows on heaped earth */, uWind: { value: new THREE.Vector2(1, .35) },
   uSky: { value: null }, uFogK: { value: 1 } /* the eye opens in the dark: unknown ground must not start to shine */, uHeight: { value: null }, uGround: { value: null }, uMask: { value: null }, uSunDir: { value: new THREE.Vector3(.5, .6, -.4).normalize() }, uSunCol: { value: new THREE.Color(1, 1, 1) },
@@ -36,11 +36,13 @@ float smoothSh(sampler2D m, vec3 c, float bias) { if (c.x < .002 || c.y < .002 |
 // uHalf: half the width of the map in metres. Maps come in more than one size, and a compiled shader outlives a match
 export const HALF_GLSL = '\n#ifndef HALF_\n#define HALF_\nuniform float uHalf; vec2 mapUv(vec2 p){ return (p + uHalf) / (uHalf * 2.); }\n#endif\n';
 export const CLOUD_GLSL = HALF_GLSL + /* glsl */`
-float cloudShadow(vec2 p){ vec2 q = p * .0021 + uWind * uTime * .0028; float n = texture2D(uNoise, q).r * .50 + texture2D(uNoise, q * 2.3 + .37).g * .30 + texture2D(uNoise, q * 5.1 + .71).b * .20; /* pools of sun a few dozen metres wide between darker ground */ return mix(1., smoothstep(.60, .44, n), uCloud); }
+uniform sampler2D uCloudT; uniform vec4 uCloudR;
+float cloudFresh(vec2 p){ vec2 q = p * .0021 + uWind * uTime * .0028; float n = texture2D(uNoise, q).r * .50 + texture2D(uNoise, q * 2.3 + .37).g * .30 + texture2D(uNoise, q * 5.1 + .71).b * .20; /* pools of sun a few dozen metres wide between darker ground */ return mix(1., smoothstep(.60, .44, n), uCloud); }
+float cloudShadow(vec2 p){ return uCloudR.w > .5 ? texture2D(uCloudT, (p - uCloudR.xy) * uCloudR.z).r : cloudFresh(p); }
 `;
 export const COMMON = ENC + SMOOTH_SH + /* glsl */`
 uniform float uPlate;
-uniform float uTime, uGlow, uMist, uHazeAmt, uCloud, uWet, uSnow, uFowOn; uniform sampler2D uFow, uNoise; uniform vec3 uHaze, uFocus, uTurf; uniform vec2 uWind; uniform float uFogK;
+uniform float uTime, uGlow, uMist, uHazeAmt, uCloud, uWet, uSnow, uFowOn; uniform sampler2D uFow, uNoise, uCamo; uniform vec3 uHaze, uFocus, uTurf; uniform vec2 uWind; uniform float uFogK;
 ${CLOUD_GLSL}
 uniform float uBias, uSh2On; uniform sampler2D uSh2; uniform mat4 uSh2M; uniform vec3 uSunDirW; uniform vec3 uBnc; uniform sampler2D uSky;
 // how much of the sky a point can see: little under trees, between walls and in a gully, all of it above the roofs. See Terrain.sky.
@@ -159,6 +161,15 @@ export function makeNoiseTexture(size = 256) {
   const d = new Uint8Array(size * size * 4); const oct = (seed) => { const out = new Float32Array(size * size); let amp = 1, tot = 0; for (let p = 4; p <= 128; p *= 2) { const g = new Float32Array(p * p); let s = seed * 131 + p * 17 | 1; for (let i = 0; i < p * p; i++) { s = Math.imul(s ^ s >>> 15, 2246822519) + 0x9e3779b9 | 0; g[i] = ((s ^ s >>> 13) >>> 0) / 4294967296; } for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const fx = x / size * p, fy = y / size * p, i = fx | 0, j = fy | 0; let u = fx - i, v = fy - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const a = g[j * p + i], b = g[j * p + (i + 1) % p], c = g[(j + 1) % p * p + i], e = g[(j + 1) % p * p + (i + 1) % p]; out[y * size + x] += amp * ((a + (b - a) * u) * (1 - v) + (c + (e - c) * u) * v); } tot += amp; amp *= .55; } return out.map((q) => q / tot); };
   for (let k = 0; k < 4; k++) { const o = oct(k + 3); let lo = 1, hi = 0; for (const q of o) { lo = Math.min(lo, q); hi = Math.max(hi, q); } for (let i = 0; i < o.length; i++) d[i * 4 + k] = (o[i] - lo) / (hi - lo) * 255; }
   const t = new THREE.DataTexture(d, size, size, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+}
+
+// Where the patches of camouflage lie: three fields of noise with a wandering edge, one in each colour, over 64 measures of cloth. Every pixel of every hull used to work this
+// out with four looks into the noise. Beyond the edge the pattern turns back on itself, so there is no seam
+export function camo(r, noise) {
+  const t = new THREE.WebGLRenderTarget(1024, 1024, { type: 'UNSIGNED_INT_2_10_10_10_REV', internalFormat: 'RGB10_A2', depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.MirroredRepeatWrapping, wrapT: THREE.MirroredRepeatWrapping });
+  const g = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)), m = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { n: { value: noise } }, vertexShader: 'void main() { gl_Position = vec4(position.xy, 0., 1.); }',
+    fragmentShader: 'uniform sampler2D n; void main() { vec2 q = gl_FragCoord.xy / 16.; q += (textureLod(n, q * .9, 4.3).rg - .5) * .16; gl_FragColor = vec4((vec3(textureLod(n, q * .085 + .13, .8).r, textureLod(n, q.yx * .10 + .57, 1.).g, textureLod(n, q * .12 + .31, 1.3).b) - .1875) / .625, 1.); }' });
+  const me = new THREE.Mesh(g, m), s = new THREE.Scene(), old = r.getRenderTarget(); me.frustumCulled = false; s.add(me); r.setRenderTarget(t); r.render(s, new THREE.Camera()); r.setRenderTarget(old); g.dispose(); m.dispose(); return t.texture;
 }
 
 // Fog-of-war texture, eased over time so edges glide instead of popping.

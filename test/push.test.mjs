@@ -19,5 +19,8 @@ test('the map presses away from the middle, also where the world has negative pl
   }
 });
 test('the kept landscape and the trees drawn live both look it up', () => {
-  const r = (f) => readFileSync(new URL('../src/render/' + f, import.meta.url), 'utf8'); assert.match(r('plate.js'), /pushAt\(w\.xz\)/); assert.match(r('terrain.js'), /uPlate < \.5\) sway \+= pushAt/); assert.match(r('fx.js'), /this\.push\.update\(dt, l\)/);
+  const r = (f) => readFileSync(new URL('../src/render/' + f, import.meta.url), 'utf8'); assert.match(r('plate.js'), /pushAt\(w\.xz\)/); assert.match(r('terrain.js'), /uPlate < \.5\) sway \+= pushAt/); assert.match(r('fx.js'), /this\.push\.update\(dt, l, /);
+});
+test('a blast that nobody can see bends no grass', () => {
+  const P = new Push(), far = (x, z, r) => Math.hypot(x, z) < 100 + r; P.hit(400, 0, 4); P.update(1 / 60, [], far); assert.equal(G.uPushOn.value, 0); P.hit(20, 0, 4); for (let i = 0; i < 18; i++) P.update(1 / 60, [], far); assert.equal(G.uPushOn.value, 1); assert.ok(at(P, 28, 0)[0] > .5);
 });

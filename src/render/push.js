@@ -30,17 +30,18 @@ export class Push {
   }
   // s: strength, about the size of the blast in metres; 4 is a howitzer shell
   hit(x, z, s) { if (this.hits.length > 23) this.hits.shift(); this.hits.push({ x, z, s: Math.min(s, 9), t: this.t }); }
-  each(x, z, r, f) { const a = Math.floor((x - r) / STEP), b = Math.ceil((x + r) / STEP), c = Math.floor((z - r) / STEP), d = Math.ceil((z + r) / STEP), m = KNOTS - 1; for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) { const X = (i + .5) * STEP - x, Z = (j + .5) * STEP - z, l = Math.hypot(X, Z); if (l < r) f((j & m) * KNOTS + (i & m), l, X / (l || 1), Z / (l || 1), X + x, Z + z); } }
+  each(x, z, r, f) { const a = Math.floor((x - r) / STEP), b = Math.ceil((x + r) / STEP), c = Math.floor((z - r) / STEP), d = Math.ceil((z + r) / STEP), m = KNOTS - 1; for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) { const X = (i + .5) * STEP - x, Z = (j + .5) * STEP - z, l = Math.sqrt(X * X + Z * Z); if (l < r) f((j & m) * KNOTS + (i & m), l, X / (l || 1), Z / (l || 1), X + x, Z + z); } }
   // rotors: [x, z, disc, metres above the ground] of all that hover or fly low on view
-  update(dt, rotors) {
-    this.t += dt; const t = this.t, A = this.a, W = this.w; this.hits = this.hits.filter((h) => t - h.t < LIFE + h.s * 10.3 / FRONT); if (rotors.length) this.busy = 2.5; else this.busy = Math.max(0, this.busy - dt);
-    const on = this.hits.length || this.busy > 0; G.uPushOn.value = on ? 1 : 0; if (!on) { if (this.dirty) { W.fill(0); this.dirty = 0; } return; } this.dirty = 1;
+  // seen(x, z, r): does a circle on the ground reach into the picture. A blast nobody can see bends no grass, and a large battle has most of its shells somewhere else
+  update(dt, rotors, seen = () => true) {
+    this.t += dt; const t = this.t, A = this.a, W = this.w; this.hits = this.hits.filter((h) => t - h.t < LIFE + h.s * 10.3 / FRONT); const hits = this.hits.filter((h) => seen(h.x, h.z, h.s * 10.3)); if (rotors.length) this.busy = 2.5; else this.busy = Math.max(0, this.busy - dt);
+    const on = hits.length || this.busy > 0; G.uPushOn.value = on ? 1 : 0; if (!on) { if (this.dirty) { W.fill(0); this.dirty = 0; } return; } this.dirty = 1;
     // what a rotor has bent down comes up again within a second after it has gone
     const k = Math.exp(-dt * 2.3), g = 1 - Math.exp(-dt * 11.3); A.fill(0); if (this.busy) for (let i = 0; i < W.length; i++) W[i] *= k;
     for (const [x, z, disc, up] of rotors) this.each(x, z, disc * 3, (i, l, X, Z) => { const p = wash(l, disc, up) * 1.2; W[i * 2] += (X * p - W[i * 2]) * g * Math.min(1, p * 3); W[i * 2 + 1] += (Z * p - W[i * 2 + 1]) * g * Math.min(1, p * 3); });
     if (this.busy) for (let j = 0, i = 0; j < KNOTS; j++) for (let q = 0; q < KNOTS; q++, i++) { const x = W[i * 2], z = W[i * 2 + 1], m = Math.abs(x) + Math.abs(z); if (m < .004) continue; const f = .78 + .20 * Math.sin(t * 9.5 + q * .62 + j * .35) + .13 * Math.sin(t * 14.3 - q * .30 + j * .71); /* the blades beat it: it never presses evenly */ A[i * 4] = x * f; A[i * 4 + 1] = z * f; A[i * 4 + 2] = Math.min(1, m); }
-    for (const h of this.hits) this.each(h.x, h.z, h.s * 10.3, (i, l, X, Z, wx, wz) => { const p = front(h.s, l, t - h.t, .55 * Math.sin(wx * .21 + wz * .17)); A[i * 4] += X * p; A[i * 4 + 1] += Z * p; });
-    for (let i = 0; i < A.length; i += 4) { const m = Math.hypot(A[i], A[i + 1]); if (m > MOST) { A[i] *= MOST / m; A[i + 1] *= MOST / m; } } this.tex.needsUpdate = true;
+    for (const h of hits) this.each(h.x, h.z, h.s * 10.3, (i, l, X, Z, wx, wz) => { const p = front(h.s, l, t - h.t, .55 * Math.sin(wx * .21 + wz * .17)); A[i * 4] += X * p; A[i * 4 + 1] += Z * p; });
+    for (let i = 0; i < A.length; i += 4) { const x = A[i], z = A[i + 1], q = x * x + z * z; if (q > MOST * MOST) { const m = MOST / Math.sqrt(q); A[i] = x * m; A[i + 1] = z * m; } } this.tex.needsUpdate = true;
   }
   dispose() { this.tex.dispose(); G.uPush.value = null; G.uPushOn.value = 0; }
 }
