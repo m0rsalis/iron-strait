@@ -5,7 +5,7 @@ import http from 'node:http'; import fs from 'node:fs'; import path from 'node:p
 const REPLAY = path.join(path.dirname(fileURLToPath(import.meta.url)), 'replay.mjs'), sleep = (t) => new Promise((r) => { setTimeout(r, t); });
 export class Referee {
   // o: { rest: ms between questions when there is nothing to do, wait: ms a match may take }
-  constructor(sock, dir, o = {}) { this.sock = sock; this.dir = dir; this.o = { rest: 2000, wait: 300000, ...o }; this.known = new Map(); }
+  constructor(sock, dir, o = {}) { this.sock = sock; this.dir = dir; this.o = { rest: 2000, wait: 1500000 /* half an hour with eight armies is 35000 steps, and all that in the time nobody else needs */, ...o }; this.known = new Map(); }
   ask(path, m) { return new Promise((ok, no) => { const q = http.request({ socketPath: this.sock, path, method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(10000) }, (r) => { const l = []; r.on('data', (d) => l.push(d)); r.on('error', no); r.on('end', () => { try { if (r.statusCode !== 200) throw new Error('answer ' + r.statusCode); ok(JSON.parse(Buffer.concat(l))); } catch (e) { no(e); } }); }); q.on('error', no); q.end(JSON.stringify(m)); }); }
   // the release with the rules a match was played with; the last few are still there
   release(sim) { for (const d of fs.readdirSync(this.dir)) { if (!this.known.has(d)) try { this.known.set(d, simver(path.join(this.dir, d, 'src/sim'))); } catch { continue; /* not a release, or one that is just arriving */ } if (this.known.get(d) === sim && fs.existsSync(path.join(this.dir, d))) return path.join(this.dir, d); } return null; }

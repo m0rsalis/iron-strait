@@ -31,9 +31,11 @@ export const sides = {
   },
   // They come out of the door of that building, or up to the flag. If it has fallen meanwhile, they stay at home
   volunteers(p, type, x, z) { const b = p.alive && this.homeAt(p, x, z); if (!b) return; const o = b.d ? this.door(b, 2) : b, c = this.freeNear(o.x, o.z, type), l = this.addSquad(type, p.id, c.x, c.z); this.command(p.id, l.map((u) => u.id), { t: 'amove', x, z }); this.ev('unit', { e: l[0], p: p.id }); },
-  echelon(p, x, z) { const P = POWERS.echelon; let t = 1.5; for (const k of P.armour) { this.later(t, 'reserve', p.id, k, x, z); t += 2.2; } for (let i = 0; i < P.men; i++) this.later(1.5 + i * 2, 'reserve', p.id, 'rifle', x, z); },
-  reserve(p, type, x, z) {
+  // the squads ride, each on a vehicle, and get off at the place they were sent to
+  echelon(p, x, z) { const P = POWERS.echelon; P.armour.forEach((k, i) => this.later(1.5 + i * 2.2, 'reserve', p.id, k, x, z, i < P.men ? 'rifle' : '')); for (let i = P.armour.length; i < P.men; i++) this.later(1.5 + i * 2, 'reserve', p.id, 'rifle', x, z); },
+  reserve(p, type, x, z, men) {
     const l = this.blds.filter((b) => b.p === p.id && b.build >= 1), f = homeOf(type), b = l.find((q) => q.id === p.primary[f]) || l.find((q) => q.type === f) || l.find((q) => q.type === 'hq'); if (!b) return;
-    const o = this.door(b, 2), c = this.freeNear(o.x, o.z, type), us = unitDef(type, p.faction).squad ? this.addSquad(type, p.id, c.x, c.z) : [this.addUnit(type, p.id, c.x, c.z)]; this.command(p.id, us.map((u) => u.id), { t: 'amove', x, z }); this.ev('unit', { e: us[0], p: p.id });
+    const o = this.door(b, 2), c = this.freeNear(o.x, o.z, type), us = unitDef(type, p.faction).squad ? this.addSquad(type, p.id, c.x, c.z) : [this.addUnit(type, p.id, c.x, c.z)]; const m = men ? this.addSquad(men, p.id, c.x, c.z) : [], left = m.filter((u) => !this.board(u, us[0])); us[0].climbT = 0;
+    this.command(p.id, [...us, ...left].map((u) => u.id), { t: 'amove', x, z }); if (left.length < m.length) this.command(p.id, [us[0].id], { t: 'unload', x, z, queue: true }); this.ev('unit', { e: us[0], p: p.id }); if (m.length) this.ev('unit', { e: m[0], p: p.id });
   },
 };

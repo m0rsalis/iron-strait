@@ -342,7 +342,7 @@ export const laid = (type, face) => face & 1 && TURNED[type] || BUILDINGS[type];
 // None of them bombs from off the map: whoever wants to break a defence has to bring something that can be shot at
 export const POWERS = {
   recon:   { fac: 0, req: 'radar', cd: 110, r: 60, name: 'Recon Flight', tip: 'Reveals an area for 20 seconds.' },
-  echelon: { fac: 1, say: 'i_s7', req: 'tech', cd: 240, r: 8, men: 2, armour: ['tank', 'ifv'], name: 'Second Echelon', tip: 'Reserves for free: two squads, a tank and an infantry vehicle leave your base for the place you choose.' },
+  echelon: { fac: 1, say: 'i_s7', req: 'tech', cd: 240, r: 8, men: 2, armour: ['tank', 'ifv'], name: 'Second Echelon', tip: 'Reserves for free: a tank and an infantry vehicle leave your base for the place you choose, each with a squad riding on it.' },
   guard:   { fac: 2, say: 'i_s7', req: 'radar', cd: 230, r: 8, near: 16, men: ['rifle', 'rifle', 'at'], name: 'Home Guard', tip: 'Volunteers from the next village: two squads and an anti-tank team turn up beside any building of yours, or any strongpoint that you or an ally hold.' },
   para:    { req: 'tech', cd: 260, r: 10, name: 'Paratroopers', tip: 'Drops nineteen soldiers anywhere you have scouted.' },
   missile: { req: 'silo', cd: 330, r: 26, name: 'Ballistic Missile', tip: 'Flattens a wide area.' },
@@ -366,7 +366,7 @@ export const armyOf = (p) => (!p ? 0 : p.faction < 2 ? p.faction : 8) + 2 * (p?.
 export const north = (a) => a >= 8, third = (a) => a > 7 ? 2 : a & 1 /* which of the three sides */, sideOf = (a) => a > 7 ? 8 : a & 1; // and the first army of that side
 export const isOf = (d, fac) => d.fac === undefined || (Array.isArray(d.fac) ? d.fac.includes(fac) : d.fac === fac);
 export const mayHave = (d, p) => isOf(d, p.faction) && (d.nat === undefined || d.nat === p.nat);
-export const COLORS = [0x387fdc, 0xd2352a, 0xe6a826, 0x4ab263, 0x965cd4, 0x28b6b6, 0xdfe0d6, 0xe8742c];
+export const COLORS = [0x387fdc, 0xd2352a, 0xe6a826, 0x4ab263, 0x965cd4, 0x28b6b6, 0xdfe0d6, 0xe8742c, 0xe83ca6, 0x4038d8, 0x9ad8ff];
 export const LEVELS = [
   { id: 0, name: 'Conscript', tip: 'Slow to react, but keeps sending small attacks. Earns 25% less.', income: .75 },
   { id: 1, name: 'Regular', tip: 'Attacks steadily with a good mix of troops. Earns 10% less.', income: .9 },

@@ -31,6 +31,26 @@ test('what was not played like that does not count', async () => {
     const bad = [{}, [], null, { ...good, cfg: { ...good.cfg, map: 99 } }, { ...good, cfg: { ...good.cfg, credits: 1e9 } }, { ...good, log: [[5, ['ai', 3]]] }, { ...good, log: [[9, ['quit']], [5, ['quit']]] }, { ...good, cfg: { ...good.cfg, players: good.cfg.players.map((p) => ({ ...p, team: 0 })) } }, { ...good, cfg: { ...good.cfg, players: good.cfg.players.map((p) => ({ ...p, level: null })) } }, { ...good, end: 1e9 }]; for (const m of bad) await no(() => m, 'shape'); await no((s) => gzipSync(' '.repeat(40e6) + JSON.stringify(play(s))), 'shape'); /* small when packed, huge when not */ await no(() => Buffer.concat([Buffer.from([0x1f, 0x8b]), Buffer.alloc(60, 7)]), 'shape');
   } finally { await w.end(); }
 });
+test('a match that cannot be checked still counts as played, without experience', async () => {
+  const w = await world(); try {
+    const u = await w.user(1000, 'Ada'), v = await w.user(2000, 'Ben'), rec = async () => (await u.go('GET', 'matches')).j, who = [{ name: 'You', faction: 0, nat: 1, team: 0 }, { name: 'Regular 1', faction: 1, nat: 0, team: 1 }], told = (id, secs = 300, o = {}) => ({ id, map: 3, secs, players: who, ...o });
+    const begin = async (secs = 600) => { const t = (await u.go('POST', 'solo', {})).j; w.t += secs * 1000; return t; }, check = async (t, m, sim) => { assert.equal((await w.send(u, t.id, m, sim)).code, 200); assert.equal(await w.ref.once(), true); };
+    // the page was closed in the middle: nothing else ever comes
+    const a = await begin(); assert.equal((await u.go('POST', 'rough', told(a.id))).code, 200); let j = await rec(); assert.deepEqual([j.n, j.secs, j.xp], [1, 300, 0]); assert.deepEqual(j.sum, { people: [0, 0], computer: [0, 0] }); assert.deepEqual(j.list[0].players.map((p) => p.name + ' ' + p.kind), ['Ada human', 'Regular 1 ai']); assert.equal(j.list[0].rough, true);
+    // told again, later in the same match: one match, and the longer time
+    w.t += 600000; await u.go('POST', 'rough', told(a.id, 900)); j = await rec(); assert.deepEqual([j.n, j.secs], [1, 900]);
+    // the referee has no such rules, or ran out of time: it stays
+    const b = await begin(); await u.go('POST', 'rough', told(b.id)); await check(b, play(b.seed), '0'.repeat(12)); j = await rec(); assert.deepEqual([j.n, j.secs, j.xp], [2, 1200, 0]);
+    // played again: what the referee saw takes its place, once
+    const c = await begin(); await u.go('POST', 'rough', told(c.id, 400)); await check(c, play(c.seed, { quit: true })); j = await rec(); assert.equal(j.n, 3); assert.equal(j.secs, 1200 + 130); assert.ok(j.xp > 0); assert.equal(j.list[0].rough, false); assert.deepEqual(j.sum.computer, [0, 1]); const { xp } = j;
+    await u.go('POST', 'rough', told(c.id, 5000)); j = await rec(); assert.deepEqual([j.n, j.secs, j.xp], [3, 1330, xp], 'a match that has been checked is not overwritten');
+    // it cannot have been like that: gone again
+    const d = await begin(); await u.go('POST', 'rough', told(d.id)); await check(d, play(d.seed, { ticks: 1000 })); assert.equal((await rec()).n, 3);
+    // nobody can have played for longer than there was time, and not in the match of somebody else
+    const e = await begin(100); await u.go('POST', 'rough', told(e.id, 90000)); assert.equal((await rec()).secs, 1330 + 310); assert.equal((await v.go('POST', 'rough', told(e.id))).code, 409); assert.equal((await v.go('GET', 'matches')).j.n, 0);
+    for (const o of [{ id: 'x' }, { map: -1 }, { secs: 10 }, { secs: 1e9 }, { players: [] }, { players: [who[0], null] }, { players: [who[0], { ...who[1], name: 'x'.repeat(99) }] }]) assert.equal((await u.go('POST', 'rough', told(e.id, 300, o))).code, 400, JSON.stringify(o));
+  } finally { await w.end(); }
+});
 test('who may send what', async () => {
   const w = await world(); try { const a = await w.user(1000, 'Ada'), b = await w.user(2000, 'Ben'), m = play(5), g = gzipSync(JSON.stringify(m)), t = (await a.go('POST', 'solo', {})).j; assert.ok(Number.isInteger(t.seed)); w.t += 600000;
     assert.equal((await w.send(b, t.id, m)).code, 409, 'the match of somebody else'); assert.equal((await w.send(a, 'x'.repeat(16), m)).code, 409); assert.equal((await a.go('POST', `played?id=${t.id}&sim=${SIM}`, g, { origin: 'https://evil.test' })).code, 403); assert.equal((await a.go('POST', `played?id=${t.id}&sim=${SIM}`, g, { 'content-type': 'text/plain' })).code, 403); assert.equal((await w.send(a, t.id, m, '../../etc')).code, 400); assert.equal((await w.send(a, t.id, Buffer.alloc(100))).code, 400); assert.equal((await w.send(a, t.id, Buffer.concat([g, Buffer.alloc(1.1e6)]))).code, 413);

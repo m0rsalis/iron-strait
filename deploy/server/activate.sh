@@ -88,8 +88,12 @@ else
   echo "The game runs, but https://$domain/ does not answer yet. Does the name point to this server? See: journalctl -u caddy"
 fi
 
-# the last three stay, and always those in use
+# the last three stay whole, and always those in use. Of the forty before them only the rules stay: a page can be open for days, and the referee plays its matches again by the rules it had
 keep=$(basename "$(readlink current)"; basename "$(readlink accounts || true)"; echo "$serving"; running)
-find releases -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | grep -E "$name" | sort -r | tail -n +4 | while read -r r; do
-  grep -qxF "$r" <<<"$keep" || rm -rf "/srv/iron-strait/releases/${r:?}"
-done
+find releases -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | grep -E "$name" | sort -r | tail -n +4 | { n=0; while read -r r; do
+  grep -qxF "$r" <<<"$keep" && continue
+  n=$((n + 1)); d="/srv/iron-strait/releases/${r:?}"
+  if ((n > 40)) || [ ! -d "$d/src/sim" ]; then rm -rf "$d"; continue; fi
+  find "$d" -mindepth 1 -maxdepth 1 ! -name src ! -name package.json -exec rm -rf {} +
+  find "$d/src" -mindepth 1 -maxdepth 1 ! -name sim -exec rm -rf {} +
+done; }

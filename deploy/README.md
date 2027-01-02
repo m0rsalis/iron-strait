@@ -67,7 +67,7 @@ After a serious mistake you may not want to wait. This deploys `main` again and 
 gh workflow run deploy.yml -f now=true
 ```
 
-At most three older match servers run at a time. The last three releases stay in `/srv/iron-strait/releases`, and those that are still in use. Releases whose match server cannot run next to another one, v1.3 and before, cannot be put into use any more.
+At most three older match servers run at a time. The last three releases stay in `/srv/iron-strait/releases`, and those that are still in use. Of the forty before them only `src/sim` stays: the referee needs the rules a match was played by. Releases whose match server cannot run next to another one, v1.3 and before, cannot be put into use any more.
 
 After a change to `deploy/server`, run `deploy/setup.sh` again: GitHub cannot change the server itself. If Caddy's file has changed, every connection is cut for a moment and the game finds its way back by itself.
 
