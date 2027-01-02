@@ -29,7 +29,7 @@ export function astar(N, sx, sz, tx, tz, cost, maxNodes = 9000, hw = 1) {
   out.reverse(); out.partial = best !== goal; return out;
 }
 // The same search for everybody on the ground, over and over: what each square costs then stands in a list and need not be asked for, which makes it twice as quick. Finds the very same ways.
-export const load = { n: 0 }; // squares looked at since somebody set this to nought: what a step spends on ways, see step in world.js
+export const load = { n: 0, shores: 0 }; // n: squares looked at since somebody set this to nought: what a step spends on ways, see step in world.js. shores: how often shore() has been asked
 export function trail(N, sx, sz, tx, tz, C, maxNodes, hw) {
   ensure(N * N); gen++;
   const start = sz * N + sx, goal = tz * N + tx; let size = 0, best = start, bestH = Infinity, seen = 0;
@@ -74,6 +74,6 @@ function parts(N, C, out) {
 }
 // Of the land that somebody can reach, the square nearest to a place he cannot. Of two that are equally near, the one nearer to him
 export function shore(N, lab, k, sx, sz, tx, tz) {
-  let best = -1, h = Infinity, e = Infinity; for (let i = 0; i < lab.length; i++) { if (lab[i] !== k) continue; const x = i % N, z = (i - x) / N, a = Math.abs(x - tx), b = Math.abs(z - tz), q = Math.max(a, b) + .414 * Math.min(a, b); if (q > h) continue; const f = (x - sx) * (x - sx) + (z - sz) * (z - sz); if (q < h || f < e) { h = q; e = f; best = i; } } return best;
+  load.shores++; let best = -1, h = Infinity, e = Infinity; for (let i = 0; i < lab.length; i++) { if (lab[i] !== k) continue; const x = i % N, z = (i - x) / N, a = Math.abs(x - tx), b = Math.abs(z - tz), q = Math.max(a, b) + .414 * Math.min(a, b); if (q > h) continue; const f = (x - sx) * (x - sx) + (z - sz) * (z - sz); if (q < h || f < e) { h = q; e = f; best = i; } } return best;
 }
 const DX = [1, -1, 0, 0, 1, 1, -1, -1], DZ = [0, 0, 1, -1, 1, -1, 1, -1];

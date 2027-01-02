@@ -516,10 +516,10 @@ export class World {
     const bad = this.mined(u); this.dodge = bad; const S = costs(N, bl, rc, KINDS), lab = foot ? S.men : S.cars; let C = foot ? S.foot : wheel ? S.wheel : S.track; if (bad || u.wide) { S.own.set(C); C = S.own; if (bad) for (const k of bad) if (C[k] !== undefined) C[k] = AROUND; if (u.wide) this.roomier(C, foot, u.wide); } // wide: a group looks for a way with room on both sides
     const sx = cellOf(u.x), sz = cellOf(u.z), from = sz * N + sx; let part = false;
     // Across the water or behind a wall: nobody gets there, and to find that out a search would look at the whole map, thirty thousandths of a second each time. So it goes straight to the nearest place that can be reached
-    if (!bad && lab[from] && lab[tz * N + tx] !== lab[from]) { const k = shore(N, lab, lab[from], sx, sz, tx, tz); part = true; tx = k % N; tz = k / N | 0; }
+    const ask = (from * N * N + tz * N + tx) * 2 + foot, known = this.vain.get(ask) > this.time; if (!known && !bad && lab[from] && lab[tz * N + tx] !== lab[from]) { const k = shore(N, lab, lab[from], sx, sz, tx, tz); part = true; tx = k % N; tz = k / N | 0; }
     // a search in vain looks at everything there is, so its answer holds for five seconds: whoever asks again from the same place gets it for nothing
-    const ask = (from * N * N + tz * N + tx) * 2 + foot, p = this.vain.get(ask) > this.time ? null : trail(N, sx, sz, tx, tz, C, bad ? N * N : N * N * .68, .9); if (p && part) { if (p.length < 2) { this.dodge = null; u.path = null; u.nopath = (u.nopath || 0) + 1; return; } p.partial = true; }
-    if (!p) { if (!(this.vain.get(ask) > this.time)) { if (this.vain.size > 200) this.vain.clear(); this.vain.set(ask, this.time + 5); } this.dodge = null; u.path = null; u.nopath = (u.nopath || 0) + 1; return; } u.nopath = 0;
+    let p = known ? null : trail(N, sx, sz, tx, tz, C, bad ? N * N : N * N * .68, .9); if (p && part) { if (p.length < 2) p = null; /* it is there already */ else p.partial = true; }
+    if (!p) { if (!known) { if (this.vain.size > 200) this.vain.clear(); this.vain.set(ask, this.time + 5); } this.dodge = null; u.path = null; u.nopath = (u.nopath || 0) + 1; return; } u.nopath = 0;
     u.walled = !foot && !!p.partial;
     // string-pull
     const pts = p.map((i) => ({ x: cellPos(i % N), z: cellPos(i / N | 0) })); if (!p.partial) pts[pts.length - 1] = { x: u.gx, z: u.gz };
