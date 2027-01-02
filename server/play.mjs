@@ -129,6 +129,8 @@ const ON = {
   c(u, m) { const r = u.room, s = r?.seats[u.seat]; if (!r?.w || !r.live || s.ai) return; let c = check(m.c, r.w); /* first of all: what is not a command may be anything, nested thousands of levels deep too */ if (!c || r.cmds.length >= 400) return; if (c[0] === 'quit') this.out(r, s.pid, true);
     if (c[0] === 'order') { c[1] = c[1].filter((i) => { const e = r.w.ents.get(i); return e?.kind === 'u' && e.p === s.pid; }); if (!c[1].length) return; } /* the match would ignore the rest, but it would be kept and sent to everybody */
     c = JSON.parse(JSON.stringify(c)); /* exactly what the others will read, down to the sign of a zero */ r.cmds.push([s.pid, c]); },
+  // something went wrong in the page of a player. It goes into the log of the server, a few times for each connection, and on one line
+  oops(u, m) { if (typeof m.s !== 'string' || (u.oops = (u.oops || 0) + 1) > 12) return; console.error('in a page:', m.s.slice(0, 900).replace(/[^\x20-\x7e]+/g, ' | ')); },
   at(u, m) { if (u.room?.w && int(m.n, 0, u.room.n)) u.n = m.n; },
   pause(u, m) { const r = u.room; if (!r?.w || !r.live || typeof m.on !== 'boolean' || m.on === (r.paused !== null)) return; clearTimeout(r.timer); r.paused = m.on ? u.name : null; this.tell(r, { k: 'pause', on: m.on, by: u.name }); if (!m.on) { r.due = performance.now(); this.next(r); } },
   chat(u, m) { const s = clean(m.s, 160), r = u.room; if (!s || !r) return; u.tok -= 8; this.tell(r, { k: 'chat', by: u.name, color: r.seats[u.seat].color, s }); },

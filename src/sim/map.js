@@ -262,7 +262,7 @@ function make(def) {
   if (lots.length && own?.arid) acres({ N, HALF, CELL }, towns, { crop, seed: S, green: own.green, flat: (i) => !nearFlat((i % N + .5) * CELL - HALF, ((i / N | 0) + .5) * CELL - HALF, 1.2) && !block[i] && !roadCell[i] && !nobuild[i] && !used[i] });
   if (lots.length && (des || own?.arid)) for (const l of [trees, rocks]) { let n = 0; for (const t of l) if (t.c >= 0 || !crop.kind[c(t.z) * N + c(t.x)]) l[n++] = t; l.length = n; } // nobody ploughs around a thorn bush
   let paved = null; if (own?.paved) { paved = new Float32Array(HN * HN); for (let j = 0; j < HN; j++) for (let i = 0; i < HN; i++) paved[j * HN + i] = own.paved(i * 2 - HALF, j * 2 - HALF); }
-  return { def, crop, des, own, paved, props, arid: des || (own?.arid ? own : null), /* land that knows no meadow: gravel, dust, thorn */ bridges: own?.bridges || [], N, SIZE, HN, HALF, H, road, roadLines, roadCell, block, nobuild, forest, trees, rocks, neutral, nodes, starts, village, hamlets, flats };
+  return { def, crop, des, own, paved, props, arid: des || (own?.arid ? own : null), /* land that knows no meadow: gravel, dust, thorn */ bridges: own?.bridges || [], N, SIZE, HN, HALF, H, road, roadLines, roadCell, block, nobuild, forest, trees: Object.freeze(trees) /* the picture once added its own to it, and no match on such a map could be saved */, rocks: Object.freeze(rocks), neutral, nodes, starts, village, hamlets, flats };
 }
 
 // what grows in the fields of a landscape: shares of stubble, ploughed earth and green crop
